@@ -33,7 +33,7 @@
 | T-027 | V2.0 step T6: UI (Inspector, Event Log) | YELLOW | Done |
 | T-028 | V2.0 step T7: balance run, tuning, docs, tag `v2.0` | YELLOW | Done (D-056, tag `v2.0` at `28f41c7`) |
 | T-029 | New Game screen, IndexedDB save, file export/import (D-055) | YELLOW | Done (reviewed, merged in PRs 2 and 3) |
-| T-030 | Build shelter action (planned, not started; see plan below) | RED | Plan recorded, awaiting owner approval of scope |
+| T-030 | Build shelter action: T-030a wood, then T-030b build and capacity (planned, not started; see plan below) | RED | Plan updated, awaiting owner approval of scope |
 | T-031 | New archetype dimensions and 3 new archetypes (planned, not started; see plan below) | RED | Plan recorded, awaiting owner approval of scope |
 | T-032 | Stale knowledge config in old saves, `SAVE_SCHEMA` 3 (D-057) | GREEN | Done, not committed |
 | T-033 | Dev world log per world id, pruned after 24 h (D-058) | YELLOW | Done, not committed |
@@ -51,24 +51,40 @@ Planned only. It changes D-027 (traits are curiosity, sociability, diligence, ca
 - Risks: archetype is picked by `i % 6` and new traits use more RNG, so existing seeds give different results; survival needs re-tuning (D-047, D-049); a trait that does not affect behaviour is meaningless, so each must be wired into utility; the old explorer and settler explore shares are almost equal (48% and 47%, SPRINT_PLAN.md line 76), so the new traits should widen that gap.
 - Related: T-030 may later limit who can build by archetype.
 
-### T-030 plan: build shelter action
+### T-030 plan: build shelter action (split in two parts)
 
-Planned only. Building is not in V1_SPEC and V1_SPEC excludes crafting and complex economy, so the owner must approve it as new scope first. Defaults chosen by the owner ("ตามแนะนำ"):
+Planned only. Building and wood are not in V1_SPEC, and V1_SPEC excludes crafting and complex economy, so the owner must approve the scope first. Owner choices ("ตามแนะนำ" unless noted):
 
-- Cost: time only (`workTicks`), no food or materials.
+- Wood source (owner choice B): trees are finite and regrow slowly, like bushes.
+- Cost: 3 wood per shelter. Work time `workTicks` to build.
 - Where: a free grass tile near the existing shelter.
 - Who: every human.
-- Limit: at most 5 shelters.
+- Limit: at most 5 shelters. Each shelter holds at most 3 humans.
+- Shelter full: the human walks to another known shelter with room. If none, the human rests outside at the normal rate.
+- Order (owner): wood first (T-030a), then build and capacity (T-030b).
+- Delivery (owner): stacked PRs. Branch `feat/wood` (worktree `.claude/worktrees/wood`) opens PR 1 against `main`. Branch `feat/build-shelter` (worktree `.claude/worktrees/build-shelter`) is cut from `feat/wood` and opens PR 2 against `feat/wood`. After PR 1 merges, retarget PR 2 to `main` and rebase.
 
-Steps:
+#### T-030a: wood
+
+1. Add resource kind `tree` next to the bush kind in `src/simulation/engine/types.ts` (amount, capacity, `regrowProgress`). Keep food and wood rules separate.
+2. Config: `woodCapacity`, `woodRegrowTicks`, `treeCount`, `inventoryCapacity` for wood. Place trees in `createWorld.ts` on grass, reachable (`ensureReachable`), and not on the shelter or spawn points.
+3. Regrow in `src/simulation/engine/systems/resources.ts`, same pattern as bushes.
+4. Add `wood` to `Human.inventory`. Check save schema (`SAVE_SCHEMA`) and old saves.
+5. Action `gather wood` in `systems/action.ts`, like gather food. Perception sees trees, memory stores them, and `heard`/`knowledge` may share them.
+6. `ai/utility.ts` and `ai/targets.ts`: a human gathers wood only when it wants to build (T-030b). In T-030a the code exists, tested, but no utility score uses it, so existing seeds do not change.
+7. Rendering and labels: draw trees (colour exists in `WorldScene.ts`), Thai labels, inspector shows wood.
+8. Tests: same seed gives same result, regrow, gather, reachability, save round trip. Docs and a new decision D-0xx.
+
+#### T-030b: build and shelter capacity
 
 1. Add `Activity.kind = 'build'` in `src/simulation/human/activity.ts`.
-2. Utility score in `src/simulation/ai/utility.ts`: build when energy is low and no known shelter is near.
-3. Walk to the tile, work N ticks like `gather`, then add a `Structure` through the action system.
-4. Write the new shelter to memory as a `shelter` discovery so others learn it.
-5. Add event `structure.built`, Thai label, Phaser rendering, tests, docs and a new decision D-0xx.
+2. Utility score: build when energy is low, no known shelter with room is near, shelters < 5. Gather wood first if wood < 3.
+3. Walk to the tile, work N ticks, spend 3 wood, add a `Structure` through the action system.
+4. Shelter capacity 3: count occupants per shelter. A full shelter is skipped when picking a rest target. If none has room, rest outside.
+5. Write the new shelter to memory as a `shelter` discovery so others learn it.
+6. Event `structure.built`, Thai label, Phaser rendering, tests, docs, and a decision D-0xx that changes D-009 (shelter is no longer only pre-placed).
 
-Risks: `Structure = Shelter` is the only kind; `listStructures().some(contains)` runs on every rest tick, so check performance with many structures; existing seeds give different results; balance (D-047, D-049) needs a re-run.
+Risks: `Structure = Shelter` is the only kind; `listStructures().some(contains)` runs on every rest tick, so check performance and occupant counting; T-030b changes seeds, so balance (D-047, D-049) needs a re-run; wood adds a second resource to inventory, perception and memory; overlaps V2 Creator Intervention (shelters, `docs/architecture/V2_CREATOR_INTERVENTION.md`).
 
 `MODULES.md` is in `docs/architecture/`, `TESTING.md` in `docs/development/`.
 | T-034 | Log what each speaker told and the `storeHeard` result (D-059) | GREEN | Done, not committed |
