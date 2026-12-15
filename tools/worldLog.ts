@@ -50,22 +50,22 @@ export async function appendWorldLog(fs: FsLike, id: string, text: string, maxBy
 
 /** Deletes logs not updated for `staleAfterMs`. Returns the file names removed. */
 export async function pruneWorldLogs(fs: FsLike, now: number, staleAfterMs = STALE_AFTER_MS): Promise<string[]> {
-  const removed: string[] = []
   let names: string[]
   try {
     names = await fs.readdir(WORLD_LOG_DIR)
   } catch {
-    return removed
+    return []
   }
-  for (const name of names) {
-    if (!name.endsWith('.jsonl') || !isWorldId(name.slice(0, -'.jsonl'.length))) continue
-    const info = await fs.stat(`${WORLD_LOG_DIR}/${name}`)
-    if (info && now - info.mtimeMs > staleAfterMs) {
+  const logs = names.filter((name) => name.endsWith('.jsonl') && isWorldId(name.slice(0, -'.jsonl'.length)))
+  const removed = await Promise.all(
+    logs.map(async (name) => {
+      const info = await fs.stat(`${WORLD_LOG_DIR}/${name}`)
+      if (!info || now - info.mtimeMs <= staleAfterMs) return null
       await fs.unlink(`${WORLD_LOG_DIR}/${name}`)
-      removed.push(name)
-    }
-  }
-  return removed
+      return name
+    }),
+  )
+  return removed.filter((name) => name !== null)
 }
 
 export interface LogRequest {

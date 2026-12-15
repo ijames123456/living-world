@@ -1,4 +1,4 @@
-/** Food changing hands in the action phase (D-065). World truth decides whether it happens. */
+/** Food changing hands in the action phase (D-069). World truth decides whether it happens. */
 import type { Human, SimEvent, WorldState } from '../engine/types'
 import { idle } from '../human/activity'
 import { knowHuman, remember } from '../memory/memory'

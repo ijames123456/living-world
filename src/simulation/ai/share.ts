@@ -1,4 +1,4 @@
-/** Deciding to give food to a hungry human (D-065). Memory and percepts only. */
+/** Deciding to give food to a hungry human (D-069). Memory and percepts only. */
 import { idle, type Activity } from '../human/activity'
 import { manhattan } from '../social/pairs'
 import type { DecisionInput } from './decide'
