@@ -20,6 +20,18 @@ describe('DragTracker', () => {
     expect(drag.end()).toBe(true)
   })
 
+  it('is past a click only after moving beyond the tolerance', () => {
+    const drag = new DragTracker()
+    expect(drag.pastClick).toBe(false)
+    drag.start(0, 0)
+    drag.move(CLICK_TOLERANCE, 0)
+    expect(drag.pastClick).toBe(false)
+    drag.move(CLICK_TOLERANCE + 1, 0)
+    expect(drag.pastClick).toBe(true)
+    drag.end()
+    expect(drag.pastClick).toBe(false)
+  })
+
   it('treats a long move as a drag, and a stray release as nothing', () => {
     const drag = new DragTracker()
     drag.start(0, 0)

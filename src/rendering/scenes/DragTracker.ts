@@ -34,4 +34,9 @@ export class DragTracker {
   get dragging(): boolean {
     return this.last !== null
   }
+
+  /** True once the pointer has moved too far for the gesture to be a click. */
+  get pastClick(): boolean {
+    return this.last !== null && this.travelled > CLICK_TOLERANCE
+  }
 }

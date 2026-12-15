@@ -48,7 +48,7 @@ export class WorldScene extends Phaser.Scene {
     this.input.on('pointermove', (pointer: Phaser.Input.Pointer) => {
       if (!pointer.isDown) return
       const { dx, dy } = this.drag.move(pointer.x, pointer.y)
-      if (dx !== 0 || dy !== 0) this.view.setFollowing(false)
+      if (this.drag.pastClick) this.view.setFollowing(false)
       const camera = this.cameras.main
       camera.scrollX -= dx / camera.zoom
       camera.scrollY -= dy / camera.zoom
