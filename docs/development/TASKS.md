@@ -11,3 +11,11 @@
 | T-006b | Priority rules, Utility AI and survival actions | YELLOW | Done |
 
 `MODULES.md` and `TESTING.md` will be written once there are modules and tests.
+| T-007a | C0: shared contracts for Wave 1 | YELLOW | Not started |
+| T-007b | C1: Socialize | YELLOW | Not started |
+| T-008 | C2: Event Log | GREEN | Not started |
+| T-009 | C3: World Status | GREEN | Not started |
+| T-010 | C4: Inspector relationships and experiences | GREEN | Not started |
+| T-011 | C5: slow seed test and Phaser chunk | GREEN | Not started |
+| T-012 | C6: integration and balance | YELLOW | Not started |
+| T-013 | C7: V1 release | YELLOW | Not started |

@@ -39,3 +39,5 @@ Only the Product Owner can change a confirmed decision. Add new entries; do not 
 | D-033 | 2026-12-15 | Balance defaults, adjustable after observation: vision radius 6, 1 tile per tick, drink +10 per tick, gather 1 unit per 3 ticks, inventory 5, 1 food = +30 hunger, rest +0.25 per tick in shelter and +0.15 outside, food regrows 1 unit per bush per 6 hours. |
 | D-034 | 2026-12-15 | T-006b tuning, confirmed by the owner: `tilesPerTick` 1 → 2 (changes D-033). At 1, humans reached 0 thirst in the long run because far water could not be walked to in time. |
 | D-035 | 2026-12-15 | T-006b refinements, confirmed by the owner: a started drink or eat is not interrupted; a priority activity is kept while its need is still critical; a bush seen empty on the way ends the trip; once nothing is left to discover, humans roam within 15 tiles of home. |
+| D-036 | 2026-12-15 | In V1 the "environment" decision factor means distance, terrain and resource state only. No weather and no day and night. |
+| D-037 | 2026-12-15 | The rest of V1 follows `docs/development/SPRINT_PLAN.md`: cards C0 to C7 (T-007 to T-013), with parallel git worktrees in Wave 1. |
