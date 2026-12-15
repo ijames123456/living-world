@@ -22,16 +22,26 @@ export class RunRatio {
     return this.current
   }
 
-  record(due: number, ran: number, elapsedMs: number): void {
-    if (elapsedMs > MAX_FRAME_MS) return
+  /**
+   * Adds one frame. Returns true when `ratio` changed, so the caller can publish it.
+   * A gap frame drops the old ratio (it no longer describes the present). A window in
+   * which no tick was due keeps the old ratio: at low speed that is normal, not a change.
+   */
+  record(due: number, ran: number, elapsedMs: number): boolean {
+    const before = this.current
+    if (elapsedMs > MAX_FRAME_MS) {
+      this.reset()
+      return before !== null
+    }
     this.due += due
     this.ran += ran
     this.elapsed += elapsedMs
-    if (this.elapsed < WINDOW_MS) return
+    if (this.elapsed < WINDOW_MS) return false
     if (this.due > 0) this.current = this.ran / this.due
     this.due = 0
     this.ran = 0
     this.elapsed = 0
+    return this.current !== before
   }
 
   reset(): void {

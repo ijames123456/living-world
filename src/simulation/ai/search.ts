@@ -17,23 +17,29 @@ export interface Search {
   parent: Int32Array
   /** The first tile found that matches `isGoal`, or -1. */
   goal: number
+  /** Reached tiles in the order they were reached; the first `reached` entries are valid. */
+  order: Int32Array
+  reached: number
 }
 
 // Up, right, down, left, then the diagonals: the order `findPath` uses, so that
 // equally short paths are broken the same way.
-const STEPS: [number, number][] = [
-  [0, -1],
-  [1, 0],
-  [0, 1],
-  [-1, 0],
-  [1, -1],
-  [1, 1],
-  [-1, 1],
-  [-1, -1],
-]
+const STEP_X = [0, 1, 0, -1, 1, 1, -1, -1]
+const STEP_Y = [-1, 0, 1, 0, -1, 1, 1, -1]
 
-// One set of arrays for every search: a fresh set per search costs more than the search.
-let buffers = { steps: new Int32Array(0), parent: new Int32Array(0), queue: new Int32Array(0) }
+/** Arrays a search writes into. A fresh set per search costs more than the search. */
+export interface SearchBuffers {
+  steps: Int32Array
+  parent: Int32Array
+  queue: Int32Array
+}
+
+export function createSearchBuffers(): SearchBuffers {
+  return { steps: new Int32Array(0), parent: new Int32Array(0), queue: new Int32Array(0) }
+}
+
+// One set of arrays for every search that is not given its own.
+const shared = createSearchBuffers()
 
 /**
  * Steps from `start` to every tile through passable tiles, with the same moves
@@ -45,14 +51,13 @@ export function searchFrom(
   start: TilePos,
   isPassable: (index: number) => boolean,
   isGoal?: (index: number) => boolean,
+  buffers: SearchBuffers = shared,
 ): Search {
   const { width, height } = size
   if (buffers.steps.length !== width * height) {
-    buffers = {
-      steps: new Int32Array(width * height),
-      parent: new Int32Array(width * height),
-      queue: new Int32Array(width * height),
-    }
+    buffers.steps = new Int32Array(width * height)
+    buffers.parent = new Int32Array(width * height)
+    buffers.queue = new Int32Array(width * height)
   }
   // Only `steps` must be reset: `parent` is read for reached tiles only.
   const { steps, parent, queue } = buffers
@@ -65,11 +70,13 @@ export function searchFrom(
   let tail = 1
   for (let head = 0; head < tail; head++) {
     const current = queue[head]!
-    if (isGoal?.(current)) return { steps, parent, goal: current }
+    if (isGoal?.(current)) return { steps, parent, goal: current, order: queue, reached: tail }
     const x = current % width
     const y = (current - x) / width
+    const walked = steps[current]! + 1
     for (let m = 0; m < moves; m++) {
-      const [dx, dy] = STEPS[m]!
+      const dx = STEP_X[m]!
+      const dy = STEP_Y[m]!
       const nx = x + dx
       const ny = y + dy
       if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue
@@ -79,12 +86,78 @@ export function searchFrom(
       if (dx !== 0 && dy !== 0 && !(isPassable(y * width + nx) && isPassable(ny * width + x))) {
         continue
       }
-      steps[next] = steps[current]! + 1
+      steps[next] = walked
       parent[next] = current
       queue[tail++] = next
     }
   }
-  return { steps, parent, goal: -1 }
+  return { steps, parent, goal: -1, order: queue, reached: tail }
+}
+
+/**
+ * `searchFrom` without a goal where a tile is passable if `tiles[index] === passable`.
+ * The same search, but faster: comparing in place avoids a call per neighbour.
+ */
+export function searchMatching<T>(
+  size: GridSize,
+  start: TilePos,
+  tiles: readonly T[],
+  passable: T,
+  buffers: SearchBuffers = shared,
+): Search {
+  const { width, height } = size
+  if (buffers.steps.length !== width * height) {
+    buffers.steps = new Int32Array(width * height)
+    buffers.parent = new Int32Array(width * height)
+    buffers.queue = new Int32Array(width * height)
+  }
+  const { steps, parent, queue } = buffers
+  steps.fill(-1)
+  const moves = DIAGONAL ? 8 : 4
+  const first = start.y * width + start.x
+  steps[first] = 0
+  parent[first] = -1
+  queue[0] = first
+  let tail = 1
+  for (let head = 0; head < tail; head++) {
+    const current = queue[head]!
+    const x = current % width
+    const y = (current - x) / width
+    const walked = steps[current]! + 1
+    for (let m = 0; m < moves; m++) {
+      const dx = STEP_X[m]!
+      const dy = STEP_Y[m]!
+      const nx = x + dx
+      const ny = y + dy
+      if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue
+      const next = ny * width + nx
+      if (steps[next] !== -1 || tiles[next] !== passable) continue
+      // A diagonal step never cuts a corner (D-042).
+      if (
+        dx !== 0 &&
+        dy !== 0 &&
+        !(tiles[y * width + nx] === passable && tiles[ny * width + x] === passable)
+      ) {
+        continue
+      }
+      steps[next] = walked
+      parent[next] = current
+      queue[tail++] = next
+    }
+  }
+  return { steps, parent, goal: -1, order: queue, reached: tail }
+}
+
+/**
+ * The first tile matching `isGoal` in a complete search (one without `isGoal`), or -1.
+ * Breadth-first order does not depend on the goal, so this is the tile a search with
+ * `isGoal` would stop at, and the path to it is the same.
+ */
+export function firstGoal({ order, reached }: Search, isGoal: (index: number) => boolean): number {
+  for (let i = 0; i < reached; i++) {
+    if (isGoal(order[i]!)) return order[i]!
+  }
+  return -1
 }
 
 /** The path from the search start to `index`, both included. */

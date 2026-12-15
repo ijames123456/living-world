@@ -1,3 +1,4 @@
+import { DEFAULT_CONFIG } from '../../src/simulation/engine/config'
 import { createWorld } from '../../src/simulation/engine/createWorld'
 import { tick } from '../../src/simulation/engine/tick'
 import { listHumans } from '../../src/simulation/selectors'
@@ -20,10 +21,19 @@ export interface SeedMetrics {
   exploredShare: number
   /** Share of ticks spent exploring towards unknown tiles, per archetype (M5). */
   exploreSeekShare: Record<string, number>
+  /** `human.discovered` events (M6 denominator). */
+  discovered: number
+  /** `human.confirmed_knowledge` events (M6 numerator, M7). */
+  confirmed: number
+  /** `human.shared_knowledge` events. */
+  shared: number
 }
 
-export function measureSeed(seed: number, ticks: number): SeedMetrics {
-  const world = createWorld({ seed })
+/** `knowledge` false runs the V1 behaviour (A/B runs). */
+export function measureSeed(seed: number, ticks: number, knowledge = true): SeedMetrics {
+  const sim = structuredClone(DEFAULT_CONFIG)
+  sim.social.knowledge.enabled = knowledge
+  const world = createWorld({ seed, sim })
   const humans = listHumans(world)
   const criticalTicks = new Map<string, number>()
   const seekTicks = new Map<string, number>()
@@ -32,6 +42,9 @@ export function measureSeed(seed: number, ticks: number): SeedMetrics {
   let conversations = 0
   let invitations = 0
   let declines = 0
+  let discovered = 0
+  let confirmed = 0
+  let shared = 0
 
   for (let i = 0; i < ticks; i++) {
     const { events } = tick(world)
@@ -39,6 +52,9 @@ export function measureSeed(seed: number, ticks: number): SeedMetrics {
       if (event.type === 'human.conversed') conversations++
       else if (event.type === 'human.invited') invitations++
       else if (event.type === 'human.declined') declines++
+      else if (event.type === 'human.discovered') discovered++
+      else if (event.type === 'human.confirmed_knowledge') confirmed++
+      else if (event.type === 'human.shared_knowledge') shared++
     }
     for (const human of humans) {
       const { hunger, thirst } = human.needs
@@ -72,6 +88,9 @@ export function measureSeed(seed: number, ticks: number): SeedMetrics {
     conversations,
     invitations,
     declines,
+    discovered,
+    confirmed,
+    shared,
     socialZeroShare: mean(humans.map((h) => (socialZeroTicks.get(h.id) ?? 0) / ticks)),
     exploredShare: mean(explored),
     exploreSeekShare: Object.fromEntries(
@@ -89,10 +108,19 @@ export interface BalanceSummary {
   socialZeroShare: number
   exploredShare: number
   exploreSeekShare: Record<string, number>
+  conversationsTotal: number
+  discovered: number
+  confirmed: number
+  shared: number
+  /** M6: confirmed / shared (told facts that later proved true). */
+  confirmShare: number
+  /** M7: seeds with at least one confirmed fact. */
+  seedsWithConfirmed: number
 }
 
 export function summarize(results: SeedMetrics[]): BalanceSummary {
-  const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length
+  const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0)
+  const mean = (xs: number[]) => sum(xs) / xs.length
   const archetypes = new Set(results.flatMap((r) => Object.keys(r.exploreSeekShare)))
   return {
     seeds: results.length,
@@ -106,6 +134,12 @@ export function summarize(results: SeedMetrics[]): BalanceSummary {
       min: Math.min(...results.map((r) => r.declines)),
       max: Math.max(...results.map((r) => r.declines)),
     },
+    conversationsTotal: sum(results.map((r) => r.conversations)),
+    discovered: sum(results.map((r) => r.discovered)),
+    confirmed: sum(results.map((r) => r.confirmed)),
+    shared: sum(results.map((r) => r.shared)),
+    confirmShare: sum(results.map((r) => r.confirmed)) / Math.max(1, sum(results.map((r) => r.shared))),
+    seedsWithConfirmed: results.filter((r) => r.confirmed > 0).length,
     socialZeroShare: mean(results.map((r) => r.socialZeroShare)),
     exploredShare: mean(results.map((r) => r.exploredShare)),
     exploreSeekShare: Object.fromEntries(

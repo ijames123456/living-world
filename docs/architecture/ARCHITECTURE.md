@@ -133,11 +133,12 @@ A small own PRNG (sfc32 or mulberry32) with explicit state; no dependency. Each 
 |---|---|---|
 | Location | `tile → { kind, lastSeenTick, lastKnownAmount }` for water, food, shelter | choosing where to eat, drink, rest |
 | Social | `humanId → { affinity -100..100, familiarity, lastInteractionTick, lastSeenPos }` | choosing whom to approach |
-| Personal | capped list of recent experiences (`ate`, `found water`, `conversation went well`) | small preference bias |
+| Personal | capped list of recent experiences (`ate`, `found water`, `conversation went well`, `heard`, `heard_confirmed`, `heard_wrong`) | small preference bias |
+| Hearsay | `Memory.heard`: facts told by another human, with source, tick and confidence; fades, is confirmed or refuted on sight | lures Explore only; never a route (V2, `V2_KNOWLEDGE_TRANSFER.md`) |
 
 Memory can be wrong: a remembered bush may be empty when the human arrives. That outcome updates memory and is intended.
 
-Each memory entry is a discrete fact. That shape lets future knowledge transfer copy facts between humans in conversation without redesign.
+Each memory entry is a discrete fact. That shape is what lets humans tell each other facts in conversation (V2) without redesign.
 
 ### 4.5 Decision (`simulation/ai`)
 
@@ -160,6 +161,7 @@ Breadth-first search on the 8-direction tile grid without corner cutting (D-042)
 1. A initiates Socialize toward B, chosen from memory and percepts, and walks next to B.
 2. B accepts or declines on its own next decision, via its own utility. A human cannot be forced into conversation.
 3. A conversation lasts several ticks. Both humans gain social need. Affinity changes by trait compatibility plus seeded noise. An event is emitted.
+4. When a conversation completes, each side tells the other one fact (`social/knowledge.ts`). The listener stores it as hearsay, not first-hand memory.
 
 Activity kinds: `socialize` (walking to the partner or waiting for an answer) and `converse` (the conversation is running). For both, `targetId` is the partner's human id. Each human keeps `affinity` (-100..100, changed only by conversation), `familiarity` (0..100) and `lastInteractionTick` per known human in `Memory.humans`. Tuning lives in `config.social`.
 
@@ -175,6 +177,8 @@ Social event types. `actors[0]` does the verb, `actors[1]` is the other human.
 | `human.invited` | initiator, partner | none |
 | `human.declined` | decliner, initiator | none |
 | `human.conversation_started` | initiator, partner | none |
+| `human.shared_knowledge` | speaker, listener | `what` (water, food or shelter); only new facts |
+| `human.confirmed_knowledge` | listener, original speaker | `what`; the listener saw the told fact |
 | `human.conversed` | initiator, partner | `ticks`, `completed` (false when a priority rule interrupted it), `affinityChange` in actor order |
 
 The store keeps the newest `EVENT_LOG_CAPACITY` (200) events, each with a sequence `id`.

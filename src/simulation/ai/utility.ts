@@ -1,16 +1,15 @@
 import { nextFloat } from '../../shared/rng/rng'
 import { distance, type TilePos } from '../../shared/utils/grid'
 import type { Activity } from '../human/activity'
-import { contains } from '../world/structures'
 import type { DecisionInput } from './decide'
 import { socializeTargets } from './social'
 import {
+  areaRoute,
   begin,
   bushRoute,
   explorePlan,
   knowsShelter,
   restPlan,
-  route,
   waterRoute,
 } from './targets'
 
@@ -37,7 +36,7 @@ function homeRoute(input: DecisionInput): TilePos[] | null {
   const half = Math.floor(area.size / 2)
   const centre = { x: area.pos.x + half, y: area.pos.y + half }
   if (distance(input.self.position, centre) <= input.config.ai.roamRadius) return null
-  return route(input, (pos) => contains(area, pos))
+  return areaRoute(input, area)
 }
 
 /** Scores every feasible action from memory and returns the best one. */

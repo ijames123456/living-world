@@ -38,7 +38,7 @@ Before a milestone: all four, then a browser check (`npm run dev`, speed 32×, s
 
 ## Balance runs
 
-The balance numbers in `PROGRESS.md` (20 seeds × 10 000 ticks) come from a scratch harness that is not in the repository. The checks in `survival.test.ts` and `socialize.test.ts` are the repeatable subset.
+`tests/balance/` holds the balance harness (20 seeds × 10 000 ticks, about 5 minutes). It is skipped in `npm test`. Run `BALANCE=1 BALANCE_OUT=file.json npx vitest run tests/balance`; add `BALANCE_OFF=1` for the V1 baseline (`knowledge.enabled` false). With `BALANCE=1` the run also checks M1 to M7 of `V2_KNOWLEDGE_TRANSFER.md` section 11.1 for the knowledge-on run. The checks in `survival.test.ts` and `socialize.test.ts` are the fast subset.
 
 ## Known limitations
 

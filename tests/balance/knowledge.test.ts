@@ -3,16 +3,16 @@ import { measureSeed, summarize } from './metrics'
 
 /**
  * Balance run for V2 knowledge transfer (seeds 0 to 19, 10 000 ticks). Slow, so it runs only
- * with `BALANCE=1 npx vitest run tests/balance`. Set `BALANCE_OUT=file.json` to save the numbers; the band checks
- * are added when the feature lands (T-028).
+ * with `BALANCE=1 npx vitest run tests/balance`. Set `BALANCE_OUT=file.json` to save the numbers; the band checks (M1 to M7) apply to the knowledge-on run (T-028).
  */
 // The project has no Node types (no `@types/node`), so declare the little this file uses.
 declare const process: { env: Record<string, string | undefined> }
 const enabled = process.env.BALANCE === '1'
 
 describe.skipIf(!enabled)('balance baseline', () => {
-  it('measures M1 to M5 over 20 seeds x 10 000 ticks', { timeout: 600_000 }, async () => {
-    const results = Array.from({ length: 20 }, (_, seed) => measureSeed(seed, 10_000))
+  it('measures M1 to M7 over 20 seeds x 10 000 ticks', { timeout: 600_000 }, async () => {
+    const knowledge = process.env.BALANCE_OFF !== '1'
+    const results = Array.from({ length: 20 }, (_, seed) => measureSeed(seed, 10_000, knowledge))
     const summary = summarize(results)
     const text = JSON.stringify({ summary, results }, null, 2)
     // Set BALANCE_OUT to a file path to keep the numbers; vitest hides console output.
@@ -25,6 +25,18 @@ describe.skipIf(!enabled)('balance baseline', () => {
     }
     expect(summary.seeds).toBe(20)
     expect(summary.seedsReachedZero).toBe(0)
+    if (knowledge) {
+      // Bands from V2_KNOWLEDGE_TRANSFER.md 11.1; baselines measured at 1834469 with the feature off.
+      expect(summary.worstCriticalShare).toBeLessThanOrEqual(0.0082)
+      expect(summary.conversationsTotal).toBeGreaterThanOrEqual(316)
+      expect(summary.conversationsTotal).toBeLessThanOrEqual(474)
+      expect(summary.exploredShare).toBeLessThanOrEqual(0.4166 * 1.15)
+      expect(summary.exploreSeekShare.explorer).toBeGreaterThanOrEqual(0.3)
+      expect(summary.exploreSeekShare.settler).toBeGreaterThanOrEqual(0.063 / 2)
+      expect(summary.confirmShare).toBeGreaterThanOrEqual(0.05)
+      expect(summary.confirmShare).toBeLessThanOrEqual(0.5)
+      expect(summary.seedsWithConfirmed).toBeGreaterThanOrEqual(8)
+    }
   })
 })
 

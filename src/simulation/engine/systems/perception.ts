@@ -1,7 +1,7 @@
-import { perceive, type Percepts } from '../../perception/perceive'
-import { listHumans } from '../../selectors'
+import { listVisible, perceive, type Percepts } from '../../perception/perceive'
 import type { WorldState } from '../types'
 
 export function perceptionSystem(world: WorldState): Map<string, Percepts> {
-  return new Map(listHumans(world).map((human) => [human.id, perceive(world, human)]))
+  const things = listVisible(world)
+  return new Map(things.humans.map((human) => [human.id, perceive(world, human, things)]))
 }

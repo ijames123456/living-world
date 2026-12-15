@@ -252,10 +252,12 @@ Run 20 seeds x 10 000 ticks (seeds 0 to 19 [unverified: D-049 seed list not reco
 | M3 | `human.conversed` events, total over the 20 seeds | 395 measured in T-022 (the 93 to 430 in D-049 are totals, not per seed) | 316 to 474 (baseline -20% to +20%) |
 | M4 | Mean explored share of the map per human at tick 10 000 | 40.8% measured in T-022 | <= baseline x 1.15 |
 | M5 | Explore-seek share explorer / settler | 38% / 7% | explorer >= 30%; settler not below half its measured baseline |
-| M6 | Share of first-hand discoveries that confirm hearsay (`confirmed_knowledge` / `discovered`) | 0 | between 5% and 35% |
-| M7 | Seeds with at least one confirmed fact | 0 | >= 15 of 20 |
+| M6 | Share of told facts that later prove true (`confirmed_knowledge` / `shared_knowledge`) | 0 | between 5% and 50% |
+| M7 | Seeds with at least one confirmed fact | 0 | >= 8 of 20 |
 
 M1 to M3 guard survival and social behaviour. M4 and M5 guard Explore. M6 and M7 prove the feature does something, without dominating discovery. Bands for M3 to M7 are proposals for the owner (Q6).
+
+T-028 result (20 seeds, HEAD `1834469`, on vs off): M1 0.21% (off 0.81%), M2 none, M3 451 (off 443), M4 41.4% (off 41.7%), M5 explorer 37.3% / settler 6.6% (off 37.6% / 6.3%), M6 37.8% (17 confirmed of 45 told), M7 10 of 20. With the first bands, M6 (denominator `discovered`, 5 626) read 0.3% and M7 needed 15. Told facts are rare (about 2 per seed), so the owner approved on 2026-12-15 the bands above: M6 is measured against told facts and capped at 50%, M7 is >= 8 of 20. One tuning round (`lurePerStep` 1, `minConversationFraction` 0.5, `maxFactAgeTicks` 2880, `sameWaterRadius` 3) changed almost nothing, so the defaults stay.
 
 [verified] No balance script is in the repository: `tests/human/survival.test.ts` runs 5 seeds, and the D-049 numbers came from an uncommitted run. T1 adds a script so the numbers can be reproduced.
 

@@ -2,7 +2,7 @@ import { nextFloat, nextInt, type RngState } from '../../shared/rng/rng'
 import { neighbors4, toIndex, type GridSize, type TilePos } from '../../shared/utils/grid'
 import type { Traits } from '../engine/types'
 import type { Memory } from '../memory/memory'
-import { pathTo, searchFrom } from './search'
+import { pathTo, searchMatching, type Search } from './search'
 
 const NOISE_STEPS = 3
 
@@ -63,9 +63,9 @@ export function besideWater({ width, height }: GridSize, tiles: Memory['tiles'],
 }
 
 /** Whether the search reached a remembered drinking spot. */
-function reachesWater(size: GridSize, tiles: Memory['tiles'], steps: Int32Array): boolean {
-  for (let index = 0; index < steps.length; index++) {
-    if (steps[index]! >= 0 && besideWater(size, tiles, index)) return true
+function reachesWater(size: GridSize, tiles: Memory['tiles'], { order, reached }: Search): boolean {
+  for (let i = 0; i < reached; i++) {
+    if (besideWater(size, tiles, order[i]!)) return true
   }
   return false
 }
@@ -98,15 +98,17 @@ export function chooseExplorePath(
     social: { knowledge: { lurePerStep: number } }
   },
   lure: Lure | null = null,
+  /** A complete search over remembered grass from `from`, if one was already made. */
+  search: Search | null = null,
 ): TilePos[] | null {
   const { tiles } = memory
-  const search = searchFrom(size, from, (index) => tiles[index] === 'grass')
+  search ??= searchMatching(size, from, tiles, 'grass')
   const { steps } = search
   const shelter = Object.values(memory.places).find((place) => place.kind === 'shelter')
   const home = shelter?.pos ?? from
   // Until water can be walked to, everyone searches near home first: on a large map a
   // human who heads straight out can miss the nearby lakes and run dry far from any (D-031).
-  const knowsWater = reachesWater(size, tiles, steps)
+  const knowsWater = reachesWater(size, tiles, search)
   const homePull = knowsWater
     ? personality.caution - personality.curiosity
     : Math.max(personality.caution - personality.curiosity, SEARCH_HOME_PULL)

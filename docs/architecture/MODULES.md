@@ -29,13 +29,15 @@ What each module does in V1. The design and the reasons are in `ARCHITECTURE.md`
 | `human/createHumans.ts` | Explorer, Settler and Social with seeded secondary traits. |
 | `human/activity.ts`, `movement.ts` | Activity kinds and interpolated tile movement. |
 | `perception/perceive.ts` | Percepts inside the vision radius. |
-| `memory/memory.ts` | Location, social and experience memory. |
+| `memory/memory.ts` | Location, social and experience memory; `HeardFact` and `Memory.heard`. |
+| `memory/heard.ts` | Pure hearsay functions: key, confidence, store, confirm, refute, forget. |
 | `ai/decide.ts` | Entry point; gets `DecisionInput`, never the world (knowledge boundary). |
 | `ai/priority.ts` | Priority rules for critical needs. |
 | `ai/utility.ts` | Utility AI for ordinary activities, including walking home when lonely (D-049). |
 | `ai/explore.ts` | Frontier choice with the home range by curiosity (D-049) and roaming (D-035). |
 | `ai/search.ts`, `targets.ts` | Path search over remembered tiles; choice of food, water and shelter targets. |
 | `ai/social.ts` | Partner choice and the answer to an invitation (D-045, D-046). |
+| `social/knowledge.ts` | Which fact each side tells, and storing it in the listener. |
 | `social/conversation.ts`, `affinity.ts`, `pairs.ts` | Invitation, chase, conversation and affinity changes. |
 | `selectors.ts`, `worldStatus.ts` | Read-only views for UI and rendering; world totals. |
 
