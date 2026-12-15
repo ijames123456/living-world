@@ -1,9 +1,11 @@
 import * as Phaser from 'phaser'
+import { Activity, ScrollText, User } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { WorldScene } from '../rendering/scenes/WorldScene'
 import { createWorld } from '../simulation/engine/createWorld'
 import { EventLog } from '../ui/EventLog'
 import { HumanInspector } from '../ui/HumanInspector'
+import { Panel } from '../ui/Panel'
 import { TimeControls } from '../ui/TimeControls'
 import { WorldStatus } from '../ui/WorldStatus'
 import { SimulationStore, useSimulation } from './store'
@@ -14,10 +16,18 @@ function seedFromUrl(): number {
   return Number.isSafeInteger(seed) ? seed : 1
 }
 
+type PanelId = 'inspector' | 'status' | 'log'
+
 export function App() {
   const container = useRef<HTMLDivElement>(null)
   const [store] = useState(() => new SimulationStore(createWorld({ seed: seedFromUrl() })))
   const snapshot = useSimulation(store)
+  const [open, setOpen] = useState<Record<PanelId, boolean>>({
+    inspector: true,
+    status: true,
+    log: true,
+  })
+  const toggle = (id: PanelId) => setOpen((current) => ({ ...current, [id]: !current[id] }))
 
   useEffect(() => store.start(), [store])
 
@@ -34,28 +44,42 @@ export function App() {
   }, [store])
 
   return (
-    <main>
-      <header>
-        <h1>Living World</h1>
-        <span>Seed: {snapshot.seed}</span>
-        <TimeControls
-          tick={snapshot.tick}
-          paused={snapshot.paused}
-          speed={snapshot.speed}
-          onPause={store.setPaused}
-          onSpeed={store.setSpeed}
-        />
+    <main className="relative h-full w-full overflow-hidden font-sans text-slate-100">
+      <div ref={container} className="absolute inset-0 cursor-grab active:cursor-grabbing" />
+      <header className="pointer-events-none absolute inset-x-0 top-0 flex flex-wrap items-center gap-4 p-3">
+        <div className="pointer-events-auto flex items-center gap-4 rounded-lg border border-slate-700 bg-slate-900/90 px-3 py-2 shadow-lg backdrop-blur">
+          <h1 className="m-0 text-base font-semibold">Living World</h1>
+          <span className="text-sm text-slate-400">Seed: {snapshot.seed}</span>
+          <TimeControls
+            tick={snapshot.tick}
+            paused={snapshot.paused}
+            speed={snapshot.speed}
+            onPause={store.setPaused}
+            onSpeed={store.setSpeed}
+          />
+        </div>
       </header>
-      <div className="layout">
-        <div ref={container} className="world-view" />
-        <HumanInspector
-          humans={snapshot.humans}
-          selectedId={snapshot.selectedHumanId}
-          onSelect={store.selectHuman}
-        />
-        <div className="panels">
-          <WorldStatus tick={snapshot.tick} status={snapshot.worldStatus} />
-          <EventLog events={snapshot.events} humans={snapshot.humans} />
+      <div className="pointer-events-none absolute bottom-3 right-3 top-16 flex w-80 max-w-[calc(100%-1.5rem)] flex-col gap-2">
+        <div className="pointer-events-auto flex min-h-0 flex-col gap-2">
+          <Panel title="ตัวละคร" icon={User} open={open.inspector} onToggle={() => toggle('inspector')}>
+            <HumanInspector
+              humans={snapshot.humans}
+              selectedId={snapshot.selectedHumanId}
+              onSelect={store.selectHuman}
+            />
+          </Panel>
+          <Panel
+            title="สถานะโลก"
+            icon={Activity}
+            open={open.status}
+            onToggle={() => toggle('status')}
+            fixed
+          >
+            <WorldStatus tick={snapshot.tick} status={snapshot.worldStatus} />
+          </Panel>
+          <Panel title="บันทึกเหตุการณ์" icon={ScrollText} open={open.log} onToggle={() => toggle('log')}>
+            <EventLog events={snapshot.events} humans={snapshot.humans} />
+          </Panel>
         </div>
       </div>
     </main>

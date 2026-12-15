@@ -1,3 +1,4 @@
+import { Clock, Pause, Play } from 'lucide-react'
 import { SPEEDS, type Speed } from '../app/store'
 import { formatTime } from './time'
 
@@ -11,14 +12,33 @@ interface Props {
 
 export function TimeControls({ tick, paused, speed, onPause, onSpeed }: Props) {
   return (
-    <div className="controls">
-      <strong>{formatTime(tick)}</strong>
-      <button onClick={() => onPause(!paused)}>{paused ? 'เล่นต่อ' : 'หยุดชั่วคราว'}</button>
-      {SPEEDS.map((value) => (
-        <button key={value} aria-pressed={speed === value} onClick={() => onSpeed(value)}>
-          {value}×
-        </button>
-      ))}
+    <div className="flex items-center gap-2">
+      <span className="flex items-center gap-1.5 font-semibold tabular-nums">
+        <Clock size={16} aria-hidden />
+        {formatTime(tick)}
+      </span>
+      <button
+        type="button"
+        title={paused ? 'เล่นต่อ' : 'หยุดชั่วคราว'}
+        aria-label={paused ? 'เล่นต่อ' : 'หยุดชั่วคราว'}
+        onClick={() => onPause(!paused)}
+        className="cursor-pointer rounded-md bg-slate-700 p-1.5 hover:bg-slate-600"
+      >
+        {paused ? <Play size={16} aria-hidden /> : <Pause size={16} aria-hidden />}
+      </button>
+      <div className="flex gap-1">
+        {SPEEDS.map((value) => (
+          <button
+            type="button"
+            key={value}
+            aria-pressed={speed === value}
+            onClick={() => onSpeed(value)}
+            className="cursor-pointer rounded-md bg-slate-700 px-2 py-1 text-xs tabular-nums hover:bg-slate-600 aria-pressed:bg-emerald-600 aria-pressed:font-semibold"
+          >
+            {value}×
+          </button>
+        ))}
+      </div>
     </div>
   )
 }
