@@ -14,7 +14,7 @@ import {
 const DISTANCE_COST = 0.004
 const NOISE = 0.02
 
-export const urgency = (need: number) => (1 - need / 100) ** 2
+const urgency =(need: number) => (1 - need / 100) ** 2
 
 /** Scores every feasible action from memory and returns the best one. */
 export function decideByUtility(input: DecisionInput): Activity | null {

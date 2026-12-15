@@ -181,5 +181,6 @@ function describeExperience(experience: Experience, nameOf: (id: string) => stri
 }
 
 function formatSigned(value: number): string {
-  return value > 0 ? `+${value}` : String(value)
+  const rounded = Math.round(value)
+  return rounded > 0 ? `+${rounded}` : String(rounded)
 }

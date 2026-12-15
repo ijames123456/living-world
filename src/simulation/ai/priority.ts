@@ -3,7 +3,7 @@ import type { Activity } from '../human/activity'
 import type { DecisionInput } from './decide'
 import { begin, bushRoute, explorePlan, restPlan, stillExploring, waterRoute } from './targets'
 
-/** Social has no rule until Socialize exists (D-032). */
+/** Priority rules cover survival needs only. Social is scored by Utility AI (D-045). */
 export type SurvivalNeed = Exclude<NeedKind, 'social'>
 
 const SERVES: Record<SurvivalNeed, Activity['kind'][]> = {
