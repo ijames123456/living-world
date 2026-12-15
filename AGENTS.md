@@ -49,7 +49,7 @@ docs/{vision,architecture,specifications,decisions,development}/
 - Element with an interactive role and a handler must be focusable (S6852): put `onKeyDown` on the focusable children (e.g. the `role="tab"` buttons), not on the `role="tablist"` container. Do not add `tabIndex` to a container just to silence it.
 - Optional chain over `a && a.b` / `!a || a.b !== x` guards (S6582): write `a?.b !== x`.
 - No loop whose body always throws or returns (S1751): use `if`. Do not loop just to read the first item.
-- No redundant type alias (S6564): `type X = never` or `= string` is replaced by the type itself, with the doc comment moved to its use.
+- No redundant type alias (S6564): `type X = string` is replaced by the type itself. Keep a named alias that docs or future code build on (`Command = never`) and mark it `// NOSONAR S6564` with the reason.
 - `reduce()` always takes an initial value (S6959). Seed with the first item when the array is known non-empty and the callback is a pick-one comparator.
 - Every SonarQube issue fixed adds a rule here: rule key, what to do instead. Fix all occurrences, not only the flagged line.
 - Tailwind: use the canonical utility the editor suggests (`suggestCanonicalClasses`), e.g. `wrap-anywhere` not `[overflow-wrap:anywhere]`.

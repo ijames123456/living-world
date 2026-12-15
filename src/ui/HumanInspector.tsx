@@ -55,7 +55,7 @@ function onTabKeyDown(event: KeyboardEvent<HTMLButtonElement>, tab: TabId, onTab
   const id = TABS[next]?.id
   if (!id) return
   onTab(id)
-  event.currentTarget.parentElement?.querySelector<HTMLElement>(`#human-tab-${id}`)?.focus()
+  event.currentTarget.closest('[role="tablist"]')?.querySelector<HTMLElement>(`#human-tab-${id}`)?.focus()
 }
 
 const row = 'flex items-center justify-between gap-3'
