@@ -15,6 +15,7 @@ import { createSaver, exportWorld, importWorld, indexedDbStore, loadWorld, migra
 import { SimulationStore, useSimulation } from './store'
 
 const AUTOSAVE_MS = 5000
+const REVOKE_DELAY_MS = 10_000
 
 const seedParam = new URLSearchParams(window.location.search).get('seed')
 
@@ -37,6 +38,12 @@ async function bootWorld() {
   return loadWorld(db)
 }
 
+/**
+ * The store that owns the saved world. A replaced game's autosave handlers can fire before React
+ * tears them down; they check this and skip, so the old world never overwrites the new one.
+ */
+let activeStore: SimulationStore | null = null
+
 type PanelId = 'inspector' | 'status' | 'log'
 
 export function App() {
@@ -48,8 +55,10 @@ export function App() {
     let alive = true
     void bootWorld().then((world) => {
       if (!alive) return
-      if (world) setStore(new SimulationStore(world))
-      else setDialogOpen(true)
+      if (world) {
+        activeStore = new SimulationStore(world)
+        setStore(activeStore)
+      } else setDialogOpen(true)
       setBooted(true)
     })
     return () => {
@@ -58,8 +67,10 @@ export function App() {
   }, [])
 
   const replaceWorld = (world: WorldState) => {
+    const next = new SimulationStore(world)
+    activeStore = next
     if (autosaveEnabled) void saver.save(world)
-    setStore(new SimulationStore(world))
+    setStore(next)
     setDialogOpen(false)
   }
 
@@ -108,7 +119,10 @@ function Game({ store, onNewGame, onImport }: GameProps) {
     setSaveNote(note)
     window.setTimeout(() => setSaveNote(null), 2000)
   }
-  const manualSave = () => void saver.save(store.world).then((ok) => flash(ok ? 'saved' : 'failed'))
+  const manualSave = () => {
+    if (activeStore !== store) return
+    void saver.save(store.world).then((ok) => flash(ok ? 'saved' : 'failed'))
+  }
   const exportFile = async () => {
     try {
       const url = URL.createObjectURL(await exportWorld(store.world))
@@ -116,13 +130,19 @@ function Game({ store, onNewGame, onImport }: GameProps) {
       link.href = url
       link.download = `living-world-seed${store.world.seed}-tick${store.world.tick}.json.gz`
       link.click()
-      URL.revokeObjectURL(url)
+      // Some browsers read the blob after click() returns; revoke it later.
+      window.setTimeout(() => URL.revokeObjectURL(url), REVOKE_DELAY_MS)
     } catch {
       flash('failed')
     }
   }
   const importFile = async (file: File | undefined) => {
-    if (file && !(await onImport(file))) flash('badFile')
+    if (!file) return
+    const warning = autosaveEnabled
+      ? 'นำเข้าไฟล์จะแทนที่โลกปัจจุบันและทับเซฟเดิม ต้องการดำเนินการต่อหรือไม่?'
+      : 'นำเข้าไฟล์จะแทนที่โลกปัจจุบัน ต้องการดำเนินการต่อหรือไม่?'
+    if (!window.confirm(warning)) return
+    if (!(await onImport(file))) flash('badFile')
   }
 
   useEffect(() => store.start(), [store])
@@ -130,7 +150,7 @@ function Game({ store, onNewGame, onImport }: GameProps) {
   useEffect(() => {
     if (!autosaveEnabled) return
     const save = () => {
-      void saver.save(store.world)
+      if (activeStore === store) void saver.save(store.world)
     }
     const onHide = () => {
       if (document.visibilityState === 'hidden') save()

@@ -179,27 +179,46 @@ export function placeGroves(
   return groves
 }
 
-/** Picks distinct tiles in the cleared ring just outside the shelter. */
-/** Tiles within `reach` of the shelter centre that are outside the shelter and on the map. */
-function spawnTiles(config: SimConfig, shelter: TilePos, inner: number, reach: number): TilePos[] {
+/**
+ * Grass tiles within `reach` of the shelter centre that are outside the shelter, on the map and
+ * free of bushes. Water, trees, rocks and bushes are skipped so a grown ring never spawns there.
+ */
+function spawnTiles(
+  config: SimConfig,
+  map: TileMap,
+  shelter: TilePos,
+  inner: number,
+  reach: number,
+  bushes: ReadonlySet<number>,
+): TilePos[] {
   const tiles: TilePos[] = []
   for (let y = shelter.y - reach; y <= shelter.y + reach; y++) {
     for (let x = shelter.x - reach; x <= shelter.x + reach; x++) {
       if (x < 0 || y < 0 || x >= config.mapSize || y >= config.mapSize) continue
-      if (distance({ x, y }, shelter) > inner) tiles.push({ x, y })
+      if (distance({ x, y }, shelter) <= inner) continue
+      const index = toIndex(map, { x, y })
+      if (map.tiles[index] === 'grass' && !bushes.has(index)) tiles.push({ x, y })
     }
   }
   return tiles
 }
 
-export function placeSpawns(rng: RngState, config: SimConfig, shelter: TilePos): TilePos[] {
+/** Picks distinct spawn tiles in the cleared ring just outside the shelter. */
+export function placeSpawns(
+  rng: RngState,
+  config: SimConfig,
+  map: TileMap,
+  shelter: TilePos,
+  bushPositions: TilePos[],
+): TilePos[] {
   const inner = Math.floor(config.shelterSize / 2)
+  const bushes = new Set(bushPositions.map((pos) => toIndex(map, pos)))
   // The ring grows only when it holds too few tiles, so small groups spawn as before.
   let reach = inner + 2
-  let free = spawnTiles(config, shelter, inner, reach)
+  let free = spawnTiles(config, map, shelter, inner, reach, bushes)
   while (free.length < config.humanCount && reach < config.mapSize) {
     reach++
-    free = spawnTiles(config, shelter, inner, reach)
+    free = spawnTiles(config, map, shelter, inner, reach, bushes)
   }
   const spawns: TilePos[] = []
   while (spawns.length < config.humanCount && free.length > 0) {

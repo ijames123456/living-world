@@ -20,7 +20,10 @@ export function createWorld({ seed, sim = DEFAULT_CONFIG }: WorldConfig): WorldS
   const lakes = placeLakes(layout, map, config, shelter)
   const centres = lakes.map((lake) => lake.centre)
   const bushes = placeGroves(layout, map, config, shelter, centres).flat()
-  const spawnPoints = placeSpawns(layout, config, shelter)
+  const spawnPoints = placeSpawns(layout, config, map, shelter, bushes)
+  if (spawnPoints.length < config.humanCount) {
+    throw new Error(`Only ${spawnPoints.length} spawn tiles for ${config.humanCount} humans`)
+  }
 
   const shores = lakes.map((lake) => shoreOf(map, lake))
   ensureReachable(map, shelter, [...spawnPoints, ...bushes, ...shores.map((shore) => shore[0]!)])
