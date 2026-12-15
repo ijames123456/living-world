@@ -26,21 +26,34 @@ describe('createWorld', () => {
       const water = resources.filter((r) => r.kind === 'water')
       const reached = reachableFrom(map, shelter.pos)
       const where = `seed ${seed}`
+      const centre = { x: shelter.pos.x + 1, y: shelter.pos.y + 1 }
 
-      expect(map.tiles.length, where).toBe(64 * 64)
-      expect(water.length, where).toBe(1)
-      expect(water[0]!.accessTiles.length, where).toBeGreaterThan(0)
+      expect(map.tiles.length, where).toBe(256 * 256)
+      expect(water.length, where).toBe(config.lake.count)
+      for (const lake of water) expect(lake.accessTiles.length, where).toBeGreaterThan(0)
+      expect(distance(water[0]!.pos, centre), where).toBeLessThanOrEqual(
+        config.lake.maxShelterDistance + 1,
+      )
       expect(food.length, where).toBeGreaterThanOrEqual(
         config.groves.count * config.groves.minBushes,
+      )
+      const nearFood = food.filter(
+        (f) => distance(f.pos, centre) <= config.groves.maxNearDistance + config.groves.radius + 1,
+      )
+      expect(nearFood.length, where).toBeGreaterThanOrEqual(
+        config.groves.nearCount * config.groves.minBushes,
       )
       expect(new Set(food.map((f) => toIndex(map, f.pos))).size, where).toBe(food.length)
       expect(world.spawnPoints.length, where).toBe(3)
 
-      const targets = [...world.spawnPoints, ...food.map((f) => f.pos), ...water[0]!.accessTiles]
+      const targets = [
+        ...world.spawnPoints,
+        ...food.map((f) => f.pos),
+        ...water.flatMap((w) => w.accessTiles),
+      ]
       for (const pos of targets) {
         expect(reached[toIndex(map, pos)], `${where} at ${pos.x},${pos.y}`).toBe(true)
       }
-      const centre = { x: shelter.pos.x + 1, y: shelter.pos.y + 1 }
       for (const bush of food) {
         expect(distance(bush.pos, centre), where).toBeGreaterThan(1)
       }

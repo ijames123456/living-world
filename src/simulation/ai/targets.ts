@@ -1,22 +1,24 @@
 /** Turns remembered places into activities. Nothing here reads the world. */
-import { findPath, neighbors4, toIndex, type TilePos } from '../../shared/utils/grid'
+import { toIndex, type TilePos } from '../../shared/utils/grid'
 import type { Activity } from '../human/activity'
 import type { Place } from '../memory/memory'
 import { contains } from '../world/structures'
 import type { DecisionInput } from './decide'
-import { chooseExplorePath, isFrontier } from './explore'
+import { besideWater, chooseExplorePath, isFrontier } from './explore'
+import { findRoute } from './search'
 
 const mapSize = ({ config }: DecisionInput) => ({ width: config.mapSize, height: config.mapSize })
 
+/** Shortest route over remembered grass to a goal tile index, starting with the current tile. */
+function routeTo(input: DecisionInput, isGoal: (index: number) => boolean): TilePos[] | null {
+  const { tiles } = input.memory
+  return findRoute(mapSize(input), input.self.position, isGoal, (index) => tiles[index] === 'grass')
+}
+
 /** Shortest route over remembered grass, starting with the current tile. */
 export function route(input: DecisionInput, isGoal: (pos: TilePos) => boolean): TilePos[] | null {
-  const size = mapSize(input)
-  return findPath(
-    size,
-    input.self.position,
-    isGoal,
-    (pos) => input.memory.tiles[toIndex(size, pos)] === 'grass',
-  )
+  const { width } = mapSize(input)
+  return routeTo(input, (index) => isGoal({ x: index % width, y: Math.floor(index / width) }))
 }
 
 export function begin(
@@ -42,9 +44,7 @@ export function begin(
 /** A drinking spot is remembered grass next to remembered water (D-023). */
 export function waterRoute(input: DecisionInput): TilePos[] | null {
   const size = mapSize(input)
-  return route(input, (pos) =>
-    neighbors4(size, pos).some((p) => input.memory.tiles[toIndex(size, p)] === 'water'),
-  )
+  return routeTo(input, (index) => besideWater(size, input.memory.tiles, index))
 }
 
 export function believedToHaveFood(place: Place, { tick, config }: DecisionInput): boolean {
@@ -60,7 +60,7 @@ export function bushRoute(input: DecisionInput): { path: TilePos[]; id: string }
     if (believedToHaveFood(place, input)) bushes.set(toIndex(size, place.pos), id)
   }
   if (bushes.size === 0) return null
-  const path = route(input, (pos) => bushes.has(toIndex(size, pos)))
+  const path = routeTo(input, (index) => bushes.has(index))
   return path && { path, id: bushes.get(toIndex(size, path[path.length - 1]!))! }
 }
 

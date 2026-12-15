@@ -5,9 +5,20 @@ export interface SimConfig {
   /** Noise feature size in tiles, and the value above which the feature appears. */
   forest: { scale: number; threshold: number }
   rock: { scale: number; threshold: number }
-  lake: { radius: number; minShelterDistance: number; maxShelterDistance: number }
+  /** The first `nearCount` lakes lie between the two shelter distances; the others anywhere. */
+  lake: {
+    count: number
+    nearCount: number
+    radius: number
+    minShelterDistance: number
+    maxShelterDistance: number
+    minSpacing: number
+  }
+  /** The first `nearCount` groves lie within `maxNearDistance` of the shelter. */
   groves: {
     count: number
+    nearCount: number
+    maxNearDistance: number
     radius: number
     minBushes: number
     maxBushes: number
@@ -79,12 +90,21 @@ export interface SimConfig {
 }
 
 export const DEFAULT_CONFIG: SimConfig = {
-  mapSize: 64,
+  mapSize: 256,
   forest: { scale: 7, threshold: 0.62 },
   rock: { scale: 4, threshold: 0.8 },
-  lake: { radius: 5, minShelterDistance: 14, maxShelterDistance: 24 },
+  lake: {
+    count: 12,
+    nearCount: 2,
+    radius: 5,
+    minShelterDistance: 14,
+    maxShelterDistance: 24,
+    minSpacing: 32,
+  },
   groves: {
-    count: 4,
+    count: 48,
+    nearCount: 4,
+    maxNearDistance: 28,
     radius: 2,
     minBushes: 3,
     maxBushes: 5,

@@ -1,28 +1,15 @@
 import { createRng, deriveSeed } from '../../shared/rng/rng'
-import { neighbors4, toIndex, type TilePos } from '../../shared/utils/grid'
+import { toIndex } from '../../shared/utils/grid'
 import { createHumans } from '../human/createHumans'
-import { placeGroves, placeLake, placeShelter, placeSpawns } from '../world/structures'
+import { placeGroves, placeLakes, placeShelter, placeSpawns, shoreOf } from '../world/structures'
 import { generateTerrain } from '../world/terrain'
 import { ensureReachable, reachableFrom } from '../world/validate'
 import { DEFAULT_CONFIG, type SimConfig } from './config'
-import type { TileMap, WorldState } from './types'
+import type { WorldState } from './types'
 
 export interface WorldConfig {
   seed: number
   sim?: SimConfig
-}
-
-function shoreTiles(map: TileMap): TilePos[] {
-  const shore: TilePos[] = []
-  for (let y = 0; y < map.height; y++) {
-    for (let x = 0; x < map.width; x++) {
-      if (map.tiles[toIndex(map, { x, y })] !== 'grass') continue
-      if (neighbors4(map, { x, y }).some((n) => map.tiles[toIndex(map, n)] === 'water')) {
-        shore.push({ x, y })
-      }
-    }
-  }
-  return shore
 }
 
 export function createWorld({ seed, sim = DEFAULT_CONFIG }: WorldConfig): WorldState {
@@ -30,12 +17,13 @@ export function createWorld({ seed, sim = DEFAULT_CONFIG }: WorldConfig): WorldS
   const map = generateTerrain(seed, config)
   const layout = createRng(deriveSeed(seed, 'layout'))
   const shelter = placeShelter(layout, map, config)
-  const lake = placeLake(layout, map, config, shelter)
-  const bushes = placeGroves(layout, map, config, shelter, lake).flat()
+  const lakes = placeLakes(layout, map, config, shelter)
+  const centres = lakes.map((lake) => lake.centre)
+  const bushes = placeGroves(layout, map, config, shelter, centres).flat()
   const spawnPoints = placeSpawns(layout, config, shelter)
 
-  const shore = shoreTiles(map)
-  ensureReachable(map, shelter, [...spawnPoints, ...bushes, shore[0]!])
+  const shores = lakes.map((lake) => shoreOf(map, lake))
+  ensureReachable(map, shelter, [...spawnPoints, ...bushes, ...shores.map((shore) => shore[0]!)])
   const reached = reachableFrom(map, shelter)
 
   const world: WorldState = {
@@ -62,13 +50,15 @@ export function createWorld({ seed, sim = DEFAULT_CONFIG }: WorldConfig): WorldS
     size: config.shelterSize,
   }
 
-  const waterId = newId('water')
-  world.resources[waterId] = {
-    id: waterId,
-    kind: 'water',
-    pos: lake,
-    accessTiles: shore.filter((pos) => reached[toIndex(map, pos)]),
-  }
+  lakes.forEach((lake, i) => {
+    const id = newId('water')
+    world.resources[id] = {
+      id,
+      kind: 'water',
+      pos: lake.centre,
+      accessTiles: shores[i]!.filter((pos) => reached[toIndex(map, pos)]),
+    }
+  })
 
   for (const pos of bushes) {
     const id = newId('food')

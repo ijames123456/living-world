@@ -10,23 +10,35 @@ export function contains({ pos, size }: Pick<Structure, 'pos' | 'size'>, tile: T
   return tile.x >= pos.x && tile.y >= pos.y && tile.x < pos.x + size && tile.y < pos.y + size
 }
 
+/** Where `sampleTile` draws from: a square of half-width `range` around `centre`. */
+interface Area {
+  centre: TilePos
+  range: number
+}
+
 /**
- * Picks a random tile at least `edge` tiles from the border. Returns the first
- * candidate with a non-negative score, otherwise the best one seen.
+ * Picks a random tile at least `edge` tiles from the border, inside `area` if
+ * given. Returns the first candidate with a non-negative score, otherwise the
+ * best one seen.
  */
 function sampleTile(
   rng: RngState,
   map: TileMap,
   edge: number,
   score: (pos: TilePos) => number,
+  area?: Area,
 ): TilePos {
-  let best: TilePos = { x: edge, y: edge }
+  const low = (c: number) => Math.max(edge, area ? c - area.range : edge)
+  const high = (c: number, size: number) =>
+    Math.min(size - 1 - edge, area ? c + area.range : size - 1 - edge)
+  const x0 = low(area?.centre.x ?? 0)
+  const x1 = high(area?.centre.x ?? 0, map.width)
+  const y0 = low(area?.centre.y ?? 0)
+  const y1 = high(area?.centre.y ?? 0, map.height)
+  let best: TilePos = { x: x0, y: y0 }
   let bestScore = -Infinity
   for (let i = 0; i < ATTEMPTS; i++) {
-    const pos = {
-      x: nextInt(rng, edge, map.width - 1 - edge),
-      y: nextInt(rng, edge, map.height - 1 - edge),
-    }
+    const pos = { x: nextInt(rng, x0, x1), y: nextInt(rng, y0, y1) }
     const value = score(pos)
     if (value >= 0) return pos
     if (value > bestScore) {
@@ -45,56 +57,106 @@ export function placeShelter(rng: RngState, map: TileMap, config: SimConfig): Ti
   return centre
 }
 
-/** Digs an irregular lake with a walkable shore. Returns its centre. */
-export function placeLake(
+export interface Lake {
+  centre: TilePos
+  water: TilePos[]
+}
+
+/**
+ * Digs irregular lakes with a walkable shore. The first `nearCount` lie within
+ * reach of the shelter so that humans can find water in time (D-031); the
+ * others are spread over the map.
+ */
+export function placeLakes(
   rng: RngState,
   map: TileMap,
   config: SimConfig,
   shelter: TilePos,
-): TilePos {
-  const { radius, minShelterDistance, maxShelterDistance } = config.lake
-  const centre = sampleTile(rng, map, radius + 2, (pos) => {
-    const d = distance(pos, shelter)
-    return Math.min(d - minShelterDistance, maxShelterDistance - d)
-  })
+): Lake[] {
+  const { count, nearCount, radius, minShelterDistance, maxShelterDistance, minSpacing } =
+    config.lake
+  const lakes: Lake[] = []
+  for (let i = 0; i < count; i++) {
+    const near = i < nearCount
+    const centre = sampleTile(
+      rng,
+      map,
+      radius + 2,
+      (pos) => {
+        const d = distance(pos, shelter)
+        return Math.min(
+          d - minShelterDistance,
+          near ? maxShelterDistance - d : Infinity,
+          ...lakes.map((other) => distance(pos, other.centre) - minSpacing),
+        )
+      },
+      near ? { centre: shelter, range: maxShelterDistance } : undefined,
+    )
 
-  const water: TilePos[] = []
-  for (let dy = -radius; dy <= radius; dy++) {
-    for (let dx = -radius; dx <= radius; dx++) {
-      const limit = radius - nextFloat(rng) * 1.5
-      const pos = { x: centre.x + dx, y: centre.y + dy }
-      if (dx * dx + dy * dy <= limit * limit && inBounds(map, pos)) water.push(pos)
+    const water: TilePos[] = []
+    for (let dy = -radius; dy <= radius; dy++) {
+      for (let dx = -radius; dx <= radius; dx++) {
+        const limit = radius - nextFloat(rng) * 1.5
+        const pos = { x: centre.x + dx, y: centre.y + dy }
+        if (dx * dx + dy * dy <= limit * limit && inBounds(map, pos)) water.push(pos)
+      }
     }
-  }
-  for (const pos of water) map.tiles[toIndex(map, pos)] = 'water'
-  for (const pos of water) {
-    for (const next of neighbors4(map, pos)) {
-      const index = toIndex(map, next)
-      if (map.tiles[index] !== 'water') map.tiles[index] = 'grass'
+    for (const pos of water) map.tiles[toIndex(map, pos)] = 'water'
+    for (const pos of water) {
+      for (const next of neighbors4(map, pos)) {
+        const index = toIndex(map, next)
+        if (map.tiles[index] !== 'water') map.tiles[index] = 'grass'
+      }
     }
+    lakes.push({ centre, water })
   }
-  return centre
+  return lakes
 }
 
-/** Clears food groves and returns the bush positions of each. */
+/** Walkable tiles next to the lake, in map order. */
+export function shoreOf(map: TileMap, lake: Lake): TilePos[] {
+  const shore = new Map<number, TilePos>()
+  for (const pos of lake.water) {
+    for (const next of neighbors4(map, pos)) {
+      const index = toIndex(map, next)
+      if (map.tiles[index] === 'grass') shore.set(index, next)
+    }
+  }
+  return [...shore.entries()].sort(([a], [b]) => a - b).map(([, pos]) => pos)
+}
+
+/**
+ * Clears food groves and returns the bush positions of each. The first
+ * `nearCount` lie within reach of the shelter; the others are spread over the map.
+ */
 export function placeGroves(
   rng: RngState,
   map: TileMap,
   config: SimConfig,
   shelter: TilePos,
-  lake: TilePos,
+  lakes: TilePos[],
 ): TilePos[][] {
-  const { count, radius, minBushes, maxBushes, minShelterDistance, minSpacing } = config.groves
+  const { count, nearCount, maxNearDistance, radius, minBushes, maxBushes } = config.groves
+  const { minShelterDistance, minSpacing } = config.groves
   const minLakeDistance = config.lake.radius + radius + 2
   const centres: TilePos[] = []
   const groves: TilePos[][] = []
   for (let i = 0; i < count; i++) {
-    const centre = sampleTile(rng, map, radius + 1, (pos) =>
-      Math.min(
-        distance(pos, shelter) - minShelterDistance,
-        distance(pos, lake) - minLakeDistance,
-        ...centres.map((other) => distance(pos, other) - minSpacing),
-      ),
+    const near = i < nearCount
+    const centre = sampleTile(
+      rng,
+      map,
+      radius + 1,
+      (pos) => {
+        const d = distance(pos, shelter)
+        return Math.min(
+          d - minShelterDistance,
+          near ? maxNearDistance - d : Infinity,
+          ...lakes.map((lake) => distance(pos, lake) - minLakeDistance),
+          ...centres.map((other) => distance(pos, other) - minSpacing),
+        )
+      },
+      near ? { centre: shelter, range: maxNearDistance } : undefined,
     )
     centres.push(centre)
 
