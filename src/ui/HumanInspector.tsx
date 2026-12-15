@@ -353,6 +353,8 @@ function describeExperience(experience: Experience, nameOf: (id: string) => stri
       return `ให้อาหารแก่ ${nameOf(experience.withId)}`
     case 'received_food':
       return `ได้รับอาหารจาก ${nameOf(experience.withId)}`
+    case 'hunted':
+      return 'ล่ากวางได้'
     case 'heard':
       return `ได้ยินจาก ${nameOf(experience.fromId)} ว่ามี${DISCOVERY_LABELS[experience.what]}`
     case 'heard_confirmed':

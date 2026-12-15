@@ -9,6 +9,7 @@ export interface Activity {
    * `socialize`: walking to the partner, or waiting for the partner's answer.
    * `converse`: the conversation is running.
    * `share_food`: walking to a hungry human to give it one food (D-065).
+   * `hunt`: walking to a deer and taking it (T-031d); `targetId` is the deer.
    */
   kind:
     | 'idle'
@@ -21,6 +22,7 @@ export interface Activity {
     | 'socialize'
     | 'converse'
     | 'share_food'
+    | 'hunt'
     | 'build'
   target: TilePos | null
   /**

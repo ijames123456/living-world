@@ -88,6 +88,7 @@ export type Experience = { tick: number } & (
   | { type: 'conversed'; withId: string; affinityChange: number }
   | { type: 'declined' | 'was_declined'; withId: string }
   | { type: 'gave_food' | 'received_food'; withId: string }
+  | { type: 'hunted' }
   | { type: 'heard' | 'heard_confirmed' | 'heard_wrong'; fromId: string; what: Discovery }
 )
 

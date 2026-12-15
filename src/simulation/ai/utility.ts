@@ -3,6 +3,7 @@ import { distance, type TilePos } from '../../shared/utils/grid'
 import type { Activity } from '../human/activity'
 import { homeShelter, shelterCentre } from '../memory/memory'
 import type { DecisionInput } from './decide'
+import { huntTarget } from './hunt'
 import { shareTargets } from './share'
 import { socializeTargets } from './social'
 import {
@@ -36,6 +37,9 @@ const BUILD_WEIGHT = 0.5
 
 /** Weight of giving food at neutral generosity (D-065): above an ordinary explore. */
 const SHARE_WEIGHT = 0.9
+
+/** Weight of hunting with no food and neutral courage (T-031d): about an eager explore. */
+const HUNT_WEIGHT = 0.7
 
 const urgency =(need: number) => (1 - need / 100) ** 2
 
@@ -186,6 +190,17 @@ function considerShare(input: DecisionInput, picker: Picker): void {
   if (best) picker.consider(best.score, best.activity)
 }
 
+/** Offers hunting; courage sets the wish, and it fades as the inventory fills (T-031d). */
+function considerHunt(input: DecisionInput, picker: Picker, leaveForWater: boolean): void {
+  // A chase must not delay a walk to water that has to start now.
+  const prey = leaveForWater ? null : huntTarget(input)
+  if (!prey) return
+  const { needs, inventory, personality } = input.self
+  const want = Math.max(urgency(needs.hunger), 1 - inventory.food / input.config.actions.inventoryCapacity)
+  const score = HUNT_WEIGHT * (0.5 + personality.courage) * want - travel(prey.path)
+  picker.consider(score, begin(input, 'hunt', prey.path, prey.id))
+}
+
 /** Offers gathering wood or building, only while the human wants a new shelter (T-030b, T-030c). */
 function considerBuild(input: DecisionInput, picker: Picker): void {
   const anchors = buildAnchors(input)
@@ -235,6 +250,8 @@ export function decideByUtility(input: DecisionInput): Activity | null {
   if (needs.social < config.social.seekBelow) considerSocial(input, picker)
 
   considerShare(input, picker)
+
+  considerHunt(input, picker, leaveForWater)
 
   considerBuild(input, picker)
 

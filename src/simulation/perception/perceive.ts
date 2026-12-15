@@ -1,6 +1,6 @@
 import { toIndex, type TilePos } from '../../shared/utils/grid'
 import type { Activity, Human, ResourceNode, Structure, Tile, WorldState } from '../engine/types'
-import { listHumans, listResources, listStructures } from '../selectors'
+import { listAnimals, listHumans, listResources, listStructures } from '../selectors'
 
 /** What one human sees this tick. */
 export interface Percepts {
@@ -11,6 +11,8 @@ export interface Percepts {
   shelters: { id: string; pos: TilePos; size: number }[]
   /** Others' activity is visible: what they do and whom they are with. */
   humans: SeenHuman[]
+  /** Deer in view (T-031d); absent in a world without animals. */
+  animals?: { id: string; pos: TilePos }[]
 }
 
 export interface SeenHuman {
@@ -75,6 +77,11 @@ export function perceive(world: WorldState, human: Human, things: Visible = list
       targetId: other.activity.targetId,
       ...(sharing.enabled && other.needs.hunger < sharing.hungryBelow ? { hungry: true } : {}),
     })
+  }
+  if (world.animals) {
+    percepts.animals = listAnimals(world)
+      .filter((animal) => visible(animal.pos))
+      .map(({ id, pos }) => ({ id, pos: { ...pos } }))
   }
   return percepts
 }

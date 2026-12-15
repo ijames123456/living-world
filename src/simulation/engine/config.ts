@@ -7,6 +7,10 @@ export interface AnimalConfig {
   count: number
   /** Animals take at most one step every this many ticks. */
   moveEveryTicks: number
+  /** Ticks a hunter must stand beside a deer to take it (T-031d). */
+  huntTicks: number
+  /** Food units one deer gives; what does not fit in the inventory is lost. */
+  meatPerDeer: number
 }
 
 export interface SimConfig {
@@ -246,7 +250,7 @@ export const DEFAULT_CONFIG: SimConfig = {
   shelterSize: 3,
   maxShelters: 5,
   shelterCapacity: 3,
-  animals: { enabled: false, count: 40, moveEveryTicks: 4 },
+  animals: { enabled: false, count: 40, moveEveryTicks: 4, huntTicks: 3, meatPerDeer: 3 },
   humanCount: 3,
   visionRadius: 6,
   tilesPerTick: 2,

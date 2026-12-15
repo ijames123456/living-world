@@ -1,6 +1,7 @@
 import type { NeedKind } from '../engine/types'
 import type { Activity } from '../human/activity'
 import type { DecisionInput } from './decide'
+import { huntTarget } from './hunt'
 import { begin, bushRoute, explorePlan, restPlan, stillExploring, waterRoute } from './targets'
 
 /** Priority rules cover survival needs only. Social is scored by Utility AI (D-045). */
@@ -8,7 +9,7 @@ export type SurvivalNeed = Exclude<NeedKind, 'social'>
 
 const SERVES: Record<SurvivalNeed, Activity['kind'][]> = {
   thirst: ['drink'],
-  hunger: ['eat', 'gather'],
+  hunger: ['eat', 'gather', 'hunt'],
   energy: ['rest'],
 }
 
@@ -17,6 +18,14 @@ export function urgentNeeds({ self }: DecisionInput): SurvivalNeed[] {
   return self.status.critical
     .filter((need): need is SurvivalNeed => need !== 'social')
     .sort((a, b) => self.needs[a] - self.needs[b])
+}
+
+/** A known bush first, else a deer in view (T-031d). */
+function findFood(input: DecisionInput): Activity | null {
+  const bush = bushRoute(input)
+  if (bush) return begin(input, 'gather', bush.path, bush.id)
+  const prey = huntTarget(input)
+  return prey && begin(input, 'hunt', prey.path, prey.id)
 }
 
 /** The activity that serves `need` from a known source, or null if none is known. */
@@ -30,8 +39,7 @@ function serve(input: DecisionInput, need: SurvivalNeed): Activity | null {
     if (inventory.food > 0) {
       next = begin(input, 'eat', [position])
     } else {
-      const bush = bushRoute(input)
-      if (bush) next = begin(input, 'gather', bush.path, bush.id)
+      next = findFood(input)
     }
   } else {
     const rest = restPlan(input)

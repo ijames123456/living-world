@@ -29,6 +29,8 @@ export interface SeedMetrics {
   shared: number
   /** `human.shared_food` events (D-065). */
   foodShared: number
+  /** `human.hunted` events (D-068). */
+  hunted: number
   /** Shelters standing at the end, the starting one included (T-030c). */
   shelters: number
 }
@@ -54,6 +56,7 @@ export function measureSeed(seed: number, ticks: number, knowledge = true, start
   let confirmed = 0
   let shared = 0
   let foodShared = 0
+  let hunted = 0
 
   for (let i = 0; i < ticks; i++) {
     const { events } = tick(world)
@@ -65,6 +68,7 @@ export function measureSeed(seed: number, ticks: number, knowledge = true, start
       else if (event.type === 'human.confirmed_knowledge') confirmed++
       else if (event.type === 'human.shared_knowledge') shared++
       else if (event.type === 'human.shared_food') foodShared++
+      else if (event.type === 'human.hunted') hunted++
     }
     for (const human of humans) {
       const { hunger, thirst } = human.needs
@@ -102,6 +106,7 @@ export function measureSeed(seed: number, ticks: number, knowledge = true, start
     confirmed,
     shared,
     foodShared,
+    hunted,
     shelters: Object.keys(world.structures).length,
     socialZeroShare: mean(humans.map((h) => (socialZeroTicks.get(h.id) ?? 0) / ticks)),
     exploredShare: mean(explored),
@@ -125,6 +130,7 @@ export interface BalanceSummary {
   confirmed: number
   shared: number
   foodShared: number
+  hunted: number
   /** M6: confirmed / shared (told facts that later proved true). */
   confirmShare: number
   /** M7: seeds with at least one confirmed fact. */
@@ -152,6 +158,7 @@ export function summarize(results: SeedMetrics[]): BalanceSummary {
     confirmed: sum(results.map((r) => r.confirmed)),
     shared: sum(results.map((r) => r.shared)),
     foodShared: sum(results.map((r) => r.foodShared)),
+    hunted: sum(results.map((r) => r.hunted)),
     confirmShare: sum(results.map((r) => r.confirmed)) / Math.max(1, sum(results.map((r) => r.shared))),
     seedsWithConfirmed: results.filter((r) => r.confirmed > 0).length,
     socialZeroShare: mean(results.map((r) => r.socialZeroShare)),
