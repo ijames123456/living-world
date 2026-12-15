@@ -66,6 +66,8 @@ export function App() {
               humans={snapshot.humans}
               selectedId={snapshot.selectedHumanId}
               onSelect={store.selectHuman}
+              following={snapshot.following}
+              onFollow={store.setFollowing}
             />
           </Panel>
           <Panel

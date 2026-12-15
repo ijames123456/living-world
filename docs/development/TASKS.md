@@ -22,5 +22,6 @@
 | T-016 | C10: draggable camera | YELLOW | Done |
 | T-017 | C11: interface redesign | YELLOW | Done |
 | T-018 | C12: diagonal movement | YELLOW | Done |
+| T-019 | C13: camera follow | YELLOW | Done |
 
 `MODULES.md` and `TESTING.md` will be written once there are modules and tests.

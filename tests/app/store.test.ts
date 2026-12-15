@@ -19,6 +19,29 @@ describe('SimulationStore', () => {
     expect(events).toEqual(expected.map((event, i) => ({ ...event, id: i + 1 })))
   })
 
+  it('follows only a selected human and stops when the selection is cleared', () => {
+    const store = new SimulationStore(createWorld({ seed: 1 }))
+    store.setFollowing(true)
+    expect(store.getSnapshot().following).toBe(false)
+
+    const id = store.getSnapshot().humans[0]!.id
+    store.selectHuman(id)
+    store.setFollowing(true)
+    expect(store.getSnapshot().following).toBe(true)
+    expect(store.isFollowing()).toBe(true)
+
+    const other = store.getSnapshot().humans[1]!.id
+    store.selectHuman(other)
+    expect(store.getSnapshot().following).toBe(true)
+
+    store.setFollowing(false)
+    expect(store.getSnapshot().following).toBe(false)
+
+    store.setFollowing(true)
+    store.selectHuman(null)
+    expect(store.getSnapshot().following).toBe(false)
+  })
+
   it('keeps only the newest events up to the capacity, with increasing ids', () => {
     const store = new SimulationStore(createWorld({ seed: 3 }), 10)
     store.runTicks(300)

@@ -36,6 +36,8 @@ export interface Snapshot {
   speed: Speed
   humans: HumanView[]
   selectedHumanId: string | null
+  /** The camera follows the selected human. */
+  following: boolean
   /** Oldest first, at most the store's event capacity. */
   events: readonly LoggedEvent[]
   worldStatus: WorldSummary
@@ -46,6 +48,7 @@ export class SimulationStore {
   private readonly clock = new SimulationClock()
   private readonly listeners = new Set<() => void>()
   private selected: string | null = null
+  private follow = false
   private previous = new Map<string, TilePos>()
   private events: LoggedEvent[] = []
   private nextEventId = 1
@@ -104,10 +107,21 @@ export class SimulationStore {
 
   selectHuman = (id: string | null): void => {
     this.selected = id
+    if (id === null) this.follow = false
+    this.publish()
+  }
+
+  /** Following needs a selected human; with none, it stays off. */
+  setFollowing = (following: boolean): void => {
+    const next = following && this.selected !== null
+    if (next === this.follow) return
+    this.follow = next
     this.publish()
   }
 
   selectedHumanId = (): string | null => this.selected
+
+  isFollowing = (): boolean => this.follow
 
   /** Where a human was one tick ago, for smooth movement. */
   previousPosition = (id: string): TilePos | undefined => this.previous.get(id)
@@ -137,6 +151,7 @@ export class SimulationStore {
         }
       }),
       selectedHumanId: this.selected,
+      following: this.follow,
       events: [...this.events],
       worldStatus: summarizeWorld(this.world),
     }

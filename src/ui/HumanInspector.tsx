@@ -1,3 +1,4 @@
+import { Crosshair } from 'lucide-react'
 import type { HumanView } from '../app/store'
 import type { Experience, NeedKind, Traits } from '../simulation/engine/types'
 import {
@@ -15,13 +16,15 @@ interface Props {
   humans: HumanView[]
   selectedId: string | null
   onSelect: (id: string) => void
+  following: boolean
+  onFollow: (following: boolean) => void
 }
 
 const heading = 'mb-1 mt-3 text-xs font-semibold uppercase tracking-wide text-slate-400'
 const row = 'flex items-center justify-between gap-3'
 
 /** Body of the Human Inspector panel. */
-export function HumanInspector({ humans, selectedId, onSelect }: Props) {
+export function HumanInspector({ humans, selectedId, onSelect, following, onFollow }: Props) {
   const selected = humans.find((human) => human.id === selectedId)
   return (
     <div>
@@ -37,6 +40,16 @@ export function HumanInspector({ humans, selectedId, onSelect }: Props) {
             {human.identity.name}
           </button>
         ))}
+        <button
+          type="button"
+          aria-pressed={following}
+          disabled={!selected}
+          onClick={() => onFollow(!following)}
+          className="ml-auto flex cursor-pointer items-center gap-1 rounded-md bg-slate-700 px-2 py-1 text-xs hover:bg-slate-600 disabled:cursor-not-allowed disabled:opacity-40 aria-pressed:bg-sky-600 aria-pressed:font-semibold"
+        >
+          <Crosshair size={14} aria-hidden />
+          ตามกล้อง
+        </button>
       </div>
       {selected ? (
         <Details human={selected} humans={humans} />

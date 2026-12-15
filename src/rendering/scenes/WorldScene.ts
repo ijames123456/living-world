@@ -18,6 +18,9 @@ export interface WorldView {
   readonly world: WorldState
   selectedHumanId(): string | null
   selectHuman(id: string): void
+  /** True while the camera should stay on the selected human. */
+  isFollowing(): boolean
+  setFollowing(following: boolean): void
   previousPosition(id: string): { x: number; y: number } | undefined
   /** Progress towards the next tick, 0..1. */
   alpha(): number
@@ -45,6 +48,7 @@ export class WorldScene extends Phaser.Scene {
     this.input.on('pointermove', (pointer: Phaser.Input.Pointer) => {
       if (!pointer.isDown) return
       const { dx, dy } = this.drag.move(pointer.x, pointer.y)
+      if (dx !== 0 || dy !== 0) this.view.setFollowing(false)
       const camera = this.cameras.main
       camera.scrollX -= dx / camera.zoom
       camera.scrollY -= dy / camera.zoom
@@ -83,6 +87,9 @@ export class WorldScene extends Phaser.Scene {
     this.humanLayer.clear()
     for (const human of listHumans(this.view.world)) {
       const { x, y } = this.drawnPosition(human)
+      if (this.view.isFollowing() && human.id === this.view.selectedHumanId()) {
+        this.cameras.main.centerOn(x, y)
+      }
       this.humanLayer.fillStyle(human.identity.appearance.colour)
       this.humanLayer.fillCircle(x, y, TILE_PIXELS * 0.5)
       this.humanLayer.lineStyle(1, 0x000000)
