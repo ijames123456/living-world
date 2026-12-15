@@ -1,5 +1,5 @@
 import { Crosshair } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useState, type KeyboardEvent, type ReactNode } from 'react'
 import type { HumanView } from '../app/store'
 import type { Experience, NeedKind, Traits } from '../simulation/engine/types'
 import {
@@ -30,6 +30,33 @@ const TABS: { id: TabId; label: string }[] = [
   { id: 'relationships', label: 'ความสัมพันธ์' },
   { id: 'experiences', label: 'ประสบการณ์' },
 ]
+
+/** Arrow keys, Home and End move between tabs (WAI-ARIA tabs, automatic activation). */
+function onTabKeyDown(event: KeyboardEvent<HTMLDivElement>, tab: TabId, onTab: (tab: TabId) => void) {
+  const index = TABS.findIndex(({ id }) => id === tab)
+  let next: number
+  switch (event.key) {
+    case 'ArrowRight':
+      next = (index + 1) % TABS.length
+      break
+    case 'ArrowLeft':
+      next = (index - 1 + TABS.length) % TABS.length
+      break
+    case 'Home':
+      next = 0
+      break
+    case 'End':
+      next = TABS.length - 1
+      break
+    default:
+      return
+  }
+  event.preventDefault()
+  const id = TABS[next]?.id
+  if (!id) return
+  onTab(id)
+  event.currentTarget.querySelector<HTMLElement>(`#human-tab-${id}`)?.focus()
+}
 
 const row = 'flex items-center justify-between gap-3'
 
@@ -95,6 +122,7 @@ function Details({
       <div
         role="tablist"
         aria-label="ข้อมูลตัวละคร"
+        onKeyDown={(event) => onTabKeyDown(event, tab, onTab)}
         className="sticky top-0 z-10 -mx-3 mt-3 flex flex-wrap gap-1 border-b border-slate-700 bg-slate-900 px-3 pb-2 pt-1"
       >
         {TABS.map(({ id, label }) => (
@@ -104,6 +132,7 @@ function Details({
             key={id}
             id={`human-tab-${id}`}
             aria-selected={tab === id}
+            tabIndex={tab === id ? 0 : -1}
             aria-controls="human-tabpanel"
             onClick={() => onTab(id)}
             className="cursor-pointer rounded-md bg-slate-700 px-1.5 py-1 text-xs hover:bg-slate-600 aria-selected:bg-emerald-600 aria-selected:font-semibold"
