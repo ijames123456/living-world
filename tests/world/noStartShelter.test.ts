@@ -68,7 +68,17 @@ describe('startingShelter (T-030c)', () => {
     }
   })
 
-  it('spreads humans over the whole map, not around the centre', () => {
+  it('spawns the humans together, within sight of each other (D-065)', () => {
+    for (let seed = 0; seed < 60; seed++) {
+      const world = noShelterWorld(seed)
+      const { spawnPoints, config } = world
+      for (const a of spawnPoints) {
+        for (const b of spawnPoints) expect(Math.hypot(a.x - b.x, a.y - b.y), `seed ${seed}`).toBeLessThanOrEqual(config.visionRadius)
+      }
+    }
+  })
+
+  it('puts the group at a random place, not around the centre', () => {
     const anchor = worldAnchor({ width: 256, height: 256 })
     let far = 0
     for (let seed = 0; seed < 20; seed++) {
