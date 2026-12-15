@@ -4,6 +4,7 @@ import { DEFAULT_CONFIG, hasStartingShelter, type SimConfig } from '../../src/si
 import { createWorld } from '../../src/simulation/engine/createWorld'
 import { tick } from '../../src/simulation/engine/tick'
 import type { WorldState } from '../../src/simulation/engine/types'
+import { createMemory, homeArea } from '../../src/simulation/memory/memory'
 import { listHumans, listResources } from '../../src/simulation/selectors'
 import { worldAnchor } from '../../src/simulation/world/structures'
 import { reachableFrom } from '../../src/simulation/world/validate'
@@ -68,7 +69,17 @@ describe('startingShelter (T-030c)', () => {
     }
   })
 
-  it('spreads humans over the whole map, not around the centre', () => {
+  it('spawns the humans together, within sight of each other (D-065)', () => {
+    for (let seed = 0; seed < 60; seed++) {
+      const world = noShelterWorld(seed)
+      const { spawnPoints, config } = world
+      for (const a of spawnPoints) {
+        for (const b of spawnPoints) expect(Math.hypot(a.x - b.x, a.y - b.y), `seed ${seed}`).toBeLessThanOrEqual(config.visionRadius)
+      }
+    }
+  })
+
+  it('puts the group at a random place, not around the centre', () => {
     const anchor = worldAnchor({ width: 256, height: 256 })
     let far = 0
     for (let seed = 0; seed < 20; seed++) {
@@ -118,5 +129,19 @@ describe('startingShelter (T-030c)', () => {
     const b = run()
     expect(b.built).toEqual(a.built)
     expect(b.world).toEqual(a.world)
+  })
+
+  it('makes the birthplace home only without a starting shelter (D-066)', () => {
+    for (const human of listHumans(noShelterWorld(1))) expect(human.memory.origin).toEqual(human.position)
+    for (const human of listHumans(createWorld({ seed: 1 }))) expect('origin' in human.memory).toBe(false)
+  })
+
+  it('counts the birthplace as home until a shelter is known (D-066)', () => {
+    const memory = createMemory(1)
+    expect(homeArea(memory, { x: 0, y: 0 })).toBeNull()
+    memory.origin = { x: 4, y: 5 }
+    expect(homeArea(memory, { x: 0, y: 0 })).toEqual({ pos: { x: 4, y: 5 }, size: 1 })
+    memory.places['shelter-1'] = { kind: 'shelter', pos: { x: 90, y: 90 }, size: 3, lastSeenTick: 0 }
+    expect(homeArea(memory, { x: 0, y: 0 })).toEqual({ pos: { x: 90, y: 90 }, size: 3 })
   })
 })

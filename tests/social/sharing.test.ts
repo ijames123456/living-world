@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { DEFAULT_CONFIG } from '../../src/simulation/engine/config'
 import { createWorld } from '../../src/simulation/engine/createWorld'
 import { tick } from '../../src/simulation/engine/tick'
+import { perceive } from '../../src/simulation/perception/perceive'
 import type { SimEvent, WorldState } from '../../src/simulation/engine/types'
 import { listHumans } from '../../src/simulation/selectors'
 import { advanceShare } from '../../src/simulation/social/sharing'
@@ -64,6 +65,12 @@ describe('sharing food (D-069)', () => {
     receiver.inventory.food = 1
     expect(offer(world, giver, receiver.id)).toEqual([])
     expect(giver.inventory.food).toBe(3)
+  })
+
+  it('does not walk after a hungry human that already carries food', () => {
+    const { world, giver, receiver } = pair()
+    receiver.inventory.food = 1
+    expect(perceive(world, giver).humans[0]?.hungry).toBeUndefined()
   })
 
   it('keeps the last food', () => {

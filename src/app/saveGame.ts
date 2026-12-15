@@ -257,7 +257,7 @@ export function indexedDbStore(): SaveStore {
       const request = indexedDB.open(DB_NAME, DB_VERSION)
       request.onupgradeneeded = () => request.result.createObjectStore(OBJECT_STORE)
       request.onsuccess = () => resolve(request.result)
-      request.onerror = () => reject(request.error)
+      request.onerror = () => reject(request.error ?? new Error('IndexedDB could not be opened'))
     })
     opened.catch(() => {
       opened = null
@@ -271,8 +271,8 @@ export function indexedDbStore(): SaveStore {
       const tx = db.transaction(OBJECT_STORE, mode)
       const request = action(tx.objectStore(OBJECT_STORE))
       tx.oncomplete = () => resolve(request.result)
-      tx.onerror = () => reject(tx.error)
-      tx.onabort = () => reject(tx.error)
+      // A failed request also aborts, and `tx.error` is only set by then, not yet at `error`.
+      tx.onabort = () => reject(tx.error ?? new Error('IndexedDB transaction failed'))
     })
   }
   return {

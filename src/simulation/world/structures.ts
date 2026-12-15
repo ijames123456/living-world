@@ -293,17 +293,19 @@ export function worldAnchor(grid: GridSize): TilePos {
 }
 
 /**
- * Picks `count` distinct spawn tiles anywhere on the map (T-030c, owner choice B): grass that
+ * Picks `count` distinct spawn tiles together at a random place on the map (D-065): grass that
  * `reached` marks (the one region that holds the water and food, see `ensureReachable`) and
- * that is not in `blocked`. Candidates are taken in map order and drawn from `rng`, so the
- * same seed always gives the same tiles in the same order. Returns fewer if too few fit.
+ * that is not in `blocked`. The first tile is drawn from the whole map; the others lie within
+ * `radius` of it, and the circle grows only while it holds too few tiles. Candidates are taken
+ * in map order and drawn from `rng`, so the same seed always gives the same tiles in the same
+ * order. Returns fewer if too few fit on the map.
  */
-export function placeSpawnsAnywhere(
+export function placeSpawnCluster(
   rng: RngState,
   map: TileMap,
   reached: readonly boolean[],
   blocked: ReadonlySet<number>,
-  count: number,
+  { count, radius }: { count: number; radius: number },
 ): TilePos[] {
   const free: TilePos[] = []
   for (let y = 0; y < map.height; y++) {
@@ -312,9 +314,17 @@ export function placeSpawnsAnywhere(
       if (reached[index] && map.tiles[index] === 'grass' && !blocked.has(index)) free.push({ x, y })
     }
   }
-  const spawns: TilePos[] = []
-  while (spawns.length < count && free.length > 0) {
-    spawns.push(...free.splice(nextInt(rng, 0, free.length - 1), 1))
+  if (count <= 0 || free.length === 0) return []
+  const [first] = free.splice(nextInt(rng, 0, free.length - 1), 1)
+  const spawns = [first!]
+  const wanted = Math.min(count - 1, free.length)
+  let near: TilePos[] = []
+  for (let reach = radius; near.length < wanted; reach++) {
+    // A circle, as vision is in `perceive`.
+    near = free.filter((pos) => (pos.x - first!.x) ** 2 + (pos.y - first!.y) ** 2 <= reach * reach)
+  }
+  while (spawns.length < count && near.length > 0) {
+    spawns.push(...near.splice(nextInt(rng, 0, near.length - 1), 1))
   }
   return spawns
 }
