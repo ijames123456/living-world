@@ -10,7 +10,8 @@ export const LEGACY_SAVE_KEY = 'living-world:save:v1'
 
 /**
  * Raise this by one whenever the shape of `WorldState` changes (a field added,
- * removed or renamed). Older saves are then dropped instead of crashing the page.
+ * removed or renamed). Older saves are then dropped instead of crashing the page, unless
+ * `OLDEST_UPGRADABLE_SCHEMA` covers them and `restoreWorld` upgrades them.
  */
 export const SAVE_SCHEMA = 3
 

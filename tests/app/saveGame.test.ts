@@ -91,6 +91,8 @@ describe('saveGame', () => {
     const kept = restoreWorld({ schema: SAVE_SCHEMA, world: off() })!
     expect(kept.config.social.knowledge.enabled).toBe(false)
     expect(kept.config.social.knowledge.heardCapacity).toBe(1)
+    expect(restoreWorld({ schema: 2.5, world: off() })).toBeNull()
+    expect(restoreWorld({ schema: '2', world: off() })).toBeNull()
   })
 
   it('ignores corrupt, wrong-version and wrong-size saves', async () => {
