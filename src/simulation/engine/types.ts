@@ -97,6 +97,8 @@ export type SimEvent = { tick: number; actors: string[] } & (
         completed: boolean
         /** In actor order. */
         affinityChange: [number, number]
+        /** What each side told, in actor order. Only present when knowledge transfer ran. */
+        told?: [ToldOutcome, ToldOutcome]
       }
     }
   /** [speaker, listener]. A new fact told in a conversation (V2, D-053). */
@@ -128,3 +130,13 @@ export interface WorldState {
 
 export type { Activity } from '../human/activity'
 export type { Experience, HumanMemory, Memory } from '../memory/memory'
+
+/** What one speaker did when telling a fact (diagnostic, D-059). `none`: nothing to tell. */
+export interface ToldOutcome {
+  /** How many facts the speaker could choose from. */
+  candidates: number
+  /** Kind of the fact told, or null when `candidates` is 0. */
+  kind: Discovery | null
+  /** `new`, `unchanged` or `redundant` as returned by `storeHeard`; null when nothing was told. */
+  result: 'new' | 'unchanged' | 'redundant' | null
+}

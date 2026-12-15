@@ -3,7 +3,7 @@ import { createRng } from '../../src/shared/rng/rng'
 import { DEFAULT_CONFIG } from '../../src/simulation/engine/config'
 import { createWorld } from '../../src/simulation/engine/createWorld'
 import { tick } from '../../src/simulation/engine/tick'
-import type { SimEvent, WorldState } from '../../src/simulation/engine/types'
+import type { SimEvent, ToldOutcome, WorldState } from '../../src/simulation/engine/types'
 import { createMemory } from '../../src/simulation/memory/memory'
 import { chooseFact, factCandidates, shareKnowledge } from '../../src/simulation/social/knowledge'
 import { listHumans } from '../../src/simulation/selectors'
@@ -98,9 +98,14 @@ describe('shareKnowledge', () => {
     a.memory.places['shelter-1'] = { kind: 'shelter', pos: { x: 2, y: 2 }, size: 3, lastSeenTick: 0 }
     b.memory.places['food-x'] = { kind: 'food', pos: { x: 9, y: 9 }, lastSeenTick: 0, lastKnownAmount: 3 }
     const events: SimEvent[] = []
-    const bonus = shareKnowledge(world, a, b, events)
+    const outcomes: ToldOutcome[] = []
+    const bonus = shareKnowledge(world, a, b, events, outcomes)
 
     expect(bonus).toEqual([1, 1])
+    expect(outcomes).toEqual([
+      { candidates: 1, kind: 'shelter', result: 'new' },
+      { candidates: 1, kind: 'food', result: 'new' },
+    ])
     expect(Object.keys(b.memory.heard)).toEqual(['shelter:shelter-1'])
     expect(Object.keys(a.memory.heard)).toEqual(['food:food-x'])
     expect(b.memory.places['shelter-1']).toBeUndefined()
@@ -122,7 +127,12 @@ describe('shareKnowledge', () => {
     b.memory.places['shelter-1'] = { ...shelter }
     const events: SimEvent[] = []
     const rngBefore = [...world.rng]
-    expect(shareKnowledge(world, a, b, events)).toEqual([0, 0])
+    const outcomes: ToldOutcome[] = []
+    expect(shareKnowledge(world, a, b, events, outcomes)).toEqual([0, 0])
+    expect(outcomes).toEqual([
+      { candidates: 1, kind: 'shelter', result: 'redundant' },
+      { candidates: 1, kind: 'shelter', result: 'redundant' },
+    ])
     expect(events).toEqual([])
     expect(b.memory.heard).toEqual({})
     // Only the speaker who had something drew a number.

@@ -71,3 +71,4 @@ Steps:
 Risks: `Structure = Shelter` is the only kind; `listStructures().some(contains)` runs on every rest tick, so check performance with many structures; existing seeds give different results; balance (D-047, D-049) needs a re-run.
 
 `MODULES.md` is in `docs/architecture/`, `TESTING.md` in `docs/development/`.
+| T-034 | Log what each speaker told and the `storeHeard` result (D-059) | GREEN | Done, not committed |
