@@ -1,5 +1,5 @@
 import { toIndex, type TilePos } from '../../shared/utils/grid'
-import type { Human, Tile, WorldState } from '../engine/types'
+import type { Activity, Human, Tile, WorldState } from '../engine/types'
 import { listHumans, listResources, listStructures } from '../selectors'
 
 /** What one human sees this tick. */
@@ -7,7 +7,8 @@ export interface Percepts {
   tiles: { index: number; tile: Tile }[]
   food: { id: string; pos: TilePos; amount: number }[]
   shelters: { id: string; pos: TilePos; size: number }[]
-  humans: { id: string; pos: TilePos }[]
+  /** Others' activity is visible: what they do and whom they are with. */
+  humans: { id: string; pos: TilePos; activity: Activity['kind']; targetId: string | null }[]
 }
 
 /** Vision is a circle around the human. There is no line of sight in V1. */
@@ -38,7 +39,12 @@ export function perceive(world: WorldState, human: Human): Percepts {
   }
   for (const other of listHumans(world)) {
     if (other.id === human.id || !visible(other.position)) continue
-    percepts.humans.push({ id: other.id, pos: { ...other.position } })
+    percepts.humans.push({
+      id: other.id,
+      pos: { ...other.position },
+      activity: other.activity.kind,
+      targetId: other.activity.targetId,
+    })
   }
   return percepts
 }

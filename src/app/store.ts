@@ -1,14 +1,32 @@
 import { useSyncExternalStore } from 'react'
 import { tick } from '../simulation/engine/tick'
-import type { Human, WorldState } from '../simulation/engine/types'
+import type { Experience, Human, SimEvent, WorldState } from '../simulation/engine/types'
 import type { TilePos } from '../shared/utils/grid'
-import { getKnowledge, listHumans, type Knowledge } from '../simulation/selectors'
+import {
+  getKnowledge,
+  getRelationships,
+  listHumans,
+  type Knowledge,
+  type Relationship,
+} from '../simulation/selectors'
+import { summarizeWorld, type WorldSummary } from '../simulation/worldStatus'
 import { SimulationClock, type Speed } from './SimulationClock'
 
 export { SPEEDS, type Speed } from './SimulationClock'
 
+/** How many events the store keeps for the Event Log. */
+export const EVENT_LOG_CAPACITY = 200
+
+/** A simulation event with the store's sequence number, for React keys. */
+export type LoggedEvent = SimEvent & { id: number }
+
 /** A human as the UI sees it. Raw memory is left out to keep snapshots small. */
-export type HumanView = Omit<Human, 'memory'> & { knowledge: Knowledge }
+export type HumanView = Omit<Human, 'memory'> & {
+  knowledge: Knowledge
+  relationships: Relationship[]
+  /** Cloned, oldest first. */
+  experiences: Experience[]
+}
 
 /** What React renders. A new copy is made on every change. */
 export interface Snapshot {
@@ -18,6 +36,9 @@ export interface Snapshot {
   speed: Speed
   humans: HumanView[]
   selectedHumanId: string | null
+  /** Oldest first, at most the store's event capacity. */
+  events: readonly LoggedEvent[]
+  worldStatus: WorldSummary
 }
 
 export class SimulationStore {
@@ -26,10 +47,14 @@ export class SimulationStore {
   private readonly listeners = new Set<() => void>()
   private selected: string | null = null
   private previous = new Map<string, TilePos>()
+  private events: LoggedEvent[] = []
+  private nextEventId = 1
+  private readonly eventCapacity: number
   private snapshot: Snapshot
 
-  constructor(world: WorldState) {
+  constructor(world: WorldState, eventCapacity: number = EVENT_LOG_CAPACITY) {
     this.world = world
+    this.eventCapacity = eventCapacity
     this.snapshot = this.takeSnapshot()
   }
 
@@ -40,15 +65,24 @@ export class SimulationStore {
     const loop = (now: number) => {
       const ticks = this.clock.advance(last === null ? 0 : now - last)
       last = now
-      for (let i = 0; i < ticks; i++) {
-        if (i === ticks - 1) this.rememberPositions()
-        tick(this.world)
-      }
-      if (ticks > 0) this.publish()
+      this.runTicks(ticks)
       frame = requestAnimationFrame(loop)
     }
     frame = requestAnimationFrame(loop)
     return () => cancelAnimationFrame(frame)
+  }
+
+  /** Advances the world, buffers its events and publishes once. Does nothing for 0. */
+  runTicks(count: number): void {
+    for (let i = 0; i < count; i++) {
+      if (i === count - 1) this.rememberPositions()
+      for (const event of tick(this.world).events) {
+        this.events.push({ ...event, id: this.nextEventId++ })
+      }
+    }
+    if (count <= 0) return
+    this.events.splice(0, this.events.length - this.eventCapacity)
+    this.publish()
   }
 
   subscribe = (listener: () => void): (() => void) => {
@@ -95,9 +129,16 @@ export class SimulationStore {
       humans: listHumans(this.world).map((human) => {
         const rest: Omit<Human, 'memory'> & { memory?: Human['memory'] } = { ...human }
         delete rest.memory
-        return { ...structuredClone(rest), knowledge: getKnowledge(human) }
+        return {
+          ...structuredClone(rest),
+          knowledge: getKnowledge(human),
+          relationships: getRelationships(this.world, human),
+          experiences: structuredClone(human.memory.experiences),
+        }
       }),
       selectedHumanId: this.selected,
+      events: [...this.events],
+      worldStatus: summarizeWorld(this.world),
     }
   }
 

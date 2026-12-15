@@ -1,34 +1,7 @@
 import type { HumanView } from '../app/store'
-import type { Activity, Archetype, NeedKind, Traits } from '../simulation/engine/types'
-
-const ARCHETYPE_LABELS: Record<Archetype, string> = {
-  explorer: 'นักสำรวจ',
-  settler: 'ผู้ตั้งถิ่นฐาน',
-  social: 'นักเข้าสังคม',
-}
-
-const NEED_LABELS: Record<NeedKind, string> = {
-  hunger: 'ความอิ่ม',
-  thirst: 'น้ำในร่างกาย',
-  energy: 'พลังงาน',
-  social: 'สังคม',
-}
-
-const TRAIT_LABELS: Record<keyof Traits, string> = {
-  curiosity: 'ความอยากรู้',
-  sociability: 'ชอบเข้าสังคม',
-  diligence: 'ความขยัน',
-  caution: 'ความระวัง',
-}
-
-const ACTIVITY_LABELS: Record<Activity['kind'], string> = {
-  idle: 'ว่าง',
-  explore: 'กำลังสำรวจ',
-  gather: 'กำลังเก็บอาหาร',
-  eat: 'กำลังกินอาหาร',
-  drink: 'กำลังดื่มน้ำ',
-  rest: 'กำลังพักผ่อน',
-}
+import type { NeedKind, Traits } from '../simulation/engine/types'
+import { ACTIVITY_LABELS, ARCHETYPE_LABELS, NEED_LABELS, TRAIT_LABELS } from './labels'
+import './humanInspector.css'
 
 interface Props {
   humans: HumanView[]

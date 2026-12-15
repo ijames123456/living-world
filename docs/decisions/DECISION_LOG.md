@@ -41,3 +41,4 @@ Only the Product Owner can change a confirmed decision. Add new entries; do not 
 | D-035 | 2026-12-15 | T-006b refinements, confirmed by the owner: a started drink or eat is not interrupted; a priority activity is kept while its need is still critical; a bush seen empty on the way ends the trip; once nothing is left to discover, humans roam within 15 tiles of home. |
 | D-036 | 2026-12-15 | In V1 the "environment" decision factor means distance, terrain and resource state only. No weather and no day and night. |
 | D-037 | 2026-12-15 | The rest of V1 follows `docs/development/SPRINT_PLAN.md`: cards C0 to C7 (T-007 to T-013), with parallel git worktrees in Wave 1. |
+| D-038 | 2026-12-15 | C0 contracts, approved by the owner: initial `config.social` values (tuned in C1 and C6); all five social event types; visible stub panels; Wave 1 ownership changes as listed in `SPRINT_PLAN.md`. C5 also owned `tests/human/exploration.test.ts`. |

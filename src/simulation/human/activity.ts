@@ -1,9 +1,16 @@
 import type { TilePos } from '../../shared/utils/grid'
 
 export interface Activity {
-  kind: 'idle' | 'explore' | 'gather' | 'eat' | 'drink' | 'rest'
+  /**
+   * `socialize`: walking to the partner, or waiting for the partner's answer.
+   * `converse`: the conversation is running.
+   */
+  kind: 'idle' | 'explore' | 'gather' | 'eat' | 'drink' | 'rest' | 'socialize' | 'converse'
   target: TilePos | null
-  /** The remembered place the activity is aimed at, if any. */
+  /**
+   * The remembered place the activity is aimed at, if any.
+   * For `socialize` and `converse` it is the partner's human id.
+   */
   targetId: string | null
   /** True when an explore target was chosen to discover unknown tiles. */
   seeking: boolean

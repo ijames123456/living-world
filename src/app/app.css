@@ -39,6 +39,13 @@ aside {
   width: 280px;
 }
 
+.panels {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 320px;
+}
+
 meter {
   width: 120px;
 }

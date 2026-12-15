@@ -14,3 +14,4 @@
 - Known: the 50-seed water test needs more than the default 20 s test timeout, also before T-006b; it now allows 120 s.
 - Known: the bundle is about 1.8 MB (481 kB gzip), mostly Phaser, so Vite warns about chunk size.
 - Chores (T-011): the 50-seed water test runs as one case per seed and no longer needs a longer timeout; Phaser has its own chunk (1.5 MB, app 243 kB), so Vite still warns about that chunk. C5 also edited `tests/human/exploration.test.ts` with owner approval. Typecheck, lint, 99 tests and build passed. The new build was not checked in a browser.
+- Contracts (T-007a): shared types, `config.social`, snapshot events and world status, and stub panels for Event Log and World Status. Simulation behavior unchanged (hash match, seeds 1-5). Typecheck, lint, 105 tests and build passed. The panels were not checked in a browser.

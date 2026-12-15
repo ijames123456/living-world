@@ -9,7 +9,7 @@
 | T-005 | Humans, needs, tick loop and time controls | YELLOW | Done |
 | T-006a | Perception, memory, movement and Explore | YELLOW | Done |
 | T-006b | Priority rules, Utility AI and survival actions | YELLOW | Done |
-| T-007a | C0: shared contracts for Wave 1 | YELLOW | Not started |
+| T-007a | C0: shared contracts for Wave 1 | YELLOW | Done |
 | T-007b | C1: Socialize | YELLOW | Not started |
 | T-008 | C2: Event Log | GREEN | Not started |
 | T-009 | C3: World Status | GREEN | Not started |

@@ -10,17 +10,31 @@ export interface Place {
   lastKnownAmount?: number
 }
 
+/** What one human knows about another. */
+export interface HumanMemory {
+  lastSeenTick: number
+  lastSeenPos: TilePos
+  /** -100..100, 0 is neutral. Changed only by conversation. */
+  affinity: number
+  /** 0..100. */
+  familiarity: number
+  /** The last conversation or decline between the two, if any. */
+  lastInteractionTick: number | null
+}
+
 export interface Memory {
   /** Same indexing as the map; null means never seen. */
   tiles: (Tile | null)[]
   places: Record<string, Place>
-  humans: Record<string, { lastSeenTick: number; lastSeenPos: TilePos }>
+  humans: Record<string, HumanMemory>
   experiences: Experience[]
 }
 
 export type Experience = { tick: number } & (
   | { type: 'discovered'; what: Discovery }
   | { type: 'ate' | 'drank' | 'found_empty'; placeId?: string }
+  | { type: 'conversed'; withId: string; affinityChange: number }
+  | { type: 'declined' | 'was_declined'; withId: string }
 )
 
 export function remember(memory: Memory, experience: Experience, capacity: number): void {
@@ -58,7 +72,19 @@ export function observe(
     memory.places[id] = { kind: 'food', pos, lastSeenTick: tick, lastKnownAmount: amount }
   }
   for (const { id, pos } of percepts.humans) {
-    memory.humans[id] = { lastSeenTick: tick, lastSeenPos: pos }
+    const known = memory.humans[id]
+    if (known) {
+      known.lastSeenTick = tick
+      known.lastSeenPos = pos
+    } else {
+      memory.humans[id] = {
+        lastSeenTick: tick,
+        lastSeenPos: pos,
+        affinity: 0,
+        familiarity: 0,
+        lastInteractionTick: null,
+      }
+    }
   }
 
   for (const what of discoveries) {

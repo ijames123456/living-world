@@ -2,8 +2,10 @@ import * as Phaser from 'phaser'
 import { useEffect, useRef, useState } from 'react'
 import { TILE_PIXELS, WorldScene } from '../rendering/scenes/WorldScene'
 import { createWorld } from '../simulation/engine/createWorld'
+import { EventLog } from '../ui/EventLog'
 import { HumanInspector } from '../ui/HumanInspector'
 import { TimeControls } from '../ui/TimeControls'
+import { WorldStatus } from '../ui/WorldStatus'
 import { SimulationStore, useSimulation } from './store'
 
 /** `?seed=123` in the URL picks the world. */
@@ -52,6 +54,10 @@ export function App() {
           selectedId={snapshot.selectedHumanId}
           onSelect={store.selectHuman}
         />
+        <div className="panels">
+          <WorldStatus tick={snapshot.tick} status={snapshot.worldStatus} />
+          <EventLog events={snapshot.events} humans={snapshot.humans} />
+        </div>
       </div>
     </main>
   )
