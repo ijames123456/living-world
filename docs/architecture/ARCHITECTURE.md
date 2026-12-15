@@ -194,7 +194,7 @@ The store keeps the newest `EVENT_LOG_CAPACITY` (200) events, each with a sequen
 
 - One Phaser scene: a tilemap built once from `map`, sprites per human and resource.
 - Each frame it reads the latest snapshot and `alpha`, then draws. It holds no world logic.
-- Pixel art, 16 × 16 (D-069): `public/assets/tiny-town/` plus grids in `rendering/art/`, composed into one tile atlas at load.
+- Pixel art, 16 × 16 (D-072): `public/assets/tiny-town/` plus grids in `rendering/art/`, composed into one tile atlas at load.
 
 ## 7. UI and store (`ui/`, `app/`)
 

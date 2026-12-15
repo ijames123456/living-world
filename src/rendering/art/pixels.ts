@@ -1,5 +1,5 @@
 /**
- * Pixel art drawn in code, for what the Tiny Town pack lacks (D-069).
+ * Pixel art drawn in code, for what the Tiny Town pack lacks (D-072).
  * A grid is a list of rows; each character is a key of the palette, `.` is transparent.
  */
 export type PixelGrid = readonly string[]
