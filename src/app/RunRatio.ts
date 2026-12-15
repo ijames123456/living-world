@@ -1,5 +1,10 @@
 /** Length of the measuring window. Long enough to smooth out single slow frames. */
 const WINDOW_MS = 500
+/**
+ * A frame longer than this is a gap (hidden tab, stall), not steady-state speed.
+ * The clock caps what is due for such a frame, so counting it would skew the ratio.
+ */
+const MAX_FRAME_MS = 250
 
 /**
  * Tracks how many of the ticks the clock asked for actually ran. At 1.0 the
@@ -18,6 +23,7 @@ export class RunRatio {
   }
 
   record(due: number, ran: number, elapsedMs: number): void {
+    if (elapsedMs > MAX_FRAME_MS) return
     this.due += due
     this.ran += ran
     this.elapsed += elapsedMs

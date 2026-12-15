@@ -27,6 +27,14 @@ describe('RunRatio', () => {
     expect(meter.ratio).toBeCloseTo(0.5)
   })
 
+  it('ignores a gap frame such as a returning hidden tab', () => {
+    const meter = new RunRatio()
+    meter.record(256, 3, 60_000)
+    expect(meter.ratio).toBeNull()
+    for (let i = 0; i < 5; i++) meter.record(10, 10, 100)
+    expect(meter.ratio).toBe(1)
+  })
+
   it('forgets everything on reset', () => {
     const meter = new RunRatio()
     for (let i = 0; i < 5; i++) meter.record(10, 5, 100)

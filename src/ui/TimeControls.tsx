@@ -42,7 +42,7 @@ export function TimeControls({ tick, paused, speed, effectiveSpeed, onPause, onS
         ))}
       </div>
       {behind !== null && (
-        <span role="status" className="whitespace-nowrap text-xs tabular-nums text-amber-400">
+        <span className="whitespace-nowrap text-xs tabular-nums text-amber-400">
           {behind}
         </span>
       )}
