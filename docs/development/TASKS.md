@@ -20,7 +20,7 @@
 | T-014 | C8: 8×, 16×, 32× speeds | YELLOW | Done |
 | T-015 | C9: 256 × 256 map | RED | Done |
 | T-016 | C10: draggable camera | YELLOW | Done |
-| T-017 | C11: interface redesign | YELLOW | Not started |
+| T-017 | C11: interface redesign | YELLOW | Done |
 | T-018 | C12: diagonal movement | YELLOW | Done |
 
 `MODULES.md` and `TESTING.md` will be written once there are modules and tests.
