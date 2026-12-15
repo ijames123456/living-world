@@ -82,15 +82,17 @@ describe('exploration', () => {
     }
   })
 
-  it('explores until there is nothing left to discover', () => {
-    for (let seed = 0; seed < 10; seed++) {
+  // One case per seed keeps each case well inside the default timeout.
+  it.each(Array.from({ length: 10 }, (_, seed) => seed))(
+    'explores until there is nothing left to discover (seed %i)',
+    (seed) => {
       const world = createWorld({ seed })
       run(world, 4000)
       for (const human of listHumans(world)) {
         expect(canDiscover(world, human), `seed ${seed} ${human.identity.archetype}`).toBe(false)
       }
-    }
-  })
+    },
+  )
 
   // One case per seed keeps each case well inside the default timeout.
   it.each(Array.from({ length: 50 }, (_, seed) => seed))(
