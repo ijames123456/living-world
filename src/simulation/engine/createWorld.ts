@@ -38,7 +38,7 @@ function placeBase(layout: RngState, map: TileMap, config: SimConfig): TilePos {
 /**
  * Spawn tiles and the reach map. With a starting shelter, humans spawn just outside it and
  * the layout stream picks them, as before T-030c. Without one, they spawn anywhere on the
- * reachable grass that has a drinking spot in view (D-066), from their own stream (`deriveSeed(seed, 'spawns')`), once every bush and
+ * reachable grass that has a drinking spot in view (D-070), from their own stream (`deriveSeed(seed, 'spawns')`), once every bush and
  * lake shore has been made reachable.
  */
 function placeHumansAndReach(

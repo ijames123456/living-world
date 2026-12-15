@@ -293,7 +293,7 @@ export function worldAnchor(grid: GridSize): TilePos {
 }
 
 /**
- * Marks the reached tiles from which a drinking spot is in view (D-066): a reached grass tile
+ * Marks the reached tiles from which a drinking spot is in view (D-070): a reached grass tile
  * and the water beside it, both within `radius` as `perceive` measures it. A human that
  * spawns on a marked tile knows where to drink from the first tick.
  */

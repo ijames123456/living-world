@@ -68,7 +68,7 @@ describe('startingShelter (T-030c)', () => {
     }
   })
 
-  it('spawns every human where it can see a place to drink (D-066)', () => {
+  it('spawns every human where it can see a place to drink (D-070)', () => {
     for (let seed = 0; seed < 60; seed++) {
       const world = noShelterWorld(seed, (sim) => (sim.humanCount = 6))
       const { map, config } = world
