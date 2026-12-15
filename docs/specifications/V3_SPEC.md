@@ -2,7 +2,7 @@
 
 V3 moves Living World from individuals who meet toward societies. The owner chose that V3 covers three directions from `docs/vision/VISION.md`: (A) communities, (B) culture and technology, (C) economy and institutions. IDs such as D-051 refer to `docs/decisions/DECISION_LOG.md`. V1 and V2 behaviour stays valid unless a theme below says otherwise.
 
-Status: **Draft, not approved.** This is a direction document, not a design. It chooses nothing the owner has not chosen. Every order, milestone name and option below is a **proposal** with its reason and trade-off. Each theme still needs its own design, owner approval, verification and tag, as in V2 (D-051).
+Status: **Draft, not approved.** This is a direction document, not a design. It chooses nothing the owner has not chosen. Every order, milestone name and option below is a **proposal** with its reason and trade-off. Each theme still needs its own design, owner approval, verification and tag, as V2 does (D-051).
 
 Markers: **[verified]** = checked in the repository (`main` at `683f8ef`) when this file was written. **[unverified]** = estimate, assumption or a claim copied from another document and not checked in code.
 
@@ -23,17 +23,20 @@ What V3 can build on today:
 | `SAVE_SCHEMA` is 6 on `main`. | [verified: `app/saveGame.ts:17`] |
 | Tick time at 100 humans about 28 ms (Node). | [unverified: copied from PROGRESS, not re-measured] |
 
-Work in branches, not in `main` and not in the docs on `main` [verified: `git rev-list main..<branch>`]:
+Unmerged work, not in `main` or its docs, each with an open pull request [verified: `git branch --no-merged`, `gh pr list`]:
 
-- `feat/traits`: T-031a, three new traits (`courage`, `generosity`, `patience`) and three archetypes (D-064). D-064 exists only in that branch's decision log, although `main` already cites it (D-065 text, PROGRESS).
-- `feat/share-food`: T-031b, a human gives one food unit to a visible hungry human; off by default; save schema 8 per its commit message [unverified: schema not checked].
-- `fix/spawn-near-water`, `feat/animals`, `feat/hunt`: spawn near water, wandering deer (T-031c), save schema 9 per commit message [unverified]. `feat/hunt` has no commit beyond `feat/animals`.
+- `feat/traits` (PR #22): T-031a, three new traits (`courage`, `generosity`, `patience`) and three archetypes (D-064). D-064 exists only in that branch's decision log, although `main` already cites it (D-065 text, PROGRESS).
+- `feat/share-food` (PR #24): T-031b, a human gives one food unit to a visible hungry human; off by default; `SAVE_SCHEMA` 8 [verified: branch `saveGame.ts`].
+- `fix/spawn-near-water` (PR #25): spawn near water.
+- `feat/animals` (PR #26): wandering deer (T-031c), `SAVE_SCHEMA` 9 [verified: branch `saveGame.ts`]. `feat/hunt` has no commit beyond it.
 
-None of the T-031 work is in TASKS or PROGRESS as done. Its schema numbers (7 to 9) will collide with v2.1, whose design plans schema 4 and is already stale (V2_SPEC X3 still says "Currently 3").
+None of the T-031 work is in TASKS or PROGRESS as done. `feat/traits` uses `SAVE_SCHEMA` 7. The v2.1 design plans schema 4, which D-061 already took; if these branches merge first, v2.1 needs a number above 9.
 
 ## 2. Proposed order
 
-**Proposal:** three milestones after `v2.2` is tagged.
+**Proposal:** three milestones after `v2.2` is tagged. D-051 orders the V2 themes only; making V3 wait for `v2.2` is part of this proposal (question G1).
+
+- G1. Must all of V2 be tagged before V3 starts?
 
 | Milestone | Theme | Reason for this place |
 |---|---|---|
@@ -53,7 +56,7 @@ Trade-off: with C before B, exchange has only food and wood (and perhaps meat fr
 
 **Builds on.** Pair relationships and conversation (`social/`), hearsay (`memory/heard.ts`), home shelter and birthplace (`homeShelter`, `Memory.origin`), shelter capacity and building (D-062), clustered spawn (D-065).
 
-**Must exist first.** v2.1 and v2.2 verified and tagged (D-051). With 3 to 6 fixed humans a "community" is the whole world; groups need births, deaths and a larger population. A measured population limit (V2_POPULATION_GENERATIONS Q2).
+**Must exist first.** Proposed: v2.1 and v2.2 verified and tagged (G1). `humanCount` is 1 to 30 and fixed, so groups can form today but cannot gain or lose members through births and deaths. A measured population limit (V2_POPULATION_GENERATIONS Q2).
 
 **Main architecture risks.**
 - Where a group lives in state. A `WorldState.groups` record is easy to show but is a global truth no inhabitant perceives. Membership in each member's `Memory` keeps the knowledge boundary but can disagree between members. The design must choose and say why.
@@ -73,17 +76,17 @@ Trade-off: with C before B, exchange has only food and wood (and perhaps meat fr
 
 **In scope (direction).** Exchange of goods between two humans (gift, then barter); roles that emerge from repeated activity (gatherer, builder, hunter if hunting lands); simple group rules as shared beliefs (for example "share food with hungry members"), with following and breaking as a choice.
 
-**Out of scope.** Money, prices, markets, debt; laws enforced by the simulation; government, leaders and punishment unless the owner adds them; property law beyond what the design proves necessary.
+**Out of scope.** Money, prices, markets, debt (V1 excludes "complex economy"); laws enforced by the simulation; government, leaders and punishment unless the owner adds them; property law beyond what the design proves necessary.
 
 **Builds on.** `inventory.food`/`wood`, gather and build actions, `feat/share-food` (T-031b), `generosity` (D-064), groups from `v3.0`.
 
-**Must exist first.** `v3.0`. The T-031 branches merged or dropped by the owner. A decision on ownership: today nothing has an owner [verified: `Shelter` fields].
+**Must exist first.** `v3.0`. The T-031 branches merged or dropped by the owner. A decision that lifts the V1 exclusion of "complex economy" as far as this theme needs. A decision on ownership: today nothing has an owner [verified: `Shelter` fields].
 
 **Main architecture risks.**
 - A rule that the engine enforces is world physics, not an institution. Rules must be beliefs that feed `DecisionInput`, so inhabitants decide (principle 2).
 - Exchange needs a value judgement per human; a global price table breaks the knowledge boundary.
 - Fixed roles assigned by archetype would be mandatory structure; roles must follow behaviour.
-- The food model (D-010, D-047) was tuned for 3 to 30 humans who feed themselves; trade and specialization move balance.
+- The food model (D-010, D-047) was tuned for up to 30 humans who feed themselves; trade and specialization move balance.
 
 **Open owner questions.**
 - C1. Should shelters, food or tools have owners?
@@ -134,7 +137,7 @@ V2 constraints X1 to X7 (`V2_SPEC.md`) stay in force. In addition:
 
 A V3 theme is accepted when:
 
-1. `v2.2` is tagged and the previous V3 theme is tagged (D-051).
+1. The previous V3 theme is tagged. `v2.2` is tagged, unless G1 decides otherwise.
 2. Its design is approved by the owner, with answers to its open questions and a list of any major architecture change.
 3. Typecheck, lint, unit tests, build and the balance run pass; constraints Y1 to Y8 hold.
 4. Its own metrics, defined in its design, pass on a clean tree.
