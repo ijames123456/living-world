@@ -26,6 +26,8 @@ Before a milestone: all four, then a browser check (`npm run dev`, speed 32×, s
 | `tests/world/generation.test.ts` | Same seed gives the same world; 200 seeds are valid and reachable; path carving. |
 | `tests/world/trees.test.ts` | Wood trees: count, free reachable grass, near home, forest edge, own ids, no change to map, humans or RNG, regrowth (D-061). |
 | `tests/human/humans.test.ts` | Humans are reproducible from the seed; one of each archetype. |
+| `tests/human/traits.test.ts` | Six archetypes; the first three stay neutral in `courage`, `generosity`, `patience`; schema 6 saves upgrade (D-064). `BALANCE_PRESET=normal\|hard npm run balance` measures New Game worlds. |
+| `tests/social/sharing.test.ts` | Food sharing: who gets food, relationship changes on both sides, cooldown, off by default (D-069). |
 | `tests/human/exploration.test.ts` | Vision radius, no world access in decisions, walking only on remembered tiles, discovery events. |
 | `tests/human/search.test.ts` | `ai/search` finds the same paths as `grid.ts`. |
 | `tests/human/planning.test.ts` | Leaves for far water early; does not leave while thirst is high. |
@@ -37,6 +39,8 @@ Before a milestone: all four, then a browser check (`npm run dev`, speed 32×, s
 | `tests/social/knowledge.test.ts` | What a speaker tells (with two shelters, the drinking spot nearest the home shelter), weighted choice, sharing and its determinism. |
 | `tests/social/socialize.test.ts` | Invitation, decline, chase limit, conversation, interruption by critical needs, whole-sim social behavior. |
 | `tests/app/store.test.ts` | Event buffer, selection and follow, snapshot content. |
+| `tests/world/animals.test.ts` | Animals (D-067): off by default with no new world key, distinct reachable grass, same seed same deer, a run is otherwise unchanged, one grass step at a time outside shelters, save round trip and schema 8 load. |
+| `tests/world/hunting.test.ts` | Hunting (D-071): a deer in view becomes food, the deer count stays and the taken one moves out of sight, nothing from a deer not adjacent, same seed same world. |
 | `tests/world/noStartShelter.test.ts` | Worlds without a starting shelter (D-063): absent key means true, explicit true gives the same world, same seed same world, no shelter, distinct spawns on reachable grass off bushes in the region with every bush and lake shore (60 seeds), spawns spread over the map, near lakes, groves and trees around the map centre, 30 humans, humans build their own shelters with the same result for the same seed. |
 | `tests/app/saveGame.test.ts` | A saved world continues identically; corrupt, wrong-version and wrong-size saves are dropped; throwing storage; schema 3 saves get trees and `inventory.wood` (D-061); built shelters and full memory round trip, schema 4 saves get the build config (D-062); a schema 5 save loads and a non-boolean `startingShelter` drops the save; a save without `startingShelter` loads as a world with a starting shelter, a New Game world without one round trips, `addTrees` puts its trees back around the map centre (D-063). |
 | `tests/simulation/golden.test.ts` | Hashes of seeded runs: V1 behaviour with knowledge off, and the default world (wood left out of the hash, D-061; retaken for D-062 with behaviour unchanged). |

@@ -3,6 +3,7 @@ import type * as Phaser from 'phaser'
 import {
   ART_SIZE,
   BERRIES,
+  DEER,
   FACINGS,
   PALETTE,
   ROCK,
@@ -18,7 +19,7 @@ import { COMPOSED, RECIPES, SHEET_COLUMNS, SHEET_TILES } from './sprites'
 export const SHEET_KEY = 'tiny-town'
 export const ATLAS_KEY = 'tiles'
 
-const GRIDS = { water: WATER, rock: ROCK, berries: BERRIES, stump: STUMP }
+const GRIDS = { water: WATER, rock: ROCK, berries: BERRIES, stump: STUMP, deer: DEER }
 
 function paint(
   context: CanvasRenderingContext2D,

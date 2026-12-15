@@ -1,6 +1,6 @@
 import * as Phaser from 'phaser'
 import type { Human, WorldState } from '../../simulation/engine/types'
-import { getTile, listHumans, listResources, listStructures } from '../../simulation/selectors'
+import { getTile, listAnimals, listHumans, listResources, listStructures } from '../../simulation/selectors'
 import { ART_SIZE, WALK_FRAMES, type Facing } from '../art/pixels'
 import {
   COMPOSED,
@@ -32,7 +32,7 @@ export interface WorldView {
 const centre = (tile: number) => (tile + 0.5) * TILE_PIXELS
 
 /** Drawing order: terrain is 0. */
-const DEPTH = { structure: 1, resource: 2, selection: 3, human: 4 }
+const DEPTH = { structure: 1, resource: 2, animal: 3, selection: 4, human: 5 }
 
 interface HumanSprite {
   readonly image: Phaser.GameObjects.Image
@@ -44,6 +44,7 @@ export class WorldScene extends Phaser.Scene {
   private readonly drawnStructures = new Set<string>()
   private readonly resourceImages = new Map<string, Phaser.GameObjects.Image>()
   private readonly humanSprites = new Map<string, HumanSprite>()
+  private readonly animalImages = new Map<string, Phaser.GameObjects.Image>()
   private selectionRing!: Phaser.GameObjects.Graphics
   private readonly drag = new DragTracker()
 
@@ -102,6 +103,7 @@ export class WorldScene extends Phaser.Scene {
   update(): void {
     this.drawStructures()
     this.drawResources()
+    this.drawAnimals()
     this.drawHumans()
   }
 
@@ -138,6 +140,30 @@ export class WorldScene extends Phaser.Scene {
     const sprite: HumanSprite = { image, facing: 'down' }
     this.humanSprites.set(id, sprite)
     return sprite
+  }
+
+  /** Deer face the way they last moved sideways; a hunted deer is removed (T-031d). */
+  private drawAnimals(): void {
+    const gone = new Set(this.animalImages.keys())
+    for (const { id, pos } of listAnimals(this.view.world)) {
+      gone.delete(id)
+      const image = this.animalImage(id, pos)
+      const x = centre(pos.x)
+      if (x !== image.x) image.setFlipX(x < image.x)
+      image.setPosition(x, centre(pos.y))
+    }
+    for (const id of gone) {
+      this.animalImages.get(id)!.destroy()
+      this.animalImages.delete(id)
+    }
+  }
+
+  private animalImage(id: string, pos: { x: number; y: number }): Phaser.GameObjects.Image {
+    const existing = this.animalImages.get(id)
+    if (existing) return existing
+    const image = this.add.image(centre(pos.x), centre(pos.y), ATLAS_KEY, COMPOSED.deer)
+    this.animalImages.set(id, image.setDepth(DEPTH.animal))
+    return image
   }
 
   /** Pixel position, interpolated between the last two ticks. */

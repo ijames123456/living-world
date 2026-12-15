@@ -11,7 +11,7 @@ V1 is a small, functional autonomous life simulation that lays the foundation fo
 
 ## Population
 
-Three humans: Explorer, Settler, Social. Each has identity, name, appearance, personality, needs, memory, knowledge, perception, relationships and current activity.
+Three humans: Explorer, Settler, Social (V1; since D-064 there are also Hunter, Caretaker and Loner, and a New Game defaults to 6). Each has identity, name, appearance, personality, needs, memory, knowledge, perception, relationships and current activity.
 
 Personality is a predefined archetype plus randomized secondary traits. Character generation is seed-based and reproducible.
 

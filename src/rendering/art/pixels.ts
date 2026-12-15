@@ -19,6 +19,8 @@ export const PALETTE: Readonly<Record<string, string>> = {
   r: '#d9365e',
   b: '#b86f50',
   t: '#eaa57b',
+  y: '#ffd23f',
+  e: '#fff4d6',
 }
 
 export const WATER: PixelGrid = [
@@ -97,6 +99,26 @@ export const STUMP: PixelGrid = [
   '....obbbbbbbo...',
   '...obbobbbobbo..',
   '...oo.ooooo.oo..',
+  '................',
+]
+
+/** Bright yellow, so deer stand out on grass. Faces right. */
+export const DEER: PixelGrid = [
+  '................',
+  '.........o...o..',
+  '.........oo.oo..',
+  '..........ooo...',
+  '..........oyyo..',
+  '.........oyyoyo.',
+  '.........oyyyyyo',
+  '.ooooooooyyoooo.',
+  'oeyyyyyyyyyo....',
+  'oeyyyyyyyyyo....',
+  '.oyyyeeeyyyo....',
+  '.oyooooooyyo....',
+  '.oyo....oyoyo...',
+  '.oyo....oyoyo...',
+  '.ooo....ooooo...',
   '................',
 ]
 

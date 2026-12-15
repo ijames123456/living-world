@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   ART_SIZE,
   BERRIES,
+  DEER,
   FACINGS,
   PALETTE,
   ROCK,
@@ -18,7 +19,7 @@ const humans = FACINGS.flatMap((facing) =>
 )
 
 describe('pixel grids', () => {
-  it.each<[string, PixelGrid]>([['water', WATER], ['rock', ROCK], ['berries', BERRIES], ['stump', STUMP], ...humans])(
+  it.each<[string, PixelGrid]>([['water', WATER], ['rock', ROCK], ['berries', BERRIES], ['stump', STUMP], ['deer', DEER], ...humans])(
     '%s is a full tile in palette colours',
     (_, grid) => {
       expect(grid).toHaveLength(ART_SIZE)

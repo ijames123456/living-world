@@ -15,6 +15,7 @@ export const COMPOSED = {
   pine: SHEET_TILES + 2,
   berryBush: SHEET_TILES + 3,
   stump: SHEET_TILES + 4,
+  deer: SHEET_TILES + 5,
 }
 
 /** Each composed tile as the pack tile under it and the code grid over it. */
@@ -24,6 +25,7 @@ export const RECIPES = {
   pine: { base: PACK.grass, over: PACK.pine },
   berryBush: { base: PACK.bush, over: 'berries' },
   stump: { base: null, over: 'stump' },
+  deer: { base: null, over: 'deer' },
 } as const
 
 export const EMPTY_BUSH = PACK.bush

@@ -43,6 +43,14 @@ function giveUp(world: WorldState, human: Human, partner: Human): void {
   human.activity = idle(world.tick)
 }
 
+/** The same chase limit for a giver walking after a receiver (D-069). */
+function endLongShare(world: WorldState, human: Human): boolean {
+  const { activity } = human
+  if (world.tick - activity.startedTick <= world.config.social.maxChaseTicks) return false
+  human.activity = idle(world.tick)
+  return true
+}
+
 /**
  * Ends a Socialize whose initiator is still walking after `maxChaseTicks`, so that a
  * partner who keeps moving away is not chased forever. Ticks spent waiting next to the
@@ -50,6 +58,7 @@ function giveUp(world: WorldState, human: Human, partner: Human): void {
  */
 export function endLongChase(world: WorldState, human: Human): boolean {
   const { activity } = human
+  if (activity.kind === 'share_food') return endLongShare(world, human)
   if (activity.kind !== 'socialize' || activity.path.length === 0) return false
   const chasing = world.tick - activity.startedTick - activity.workTicks
   if (chasing <= world.config.social.maxChaseTicks) return false
