@@ -9,7 +9,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
-    "test:coverage": "vitest run --coverage --testTimeout=300000"
+    "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
     "@fontsource/ibm-plex-sans-thai": "^5.3.1",
