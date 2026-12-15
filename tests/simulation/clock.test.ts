@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { SimulationClock, type Speed } from '../../src/app/SimulationClock'
+import { SPEEDS, SimulationClock, type Speed } from '../../src/app/SimulationClock'
 
 function ticksIn(speed: Speed, frames: number): number {
   const clock = new SimulationClock()
@@ -14,6 +14,12 @@ describe('SimulationClock', () => {
     expect(ticksIn(1, 80)).toBe(10)
     expect(ticksIn(2, 80)).toBe(20)
     expect(ticksIn(4, 80)).toBe(40)
+  })
+
+  it('supports 8x, 16x and 32x', () => {
+    expect(ticksIn(8, 80)).toBe(80)
+    expect(ticksIn(16, 80)).toBe(160)
+    expect(SPEEDS).toEqual([1, 2, 4, 8, 16, 32])
   })
 
   it('does not tick while paused and keeps its partial progress', () => {

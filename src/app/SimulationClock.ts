@@ -1,6 +1,6 @@
-export type Speed = 1 | 2 | 4
+export type Speed = 1 | 2 | 4 | 8 | 16 | 32
 
-export const SPEEDS: readonly Speed[] = [1, 2, 4]
+export const SPEEDS: readonly Speed[] = [1, 2, 4, 8, 16, 32]
 
 const MS_PER_TICK = 1000
 /** Stops a long background pause from turning into a burst of ticks. */
