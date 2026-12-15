@@ -114,6 +114,49 @@ export function knowHuman(memory: Memory, id: string, tick: number, pos: TilePos
   return memory.humans[id]
 }
 
+/** Writes the tiles in view. Returns true when this is the first water the human sees. */
+function observeTiles(memory: Memory, tiles: Percepts['tiles']): boolean {
+  // Checked before the tiles are written; the whole memory is scanned only if water is in view.
+  const seesWater = tiles.some(({ tile }) => tile === 'water')
+  const knewWater = seesWater && memory.tiles.includes('water')
+  for (const { index, tile } of tiles) memory.tiles[index] = tile
+  return seesWater && !knewWater
+}
+
+/** Writes the shelters in view. Returns one discovery for each new one. */
+function observeShelters(memory: Memory, shelters: Percepts['shelters'], tick: number): Discovery[] {
+  const discoveries: Discovery[] = []
+  for (const { id, pos, size } of shelters) {
+    const known = memory.places[id]
+    if (!known) discoveries.push('shelter')
+    memory.places[id] = { kind: 'shelter', pos, size, lastSeenTick: tick }
+    if (known?.fullSeenTick !== undefined) memory.places[id].fullSeenTick = known.fullSeenTick
+  }
+  return discoveries
+}
+
+/** Writes the food in view. Returns one discovery for each new one. */
+function observeFood(memory: Memory, food: Percepts['food'], tick: number): Discovery[] {
+  const discoveries: Discovery[] = []
+  for (const { id, pos, amount } of food) {
+    if (!memory.places[id]) discoveries.push('food')
+    memory.places[id] = { kind: 'food', pos, lastSeenTick: tick, lastKnownAmount: amount }
+  }
+  return discoveries
+}
+
+/** Writes the humans in view. Returns the ids seen for the first time. */
+function observeHumans(memory: Memory, humans: Percepts['humans'], tick: number): string[] {
+  const met: string[] = []
+  for (const { id, pos } of humans) {
+    if (!memory.humans[id]) met.push(id)
+    const known = knowHuman(memory, id, tick, pos)
+    known.lastSeenTick = tick
+    known.lastSeenPos = pos
+  }
+  return met
+}
+
 /**
  * Writes what was seen into memory and returns what is new to this human:
  * discoveries, and the ids of humans seen for the first time.
@@ -125,32 +168,15 @@ export function observe(
   experienceCapacity: number,
 ): { discoveries: Discovery[]; met: string[] } {
   const discoveries: Discovery[] = []
-  const met: string[] = []
-  // Checked before the tiles are written; the whole memory is scanned only if water is in view.
-  const seesWater = percepts.tiles.some(({ tile }) => tile === 'water')
-  const knewWater = seesWater && memory.tiles.includes('water')
-  for (const { index, tile } of percepts.tiles) memory.tiles[index] = tile
-  if (seesWater && !knewWater) discoveries.push('water')
-
-  for (const { id, pos, size } of percepts.shelters) {
-    const known = memory.places[id]
-    if (!known) discoveries.push('shelter')
-    memory.places[id] = { kind: 'shelter', pos, size, lastSeenTick: tick }
-    if (known?.fullSeenTick !== undefined) memory.places[id].fullSeenTick = known.fullSeenTick
-  }
-  for (const { id, pos, amount } of percepts.food) {
-    if (!memory.places[id]) discoveries.push('food')
-    memory.places[id] = { kind: 'food', pos, lastSeenTick: tick, lastKnownAmount: amount }
-  }
+  if (observeTiles(memory, percepts.tiles)) discoveries.push('water')
+  discoveries.push(
+    ...observeShelters(memory, percepts.shelters, tick),
+    ...observeFood(memory, percepts.food, tick),
+  )
   for (const { id, pos, amount } of percepts.trees) {
     memory.places[id] = { kind: 'tree', pos, lastSeenTick: tick, lastKnownAmount: amount }
   }
-  for (const { id, pos } of percepts.humans) {
-    if (!memory.humans[id]) met.push(id)
-    const known = knowHuman(memory, id, tick, pos)
-    known.lastSeenTick = tick
-    known.lastSeenPos = pos
-  }
+  const met = observeHumans(memory, percepts.humans, tick)
 
   for (const what of discoveries) {
     remember(memory, { tick, type: 'discovered', what }, experienceCapacity)
