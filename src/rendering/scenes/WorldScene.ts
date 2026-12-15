@@ -32,7 +32,9 @@ const centre = (tile: number) => (tile + 0.5) * TILE_PIXELS
 const SHELTER_COLOUR = 0x8b5a2b
 
 /** Deer colour (placeholder art). */
-const DEER_COLOUR = 0xc8954f
+const DEER_COLOUR = 0xffd23f
+/** Half the width of a deer's diamond: larger than a tile, so deer stand out on the map. */
+const DEER_RADIUS = TILE_PIXELS * 0.7
 
 export class WorldScene extends Phaser.Scene {
   private readonly view: WorldView
@@ -113,16 +115,22 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
-  /** Deer are squares, so they are not mistaken for humans, bushes or trees. */
+  /** Deer are diamonds, so they are not mistaken for humans, bushes, trees or shelters. */
   private drawAnimals(): void {
     this.animalLayer.clear()
     this.animalLayer.fillStyle(DEER_COLOUR)
-    this.animalLayer.lineStyle(1, 0x000000)
+    this.animalLayer.lineStyle(2, 0x000000)
     for (const { pos } of listAnimals(this.view.world)) {
-      const x = pos.x * TILE_PIXELS + 2
-      const y = pos.y * TILE_PIXELS + 2
-      this.animalLayer.fillRect(x, y, TILE_PIXELS - 4, TILE_PIXELS - 4)
-      this.animalLayer.strokeRect(x, y, TILE_PIXELS - 4, TILE_PIXELS - 4)
+      const x = centre(pos.x)
+      const y = centre(pos.y)
+      const corners = [
+        new Phaser.Math.Vector2(x, y - DEER_RADIUS),
+        new Phaser.Math.Vector2(x + DEER_RADIUS, y),
+        new Phaser.Math.Vector2(x, y + DEER_RADIUS),
+        new Phaser.Math.Vector2(x - DEER_RADIUS, y),
+      ]
+      this.animalLayer.fillPoints(corners, true)
+      this.animalLayer.strokePoints(corners, true)
     }
   }
 
