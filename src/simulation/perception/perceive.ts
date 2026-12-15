@@ -10,7 +10,16 @@ export interface Percepts {
   trees: { id: string; pos: TilePos; amount: number }[]
   shelters: { id: string; pos: TilePos; size: number }[]
   /** Others' activity is visible: what they do and whom they are with. */
-  humans: { id: string; pos: TilePos; activity: Activity['kind']; targetId: string | null }[]
+  humans: SeenHuman[]
+}
+
+export interface SeenHuman {
+  id: string
+  pos: TilePos
+  activity: Activity['kind']
+  targetId: string | null
+  /** Looks hungry; only set while food sharing is on (D-065). */
+  hungry?: boolean
 }
 
 /** The world's things in id order, listed once for every human that perceives this tick. */
@@ -56,6 +65,7 @@ export function perceive(world: WorldState, human: Human, things: Visible = list
     }
     if (visible(nearest)) percepts.shelters.push({ id, pos: { ...pos }, size })
   }
+  const { sharing } = world.config.social
   for (const other of things.humans) {
     if (other.id === human.id || !visible(other.position)) continue
     percepts.humans.push({
@@ -63,6 +73,7 @@ export function perceive(world: WorldState, human: Human, things: Visible = list
       pos: { ...other.position },
       activity: other.activity.kind,
       targetId: other.activity.targetId,
+      ...(sharing.enabled && other.needs.hunger < sharing.hungryBelow ? { hungry: true } : {}),
     })
   }
   return percepts

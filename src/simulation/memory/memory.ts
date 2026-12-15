@@ -26,12 +26,14 @@ export interface Place {
 export interface HumanMemory {
   lastSeenTick: number
   lastSeenPos: TilePos
-  /** -100..100, 0 is neutral. Changed only by conversation. */
+  /** -100..100, 0 is neutral. Changed by conversation and by sharing food (D-065). */
   affinity: number
   /** 0..100. */
   familiarity: number
   /** The last conversation or decline between the two, if any. */
   lastInteractionTick: number | null
+  /** The last time food passed between the two, either way (D-065). Kept apart so talking goes on. */
+  lastSharedTick?: number
 }
 
 /**
@@ -85,6 +87,7 @@ export type Experience = { tick: number } & (
   | { type: 'ate' | 'drank' | 'found_empty'; placeId?: string }
   | { type: 'conversed'; withId: string; affinityChange: number }
   | { type: 'declined' | 'was_declined'; withId: string }
+  | { type: 'gave_food' | 'received_food'; withId: string }
   | { type: 'heard' | 'heard_confirmed' | 'heard_wrong'; fromId: string; what: Discovery }
 )
 

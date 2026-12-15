@@ -37,6 +37,7 @@ export const ACTIVITY_LABELS: Record<Activity['kind'], string> = {
   rest: 'กำลังพักผ่อน',
   socialize: 'กำลังไปหาเพื่อนคุย',
   converse: 'กำลังสนทนา',
+  share_food: 'กำลังเอาอาหารไปให้',
   build: 'กำลังสร้างที่พัก',
 }
 

@@ -3,6 +3,7 @@ import { distance, type TilePos } from '../../shared/utils/grid'
 import type { Activity } from '../human/activity'
 import { homeShelter, shelterCentre } from '../memory/memory'
 import type { DecisionInput } from './decide'
+import { shareTargets } from './share'
 import { socializeTargets } from './social'
 import {
   areaRoute,
@@ -32,6 +33,9 @@ const LEAVE_NOW = 1
  * resting outside until energy turns critical; the priority rule then makes the human rest.
  */
 const BUILD_WEIGHT = 0.5
+
+/** Weight of giving food at neutral generosity (D-065): above an ordinary explore. */
+const SHARE_WEIGHT = 0.9
 
 const urgency =(need: number) => (1 - need / 100) ** 2
 
@@ -170,6 +174,18 @@ function considerSocial(input: DecisionInput, picker: Picker): void {
   }
 }
 
+/** Offers giving food to the most liked hungry human in view; ties go to the lowest id (D-065). */
+function considerShare(input: DecisionInput, picker: Picker): void {
+  const { generosity } = input.self.personality
+  let best: { score: number; activity: Activity } | null = null
+  for (const { id, path, affinity } of shareTargets(input)) {
+    const score = SHARE_WEIGHT * (0.5 + generosity) * (1 + affinity / 200) - travel(path!)
+    if (best && score <= best.score) continue
+    best = { score, activity: begin(input, 'share_food', path!, id) }
+  }
+  if (best) picker.consider(best.score, best.activity)
+}
+
 /** Offers gathering wood or building, only while the human wants a new shelter (T-030b, T-030c). */
 function considerBuild(input: DecisionInput, picker: Picker): void {
   const anchors = buildAnchors(input)
@@ -217,6 +233,8 @@ export function decideByUtility(input: DecisionInput): Activity | null {
   if (rest) considerRest(input, picker, rest, leaveForWater, leaveForFood)
 
   if (needs.social < config.social.seekBelow) considerSocial(input, picker)
+
+  considerShare(input, picker)
 
   considerBuild(input, picker)
 

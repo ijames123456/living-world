@@ -4,6 +4,7 @@ import { move } from '../../human/movement'
 import { remember, rememberBuildFailure } from '../../memory/memory'
 import { listHumans } from '../../selectors'
 import { advanceConversation, advanceSocialize, endLongChase } from '../../social/conversation'
+import { advanceShare } from '../../social/sharing'
 import { blockArea, contains, siteFits } from '../../world/structures'
 import { wasDeclined } from './answers'
 import type { Human, SimEvent, Structure, WorldState } from '../types'
@@ -71,6 +72,9 @@ function work(world: WorldState, human: Human, events: SimEvent[]): void {
       return
     case 'converse':
       advanceConversation(world, human, events)
+      return
+    case 'share_food':
+      advanceShare(world, human, events)
       return
     case 'rest':
       workRest(world, human, events)
