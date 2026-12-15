@@ -129,7 +129,7 @@ export type SimEvent = { tick: number; actors: string[] } & (
   | { type: 'human.shared_knowledge'; data: { what: Discovery } }
   /** [listener, original speaker]. The listener saw a place it was told about. */
   | { type: 'human.confirmed_knowledge'; data: { what: Discovery } }
-  /** [giver, receiver]. One food changed hands (D-065). */
+  /** [giver, receiver]. One food changed hands (D-069). */
   | { type: 'human.shared_food'; data: Record<string, never> }
   /** [builder]. A new shelter was finished (T-030b). */
   | { type: 'structure.built'; data: { structureId: string; pos: TilePos } }

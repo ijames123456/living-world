@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { distance, neighbors4, toIndex, type TilePos } from '../../src/shared/utils/grid'
+import { distance, toIndex } from '../../src/shared/utils/grid'
 import { DEFAULT_CONFIG, hasStartingShelter, type SimConfig } from '../../src/simulation/engine/config'
 import { createWorld } from '../../src/simulation/engine/createWorld'
 import { tick } from '../../src/simulation/engine/tick'
 import type { WorldState } from '../../src/simulation/engine/types'
+import { createMemory, homeArea } from '../../src/simulation/memory/memory'
 import { listHumans, listResources } from '../../src/simulation/selectors'
 import { worldAnchor } from '../../src/simulation/world/structures'
 import { reachableFrom } from '../../src/simulation/world/validate'
@@ -68,25 +69,17 @@ describe('startingShelter (T-030c)', () => {
     }
   })
 
-  it('spawns every human where it can see a place to drink (D-066)', () => {
+  it('spawns the humans together, within sight of each other (D-065)', () => {
     for (let seed = 0; seed < 60; seed++) {
-      const world = noShelterWorld(seed, (sim) => (sim.humanCount = 6))
-      const { map, config } = world
-      const radius = config.visionRadius
-      const inView = (a: TilePos, b: TilePos) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2 <= radius * radius
-      const drinking = listResources(world).flatMap((r) => (r.kind === 'water' ? r.accessTiles : []))
-      for (const spawn of world.spawnPoints) {
-        const seen = drinking.some(
-          (tile) =>
-            inView(spawn, tile) &&
-            neighbors4(map, tile).some((n) => map.tiles[toIndex(map, n)] === 'water' && inView(spawn, n)),
-        )
-        expect(seen, `seed ${seed} ${spawn.x},${spawn.y}`).toBe(true)
+      const world = noShelterWorld(seed)
+      const { spawnPoints, config } = world
+      for (const a of spawnPoints) {
+        for (const b of spawnPoints) expect(Math.hypot(a.x - b.x, a.y - b.y), `seed ${seed}`).toBeLessThanOrEqual(config.visionRadius)
       }
     }
   })
 
-  it('spreads humans over the whole map, not around the centre', () => {
+  it('puts the group at a random place, not around the centre', () => {
     const anchor = worldAnchor({ width: 256, height: 256 })
     let far = 0
     for (let seed = 0; seed < 20; seed++) {
@@ -136,5 +129,19 @@ describe('startingShelter (T-030c)', () => {
     const b = run()
     expect(b.built).toEqual(a.built)
     expect(b.world).toEqual(a.world)
+  })
+
+  it('makes the birthplace home only without a starting shelter (D-066)', () => {
+    for (const human of listHumans(noShelterWorld(1))) expect(human.memory.origin).toEqual(human.position)
+    for (const human of listHumans(createWorld({ seed: 1 }))) expect('origin' in human.memory).toBe(false)
+  })
+
+  it('counts the birthplace as home until a shelter is known (D-066)', () => {
+    const memory = createMemory(1)
+    expect(homeArea(memory, { x: 0, y: 0 })).toBeNull()
+    memory.origin = { x: 4, y: 5 }
+    expect(homeArea(memory, { x: 0, y: 0 })).toEqual({ pos: { x: 4, y: 5 }, size: 1 })
+    memory.places['shelter-1'] = { kind: 'shelter', pos: { x: 90, y: 90 }, size: 3, lastSeenTick: 0 }
+    expect(homeArea(memory, { x: 0, y: 0 })).toEqual({ pos: { x: 90, y: 90 }, size: 3 })
   })
 })

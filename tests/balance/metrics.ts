@@ -27,7 +27,7 @@ export interface SeedMetrics {
   confirmed: number
   /** `human.shared_knowledge` events. */
   shared: number
-  /** `human.shared_food` events (D-065). */
+  /** `human.shared_food` events (D-069). */
   foodShared: number
   /** `human.hunted` events (D-071). */
   hunted: number
