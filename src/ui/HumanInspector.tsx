@@ -1,7 +1,16 @@
 import type { HumanView } from '../app/store'
-import type { NeedKind, Traits } from '../simulation/engine/types'
-import { ACTIVITY_LABELS, ARCHETYPE_LABELS, NEED_LABELS, TRAIT_LABELS } from './labels'
+import type { Experience, NeedKind, Traits } from '../simulation/engine/types'
+import {
+  ACTIVITY_LABELS,
+  ARCHETYPE_LABELS,
+  DISCOVERY_LABELS,
+  NEED_LABELS,
+  TRAIT_LABELS,
+} from './labels'
+import { formatTime } from './time'
 import './humanInspector.css'
+
+const RECENT_EXPERIENCES = 10
 
 interface Props {
   humans: HumanView[]
@@ -25,7 +34,7 @@ export function HumanInspector({ humans, selectedId, onSelect }: Props) {
         ))}
       </div>
       {selected ? (
-        <Details human={selected} />
+        <Details human={selected} humans={humans} />
       ) : (
         <p>เลือกตัวละครจากปุ่มด้านบนหรือคลิกบนแผนที่</p>
       )}
@@ -33,7 +42,7 @@ export function HumanInspector({ humans, selectedId, onSelect }: Props) {
   )
 }
 
-function Details({ human }: { human: HumanView }) {
+function Details({ human, humans }: { human: HumanView; humans: HumanView[] }) {
   return (
     <>
       <h2>{human.identity.name}</h2>
@@ -90,6 +99,87 @@ function Details({ human }: { human: HumanView }) {
           ))}
         </tbody>
       </table>
+      <Relationships relationships={human.relationships} />
+      <Experiences experiences={human.experiences} humans={humans} />
     </>
   )
+}
+
+function Relationships({ relationships }: { relationships: HumanView['relationships'] }) {
+  return (
+    <>
+      <h3>ความสัมพันธ์</h3>
+      {relationships.length === 0 ? (
+        <p className="inspector-empty">ยังไม่เคยพบใคร</p>
+      ) : (
+        <ul className="inspector-list">
+          {relationships.map((relationship) => (
+            <li key={relationship.humanId}>
+              <strong>{relationship.name}</strong>
+              <dl>
+                <dt>ความชอบ (-100 ถึง 100)</dt>
+                <dd>{formatSigned(Math.round(relationship.affinity))}</dd>
+                <dt>ความคุ้นเคย (0 ถึง 100)</dt>
+                <dd>{Math.round(relationship.familiarity)}</dd>
+                <dt>คุยกันล่าสุด</dt>
+                <dd>
+                  {relationship.lastInteractionTick === null
+                    ? 'ยังไม่เคย'
+                    : formatTime(relationship.lastInteractionTick)}
+                </dd>
+                <dt>เห็นล่าสุด</dt>
+                <dd>{formatTime(relationship.lastSeenTick)}</dd>
+              </dl>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  )
+}
+
+function Experiences({ experiences, humans }: { experiences: Experience[]; humans: HumanView[] }) {
+  const recent = experiences.slice(-RECENT_EXPERIENCES).reverse()
+  const nameOf = (id: string) => humans.find((human) => human.id === id)?.identity.name ?? id
+  return (
+    <>
+      <h3>ประสบการณ์ล่าสุด</h3>
+      {recent.length === 0 ? (
+        <p className="inspector-empty">ยังไม่มีประสบการณ์</p>
+      ) : (
+        <ol className="inspector-list">
+          {recent.map((experience, index) => (
+            <li key={index}>
+              <time>{formatTime(experience.tick)}</time>
+              <div>{describeExperience(experience, nameOf)}</div>
+            </li>
+          ))}
+        </ol>
+      )}
+    </>
+  )
+}
+
+/** No default case: a new Experience type must fail the typecheck here. */
+function describeExperience(experience: Experience, nameOf: (id: string) => string): string {
+  switch (experience.type) {
+    case 'discovered':
+      return `ค้นพบ${DISCOVERY_LABELS[experience.what]}`
+    case 'ate':
+      return 'กินอาหาร'
+    case 'drank':
+      return 'ดื่มน้ำ'
+    case 'found_empty':
+      return 'พบว่าพุ่มอาหารหมด'
+    case 'conversed':
+      return `คุยกับ ${nameOf(experience.withId)} (ความชอบ ${formatSigned(experience.affinityChange)})`
+    case 'declined':
+      return `ปฏิเสธการคุยกับ ${nameOf(experience.withId)}`
+    case 'was_declined':
+      return `ถูก ${nameOf(experience.withId)} ปฏิเสธการคุย`
+  }
+}
+
+function formatSigned(value: number): string {
+  return value > 0 ? `+${value}` : String(value)
 }
