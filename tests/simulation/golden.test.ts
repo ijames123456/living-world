@@ -20,7 +20,7 @@ function hash(text: string): string {
 const V2_KEYS = new Set(['heard', 'knowledge'])
 
 /**
- * Wood (T-030a, D-060) is left out the same way: its config keys, `inventory.wood`, the tree
+ * Wood (T-030a, D-061) is left out the same way: its config keys, `inventory.wood`, the tree
  * resources and remembered trees. The hashes were NOT retaken for T-030a, so they prove that
  * adding wood changed nothing else in a run while no utility score uses it.
  */

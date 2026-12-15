@@ -16,7 +16,7 @@ What each module does in V1. The design and the reasons are in `ARCHITECTURE.md`
 |---|---|
 | `engine/types.ts` | `WorldState`, `Human`, `SimEvent`, `Command` and the other shared types. |
 | `engine/config.ts` | `DEFAULT_CONFIG`: map size, rates, thresholds, radii, social and AI tuning. |
-| `engine/createWorld.ts` | Builds a world from a seed: map, resources, structures, humans; `addTrees` adds wood trees last (also to old saves, D-060). |
+| `engine/createWorld.ts` | Builds a world from a seed: map, resources, structures, humans; `addTrees` adds wood trees last (also to old saves, D-061). |
 | `engine/tick.ts` | `tick(state)` runs the systems below in a fixed order and returns events. |
 | `engine/systems/needs.ts` | Drains needs; sets critical status and the starving penalty (D-008). |
 | `engine/systems/perception.ts` | Runs `perceive` for each human. |
@@ -24,9 +24,9 @@ What each module does in V1. The design and the reasons are in `ARCHITECTURE.md`
 | `engine/systems/decision.ts` | Chooses a new activity for humans that need one. |
 | `engine/systems/action.ts` | Advances each activity one step: move, gather, gather wood, eat, drink, rest, converse. |
 | `engine/systems/answers.ts` | Holds a decline for one tick and writes it in the action phase (D-046). |
-| `engine/systems/resources.ts` | Regrows food (D-010) and wood (D-060). |
+| `engine/systems/resources.ts` | Regrows food (D-010) and wood (D-061). |
 | `world/terrain.ts`, `structures.ts`, `validate.ts` | Terrain, lakes, shelter and groves; reachability check and path carving. |
-| `world/trees.ts` | Picks wood tree tiles with its own random stream (D-060). |
+| `world/trees.ts` | Picks wood tree tiles with its own random stream (D-061). |
 | `human/createHumans.ts` | Explorer, Settler and Social with seeded secondary traits. |
 | `human/activity.ts`, `movement.ts` | Activity kinds and interpolated tile movement. |
 | `perception/perceive.ts` | Percepts inside the vision radius. |
@@ -36,7 +36,7 @@ What each module does in V1. The design and the reasons are in `ARCHITECTURE.md`
 | `ai/priority.ts` | Priority rules for critical needs. |
 | `ai/utility.ts` | Utility AI for ordinary activities, including walking home when lonely (D-049). |
 | `ai/explore.ts` | Frontier choice with the home range by curiosity (D-049) and roaming (D-035). |
-| `ai/search.ts`, `targets.ts` | Path search over remembered tiles; choice of food, water and shelter targets; `treeRoute` and `gatherWoodPlan` (not used by any score yet, D-060). |
+| `ai/search.ts`, `targets.ts` | Path search over remembered tiles; choice of food, water and shelter targets; `treeRoute` and `gatherWoodPlan` (not used by any score yet, D-061). |
 | `ai/social.ts` | Partner choice and the answer to an invitation (D-045, D-046). |
 | `social/knowledge.ts` | Which fact each side tells, and storing it in the listener. |
 | `social/conversation.ts`, `affinity.ts`, `pairs.ts` | Invitation, chase, conversation and affinity changes. |

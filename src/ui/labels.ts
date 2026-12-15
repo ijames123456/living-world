@@ -33,7 +33,7 @@ export const ACTIVITY_LABELS: Record<Activity['kind'], string> = {
   converse: 'กำลังสนทนา',
 }
 
-/** Wood trees have ids `tree-N` (D-060); `found_empty` names the place by id only. */
+/** Wood trees have ids `tree-N` (D-061); `found_empty` names the place by id only. */
 export function isTreeId(placeId: string | undefined): boolean {
   return placeId?.startsWith('tree-') ?? false
 }

@@ -84,7 +84,7 @@ interface Human {
   personality: Traits                 // archetype base + seeded secondary traits, 0..1 each
   needs: { hunger: number; thirst: number; energy: number; social: number }  // 0..100, 100 = satisfied
   position: TilePos
-  inventory: { food: number; wood: number }  // each capped by config; wood unused until T-030b (D-060)
+  inventory: { food: number; wood: number }  // each capped by config; wood unused until T-030b (D-061)
   memory: Memory
   activity: Activity                  // current multi-tick action
   status: { critical: NeedKind[]; speedMultiplier: number }
@@ -103,7 +103,7 @@ Systems are plain functions `(state, ctx) => void` that run in a fixed order. `c
 | 4 | memory | write observations into memory; age old entries |
 | 5 | decision | humans with no activity, or interrupted by a priority rule, choose a new activity |
 | 6 | action | advance each activity one step: move, gather, eat, drink, rest, converse |
-| 7 | resources | regrow food (D-010) and wood (D-060), each at its own rate |
+| 7 | resources | regrow food (D-010) and wood (D-061), each at its own rate |
 | 8 | events | flush events for the log |
 
 Humans are processed in sorted id order. Conflicts (two humans gathering the last food) resolve in that order. Seeded shuffling can replace it later if the bias shows.

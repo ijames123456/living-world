@@ -33,10 +33,12 @@
 | T-027 | V2.0 step T6: UI (Inspector, Event Log) | YELLOW | Done |
 | T-028 | V2.0 step T7: balance run, tuning, docs, tag `v2.0` | YELLOW | Done (D-056, tag `v2.0` at `28f41c7`) |
 | T-029 | New Game screen, IndexedDB save, file export/import (D-055) | YELLOW | Done (reviewed, merged in PRs 2 and 3) |
-| T-030 | Build shelter action: T-030a wood, then T-030b build and capacity (see plan below) | RED | T-030a done on `feat/wood` (D-060), not merged; T-030b not started |
+| T-030 | Build shelter action: T-030a wood, then T-030b build and capacity (see plan below) | RED | T-030a done on `feat/wood` (D-061), not merged; T-030b not started |
 | T-031 | New archetype dimensions and 3 new archetypes (planned, not started; see plan below) | RED | Plan recorded, awaiting owner approval of scope |
-| T-032 | Stale knowledge config in old saves, `SAVE_SCHEMA` 3 (D-057) | GREEN | Done, not committed |
-| T-033 | Dev world log per world id, pruned after 24 h (D-058) | YELLOW | Done, not committed |
+| T-032 | Stale knowledge config in old saves, `SAVE_SCHEMA` 3 (D-057) | GREEN | Done, merged (PR 4) |
+| T-033 | Dev world log per world id, pruned after 24 h (D-058) | YELLOW | Done, merged (PR 8) |
+| T-034 | Log what each speaker told and the `storeHeard` result (D-059) | GREEN | Done, merged (PR 10) |
+| T-035 | V2 spec (`docs/specifications/V2_SPEC.md`) and v2.2 risk stub (`docs/architecture/V2_POPULATION_GENERATIONS.md`) | GREEN | Done, awaiting owner review |
 
 ### T-031 plan: archetype dimensions and new archetypes
 
@@ -66,7 +68,7 @@ Planned only. Building and wood are not in V1_SPEC, and V1_SPEC excludes craftin
 
 #### T-030a: wood
 
-Done on branch `feat/wood` (D-060). Differences from the steps below: trees are not a `Discovery` and are not shared in conversation yet (step 5 "may share"), because that would add events, experiences and random draws and so change seeds; `treeNearCount` and `treeNearDistance` were added so that some wood is near home; tree ids do not use `nextId`.
+Done on branch `feat/wood` (D-061). Differences from the steps below: trees are not a `Discovery` and are not shared in conversation yet (step 5 "may share"), because that would add events, experiences and random draws and so change seeds; `treeNearCount` and `treeNearDistance` were added so that some wood is near home; tree ids do not use `nextId`.
 
 
 1. Add resource kind `tree` next to the bush kind in `src/simulation/engine/types.ts` (amount, capacity, `regrowProgress`). Keep food and wood rules separate.
@@ -90,4 +92,3 @@ Done on branch `feat/wood` (D-060). Differences from the steps below: trees are 
 Risks: `Structure = Shelter` is the only kind; `listStructures().some(contains)` runs on every rest tick, so check performance and occupant counting; T-030b changes seeds, so balance (D-047, D-049) needs a re-run; wood adds a second resource to inventory, perception and memory; overlaps V2 Creator Intervention (shelters, `docs/architecture/V2_CREATOR_INTERVENTION.md`).
 
 `MODULES.md` is in `docs/architecture/`, `TESTING.md` in `docs/development/`.
-| T-034 | Log what each speaker told and the `storeHeard` result (D-059) | GREEN | Done, not committed |
