@@ -1,5 +1,6 @@
 /** Telling facts in a conversation (V2, D-053). Reads only the speaker's own memory. */
 import { nextFloat } from '../../shared/rng/rng'
+import { compareStrings } from '../../shared/utils/compare'
 import type { GridSize, TilePos } from '../../shared/utils/grid'
 import type { KnowledgeConfig } from '../engine/config'
 import type { Discovery, Human, SimEvent, WorldState } from '../engine/types'
@@ -103,7 +104,7 @@ export function factCandidates(
     out.push({ key: factKey('water', pos), kind: 'water', pos, seenTick: tick })
   }
 
-  return out.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))
+  return out.sort((a, b) => compareStrings(a.key, b.key))
 }
 
 /**

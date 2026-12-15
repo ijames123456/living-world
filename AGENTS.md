@@ -41,6 +41,10 @@ tests/{simulation,world,human}/
 docs/{vision,architecture,specifications,decisions,development}/
 ```
 
+## Code rules
+
+- No nested ternaries (SonarQube typescript:S3358): use a lookup object, `if`/`else` or a helper function.
+
 ## Worktrees
 
 Create git worktrees only under `.claude/worktrees/<name>` (git-ignored), never outside the repo folder. Remove a worktree with `git worktree remove` after its branch is merged.
