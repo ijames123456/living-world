@@ -61,6 +61,13 @@ describe('SimulationStore', () => {
     })
   })
 
+  it('has no effective speed before anything is measured or while paused', () => {
+    const store = new SimulationStore(createWorld({ seed: 1 }))
+    expect(store.getSnapshot().effectiveSpeed).toBeNull()
+    store.setPaused(true)
+    expect(store.getSnapshot().effectiveSpeed).toBeNull()
+  })
+
   it('follows only a selected human and stops when the selection is cleared', () => {
     const store = new SimulationStore(createWorld({ seed: 1 }))
     store.setFollowing(true)
