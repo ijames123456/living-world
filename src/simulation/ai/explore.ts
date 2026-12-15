@@ -66,7 +66,8 @@ function reachesWater(size: GridSize, tiles: Memory['tiles'], steps: Int32Array)
 /**
  * Picks where to explore next, using only remembered tiles. Frontiers that are
  * close and would reveal much are preferred. Curious humans lean away from home and cautious ones stay near it. With nothing left to discover,
- * returns a random known tile near home to roam to.
+ * returns a random known tile near home to roam to. Once water is known, frontiers beyond
+ * the human's home range are ignored: the range grows with curiosity (D-049).
  */
 export function chooseExplorePath(
   size: GridSize,
@@ -77,8 +78,12 @@ export function chooseExplorePath(
   {
     visionRadius,
     exploreGain,
-    ai: { roamRadius },
-  }: { visionRadius: number; exploreGain: number; ai: { roamRadius: number } },
+    ai: { roamRadius, homeRangePerCuriosity },
+  }: {
+    visionRadius: number
+    exploreGain: number
+    ai: { roamRadius: number; homeRangePerCuriosity: number }
+  },
 ): TilePos[] | null {
   const { tiles } = memory
   const search = searchFrom(size, from, (index) => tiles[index] === 'grass')
@@ -87,9 +92,14 @@ export function chooseExplorePath(
   const home = shelter?.pos ?? from
   // Until water can be walked to, everyone searches near home first: on a large map a
   // human who heads straight out can miss the nearby lakes and run dry far from any (D-031).
-  const homePull = reachesWater(size, tiles, steps)
+  const knowsWater = reachesWater(size, tiles, steps)
+  const homePull = knowsWater
     ? personality.caution - personality.curiosity
     : Math.max(personality.caution - personality.curiosity, SEARCH_HOME_PULL)
+  // The search for water is not limited, so the range applies only once water is known (D-047).
+  const homeRange = knowsWater
+    ? roamRadius + homeRangePerCuriosity * personality.curiosity ** 2
+    : Infinity
 
   let fullView = 0
   for (let dy = -visionRadius; dy <= visionRadius; dy++) {
@@ -108,7 +118,7 @@ export function chooseExplorePath(
     const x = index % size.width
     const away = Math.max(Math.abs(home.x - x), Math.abs(home.y - (index - x) / size.width))
     if (away <= roamRadius) reachable.push(index)
-    if (!frontierAt(size, tiles, index)) continue
+    if (away > homeRange || !frontierAt(size, tiles, index)) continue
     const known = walked + homePull * away + nextFloat(rng) * NOISE_STEPS
     // Counting unseen tiles is the slow part: skip it if even a full view could not win.
     if (known - exploreGain * fullView >= best) continue

@@ -62,6 +62,11 @@ export interface SimConfig {
     maxShelterSteps: number
     /** Once nothing is left to discover, humans roam this close to home. */
     roamRadius: number
+    /**
+     * Once water is known, frontiers farther from home than
+     * `roamRadius + homeRangePerCuriosity * curiosity^2` are not explored (D-049).
+     */
+    homeRangePerCuriosity: number
   }
   social: {
     /** No Socialize while the social need is above this. */
@@ -98,6 +103,11 @@ export interface SimConfig {
     acceptAbove: number
     /** Largest seeded random change added to the answer score, either way. */
     answerNoise: number
+    /**
+     * Weight of walking home when lonely, with no partner to approach and home beyond
+     * `ai.roamRadius` (D-049).
+     */
+    lonelyHomeWeight: number
   }
 }
 
@@ -151,7 +161,7 @@ export const DEFAULT_CONFIG: SimConfig = {
     eatTicksPerUnit: 2,
     eatUntil: 90,
     restInShelterPerTick: 0.25,
-    restOutsidePerTick: 0.15,
+    restOutsidePerTick: 0.2,
     restUntil: 95,
   },
   foodRegrowTicks: 360,
@@ -159,6 +169,7 @@ export const DEFAULT_CONFIG: SimConfig = {
     emptyBushRecheckTicks: 720,
     maxShelterSteps: 25,
     roamRadius: 15,
+    homeRangePerCuriosity: 250,
   },
   social: {
     seekBelow: 80,
@@ -175,5 +186,6 @@ export const DEFAULT_CONFIG: SimConfig = {
     retryAfterTicks: 120,
     acceptAbove: 0.4,
     answerNoise: 0.1,
+    lonelyHomeWeight: 1.2,
   },
 }

@@ -1,5 +1,5 @@
 import { describe, expect, expectTypeOf, it } from 'vitest'
-import { stepsFrom, toIndex } from '../../src/shared/utils/grid'
+import { distance, stepsFrom, toIndex } from '../../src/shared/utils/grid'
 import type { DecisionInput } from '../../src/simulation/ai/decide'
 import { isFrontier } from '../../src/simulation/ai/explore'
 import { DEFAULT_CONFIG, type SimConfig } from '../../src/simulation/engine/config'
@@ -24,14 +24,18 @@ const run = (world: WorldState, ticks: number) => {
 }
 
 
-/** Whether a frontier can be walked to over remembered tiles. */
-function canDiscover({ map }: WorldState, human: Human): boolean {
+/**
+ * Whether a frontier inside the human's home range can be walked to over remembered tiles.
+ * Once water is known, frontiers beyond the range are not explored (D-049).
+ */
+function canDiscover({ map, config }: WorldState, human: Human): boolean {
+  const home = Object.values(human.memory.places).find((place) => place.kind === 'shelter')!.pos
+  const range = config.ai.roamRadius + config.ai.homeRangePerCuriosity * human.personality.curiosity ** 2
   const steps = stepsFrom(map, human.position, (p) => human.memory.tiles[toIndex(map, p)] === 'grass')
-  return steps.some(
-    (walked, i) =>
-      walked >= 0 &&
-      isFrontier(map, human.memory, { x: i % map.width, y: Math.floor(i / map.width) }),
-  )
+  return steps.some((walked, i) => {
+    const pos = { x: i % map.width, y: Math.floor(i / map.width) }
+    return walked >= 0 && distance(pos, home) <= range && isFrontier(map, human.memory, pos)
+  })
 }
 
 describe('perception', () => {
@@ -94,11 +98,12 @@ describe('exploration', () => {
   // A 256 x 256 map takes far longer to explore, so this runs on a 64 x 64 one.
   // One case per seed keeps each case well inside the default timeout.
   it.each(Array.from({ length: 10 }, (_, seed) => seed))(
-    'explores until there is nothing left to discover (seed %i)',
+    'explores until there is nothing left to discover in its home range (seed %i)',
     (seed) => {
       const world = createWorld({ seed, sim: SMALL_MAP })
       run(world, 6000)
       for (const human of listHumans(world)) {
+        expect(getKnowledge(human).water, `seed ${seed} ${human.identity.archetype}`).toBe(true)
         expect(canDiscover(world, human), `seed ${seed} ${human.identity.archetype}`).toBe(false)
       }
     },

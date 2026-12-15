@@ -1,5 +1,7 @@
 import { nextFloat } from '../../shared/rng/rng'
+import { distance, type TilePos } from '../../shared/utils/grid'
 import type { Activity } from '../human/activity'
+import { contains } from '../world/structures'
 import type { DecisionInput } from './decide'
 import { socializeTargets } from './social'
 import {
@@ -8,6 +10,7 @@ import {
   explorePlan,
   knowsShelter,
   restPlan,
+  route,
   waterRoute,
 } from './targets'
 
@@ -22,6 +25,20 @@ const RETURN_MARGIN = 1.5
 const LEAVE_NOW = 1
 
 const urgency =(need: number) => (1 - need / 100) ** 2
+
+/**
+ * The way back into the remembered shelter, if the human is farther from its centre than
+ * the roam radius. Others are most often met near home (D-049).
+ */
+function homeRoute(input: DecisionInput): TilePos[] | null {
+  const shelter = Object.values(input.memory.places).find((place) => place.kind === 'shelter')
+  if (!shelter) return null
+  const area = { pos: shelter.pos, size: shelter.size ?? 1 }
+  const half = Math.floor(area.size / 2)
+  const centre = { x: area.pos.x + half, y: area.pos.y + half }
+  if (distance(input.self.position, centre) <= input.config.ai.roamRadius) return null
+  return route(input, (pos) => contains(area, pos))
+}
 
 /** Scores every feasible action from memory and returns the best one. */
 export function decideByUtility(input: DecisionInput): Activity | null {
@@ -89,14 +106,21 @@ export function decideByUtility(input: DecisionInput): Activity | null {
   if (needs.social < config.social.seekBelow) {
     // The most attractive partner in view; ties go to the lowest id.
     let partner: { score: number; activity: Activity } | null = null
+    const lonely = urgency(needs.social) * (0.5 + personality.sociability)
     for (const { id, path, affinity } of socializeTargets(input)) {
-      const score =
-        urgency(needs.social) * (0.5 + personality.sociability) * (1 + affinity / 200) -
-        travel(path)
+      const score = lonely * (1 + affinity / 200) - travel(path)
       if (partner && score <= partner.score) continue
       partner = { score, activity: begin(input, 'socialize', path, id, true) }
     }
     if (partner) consider(partner.score, partner.activity)
+    else {
+      // With no one to approach, a lonely human far from home walks back, as a roam.
+      const home = homeRoute(input)
+      if (home) {
+        const score = lonely * config.social.lonelyHomeWeight - travel(home)
+        consider(score, begin(input, 'explore', home))
+      }
+    }
   }
 
   const explore = explorePlan(input)

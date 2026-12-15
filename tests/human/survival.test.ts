@@ -186,9 +186,9 @@ describe('long run', () => {
     expect(failures.slice(0, 5)).toEqual([])
     expect(worst.water).toBeLessThan(0.05)
     expect(worst.energy).toBeLessThan(0.1)
-    // On a 256 x 256 map there is always more to explore, so settlers explore about as
-    // often as explorers; explorers show their curiosity by ranging further from home.
-    expect(perTick('explorer').away).toBeGreaterThan(perTick('settler').away)
+    // Once water is known, the home range grows with curiosity (D-049), so explorers
+    // range far from home and settlers stay near it.
+    expect(perTick('explorer').away).toBeGreaterThanOrEqual(3 * perTick('settler').away)
     expect(perTick('settler').food).toBeGreaterThan(perTick('explorer').food)
   }, 600_000)
 })

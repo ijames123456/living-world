@@ -15,7 +15,7 @@
 | T-009 | C3: World Status | GREEN | Done |
 | T-010 | C4: Inspector relationships and experiences | GREEN | Done |
 | T-011 | C5: slow seed test and Phaser chunk | GREEN | Done |
-| T-012 | C6: integration and balance | YELLOW | Not started |
+| T-012 | C6: integration and balance | YELLOW | In progress: D-049 fixes 1 to 3 implemented, uncommitted; `exploration` test adjusted, 168 of 168 tests, typecheck, lint and build pass; long run not rerun |
 | T-013 | C7: V1 release | YELLOW | Not started |
 | T-014 | C8: 8×, 16×, 32× speeds | YELLOW | Done |
 | T-015 | C9: 256 × 256 map | RED | Done |
