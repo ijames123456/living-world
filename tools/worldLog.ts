@@ -11,6 +11,8 @@ export const MAX_LOG_BYTES = 20 * 1024 * 1024
 /** A log not updated for this long belongs to a world nobody plays. */
 export const STALE_AFTER_MS = 24 * 60 * 60 * 1000
 export const PRUNE_EVERY_MS = 60 * 60 * 1000
+/** One post is a batch of about 60 KB of text; anything far above that is not ours. */
+export const MAX_BODY_BYTES = 256 * 1024
 
 export interface FsLike {
   mkdir(dir: string): Promise<void>
@@ -64,4 +66,35 @@ export async function pruneWorldLogs(fs: FsLike, now: number, staleAfterMs = STA
     }
   }
   return removed
+}
+
+export interface LogRequest {
+  method?: string
+  /** The path after the route, for example `<uuid>`. */
+  id: string
+  origin?: string
+  host?: string
+  body: string
+  bodyTooLarge: boolean
+}
+
+/**
+ * Decides one post and writes it. Returns the HTTP status: 204 written (or the world's log
+ * is full), 400 wrong method or id, 403 another site's page (a different `Origin`), 413 too big.
+ * Without an `Origin` header (curl, a same-origin GET) the post is let through.
+ */
+export async function handleWorldLogRequest(fs: FsLike, request: LogRequest): Promise<number> {
+  if (request.method !== 'POST' || !isWorldId(request.id)) return 400
+  if (request.origin !== undefined) {
+    let originHost: string | null = null
+    try {
+      originHost = new URL(request.origin).host
+    } catch {
+      // A malformed Origin is refused below.
+    }
+    if (originHost === null || originHost !== request.host) return 403
+  }
+  if (request.bodyTooLarge) return 413
+  await appendWorldLog(fs, request.id, request.body)
+  return 204
 }

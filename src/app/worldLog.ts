@@ -12,10 +12,19 @@ export const WORLD_ID_RECORD = 'worldId'
 
 export type LogSender = (worldId: string, text: string) => void
 
-export const newWorldId = (): string => crypto.randomUUID()
+/** `crypto.randomUUID` exists only in secure contexts (https, localhost); `getRandomValues` works everywhere. */
+export function newWorldId(): string {
+  if (typeof crypto.randomUUID === 'function') return crypto.randomUUID()
+  const bytes = crypto.getRandomValues(new Uint8Array(16))
+  bytes[6] = (bytes[6]! & 0x0f) | 0x40
+  bytes[8] = (bytes[8]! & 0x3f) | 0x80
+  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
+}
 
-/** The id saved beside the world, or a new one when there is none. */
-export async function loadOrCreateWorldId(store: SaveStore): Promise<string> {
+const loading = new WeakMap<SaveStore, Promise<string>>()
+
+async function readOrCreateWorldId(store: SaveStore): Promise<string> {
   try {
     const saved = await store.get(WORLD_ID_RECORD)
     if (typeof saved === 'string') return saved
@@ -25,6 +34,20 @@ export async function loadOrCreateWorldId(store: SaveStore): Promise<string> {
   } catch {
     return newWorldId()
   }
+}
+
+/**
+ * The id saved beside the world, or a new one when there is none. Calls that overlap (React's
+ * StrictMode runs the boot effect twice) share one lookup, so they cannot make two ids.
+ */
+export function loadOrCreateWorldId(store: SaveStore): Promise<string> {
+  let pending = loading.get(store)
+  if (!pending) {
+    pending = readOrCreateWorldId(store)
+    loading.set(store, pending)
+    void pending.finally(() => loading.delete(store))
+  }
+  return pending
 }
 
 /** Never throws: a failed post only loses log lines. */

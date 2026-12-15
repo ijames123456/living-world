@@ -1,7 +1,7 @@
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
-import { worldLogPlugin } from './tools/worldLogPlugin'
+import { worldLogPlugin } from './tools/worldLogPlugin.ts'
 
 export default defineConfig({
   plugins: [react(), tailwindcss(), worldLogPlugin()],

@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { SimulationStore } from '../../src/app/store'
-import { createWorldLog, loadOrCreateWorldId, WORLD_ID_RECORD } from '../../src/app/worldLog'
+import { createWorldLog, loadOrCreateWorldId, newWorldId, WORLD_ID_RECORD } from '../../src/app/worldLog'
 import type { SaveStore } from '../../src/app/saveGame'
 import type { SimEvent } from '../../src/simulation/engine/types'
 import { createWorld } from '../../src/simulation/engine/createWorld'
@@ -59,5 +59,23 @@ describe('worldLog', () => {
     expect(made).toMatch(/^[0-9a-f-]{36}$/)
     expect(store.data.get(WORLD_ID_RECORD)).toBe(made)
     expect(await loadOrCreateWorldId(store)).toBe(made)
+  })
+
+  it('makes a v4 UUID without crypto.randomUUID (insecure context)', () => {
+    vi.stubGlobal('crypto', { getRandomValues: globalThis.crypto.getRandomValues.bind(globalThis.crypto) })
+    try {
+      const ids = new Set(Array.from({ length: 50 }, newWorldId))
+      expect(ids.size).toBe(50)
+      for (const id of ids) expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('gives overlapping lookups the same id', async () => {
+    const store = fakeStore()
+    const [a, b] = await Promise.all([loadOrCreateWorldId(store), loadOrCreateWorldId(store)])
+    expect(a).toBe(b)
+    expect(store.data.get(WORLD_ID_RECORD)).toBe(a)
   })
 })

@@ -1,6 +1,13 @@
 import { appendFile, mkdir, readdir, stat, unlink } from 'node:fs/promises'
 import type { Plugin } from 'vite'
-import { appendWorldLog, isWorldId, pruneWorldLogs, PRUNE_EVERY_MS, WORLD_LOG_ROUTE, type FsLike } from './worldLog'
+import {
+  handleWorldLogRequest,
+  MAX_BODY_BYTES,
+  pruneWorldLogs,
+  PRUNE_EVERY_MS,
+  WORLD_LOG_ROUTE,
+  type FsLike,
+} from './worldLog.ts'
 
 const fs: FsLike = {
   mkdir: async (dir) => void (await mkdir(dir, { recursive: true })),
@@ -19,12 +26,18 @@ const fs: FsLike = {
 interface Req {
   method?: string
   url?: string
+  headers: Record<string, string | string[] | undefined>
   on(event: 'data', cb: (chunk: Uint8Array) => void): void
   on(event: 'end', cb: () => void): void
 }
 interface Res {
   statusCode: number
   end(): void
+}
+
+const header = (req: Req, name: string): string | undefined => {
+  const value = req.headers[name]
+  return Array.isArray(value) ? value[0] : value
 }
 
 /** Dev server only: `POST /__worldlog/<id>` appends the body to that world's log file. */
@@ -42,19 +55,29 @@ export function worldLogPlugin(): Plugin {
       server.middlewares.use(WORLD_LOG_ROUTE, (rawReq, rawRes) => {
         const req = rawReq as unknown as Req
         const res = rawRes as unknown as Res
-        const id = (req.url ?? '').replace(/^\//, '')
-        if (req.method !== 'POST' || !isWorldId(id)) {
-          res.statusCode = 400
-          res.end()
-          return
-        }
         const chunks: Uint8Array[] = []
-        req.on('data', (chunk) => chunks.push(chunk))
+        let size = 0
+        req.on('data', (chunk) => {
+          size += chunk.length
+          if (size <= MAX_BODY_BYTES) chunks.push(chunk)
+        })
         req.on('end', () => {
-          const text = new TextDecoder().decode(Uint8Array.from(chunks.flatMap((c) => [...c])))
-          appendWorldLog(fs, id, text).then(
-            () => {
-              res.statusCode = 204
+          const bytes = new Uint8Array(Math.min(size, MAX_BODY_BYTES))
+          let offset = 0
+          for (const chunk of chunks) {
+            bytes.set(chunk, offset)
+            offset += chunk.length
+          }
+          handleWorldLogRequest(fs, {
+            method: req.method,
+            id: (req.url ?? '').replace(/^\//, ''),
+            origin: header(req, 'origin'),
+            host: header(req, 'host'),
+            body: new TextDecoder().decode(bytes),
+            bodyTooLarge: size > MAX_BODY_BYTES,
+          }).then(
+            (status) => {
+              res.statusCode = status
               res.end()
             },
             () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { appendWorldLog, isWorldId, pruneWorldLogs, STALE_AFTER_MS, type FsLike } from '../../tools/worldLog'
+import { appendWorldLog, handleWorldLogRequest, isWorldId, pruneWorldLogs, STALE_AFTER_MS, type FsLike } from '../../tools/worldLog'
 
 const ID = '123e4567-e89b-12d3-a456-426614174000'
 const OTHER = '223e4567-e89b-12d3-a456-426614174000'
@@ -63,5 +63,26 @@ describe('worldLog', () => {
       throw new Error('ENOENT')
     }
     expect(await pruneWorldLogs(fs, 1)).toEqual([])
+  })
+
+  describe('handleWorldLogRequest', () => {
+    const post = { method: 'POST', id: ID, host: 'localhost:5173', body: '{"a":1}', bodyTooLarge: false }
+
+    it('writes a post from the same origin or with no origin', async () => {
+      const { fs, files } = fakeFs()
+      expect(await handleWorldLogRequest(fs, post)).toBe(204)
+      expect(await handleWorldLogRequest(fs, { ...post, origin: 'http://localhost:5173' })).toBe(204)
+      expect(files.get(`.logs/worlds/${ID}.jsonl`)!.text).toBe('{"a":1}\n{"a":1}\n')
+    })
+
+    it('refuses a wrong method, a bad id, another origin and a large body, and writes nothing', async () => {
+      const { fs, files } = fakeFs()
+      expect(await handleWorldLogRequest(fs, { ...post, method: 'GET' })).toBe(400)
+      expect(await handleWorldLogRequest(fs, { ...post, id: '../x' })).toBe(400)
+      expect(await handleWorldLogRequest(fs, { ...post, origin: 'https://evil.example' })).toBe(403)
+      expect(await handleWorldLogRequest(fs, { ...post, origin: 'not a url' })).toBe(403)
+      expect(await handleWorldLogRequest(fs, { ...post, bodyTooLarge: true })).toBe(413)
+      expect(files.size).toBe(0)
+    })
   })
 })
