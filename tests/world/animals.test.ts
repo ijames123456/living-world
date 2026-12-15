@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { restoreWorld, SAVE_SCHEMA } from '../../src/app/saveGame'
 import { distance, toIndex } from '../../src/shared/utils/grid'
-import { DEFAULT_CONFIG } from '../../src/simulation/engine/config'
+import { DEFAULT_CONFIG, validateConfig } from '../../src/simulation/engine/config'
 import { createWorld } from '../../src/simulation/engine/createWorld'
 import { tick } from '../../src/simulation/engine/tick'
 import type { WorldState } from '../../src/simulation/engine/types'
@@ -79,5 +79,13 @@ describe('animals (T-031c)', () => {
     const upgraded = restoreWorld({ schema: 8, world: old })!
     expect(upgraded.config.animals.enabled).toBe(false)
     expect(upgraded.animals).toBeUndefined()
+  })
+
+  it('rejects an animal config the simulation cannot run', () => {
+    for (const [key, value] of [['moveEveryTicks', 0], ['moveEveryTicks', 1.5], ['count', -1], ['count', 2.5]] as const) {
+      const config = structuredClone(DEFAULT_CONFIG)
+      config.animals[key] = value
+      expect(() => validateConfig(config), `${key} ${value}`).toThrow(new RegExp(`animals.${key}`))
+    }
   })
 })

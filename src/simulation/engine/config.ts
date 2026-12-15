@@ -356,4 +356,13 @@ export function validateConfig(config: SimConfig): void {
       `actions.woodInventoryCapacity (${woodInventoryCapacity}) must be at least actions.buildWoodCost (${buildWoodCost}), or no human can ever build`,
     )
   }
+  const { count, moveEveryTicks } = config.animals
+  requireInteger('animals.count', count, 0)
+  requireInteger('animals.moveEveryTicks', moveEveryTicks, 1)
+}
+
+function requireInteger(key: string, value: number, min: number): void {
+  if (!Number.isInteger(value) || value < min) {
+    throw new Error(`${key} must be an integer of at least ${min}, got ${value}`)
+  }
 }
