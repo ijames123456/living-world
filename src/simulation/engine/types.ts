@@ -99,6 +99,10 @@ export type SimEvent = { tick: number; actors: string[] } & (
         affinityChange: [number, number]
       }
     }
+  /** [speaker, listener]. A new fact told in a conversation (V2, D-053). */
+  | { type: 'human.shared_knowledge'; data: { what: Discovery } }
+  /** [listener, original speaker]. The listener saw a place it was told about. */
+  | { type: 'human.confirmed_knowledge'; data: { what: Discovery } }
 )
 
 /** Outside influence on the world. V1 has none: the Creator only observes. */

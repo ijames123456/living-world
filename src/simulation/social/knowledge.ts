@@ -1,0 +1,181 @@
+/** Telling facts in a conversation (V2, D-053). Reads only the speaker's own memory. */
+import { nextFloat } from '../../shared/rng/rng'
+import type { GridSize, TilePos } from '../../shared/utils/grid'
+import type { KnowledgeConfig } from '../engine/config'
+import type { Discovery, Human, SimEvent, WorldState } from '../engine/types'
+import { confidenceFor, factKey, storeHeard } from '../memory/heard'
+import { remember, type HeardFact, type Memory } from '../memory/memory'
+
+/** A fact a speaker could tell. */
+export interface Candidate {
+  key: string
+  kind: Discovery
+  pos: TilePos
+  placeId?: string
+  size?: number
+  seenTick: number
+}
+
+/** Remembered grass with remembered water directly beside it: a drinking spot. */
+function drinkingSpots(size: GridSize, tiles: Memory['tiles']): number[] {
+  const { width, height } = size
+  const spots: number[] = []
+  for (let index = 0; index < tiles.length; index++) {
+    if (tiles[index] !== 'grass') continue
+    const x = index % width
+    if (
+      (index >= width && tiles[index - width] === 'water') ||
+      (x < width - 1 && tiles[index + 1] === 'water') ||
+      (index < width * (height - 1) && tiles[index + width] === 'water') ||
+      (x > 0 && tiles[index - 1] === 'water')
+    ) {
+      spots.push(index)
+    }
+  }
+  return spots
+}
+
+/**
+ * What the speaker may tell: one drinking spot (the one nearest its shelter, or nearest
+ * itself with no shelter known), the freshest few bushes that held food and are not too
+ * old, and every shelter. Sorted by key so the order never depends on insertion order.
+ */
+export function factCandidates(
+  memory: Memory,
+  size: GridSize,
+  from: TilePos,
+  tick: number,
+  config: KnowledgeConfig,
+): Candidate[] {
+  const out: Candidate[] = []
+  const placeIds = Object.keys(memory.places).sort()
+
+  const shelters = placeIds.filter((id) => memory.places[id]!.kind === 'shelter')
+  for (const id of shelters) {
+    const place = memory.places[id]!
+    out.push({
+      key: factKey('shelter', place.pos, id),
+      kind: 'shelter',
+      pos: place.pos,
+      placeId: id,
+      size: place.size,
+      seenTick: place.lastSeenTick,
+    })
+  }
+
+  const bushes = placeIds
+    .filter((id) => {
+      const place = memory.places[id]!
+      return (
+        place.kind === 'food' &&
+        (place.lastKnownAmount ?? 0) > 0 &&
+        tick - place.lastSeenTick <= config.maxFactAgeTicks
+      )
+    })
+    .sort((a, b) => memory.places[b]!.lastSeenTick - memory.places[a]!.lastSeenTick || (a < b ? -1 : 1))
+    .slice(0, config.foodCandidates)
+  for (const id of bushes) {
+    const place = memory.places[id]!
+    out.push({
+      key: factKey('food', place.pos, id),
+      kind: 'food',
+      pos: place.pos,
+      placeId: id,
+      seenTick: place.lastSeenTick,
+    })
+  }
+
+  const spots = drinkingSpots(size, memory.tiles)
+  if (spots.length > 0) {
+    const home = shelters[0] ? memory.places[shelters[0]]!.pos : from
+    let best = spots[0]!
+    let bestDistance = Infinity
+    for (const index of spots) {
+      const dx = Math.abs((index % size.width) - home.x)
+      const dy = Math.abs(Math.floor(index / size.width) - home.y)
+      const d = Math.max(dx, dy)
+      if (d < bestDistance) {
+        best = index
+        bestDistance = d
+      }
+    }
+    const pos = { x: best % size.width, y: Math.floor(best / size.width) }
+    out.push({ key: factKey('water', pos), kind: 'water', pos, seenTick: tick })
+  }
+
+  return out.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))
+}
+
+/**
+ * Picks one candidate by weight: the kind's weight split evenly among the candidates of
+ * that kind. Draws one random number, or none when there is nothing to tell.
+ */
+export function chooseFact(
+  candidates: Candidate[],
+  weights: KnowledgeConfig['kindWeights'],
+  rng: WorldState['rng'],
+): Candidate | null {
+  if (candidates.length === 0) return null
+  const perKind = { water: 0, food: 0, shelter: 0 }
+  for (const c of candidates) perKind[c.kind]++
+  const weightOf = (c: Candidate) => weights[c.kind] / perKind[c.kind]
+  const total = candidates.reduce((sum, c) => sum + weightOf(c), 0)
+  let roll = nextFloat(rng) * total
+  for (const c of candidates) {
+    roll -= weightOf(c)
+    if (roll < 0) return c
+  }
+  return candidates[candidates.length - 1]!
+}
+
+/**
+ * Both sides tell one fact. Both are chosen before either is stored, so a fact heard here
+ * is not told back and the order of the two speakers does not matter. Returns the
+ * affinity each side gains for new facts, in the order `[a, b]`; the caller adds it
+ * to the conversation's affinity change.
+ */
+export function shareKnowledge(
+  world: WorldState,
+  a: Human,
+  b: Human,
+  events: SimEvent[],
+): [number, number] {
+  const { tick, map } = world
+  const config = world.config.social.knowledge
+  const chosen = ([a, b] as const).map((speaker) =>
+    chooseFact(factCandidates(speaker.memory, map, speaker.position, tick, config), config.kindWeights, world.rng),
+  )
+  const bonus: [number, number] = [0, 0]
+  const sides = [
+    { speaker: a, listener: b, fact: chosen[0]!, listenerIndex: 1 },
+    { speaker: b, listener: a, fact: chosen[1]!, listenerIndex: 0 },
+  ]
+  for (const { speaker, listener, fact, listenerIndex } of sides) {
+    if (!fact) continue
+    const affinity = listener.memory.humans[speaker.id]?.affinity ?? 0
+    const heard: HeardFact = {
+      kind: fact.kind,
+      pos: fact.pos,
+      placeId: fact.placeId,
+      size: fact.size,
+      fromId: speaker.id,
+      heardTick: tick,
+      seenTick: fact.seenTick,
+      confidence: confidenceFor(affinity, config),
+    }
+    if (storeHeard(listener.memory, map, heard, tick, config) !== 'new') continue
+    bonus[listenerIndex]! += config.affinityPerNewFact
+    remember(
+      listener.memory,
+      { tick, type: 'heard', fromId: speaker.id, what: fact.kind },
+      world.config.experienceCapacity,
+    )
+    events.push({
+      tick,
+      type: 'human.shared_knowledge',
+      actors: [speaker.id, listener.id],
+      data: { what: fact.kind },
+    })
+  }
+  return bonus
+}

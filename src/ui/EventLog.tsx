@@ -36,6 +36,10 @@ function describe(event: SimEvent, nameOf: (id: string | undefined) => string): 
       return `${self} ปฏิเสธคำชวนคุยของ ${other}`
     case 'human.conversation_started':
       return `${self} เริ่มสนทนากับ ${other}`
+    case 'human.shared_knowledge':
+      return `${self} บอก ${other} เรื่อง${DISCOVERY_LABELS[event.data.what]}`
+    case 'human.confirmed_knowledge':
+      return `${self} พบ${DISCOVERY_LABELS[event.data.what]}ตามที่ ${other} บอก`
     case 'human.conversed': {
       const { ticks, completed } = event.data
       const ending = completed ? '' : ' ก่อนถูกขัดจังหวะ'

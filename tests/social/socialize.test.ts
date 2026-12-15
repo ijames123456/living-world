@@ -14,7 +14,7 @@ import { createMemory, type Memory } from '../../src/simulation/memory/memory'
 import type { Percepts } from '../../src/simulation/perception/perceive'
 import { listHumans } from '../../src/simulation/selectors'
 import { affinityDelta, compatibility } from '../../src/simulation/social/affinity'
-import { endLongChase } from '../../src/simulation/social/conversation'
+import { conversationLength, endLongChase } from '../../src/simulation/social/conversation'
 import { manhattan } from '../../src/simulation/social/pairs'
 
 const SOCIAL_TYPES = [
@@ -83,7 +83,8 @@ describe('conversation', () => {
     for (const e of steps) expect(e.actors).toEqual([a.id, b.id])
     const done = steps.at(-1)!
     if (done.type !== 'human.conversed') throw new Error('unreachable')
-    expect(done.data).toMatchObject({ ticks: 15, completed: true })
+    expect(done.data).toMatchObject({ completed: true })
+    expect(done.data.ticks).toBeGreaterThanOrEqual(world.config.social.conversationTicksMin)
 
     expect(a.needs.social).toBeGreaterThan(50)
     expect(b.needs.social).toBeGreaterThan(50)
@@ -137,7 +138,7 @@ describe('conversation', () => {
     expect(done.actors).toEqual([a.id, b.id])
     expect(done.data.completed).toBe(false)
     expect(done.data.ticks).toBeGreaterThan(0)
-    expect(done.data.ticks).toBeLessThan(world.config.social.conversationTicks)
+    expect(done.data.ticks).toBeLessThan(world.config.social.conversationTicksMax)
     expect(a.activity).toMatchObject({ kind: 'drink', reason: 'priority' })
     expect(b.activity.kind).not.toBe('converse')
     expect(a.memory.humans[b.id]!.lastInteractionTick).toBe(done.tick)
@@ -160,7 +161,7 @@ describe('conversation', () => {
     expect(done.actors).toEqual([a.id, b.id])
     expect(done.data.completed).toBe(false)
     expect(done.data.ticks).toBeGreaterThan(0)
-    expect(done.data.ticks).toBeLessThan(world.config.social.conversationTicks)
+    expect(done.data.ticks).toBeLessThan(world.config.social.conversationTicksMax)
     const [ab, ba] = [a.memory.humans[b.id]!, b.memory.humans[a.id]!]
     expect(ab.affinity).toBeCloseTo(done.data.affinityChange[0])
     expect(ba.affinity).toBeCloseTo(done.data.affinityChange[1])
@@ -361,16 +362,48 @@ describe('decline record', () => {
   })
 })
 
+describe('conversationLength', () => {
+  const { social } = DEFAULT_CONFIG
+  const { conversationTicksMin: min, conversationTicksMax: max } = social
+
+  it('stays in the configured range, varies, and ignores the order of the pair', () => {
+    const lengths = Array.from({ length: 300 }, (_, t) =>
+      conversationLength(social, 'human-1', 'human-2', t),
+    )
+    expect(Math.min(...lengths)).toBeGreaterThanOrEqual(min)
+    expect(Math.max(...lengths)).toBeLessThanOrEqual(max)
+    expect(new Set(lengths).size).toBeGreaterThan(5)
+    expect(conversationLength(social, 'human-2', 'human-1', 7)).toBe(
+      conversationLength(social, 'human-1', 'human-2', 7),
+    )
+  })
+
+  it('gives both sides the same planned length and ends the conversation at it', () => {
+    const { world, a, b } = pairWorld()
+    resting(world, b)
+    run(world, 200, has('human.conversation_started'))
+    const planned = a.activity.conversationTicks
+    expect(planned).toBeGreaterThanOrEqual(min)
+    expect(planned).toBeLessThanOrEqual(max)
+    expect(b.activity.conversationTicks).toBe(planned)
+    const events = run(world, max + 5, has('human.conversed'))
+    const done = events.find((e) => e.type === 'human.conversed')
+    if (done?.type !== 'human.conversed') throw new Error('no conversed event')
+    expect(done.data.completed).toBe(true)
+    expect(done.data.ticks).toBe(planned)
+  })
+})
+
 describe('affinity', () => {
   it('scales the noise with the share of the conversation that took place', () => {
     const { social } = DEFAULT_CONFIG
     const rng = createRng(3)
     // Compatibility 0.5 leaves only the noise.
-    const short = Array.from({ length: 200 }, () => Math.abs(affinityDelta(0.5, 1, social, rng)))
+    const short = Array.from({ length: 200 }, () => Math.abs(affinityDelta(0.5, 1, 15, social, rng)))
     const full = Array.from({ length: 200 }, () =>
-      Math.abs(affinityDelta(0.5, social.conversationTicks, social, rng)),
+      Math.abs(affinityDelta(0.5, 15, 15, social, rng)),
     )
-    const bound = social.affinityNoise / social.conversationTicks
+    const bound = social.affinityNoise / 15
     expect(Math.max(...short)).toBeLessThanOrEqual(bound)
     expect(Math.max(...full)).toBeGreaterThan(bound)
   })

@@ -18,10 +18,11 @@ export function compatibility(a: Traits, b: Traits): number {
 export function affinityDelta(
   compat: number,
   ticks: number,
-  { conversationTicks, affinityPerConversation, affinityNoise }: SimConfig['social'],
+  length: number,
+  { affinityPerConversation, affinityNoise }: SimConfig['social'],
   rng: RngState,
 ): number {
-  const fraction = Math.min(1, ticks / conversationTicks)
+  const fraction = Math.min(1, ticks / length)
   const noise = (nextFloat(rng) * 2 - 1) * affinityNoise
   return (affinityPerConversation * (2 * compat - 1) + noise) * fraction
 }

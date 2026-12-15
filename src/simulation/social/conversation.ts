@@ -1,9 +1,38 @@
 /** Invitations and conversations as they play out in the world (action phase). */
+import type { SimConfig } from '../engine/config'
 import type { Human, SimEvent, WorldState } from '../engine/types'
 import { idle } from '../human/activity'
 import { knowHuman, remember } from '../memory/memory'
 import { affinityDelta, clampAffinity, compatibility } from './affinity'
+import { shareKnowledge } from './knowledge'
 import { compareIds, manhattan } from './pairs'
+
+/**
+ * Length of the conversation between two humans that starts on `tick`: a whole number in
+ * the configured range, from a hash of the pair and the tick. It draws nothing from the
+ * seeded RNG, so other random outcomes of a seed do not move.
+ */
+export function conversationLength(
+  { conversationTicksMin: min, conversationTicksMax: max }: SimConfig['social'],
+  idA: string,
+  idB: string,
+  tick: number,
+): number {
+  const [first, second] = compareIds(idA, idB) < 0 ? [idA, idB] : [idB, idA]
+  let h = 2166136261
+  for (const char of `${first}|${second}|${tick}`) {
+    h = Math.imul(h ^ char.codePointAt(0)!, 16777619)
+  }
+  h = Math.imul(h ^ (h >>> 15), 0x85ebca6b)
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35)
+  const unit = ((h ^ (h >>> 16)) >>> 0) / 4294967296
+  return min + Math.floor(unit * (max - min + 1))
+}
+
+/** Planned length of the running conversation; older saves without one get the middle of the range. */
+const plannedLength = (human: Human, social: SimConfig['social']) =>
+  human.activity.conversationTicks ??
+  Math.round((social.conversationTicksMin + social.conversationTicksMax) / 2)
 
 const aimedAt = (human: Human, kind: Human['activity']['kind'], id: string) =>
   human.activity.kind === kind && human.activity.targetId === id
@@ -63,6 +92,7 @@ export function advanceSocialize(
   activity.workTicks += 1
 
   if (accepted && adjacent) {
+    const length = conversationLength(world.config.social, human.id, partner.id, tick)
     human.activity = {
       ...activity,
       kind: 'converse',
@@ -71,7 +101,9 @@ export function advanceSocialize(
       seeking: true,
       workTicks: 0,
       startedTick: tick,
+      conversationTicks: length,
     }
+    partner.activity.conversationTicks = length
     events.push({ tick, type: 'human.conversation_started', actors, data: {} })
     // The first conversation tick is this one, so a started conversation always has ticks.
     advanceConversation(world, human, events)
@@ -117,7 +149,7 @@ export function advanceConversation(world: WorldState, human: Human, events: Sim
     const together =
       aimedAt(partner, 'converse', human.id) && manhattan(human.position, partner.position) === 1
     if (!together) {
-      endConversation(world, human, partner, activity.workTicks, false, events)
+      endConversation(world, human, partner, activity.workTicks, plannedLength(human, social), false, events)
       return
     }
     for (const side of [human, partner]) {
@@ -125,8 +157,8 @@ export function advanceConversation(world: WorldState, human: Human, events: Sim
     }
     activity.workTicks += 1
     partner.activity.workTicks = activity.workTicks
-    if (activity.workTicks >= social.conversationTicks) {
-      endConversation(world, human, partner, activity.workTicks, true, events)
+    if (activity.workTicks >= plannedLength(human, social)) {
+      endConversation(world, human, partner, activity.workTicks, plannedLength(human, social), true, events)
     }
     return
   }
@@ -137,7 +169,7 @@ export function advanceConversation(world: WorldState, human: Human, events: Sim
     (aimedAt(partner, 'converse', human.id) && partner.activity.seeking)
   if (initiatorOn) return
   if (activity.workTicks > 0) {
-    endConversation(world, partner, human, activity.workTicks, false, events)
+    endConversation(world, partner, human, activity.workTicks, plannedLength(human, social), false, events)
   } else {
     human.activity = idle(world.tick)
   }
@@ -149,31 +181,42 @@ function endConversation(
   initiator: Human,
   partner: Human,
   ticks: number,
+  length: number,
   completed: boolean,
   events: SimEvent[],
 ): void {
   const { tick, config } = world
   const { social } = config
   const compat = compatibility(initiator.personality, partner.personality)
-  const fraction = Math.min(1, ticks / social.conversationTicks)
+  const fraction = Math.min(1, ticks / length)
   const pairs: [Human, Human][] = [
     [initiator, partner],
     [partner, initiator],
   ]
+  // Affinity first: its random draws come before the ones that choose facts (D-053).
   const affinityChange = pairs.map(([self, other]) => {
     const known = knowHuman(self.memory, other.id, tick, other.position)
     const before = known.affinity
-    known.affinity = clampAffinity(before + affinityDelta(compat, ticks, social, world.rng))
+    known.affinity = clampAffinity(before + affinityDelta(compat, ticks, length, social, world.rng))
     known.familiarity = Math.min(100, known.familiarity + social.familiarityPerConversation * fraction)
     known.lastInteractionTick = tick
-    const change = known.affinity - before
+    return known.affinity - before
+  }) as [number, number]
+
+  const knowledge = social.knowledge
+  const told = knowledge.enabled && fraction >= knowledge.minConversationFraction
+  const bonus: [number, number] = told ? shareKnowledge(world, initiator, partner, events) : [0, 0]
+  pairs.forEach(([self, other], side) => {
+    const known = knowHuman(self.memory, other.id, tick, other.position)
+    const before = known.affinity
+    known.affinity = clampAffinity(before + bonus[side]!)
+    affinityChange[side]! += known.affinity - before
     remember(
       self.memory,
-      { tick, type: 'conversed', withId: other.id, affinityChange: change },
+      { tick, type: 'conversed', withId: other.id, affinityChange: affinityChange[side]! },
       config.experienceCapacity,
     )
-    return change
-  }) as [number, number]
+  })
 
   events.push({
     tick,

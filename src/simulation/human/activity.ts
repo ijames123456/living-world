@@ -28,6 +28,11 @@ export interface Activity {
   /** Whether a critical need or the utility scores chose it. */
   reason: 'priority' | 'utility'
   startedTick: number
+  /**
+   * `converse`: planned length in ticks, the same on both sides. Missing (older saves)
+   * means the middle of the configured range.
+   */
+  conversationTicks?: number
 }
 
 export function idle(tick: number): Activity {

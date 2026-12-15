@@ -11,7 +11,9 @@ function hash(text: string): string {
 
 /**
  * Keys added by V2 knowledge transfer are left out, so the hash proves that adding them
- * changed nothing else while the feature is off (V2 design, section 13).
+ * changed nothing else while the feature is off (V2 design, section 13). The hashes were
+ * retaken when D-054 (variable conversation length) changed conversations; before D-054
+ * they were cf1abb5f and c4d8f059.
  */
 const V2_KEYS = new Set(['heard', 'knowledge'])
 
@@ -23,9 +25,9 @@ function runHash(seed: number, ticks: number): string {
 
 describe('golden run', () => {
   it.each([
-    [1, 'cf1abb5f'],
-    [2, 'c4d8f059'],
-  ])('seed %i gives the same world after 1500 ticks as before V2', (seed, expected) => {
+    [1, 'eca00626'],
+    [2, '5001fe78'],
+  ])('seed %i gives the same world after 1500 ticks as before V2 (after D-054)', (seed, expected) => {
     expect(runHash(seed, 1500)).toBe(expected)
   })
 })

@@ -87,8 +87,12 @@ export interface SimConfig {
      * so later than the limit itself.
      */
     maxChaseTicks: number
-    /** Length of a completed conversation. */
-    conversationTicks: number
+    /**
+     * Shortest and longest length of a completed conversation. Each conversation gets one
+     * length in this range, derived from the pair and the start tick (no RNG draw).
+     */
+    conversationTicksMin: number
+    conversationTicksMax: number
     /** Social need gained per conversation tick, for each side. */
     gainPerTick: number
     /** Affinity change per conversation at full trait compatibility. */
@@ -211,7 +215,8 @@ export const DEFAULT_CONFIG: SimConfig = {
     maxRouteSearches: 6,
     answerTimeoutTicks: 5,
     maxChaseTicks: 30,
-    conversationTicks: 15,
+    conversationTicksMin: 8,
+    conversationTicksMax: 22,
     gainPerTick: 2,
     affinityPerConversation: 5,
     affinityNoise: 2,
