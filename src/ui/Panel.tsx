@@ -1,5 +1,5 @@
 import { ChevronDown, ChevronRight, type LucideIcon } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 
 interface Props {
   title: string
@@ -14,13 +14,15 @@ interface Props {
 /** An information panel whose body the Creator can open and close. */
 export function Panel({ title, icon: Icon, open, onToggle, fixed = false, children }: Props) {
   // A closed panel is only its header. An open one that may shrink keeps a little body.
-  const size = fixed || !open ? 'shrink-0' : 'min-h-28'
+  const bodyId = useId()
+  const size = fixed || !open ? 'shrink-0' : 'min-h-20'
   return (
     <section className={`flex ${size} flex-col rounded-lg border border-slate-700 bg-slate-900/90 text-slate-100 shadow-lg backdrop-blur`}>
       <h2 className="m-0 text-sm font-semibold">
         <button
           type="button"
           aria-expanded={open}
+          aria-controls={open ? bodyId : undefined}
           onClick={onToggle}
           className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-left hover:bg-slate-800"
         >
@@ -29,7 +31,11 @@ export function Panel({ title, icon: Icon, open, onToggle, fixed = false, childr
           {open ? <ChevronDown size={16} aria-hidden /> : <ChevronRight size={16} aria-hidden />}
         </button>
       </h2>
-      {open && <div className="min-h-0 overflow-y-auto px-3 pb-3 text-sm">{children}</div>}
+      {open && (
+        <div id={bodyId} role="region" aria-label={title} className="min-h-0 overflow-y-auto px-3 pb-3 text-sm">
+          {children}
+        </div>
+      )}
     </section>
   )
 }

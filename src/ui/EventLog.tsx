@@ -51,7 +51,7 @@ export function EventLog({ events, humans }: Props) {
 
   if (events.length === 0) return <p className="m-0 text-slate-400">ยังไม่มีเหตุการณ์</p>
   return (
-    <ol className="m-0 list-none space-y-1 p-0">
+    <ol className="m-0 list-none space-y-1 p-0 [overflow-wrap:anywhere]">
       {events.toReversed().map((event) => (
         <li key={event.id}>
           <time className="text-xs text-slate-400">{formatTime(event.tick)}</time>{' '}

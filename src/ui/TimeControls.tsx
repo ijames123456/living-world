@@ -12,8 +12,8 @@ interface Props {
 
 export function TimeControls({ tick, paused, speed, onPause, onSpeed }: Props) {
   return (
-    <div className="flex items-center gap-2">
-      <span className="flex items-center gap-1.5 font-semibold tabular-nums">
+    <div className="flex flex-wrap items-center gap-2">
+      <span className="flex items-center gap-1.5 whitespace-nowrap font-semibold tabular-nums">
         <Clock size={16} aria-hidden />
         {formatTime(tick)}
       </span>
@@ -26,7 +26,7 @@ export function TimeControls({ tick, paused, speed, onPause, onSpeed }: Props) {
       >
         {paused ? <Play size={16} aria-hidden /> : <Pause size={16} aria-hidden />}
       </button>
-      <div className="flex gap-1">
+      <div role="group" aria-label="ความเร็วเวลา" className="flex gap-1">
         {SPEEDS.map((value) => (
           <button
             type="button"
