@@ -94,8 +94,10 @@ Risks: `Structure = Shelter` is the only kind; `listStructures().some(contains)`
 Needs T-030b merged first. Changes D-009 (shelter pre-placed) and the world layout rules; RED.
 
 - New Game has no shelter. Humans start without one and build their own (T-030b). Config `startingShelter` (new games `false`; old saves and existing tests keep `true`, so golden hashes and old saves stay valid).
-- Humans spawn at random reachable grass. Proposed (awaiting owner confirmation): inside a configurable radius around a random world anchor near the map centre, not all over the map, so that water, food and other humans stay reachable (D-031). Fully random over the map is the alternative and risks early deaths and no social contact.
-- The anchor replaces the shelter as the base for lakes, groves, trees and `ensureReachable` in `createWorld.ts`, `world/structures.ts`, `world/trees.ts`.
+- Humans spawn at random reachable grass anywhere on the map (owner choice B). No cluster, no start area.
+- Risk: a human may start far from water and food and far from other humans, so early deaths and no social contact are possible. Balance (D-047, D-049) must be measured; if survival fails, the agent stops and proposes options to the owner (for example a minimum spawn spacing or a water/food reach rule). Do not add such a rule without approval.
+- Spawn tiles must lie in the one connected grass region that holds water and food (`ensureReachable`), with distinct tiles and a fixed pick order from the seeded RNG.
+- A world anchor (map centre, no shelter) replaces the shelter as the base for lakes, groves, trees and `ensureReachable` in `createWorld.ts`, `world/structures.ts`, `world/trees.ts`.
 - Code that assumes a first shelter: `addTrees` (`structures[0]`), `saveGame.ts` upgrade, `ai/explore.ts` home position, `ai/utility.ts` weight 0.6 when no shelter is known (this becomes the start state).
 - Re-measure balance (D-047, D-049, D-056) from scratch; re-tune tree and lake distances; decision D-0xx; docs.
 - Delivery: PR 3 stacked on PR 2 (`feat/no-start-shelter` from `feat/build-shelter`).
