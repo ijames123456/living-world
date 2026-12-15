@@ -3,6 +3,7 @@ import { toIndex, type TilePos } from '../../shared/utils/grid'
 import { createHumans } from '../human/createHumans'
 import { listResources, listStructures } from '../selectors'
 import {
+  blockArea,
   inSightOfWater,
   placeGroves,
   placeLakes,
@@ -13,6 +14,7 @@ import {
   worldAnchor,
 } from '../world/structures'
 import { clearArea, generateTerrain } from '../world/terrain'
+import { placeAnimals } from '../world/animals'
 import { placeTrees } from '../world/trees'
 import { ensureReachable, reachableFrom } from '../world/validate'
 import { DEFAULT_CONFIG, hasStartingShelter, validateConfig, type SimConfig } from './config'
@@ -134,7 +136,19 @@ export function createWorld({ seed, sim = DEFAULT_CONFIG }: WorldConfig): WorldS
     world.humans[human.id] = human
   }
   addTrees(world)
+  if (config.animals.enabled) addAnimals(world, reached)
   return world
+}
+
+/** Deer (T-031c) start away from shelters, bushes and trees. */
+function addAnimals(world: WorldState, reached: readonly boolean[]): void {
+  const { map } = world
+  const blocked = new Set<number>()
+  for (const structure of listStructures(world)) blockArea(blocked, map, structure, 0)
+  for (const resource of listResources(world)) {
+    if (resource.kind !== 'water') blocked.add(toIndex(map, resource.pos))
+  }
+  placeAnimals(world, reached, blocked)
 }
 
 /**
