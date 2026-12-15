@@ -51,14 +51,30 @@ export function createMemory(tileCount: number): Memory {
   }
 }
 
-/** Writes what was seen into memory and returns what is new to this human. */
+/** The memory of another human, created neutral and unfamiliar if it is new. */
+export function knowHuman(memory: Memory, id: string, tick: number, pos: TilePos): HumanMemory {
+  memory.humans[id] ??= {
+    lastSeenTick: tick,
+    lastSeenPos: { ...pos },
+    affinity: 0,
+    familiarity: 0,
+    lastInteractionTick: null,
+  }
+  return memory.humans[id]
+}
+
+/**
+ * Writes what was seen into memory and returns what is new to this human:
+ * discoveries, and the ids of humans seen for the first time.
+ */
 export function observe(
   memory: Memory,
   percepts: Percepts,
   tick: number,
   experienceCapacity: number,
-): Discovery[] {
+): { discoveries: Discovery[]; met: string[] } {
   const discoveries: Discovery[] = []
+  const met: string[] = []
   const knewWater = memory.tiles.includes('water')
   for (const { index, tile } of percepts.tiles) memory.tiles[index] = tile
   if (!knewWater && percepts.tiles.some(({ tile }) => tile === 'water')) discoveries.push('water')
@@ -72,23 +88,14 @@ export function observe(
     memory.places[id] = { kind: 'food', pos, lastSeenTick: tick, lastKnownAmount: amount }
   }
   for (const { id, pos } of percepts.humans) {
-    const known = memory.humans[id]
-    if (known) {
-      known.lastSeenTick = tick
-      known.lastSeenPos = pos
-    } else {
-      memory.humans[id] = {
-        lastSeenTick: tick,
-        lastSeenPos: pos,
-        affinity: 0,
-        familiarity: 0,
-        lastInteractionTick: null,
-      }
-    }
+    if (!memory.humans[id]) met.push(id)
+    const known = knowHuman(memory, id, tick, pos)
+    known.lastSeenTick = tick
+    known.lastSeenPos = pos
   }
 
   for (const what of discoveries) {
     remember(memory, { tick, type: 'discovered', what }, experienceCapacity)
   }
-  return discoveries
+  return { discoveries, met }
 }

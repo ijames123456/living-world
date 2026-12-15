@@ -1,0 +1,120 @@
+/** Socialize decisions: whom to approach, how to keep walking, how to answer. Memory and percepts only. */
+import { nextFloat } from '../../shared/rng/rng'
+import type { TilePos } from '../../shared/utils/grid'
+import { idle, type Activity } from '../human/activity'
+import type { Percepts } from '../perception/perceive'
+import { compareIds, manhattan } from '../social/conversation'
+import type { DecisionInput } from './decide'
+import { urgentNeeds } from './priority'
+import { begin, route } from './targets'
+
+type SeenHuman = Percepts['humans'][number]
+
+const BUSY_PENALTY = 0.2
+
+/** Doing something that cannot be interrupted, or seeking someone else. */
+function occupied(seen: SeenHuman, selfId: string): boolean {
+  const { activity, targetId } = seen
+  if (activity === 'converse' || activity === 'drink' || activity === 'eat') return true
+  return activity === 'socialize' && targetId !== selfId
+}
+
+/** Route over remembered grass to a tile beside `pos`, if it is short enough. */
+export function approachRoute(input: DecisionInput, pos: TilePos): TilePos[] | null {
+  const path = route(input, (p) => manhattan(p, pos) === 1)
+  return path && path.length - 1 <= input.config.social.maxApproachSteps ? path : null
+}
+
+function cooledDown({ memory, tick, config }: DecisionInput, id: string): boolean {
+  const last = memory.humans[id]?.lastInteractionTick ?? null
+  return last === null || tick - last >= config.social.retryAfterTicks
+}
+
+/** Humans in view that are free to talk and can be walked to, lowest id first. */
+export function socializeTargets(
+  input: DecisionInput,
+): { id: string; path: TilePos[]; affinity: number }[] {
+  const targets: { id: string; path: TilePos[]; affinity: number }[] = []
+  const seen = [...input.percepts.humans].sort((a, b) => compareIds(a.id, b.id))
+  for (const other of seen) {
+    if (occupied(other, input.self.id) || !cooledDown(input, other.id)) continue
+    const path = approachRoute(input, other.pos)
+    if (!path) continue
+    targets.push({ id: other.id, path, affinity: input.memory.humans[other.id]?.affinity ?? 0 })
+  }
+  return targets
+}
+
+/**
+ * The initiator on its way or waiting for an answer. Returns null to carry on,
+ * a new route when the partner has moved, or idle to give up.
+ */
+export function continueSocialize(input: DecisionInput): Activity | null {
+  const { self, percepts, tick } = input
+  const { activity } = self
+  const seen = percepts.humans.find((h) => h.id === activity.targetId)
+  if (!seen) return idle(tick)
+  const towardsMe = seen.targetId === self.id
+  if (seen.activity === 'converse' && towardsMe) return null
+  if (occupied(seen, self.id)) return idle(tick)
+
+  const stop = (): Activity | null =>
+    activity.path.length > 0 ? { ...activity, path: [], target: { ...self.position } } : null
+  // In a mutual invitation the higher id waits for the lower id to come over.
+  if (seen.activity === 'socialize' && towardsMe && compareIds(self.id, seen.id) > 0) return stop()
+  if (manhattan(self.position, seen.pos) === 1) return stop()
+  if (activity.path.length > 0 && manhattan(activity.target!, seen.pos) === 1) return null
+
+  const path = approachRoute(input, seen.pos)
+  if (!path) return idle(tick)
+  return { ...begin(input, 'socialize', path, seen.id, true), startedTick: activity.startedTick }
+}
+
+/**
+ * Answers an invitation from a human standing beside this one, if there is one to answer.
+ * With several inviters the lowest id is answered; the others are ignored.
+ */
+export function answerInvitation(
+  input: DecisionInput,
+): { initiatorId: string; accept: boolean } | null {
+  const { self, percepts, memory, config, rng } = input
+  const { activity, needs, personality } = self
+  if (activity.kind === 'converse') return null
+  const inviters = percepts.humans
+    .filter(
+      (h) =>
+        h.activity === 'socialize' &&
+        h.targetId === self.id &&
+        manhattan(h.pos, self.position) === 1,
+    )
+    .sort((a, b) => compareIds(a.id, b.id))
+  const urgent = urgentNeeds(input).length > 0
+
+  if (activity.kind === 'socialize') {
+    // Mutual invitation: the higher id accepts the lower id's invitation.
+    const mutual = inviters.find((h) => h.id === activity.targetId)
+    if (!mutual || compareIds(self.id, mutual.id) < 0) return null
+    return { initiatorId: mutual.id, accept: !urgent }
+  }
+
+  const inviter = inviters[0]
+  if (!inviter) return null
+  if (urgent || activity.kind === 'drink' || activity.kind === 'eat') {
+    return { initiatorId: inviter.id, accept: false }
+  }
+  const busy =
+    activity.kind === 'gather' ||
+    activity.kind === 'rest' ||
+    (activity.kind === 'explore' && activity.seeking)
+  const score =
+    (1 - needs.social / 100) * (0.5 + personality.sociability) +
+    (memory.humans[inviter.id]?.affinity ?? 0) / 200 +
+    (nextFloat(rng) * 2 - 1) * config.social.answerNoise -
+    (busy ? BUSY_PENALTY : 0)
+  return { initiatorId: inviter.id, accept: score > config.social.acceptAbove }
+}
+
+/** The activity of a human who accepted: conversing where it stands. */
+export function acceptInvitation(input: DecisionInput, initiatorId: string): Activity {
+  return begin(input, 'converse', [input.self.position], initiatorId, false)
+}

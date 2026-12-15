@@ -9,7 +9,7 @@ import { chooseExplorePath, isFrontier } from './explore'
 const mapSize = ({ config }: DecisionInput) => ({ width: config.mapSize, height: config.mapSize })
 
 /** Shortest route over remembered grass, starting with the current tile. */
-function route(input: DecisionInput, isGoal: (pos: TilePos) => boolean): TilePos[] | null {
+export function route(input: DecisionInput, isGoal: (pos: TilePos) => boolean): TilePos[] | null {
   const size = mapSize(input)
   return findPath(
     size,
