@@ -121,7 +121,7 @@ function Relationships({ relationships }: { relationships: HumanView['relationsh
                 <dd>{formatSigned(Math.round(relationship.affinity))}</dd>
                 <dt>ความคุ้นเคย (0 ถึง 100)</dt>
                 <dd>{Math.round(relationship.familiarity)}</dd>
-                <dt>คุยกันล่าสุด</dt>
+                <dt>ติดต่อกันล่าสุด</dt>
                 <dd>
                   {relationship.lastInteractionTick === null
                     ? 'ยังไม่เคย'
