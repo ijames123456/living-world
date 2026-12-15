@@ -41,6 +41,66 @@ export function createSearchBuffers(): SearchBuffers {
 // One set of arrays for every search that is not given its own.
 const shared = createSearchBuffers()
 
+const MOVES = DIAGONAL ? 8 : 4
+
+/** Sizes `buffers` for the map and seeds them with `start`, the only reached tile. */
+function startSearch({ width, height }: GridSize, start: TilePos, buffers: SearchBuffers) {
+  if (buffers.steps.length !== width * height) {
+    buffers.steps = new Int32Array(width * height)
+    buffers.parent = new Int32Array(width * height)
+    buffers.queue = new Int32Array(width * height)
+  }
+  // Only `steps` must be reset: `parent` is read for reached tiles only.
+  const { steps, parent, queue } = buffers
+  steps.fill(-1)
+  const first = start.y * width + start.x
+  steps[first] = 0
+  parent[first] = -1
+  queue[0] = first
+  return buffers
+}
+
+/** The tile one move `m` away from (`x`, `y`), or -1 if that is off the map. */
+function stepTo({ width, height }: GridSize, x: number, y: number, m: number): number {
+  const nx = x + STEP_X[m]!
+  const ny = y + STEP_Y[m]!
+  if (nx < 0 || ny < 0 || nx >= width || ny >= height) return -1
+  return ny * width + nx
+}
+
+/** Whether move `m` from (`x`, `y`) is diagonal and one of the two tiles it passes is blocked. */
+function cutsCorner(
+  width: number,
+  x: number,
+  y: number,
+  m: number,
+  isPassable: (index: number) => boolean,
+): boolean {
+  const dx = STEP_X[m]!
+  const dy = STEP_Y[m]!
+  if (dx === 0 || dy === 0) return false
+  const nx = x + dx
+  const ny = y + dy
+  return !(isPassable(y * width + nx) && isPassable(ny * width + x))
+}
+
+/** `cutsCorner` where a tile is passable if `tiles[index] === passable`. */
+function cutsCornerIn<T>(
+  width: number,
+  x: number,
+  y: number,
+  m: number,
+  tiles: readonly T[],
+  passable: T,
+): boolean {
+  const dx = STEP_X[m]!
+  const dy = STEP_Y[m]!
+  if (dx === 0 || dy === 0) return false
+  const nx = x + dx
+  const ny = y + dy
+  return !(tiles[y * width + nx] === passable && tiles[ny * width + x] === passable)
+}
+
 /**
  * Steps from `start` to every tile through passable tiles, with the same moves
  * as `findPath` but without allocating per tile, for searches over a large map.
@@ -53,20 +113,8 @@ export function searchFrom(
   isGoal?: (index: number) => boolean,
   buffers: SearchBuffers = shared,
 ): Search {
-  const { width, height } = size
-  if (buffers.steps.length !== width * height) {
-    buffers.steps = new Int32Array(width * height)
-    buffers.parent = new Int32Array(width * height)
-    buffers.queue = new Int32Array(width * height)
-  }
-  // Only `steps` must be reset: `parent` is read for reached tiles only.
-  const { steps, parent, queue } = buffers
-  steps.fill(-1)
-  const moves = DIAGONAL ? 8 : 4
-  const first = start.y * width + start.x
-  steps[first] = 0
-  parent[first] = -1
-  queue[0] = first
+  const { width } = size
+  const { steps, parent, queue } = startSearch(size, start, buffers)
   let tail = 1
   for (let head = 0; head < tail; head++) {
     const current = queue[head]!
@@ -74,18 +122,11 @@ export function searchFrom(
     const x = current % width
     const y = (current - x) / width
     const walked = steps[current]! + 1
-    for (let m = 0; m < moves; m++) {
-      const dx = STEP_X[m]!
-      const dy = STEP_Y[m]!
-      const nx = x + dx
-      const ny = y + dy
-      if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue
-      const next = ny * width + nx
-      if (steps[next] !== -1 || !isPassable(next)) continue
+    for (let m = 0; m < MOVES; m++) {
+      const next = stepTo(size, x, y, m)
+      if (next < 0 || steps[next] !== -1 || !isPassable(next)) continue
       // A diagonal step never cuts a corner (D-042).
-      if (dx !== 0 && dy !== 0 && !(isPassable(y * width + nx) && isPassable(ny * width + x))) {
-        continue
-      }
+      if (cutsCorner(width, x, y, m, isPassable)) continue
       steps[next] = walked
       parent[next] = current
       queue[tail++] = next
@@ -105,41 +146,19 @@ export function searchMatching<T>(
   passable: T,
   buffers: SearchBuffers = shared,
 ): Search {
-  const { width, height } = size
-  if (buffers.steps.length !== width * height) {
-    buffers.steps = new Int32Array(width * height)
-    buffers.parent = new Int32Array(width * height)
-    buffers.queue = new Int32Array(width * height)
-  }
-  const { steps, parent, queue } = buffers
-  steps.fill(-1)
-  const moves = DIAGONAL ? 8 : 4
-  const first = start.y * width + start.x
-  steps[first] = 0
-  parent[first] = -1
-  queue[0] = first
+  const { width } = size
+  const { steps, parent, queue } = startSearch(size, start, buffers)
   let tail = 1
   for (let head = 0; head < tail; head++) {
     const current = queue[head]!
     const x = current % width
     const y = (current - x) / width
     const walked = steps[current]! + 1
-    for (let m = 0; m < moves; m++) {
-      const dx = STEP_X[m]!
-      const dy = STEP_Y[m]!
-      const nx = x + dx
-      const ny = y + dy
-      if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue
-      const next = ny * width + nx
-      if (steps[next] !== -1 || tiles[next] !== passable) continue
+    for (let m = 0; m < MOVES; m++) {
+      const next = stepTo(size, x, y, m)
+      if (next < 0 || steps[next] !== -1 || tiles[next] !== passable) continue
       // A diagonal step never cuts a corner (D-042).
-      if (
-        dx !== 0 &&
-        dy !== 0 &&
-        !(tiles[y * width + nx] === passable && tiles[ny * width + x] === passable)
-      ) {
-        continue
-      }
+      if (cutsCornerIn(width, x, y, m, tiles, passable)) continue
       steps[next] = walked
       parent[next] = current
       queue[tail++] = next

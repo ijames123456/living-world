@@ -1,4 +1,4 @@
-import { nextFloat } from '../../shared/rng/rng'
+import { nextFloat, type RngState } from '../../shared/rng/rng'
 import { distance, type TilePos } from '../../shared/utils/grid'
 import type { Activity } from '../human/activity'
 import type { DecisionInput } from './decide'
@@ -25,6 +25,8 @@ const LEAVE_NOW = 1
 
 const urgency =(need: number) => (1 - need / 100) ** 2
 
+const travel = (path: unknown[]) => DISTANCE_COST * (path.length - 1)
+
 /**
  * The way back into the remembered shelter, if the human is farther from its centre than
  * the roam radius. Others are most often met near home (D-049).
@@ -39,47 +41,74 @@ function homeRoute(input: DecisionInput): TilePos[] | null {
   return areaRoute(input, area)
 }
 
-/** Scores every feasible action from memory and returns the best one. */
-export function decideByUtility(input: DecisionInput): Activity | null {
-  const { self, memory, config, rng } = input
-  const { needs, personality, inventory, position } = self
-  const { actions } = config
+/** Keeps the best activity offered so far. Every offer draws one noise value. */
+interface Picker {
+  best: Activity | null
+  consider: (score: number, activity: Activity) => void
+}
 
-  let best: Activity | null = null
+function createPicker(rng: RngState): Picker {
   let bestScore = -Infinity
-  const consider = (score: number, activity: Activity) => {
-    const noisy = score + (nextFloat(rng) * 2 - 1) * NOISE
-    if (noisy <= bestScore) return
-    best = activity
-    bestScore = noisy
+  const picker: Picker = {
+    best: null,
+    consider: (score, activity) => {
+      const noisy = score + (nextFloat(rng) * 2 - 1) * NOISE
+      if (noisy <= bestScore) return
+      picker.best = activity
+      bestScore = noisy
+    },
   }
-  const travel = (path: unknown[]) => DISTANCE_COST * (path.length - 1)
-  // A rest is not interrupted before an emergency, so its length counts as time spent.
-  const rest = needs.energy < actions.restUntil ? restPlan(input) : null
-  const restGain = rest?.id ? actions.restInShelterPerTick : actions.restOutsidePerTick
-  const restTicks = rest
-    ? (rest.path.length - 1) / config.tilesPerTick +
-      (actions.restUntil - needs.energy) / (restGain - config.needs.drainPerTick.energy)
-    : 0
-  // True once the walk to the nearest known source, after any rest, would use up the time
-  // left before the need turns critical. On a large map, waiting for the emergency is too late.
-  const mustLeave = (need: 'hunger' | 'thirst', path: unknown[]) =>
-    restTicks + ((path.length - 1) / config.tilesPerTick) * RETURN_MARGIN >=
-    (needs[need] - config.needs.criticalBelow) / config.needs.drainPerTick[need]
+  return picker
+}
 
-  const water = needs.thirst < actions.drinkUntil ? waterRoute(input) : null
-  const leaveForWater = water !== null && mustLeave('thirst', water)
+type Rest = ReturnType<typeof restPlan>
+
+/** Ticks spent walking to and finishing `rest`; 0 without one. */
+function restDuration({ self, config }: DecisionInput, rest: Rest | null): number {
+  const { actions } = config
+  const restGain = rest?.id ? actions.restInShelterPerTick : actions.restOutsidePerTick
+  return rest
+    ? (rest.path.length - 1) / config.tilesPerTick +
+        (actions.restUntil - self.needs.energy) / (restGain - config.needs.drainPerTick.energy)
+    : 0
+}
+
+// True once the walk to the nearest known source, after any rest, would use up the time
+// left before the need turns critical. On a large map, waiting for the emergency is too late.
+function mustLeave(
+  { self, config }: DecisionInput,
+  restTicks: number,
+  need: 'hunger' | 'thirst',
+  path: unknown[],
+): boolean {
+  return (
+    restTicks + ((path.length - 1) / config.tilesPerTick) * RETURN_MARGIN >=
+    (self.needs[need] - config.needs.criticalBelow) / config.needs.drainPerTick[need]
+  )
+}
+
+/** Offers a drink. Returns whether the walk to water must start now. */
+function considerWater(input: DecisionInput, picker: Picker, restTicks: number): boolean {
+  const { needs } = input.self
+  const water = needs.thirst < input.config.actions.drinkUntil ? waterRoute(input) : null
+  const leaveForWater = water !== null && mustLeave(input, restTicks, 'thirst', water)
   if (water) {
     const score = urgency(needs.thirst) - travel(water)
-    consider(leaveForWater ? Math.max(score, LEAVE_NOW) : score, begin(input, 'drink', water))
+    picker.consider(
+      leaveForWater ? Math.max(score, LEAVE_NOW) : score,
+      begin(input, 'drink', water),
+    )
   }
+  return leaveForWater
+}
 
-  if (inventory.food > 0 && needs.hunger < actions.eatUntil) {
-    consider(1.1 * urgency(needs.hunger), begin(input, 'eat', [position]))
-  }
-
+/** Offers gathering. Returns whether the walk to food must start now. */
+function considerGather(input: DecisionInput, picker: Picker, restTicks: number): boolean {
+  const { needs, personality, inventory } = input.self
+  const { actions } = input.config
   const bush = inventory.food < actions.inventoryCapacity ? bushRoute(input) : null
-  const leaveForFood = bush !== null && inventory.food === 0 && mustLeave('hunger', bush.path)
+  const leaveForFood =
+    bush !== null && inventory.food === 0 && mustLeave(input, restTicks, 'hunger', bush.path)
   if (bush) {
     const stock =
       0.3 * personality.diligence * (1 - inventory.food / actions.inventoryCapacity)
@@ -87,40 +116,54 @@ export function decideByUtility(input: DecisionInput): Activity | null {
       Math.max(urgency(needs.hunger), stock) * (0.8 + 0.4 * personality.diligence) -
       travel(bush.path)
     const gather = begin(input, 'gather', bush.path, bush.id)
-    consider(leaveForFood ? Math.max(score, LEAVE_NOW) : score, gather)
+    picker.consider(leaveForFood ? Math.max(score, LEAVE_NOW) : score, gather)
   }
+  return leaveForFood
+}
 
-  if (rest) {
-    const ready = needs.thirst > 40 && needs.hunger > 40 && !leaveForWater && !leaveForFood
-    const score =
-      urgency(needs.energy) *
-        (knowsShelter(input) ? 1 : 0.6) *
-        (0.8 + 0.4 * personality.caution) *
-        (ready ? 1 : 0.3) -
-      travel(rest.path)
-    consider(score, begin(input, 'rest', rest.path, rest.id))
+function considerRest(
+  input: DecisionInput,
+  picker: Picker,
+  rest: Rest,
+  leaveForWater: boolean,
+  leaveForFood: boolean,
+): void {
+  const { needs, personality } = input.self
+  const ready = needs.thirst > 40 && needs.hunger > 40 && !leaveForWater && !leaveForFood
+  const score =
+    urgency(needs.energy) *
+      (knowsShelter(input) ? 1 : 0.6) *
+      (0.8 + 0.4 * personality.caution) *
+      (ready ? 1 : 0.3) -
+    travel(rest.path)
+  picker.consider(score, begin(input, 'rest', rest.path, rest.id))
+}
+
+function considerSocial(input: DecisionInput, picker: Picker): void {
+  const { needs, personality } = input.self
+  const { social } = input.config
+  // The most attractive partner in view; ties go to the lowest id.
+  let partner: { score: number; activity: Activity } | null = null
+  const lonely = urgency(needs.social) * (0.5 + personality.sociability)
+  for (const { id, path, affinity } of socializeTargets(input)) {
+    const score = lonely * (1 + affinity / 200) - travel(path)
+    if (partner && score <= partner.score) continue
+    partner = { score, activity: begin(input, 'socialize', path, id, true) }
   }
-
-  if (needs.social < config.social.seekBelow) {
-    // The most attractive partner in view; ties go to the lowest id.
-    let partner: { score: number; activity: Activity } | null = null
-    const lonely = urgency(needs.social) * (0.5 + personality.sociability)
-    for (const { id, path, affinity } of socializeTargets(input)) {
-      const score = lonely * (1 + affinity / 200) - travel(path)
-      if (partner && score <= partner.score) continue
-      partner = { score, activity: begin(input, 'socialize', path, id, true) }
+  if (partner) picker.consider(partner.score, partner.activity)
+  else {
+    // With no one to approach, a lonely human far from home walks back, as a roam.
+    const home = homeRoute(input)
+    if (home) {
+      const score = lonely * social.lonelyHomeWeight - travel(home)
+      picker.consider(score, begin(input, 'explore', home))
     }
-    if (partner) consider(partner.score, partner.activity)
-    else {
-      // With no one to approach, a lonely human far from home walks back, as a roam.
-      const home = homeRoute(input)
-      if (home) {
-        const score = lonely * config.social.lonelyHomeWeight - travel(home)
-        consider(score, begin(input, 'explore', home))
-      }
-    }
   }
+}
 
+function considerExplore(input: DecisionInput, picker: Picker): void {
+  const { memory } = input
+  const { personality } = input.self
   const explore = explorePlan(input)
   if (explore) {
     const unknown =
@@ -128,7 +171,33 @@ export function decideByUtility(input: DecisionInput): Activity | null {
       !Object.values(memory.places).some((place) => place.kind === 'food')
     const score =
       (0.15 + 0.35 * personality.curiosity + (unknown ? 0.3 : 0)) * (explore.seeking ? 1 : 0.3)
-    consider(score, explore)
+    picker.consider(score, explore)
   }
-  return best
+}
+
+/** Scores every feasible action from memory and returns the best one. */
+export function decideByUtility(input: DecisionInput): Activity | null {
+  const { self, config, rng } = input
+  const { needs, inventory, position } = self
+  const { actions } = config
+
+  const picker = createPicker(rng)
+  // A rest is not interrupted before an emergency, so its length counts as time spent.
+  const rest = needs.energy < actions.restUntil ? restPlan(input) : null
+  const restTicks = restDuration(input, rest)
+
+  const leaveForWater = considerWater(input, picker, restTicks)
+
+  if (inventory.food > 0 && needs.hunger < actions.eatUntil) {
+    picker.consider(1.1 * urgency(needs.hunger), begin(input, 'eat', [position]))
+  }
+
+  const leaveForFood = considerGather(input, picker, restTicks)
+
+  if (rest) considerRest(input, picker, rest, leaveForWater, leaveForFood)
+
+  if (needs.social < config.social.seekBelow) considerSocial(input, picker)
+
+  considerExplore(input, picker)
+  return picker.best
 }
