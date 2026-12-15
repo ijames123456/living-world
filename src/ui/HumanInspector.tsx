@@ -8,7 +8,6 @@ import {
   TRAIT_LABELS,
 } from './labels'
 import { formatTime } from './time'
-import './humanInspector.css'
 
 const RECENT_EXPERIENCES = 10
 
@@ -18,16 +17,22 @@ interface Props {
   onSelect: (id: string) => void
 }
 
+const heading = 'mb-1 mt-3 text-xs font-semibold uppercase tracking-wide text-slate-400'
+const row = 'flex items-center justify-between gap-3'
+
+/** Body of the Human Inspector panel. */
 export function HumanInspector({ humans, selectedId, onSelect }: Props) {
   const selected = humans.find((human) => human.id === selectedId)
   return (
-    <aside>
-      <div className="people">
+    <div>
+      <div className="flex flex-wrap gap-1">
         {humans.map((human) => (
           <button
+            type="button"
             key={human.id}
             aria-pressed={human.id === selectedId}
             onClick={() => onSelect(human.id)}
+            className="cursor-pointer rounded-md bg-slate-700 px-2 py-1 text-xs hover:bg-slate-600 aria-pressed:bg-emerald-600 aria-pressed:font-semibold"
           >
             {human.identity.name}
           </button>
@@ -36,69 +41,77 @@ export function HumanInspector({ humans, selectedId, onSelect }: Props) {
       {selected ? (
         <Details human={selected} humans={humans} />
       ) : (
-        <p>เลือกตัวละครจากปุ่มด้านบนหรือคลิกบนแผนที่</p>
+        <p className="mb-0 mt-3 text-slate-400">เลือกตัวละครจากปุ่มด้านบนหรือคลิกบนแผนที่</p>
       )}
-    </aside>
+    </div>
   )
 }
 
 function Details({ human, humans }: { human: HumanView; humans: HumanView[] }) {
+  const knows = (value: boolean) => (value ? 'รู้แล้ว' : 'ยังไม่รู้')
   return (
     <>
-      <h2>{human.identity.name}</h2>
-      <p>{ARCHETYPE_LABELS[human.identity.archetype]}</p>
-      <p>
+      <h3 className="mb-0 mt-3 text-base font-semibold">{human.identity.name}</h3>
+      <p className="m-0 text-slate-300">{ARCHETYPE_LABELS[human.identity.archetype]}</p>
+      <p className="m-0">
         {ACTIVITY_LABELS[human.activity.kind]}
         {human.activity.path.length > 0 && human.activity.kind !== 'explore' && ' (กำลังเดินไป)'}
         {human.activity.reason === 'priority' && ' · เร่งด่วน'}
       </p>
-      <p>อาหารในกระเป๋า: {human.inventory.food}</p>
-      <h3>ความรู้</h3>
-      <table>
-        <tbody>
-          <tr>
-            <td>สำรวจแผนที่แล้ว</td>
-            <td>{Math.floor(human.knowledge.explored * 100)}%</td>
-          </tr>
-          <tr>
-            <td>แหล่งน้ำ</td>
-            <td>{human.knowledge.water ? 'รู้แล้ว' : 'ยังไม่รู้'}</td>
-          </tr>
-          <tr>
-            <td>ที่พัก</td>
-            <td>{human.knowledge.shelter ? 'รู้แล้ว' : 'ยังไม่รู้'}</td>
-          </tr>
-          <tr>
-            <td>พุ่มอาหารที่รู้จัก</td>
-            <td>{human.knowledge.food}</td>
-          </tr>
-        </tbody>
-      </table>
-      <h3>ความต้องการ</h3>
-      <table>
-        <tbody>
-          {(Object.keys(NEED_LABELS) as NeedKind[]).map((need) => (
-            <tr key={need} className={human.status.critical.includes(need) ? 'critical' : ''}>
-              <td>{NEED_LABELS[need]}</td>
-              <td>
-                <meter min={0} max={100} value={human.needs[need]} />
-              </td>
-              <td>{Math.floor(human.needs[need])}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <h3>บุคลิก</h3>
-      <table>
-        <tbody>
-          {(Object.keys(TRAIT_LABELS) as (keyof Traits)[]).map((trait) => (
-            <tr key={trait}>
-              <td>{TRAIT_LABELS[trait]}</td>
-              <td>{Math.round(human.personality[trait] * 100)}%</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <p className="m-0">อาหารในกระเป๋า: {human.inventory.food}</p>
+      <h4 className={heading}>ความรู้</h4>
+      <div className="space-y-0.5">
+        <div className={row}>
+          <span>สำรวจแผนที่แล้ว</span>
+          <span className="tabular-nums">{Math.floor(human.knowledge.explored * 100)}%</span>
+        </div>
+        <div className={row}>
+          <span>แหล่งน้ำ</span>
+          <span>{knows(human.knowledge.water)}</span>
+        </div>
+        <div className={row}>
+          <span>ที่พัก</span>
+          <span>{knows(human.knowledge.shelter)}</span>
+        </div>
+        <div className={row}>
+          <span>พุ่มอาหารที่รู้จัก</span>
+          <span className="tabular-nums">{human.knowledge.food}</span>
+        </div>
+      </div>
+      <h4 className={heading}>ความต้องการ</h4>
+      <div className="space-y-1">
+        {(Object.keys(NEED_LABELS) as NeedKind[]).map((need) => {
+          const critical = human.status.critical.includes(need)
+          return (
+            <div key={need} className={`${row} ${critical ? 'font-semibold text-rose-400' : ''}`}>
+              <span className="w-28 shrink-0">{NEED_LABELS[need]}</span>
+              <div
+                role="meter"
+                aria-label={NEED_LABELS[need]}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.floor(human.needs[need])}
+                className="h-2 flex-1 overflow-hidden rounded bg-slate-700"
+              >
+                <div
+                  className={`h-full ${critical ? 'bg-rose-500' : 'bg-emerald-500'}`}
+                  style={{ width: `${Math.max(0, Math.min(100, human.needs[need]))}%` }}
+                />
+              </div>
+              <span className="w-8 text-right tabular-nums">{Math.floor(human.needs[need])}</span>
+            </div>
+          )
+        })}
+      </div>
+      <h4 className={heading}>บุคลิก</h4>
+      <div className="space-y-0.5">
+        {(Object.keys(TRAIT_LABELS) as (keyof Traits)[]).map((trait) => (
+          <div key={trait} className={row}>
+            <span>{TRAIT_LABELS[trait]}</span>
+            <span className="tabular-nums">{Math.round(human.personality[trait] * 100)}%</span>
+          </div>
+        ))}
+      </div>
       <Relationships relationships={human.relationships} />
       <Experiences experiences={human.experiences} humans={humans} />
     </>
@@ -108,27 +121,27 @@ function Details({ human, humans }: { human: HumanView; humans: HumanView[] }) {
 function Relationships({ relationships }: { relationships: HumanView['relationships'] }) {
   return (
     <>
-      <h3>ความสัมพันธ์</h3>
+      <h4 className={heading}>ความสัมพันธ์</h4>
       {relationships.length === 0 ? (
-        <p className="inspector-empty">ยังไม่เคยพบใคร</p>
+        <p className="m-0 text-slate-400">ยังไม่เคยพบใคร</p>
       ) : (
-        <ul className="inspector-list">
+        <ul className="m-0 list-none p-0 [overflow-wrap:anywhere]">
           {relationships.map((relationship) => (
-            <li key={relationship.humanId}>
+            <li key={relationship.humanId} className="border-t border-slate-700 py-1.5">
               <strong>{relationship.name}</strong>
-              <dl>
+              <dl className="m-0 mt-1 grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5 text-xs">
                 <dt>ความชอบ (-100 ถึง 100)</dt>
-                <dd>{formatSigned(Math.round(relationship.affinity))}</dd>
+                <dd className="m-0 text-right">{formatSigned(Math.round(relationship.affinity))}</dd>
                 <dt>ความคุ้นเคย (0 ถึง 100)</dt>
-                <dd>{Math.round(relationship.familiarity)}</dd>
+                <dd className="m-0 text-right">{Math.round(relationship.familiarity)}</dd>
                 <dt>ติดต่อกันล่าสุด</dt>
-                <dd>
+                <dd className="m-0 text-right">
                   {relationship.lastInteractionTick === null
                     ? 'ยังไม่เคย'
                     : formatTime(relationship.lastInteractionTick)}
                 </dd>
                 <dt>เห็นล่าสุด</dt>
-                <dd>{formatTime(relationship.lastSeenTick)}</dd>
+                <dd className="m-0 text-right">{formatTime(relationship.lastSeenTick)}</dd>
               </dl>
             </li>
           ))}
@@ -143,14 +156,14 @@ function Experiences({ experiences, humans }: { experiences: Experience[]; human
   const nameOf = (id: string) => humans.find((human) => human.id === id)?.identity.name ?? id
   return (
     <>
-      <h3>ประสบการณ์ล่าสุด</h3>
+      <h4 className={heading}>ประสบการณ์ล่าสุด</h4>
       {recent.length === 0 ? (
-        <p className="inspector-empty">ยังไม่มีประสบการณ์</p>
+        <p className="m-0 text-slate-400">ยังไม่มีประสบการณ์</p>
       ) : (
-        <ol className="inspector-list">
+        <ol className="m-0 list-none p-0 [overflow-wrap:anywhere]">
           {recent.map((experience, index) => (
-            <li key={index}>
-              <time>{formatTime(experience.tick)}</time>
+            <li key={index} className="border-t border-slate-700 py-1.5">
+              <time className="text-xs text-slate-400">{formatTime(experience.tick)}</time>
               <div>{describeExperience(experience, nameOf)}</div>
             </li>
           ))}

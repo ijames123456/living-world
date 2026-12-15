@@ -1,6 +1,5 @@
 import type { HumanView, LoggedEvent } from '../app/store'
 import type { SimEvent } from '../simulation/engine/types'
-import './eventLog.css'
 import { DISCOVERY_LABELS, NEED_LABELS } from './labels'
 import { formatTime } from './time'
 
@@ -45,24 +44,20 @@ function describe(event: SimEvent, nameOf: (id: string | undefined) => string): 
   }
 }
 
+/** Body of the Event Log panel, newest first. */
 export function EventLog({ events, humans }: Props) {
   const names = new Map(humans.map((human) => [human.id, human.identity.name]))
   const nameOf = (id: string | undefined = '') => names.get(id) ?? id
 
+  if (events.length === 0) return <p className="m-0 text-slate-400">ยังไม่มีเหตุการณ์</p>
   return (
-    <section className="event-log">
-      <h2>บันทึกเหตุการณ์</h2>
-      {events.length === 0 ? (
-        <p>ยังไม่มีเหตุการณ์</p>
-      ) : (
-        <ol>
-          {events.toReversed().map((event) => (
-            <li key={event.id}>
-              <time>{formatTime(event.tick)}</time> {describe(event, nameOf)}
-            </li>
-          ))}
-        </ol>
-      )}
-    </section>
+    <ol className="m-0 max-h-80 list-none space-y-1 p-0">
+      {events.toReversed().map((event) => (
+        <li key={event.id}>
+          <time className="text-xs text-slate-400">{formatTime(event.tick)}</time>{' '}
+          {describe(event, nameOf)}
+        </li>
+      ))}
+    </ol>
   )
 }
