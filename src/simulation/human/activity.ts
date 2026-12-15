@@ -12,7 +12,10 @@ export interface Activity {
    * For `socialize` and `converse` it is the partner's human id.
    */
   targetId: string | null
-  /** True when an explore target was chosen to discover unknown tiles. */
+  /**
+   * `explore`: true when the target was chosen to discover unknown tiles.
+   * `socialize` and `converse`: true for the initiator, false for the partner who accepted.
+   */
   seeking: boolean
   /** Remaining tiles to walk, not including the current one. */
   path: TilePos[]

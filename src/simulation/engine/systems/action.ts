@@ -3,6 +3,7 @@ import { idle } from '../../human/activity'
 import { move } from '../../human/movement'
 import { remember } from '../../memory/memory'
 import { listHumans, listStructures } from '../../selectors'
+import { advanceConversation, advanceSocialize } from '../../social/conversation'
 import { contains } from '../../world/structures'
 import type { Human, SimEvent, WorldState } from '../types'
 
@@ -89,6 +90,12 @@ function work(world: WorldState, human: Human, events: SimEvent[]): void {
       if (inventory.food === 0 || needs.hunger >= actions.eatUntil) finish()
       return
     }
+    case 'socialize':
+      advanceSocialize(world, human, events)
+      return
+    case 'converse':
+      advanceConversation(world, human, events)
+      return
     case 'rest': {
       const sheltered = listStructures(world).some((s) => contains(s, position))
       const gain = sheltered ? actions.restInShelterPerTick : actions.restOutsidePerTick

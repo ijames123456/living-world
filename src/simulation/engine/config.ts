@@ -71,6 +71,10 @@ export interface SimConfig {
     familiarityPerConversation: number
     /** Ticks after a conversation or decline before the same pair interacts again. */
     retryAfterTicks: number
+    /** An invitation is accepted when the answer score is above this. */
+    acceptAbove: number
+    /** Largest seeded random change added to the answer score, either way. */
+    answerNoise: number
   }
 }
 
@@ -134,5 +138,7 @@ export const DEFAULT_CONFIG: SimConfig = {
     affinityNoise: 2,
     familiarityPerConversation: 5,
     retryAfterTicks: 120,
+    acceptAbove: 0.4,
+    answerNoise: 0.1,
   },
 }

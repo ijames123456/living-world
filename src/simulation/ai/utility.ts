@@ -1,6 +1,7 @@
 import { nextFloat } from '../../shared/rng/rng'
 import type { Activity } from '../human/activity'
 import type { DecisionInput } from './decide'
+import { socializeTargets } from './social'
 import {
   begin,
   bushRoute,
@@ -13,7 +14,7 @@ import {
 const DISTANCE_COST = 0.004
 const NOISE = 0.02
 
-const urgency = (need: number) => (1 - need / 100) ** 2
+export const urgency = (need: number) => (1 - need / 100) ** 2
 
 /** Scores every feasible action from memory and returns the best one. */
 export function decideByUtility(input: DecisionInput): Activity | null {
@@ -57,6 +58,19 @@ export function decideByUtility(input: DecisionInput): Activity | null {
         (needs.thirst > 40 && needs.hunger > 40 ? 1 : 0.3) -
       travel(rest.path)
     consider(score, begin(input, 'rest', rest.path, rest.id))
+  }
+
+  if (needs.social < config.social.seekBelow) {
+    // The most attractive partner in view; ties go to the lowest id.
+    let partner: { score: number; activity: Activity } | null = null
+    for (const { id, path, affinity } of socializeTargets(input)) {
+      const score =
+        urgency(needs.social) * (0.5 + personality.sociability) * (1 + affinity / 200) -
+        travel(path)
+      if (partner && score <= partner.score) continue
+      partner = { score, activity: begin(input, 'socialize', path, id, true) }
+    }
+    if (partner) consider(partner.score, partner.activity)
   }
 
   const explore = explorePlan(input)

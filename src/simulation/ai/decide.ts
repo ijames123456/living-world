@@ -5,6 +5,7 @@ import type { Activity } from '../human/activity'
 import type { Memory } from '../memory/memory'
 import type { Percepts } from '../perception/perceive'
 import { decideUrgent, urgentNeeds } from './priority'
+import { continueSocialize } from './social'
 import { stillExploring } from './targets'
 import { decideByUtility } from './utility'
 
@@ -27,6 +28,7 @@ export function decide(input: DecisionInput): Activity | null {
 
   // An activity runs until it is done or has failed.
   const { kind } = input.self.activity
+  if (kind === 'socialize') return continueSocialize(input)
   const busy = kind === 'explore' ? stillExploring(input) : kind !== 'idle'
   return busy ? null : decideByUtility(input)
 }
