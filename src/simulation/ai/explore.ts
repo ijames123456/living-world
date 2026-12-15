@@ -5,6 +5,13 @@ import type { Memory } from '../memory/memory'
 import { pathTo, searchFrom } from './search'
 
 const NOISE_STEPS = 3
+
+/** A heard place that pulls Explore toward it (V2). It is never a route. */
+export interface Lure {
+  pos: TilePos
+  /** Effective confidence, 0..1. */
+  confidence: number
+}
 /** The least home pull while no water can be walked to: that of the most cautious human. */
 const SEARCH_HOME_PULL = 1
 
@@ -68,6 +75,8 @@ function reachesWater(size: GridSize, tiles: Memory['tiles'], steps: Int32Array)
  * close and would reveal much are preferred. Curious humans lean away from home and cautious ones stay near it. With nothing left to discover,
  * returns a random known tile near home to roam to. Once water is known, frontiers beyond
  * the human's home range are ignored: the range grows with curiosity (D-049).
+ * A `lure` adds `lurePerStep * confidence * distance` to each frontier's cost, so frontiers
+ * near the heard place win. The home range and the noise draws are unchanged.
  */
 export function chooseExplorePath(
   size: GridSize,
@@ -79,11 +88,16 @@ export function chooseExplorePath(
     visionRadius,
     exploreGain,
     ai: { roamRadius, homeRangePerCuriosity },
+    social: {
+      knowledge: { lurePerStep },
+    },
   }: {
     visionRadius: number
     exploreGain: number
     ai: { roamRadius: number; homeRangePerCuriosity: number }
+    social: { knowledge: { lurePerStep: number } }
   },
+  lure: Lure | null = null,
 ): TilePos[] | null {
   const { tiles } = memory
   const search = searchFrom(size, from, (index) => tiles[index] === 'grass')
@@ -119,7 +133,11 @@ export function chooseExplorePath(
     const away = Math.max(Math.abs(home.x - x), Math.abs(home.y - (index - x) / size.width))
     if (away <= roamRadius) reachable.push(index)
     if (away > homeRange || !frontierAt(size, tiles, index)) continue
-    const known = walked + homePull * away + nextFloat(rng) * NOISE_STEPS
+    const y = (index - x) / size.width
+    const pull = lure
+      ? lurePerStep * lure.confidence * Math.max(Math.abs(lure.pos.x - x), Math.abs(lure.pos.y - y))
+      : 0
+    const known = walked + homePull * away + pull + nextFloat(rng) * NOISE_STEPS
     // Counting unseen tiles is the slow part: skip it if even a full view could not win.
     if (known - exploreGain * fullView >= best) continue
     const cost = known - exploreGain * unseenAround(size, memory, index, visionRadius)

@@ -131,7 +131,7 @@ describe('shareKnowledge', () => {
 })
 
 function runWorld(enabled: boolean, ticks: number) {
-  const world = createWorld({ seed: 4 })
+  const world = createWorld({ seed: 2 })
   world.config.social.knowledge.enabled = enabled
   const events: SimEvent[] = []
   for (let i = 0; i < ticks; i++) events.push(...tick(world).events)

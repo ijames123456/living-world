@@ -1,10 +1,11 @@
 /** Turns remembered places into activities. Nothing here reads the world. */
 import { toIndex, type TilePos } from '../../shared/utils/grid'
 import type { Activity } from '../human/activity'
-import type { Place } from '../memory/memory'
+import type { HeardFact, Place } from '../memory/memory'
 import { contains } from '../world/structures'
 import type { DecisionInput } from './decide'
-import { besideWater, chooseExplorePath, isFrontier } from './explore'
+import { effectiveConfidence } from '../memory/heard'
+import { besideWater, chooseExplorePath, isFrontier, type Lure } from './explore'
 import { findRoute } from './search'
 
 const mapSize = ({ config }: DecisionInput) => ({ width: config.mapSize, height: config.mapSize })
@@ -112,10 +113,44 @@ export function stillExploring(input: DecisionInput): boolean {
   )
 }
 
+/** The best heard fact of `kind` above `minConfidence`: most confident, then nearest, then key. */
+function bestHeard(input: DecisionInput, kind: HeardFact['kind']): Lure | null {
+  const { memory, tick, self, config } = input
+  const knowledge = config.social.knowledge
+  let best: Lure | null = null
+  let bestDistance = 0
+  for (const key of Object.keys(memory.heard).sort()) {
+    const fact = memory.heard[key]!
+    if (fact.kind !== kind) continue
+    const confidence = effectiveConfidence(fact, tick, knowledge)
+    if (confidence <= knowledge.minConfidence) continue
+    const distance = Math.max(Math.abs(fact.pos.x - self.position.x), Math.abs(fact.pos.y - self.position.y))
+    // Keys are sorted, so a tie keeps the smaller key.
+    if (!best || confidence > best.confidence || (confidence === best.confidence && distance < bestDistance)) {
+      best = { pos: fact.pos, confidence }
+      bestDistance = distance
+    }
+  }
+  return best
+}
+
+/**
+ * At most one heard place that fills a need with no known source: water first, then food,
+ * then shelter (V2). Hearsay only pulls Explore; the human must see the place itself.
+ */
+function lureFor(input: DecisionInput): Lure | null {
+  if (!input.config.social.knowledge.enabled || Object.keys(input.memory.heard).length === 0) return null
+  return (
+    (waterRoute(input) ? null : bestHeard(input, 'water')) ??
+    (bushRoute(input) ? null : bestHeard(input, 'food')) ??
+    (knowsShelter(input) ? null : bestHeard(input, 'shelter'))
+  )
+}
+
 export function explorePlan(input: DecisionInput): Activity | null {
   const { self, memory, config, rng } = input
   const size = mapSize(input)
-  const path = chooseExplorePath(size, memory, self.position, self.personality, rng, config)
+  const path = chooseExplorePath(size, memory, self.position, self.personality, rng, config, lureFor(input))
   if (!path) return null
   const seeking = isFrontier(size, memory, path[path.length - 1]!)
   return begin(input, 'explore', path, null, seeking)

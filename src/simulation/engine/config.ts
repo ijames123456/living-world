@@ -228,7 +228,7 @@ export const DEFAULT_CONFIG: SimConfig = {
     lonelyHomeWeight: 1.2,
     // First guesses, tuned in T-028 (V2 design, section 7). `enabled` stays false until T-026.
     knowledge: {
-      enabled: false,
+      enabled: true,
       minConversationFraction: 1,
       kindWeights: { water: 3, food: 2, shelter: 1 },
       foodCandidates: 3,
