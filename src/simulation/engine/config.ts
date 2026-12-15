@@ -66,7 +66,9 @@ export interface SimConfig {
     /**
      * Longest an initiator keeps walking after a partner: ticks since the Socialize began,
      * less ticks spent waiting for an answer. A partner who keeps moving away is then
-     * left alone for a while.
+     * left alone for a while. The check runs in the action phase while walking, so the
+     * initiator gives up on the first walking tick past the limit, which can be a tick or
+     * so later than the limit itself.
      */
     maxChaseTicks: number
     /** Length of a completed conversation. */

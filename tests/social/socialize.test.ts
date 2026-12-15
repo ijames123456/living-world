@@ -6,6 +6,7 @@ import { answerInvitation, socializeTargets } from '../../src/simulation/ai/soci
 import { DEFAULT_CONFIG } from '../../src/simulation/engine/config'
 import { createWorld } from '../../src/simulation/engine/createWorld'
 import { actionSystem } from '../../src/simulation/engine/systems/action'
+import { clearDeclines, noteDecline, wasDeclined } from '../../src/simulation/engine/systems/answers'
 import { tick } from '../../src/simulation/engine/tick'
 import type { Human, SimEvent, WorldState } from '../../src/simulation/engine/types'
 import { idle, type Activity } from '../../src/simulation/human/activity'
@@ -307,6 +308,28 @@ describe('socialize hardening', () => {
     expect(a.memory.humans[b.id]!.lastInteractionTick).toBe(world.tick)
   })
 
+  it.each([
+    ['still inviting', 90],
+    ['turned away for water', 10],
+  ])(
+    'a partner who declines does not invite the initiator back in the same tick (%s)',
+    (_, initiatorThirst) => {
+      const { world, a, b } = pairWorld()
+      // a: idle, lonely enough to seek company, but declines (sociability 0 at social 50).
+      a.needs.social = 50
+      a.personality = { curiosity: 0, sociability: 0, diligence: 0, caution: 0.5 }
+      b.position = { x: a.position.x + 1, y: a.position.y }
+      socializing(world, b, a)
+      b.needs.thirst = initiatorThirst
+      const events = run(world, 1)
+
+      expect(a.activity.kind === 'socialize' && a.activity.targetId === b.id).toBe(false)
+      expect(events.filter((e) => e.type === 'human.invited')).toEqual(
+        initiatorThirst > 20 ? [expect.objectContaining({ actors: [b.id, a.id] })] : [],
+      )
+    },
+  )
+
   it('does not read a timeout in a mutual invitation as a decline', () => {
     const { world, a, b } = pairWorld()
     b.position = { x: a.position.x + 1, y: a.position.y }
@@ -321,6 +344,20 @@ describe('socialize hardening', () => {
     expect(a.memory.humans[b.id]!.lastInteractionTick).toBe(world.tick)
     expect(events.filter((e) => e.type === 'human.declined')).toEqual([])
     expect(b.memory.experiences.filter((x) => x.type === 'was_declined')).toEqual([])
+  })
+})
+
+describe('decline record', () => {
+  it('holds a decline only for the tick it was given in', () => {
+    const world = createWorld({ seed: 1 })
+    noteDecline(world, 'human-1', 'human-2')
+    expect(wasDeclined(world, 'human-1', 'human-2')).toBe(true)
+    expect(wasDeclined(world, 'human-2', 'human-1')).toBe(false)
+    world.tick += 1
+    expect(wasDeclined(world, 'human-1', 'human-2')).toBe(false)
+    noteDecline(world, 'human-1', 'human-2')
+    clearDeclines(world)
+    expect(wasDeclined(world, 'human-1', 'human-2')).toBe(false)
   })
 })
 

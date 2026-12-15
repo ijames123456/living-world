@@ -42,10 +42,14 @@ function cooledDown({ memory, tick, config }: DecisionInput, id: string): boolea
 }
 
 /**
- * Humans in view that are free to talk and can be walked to, lowest id first.
- * Free humans are tried nearest first (ties by id) until `maxCandidates` have a route,
- * so unreachable ones do not crowd out a reachable one, with at most
- * `maxRouteSearches` route searches.
+ * Partners worth approaching: humans in view who are free to talk, not recently met,
+ * not just declined by this human (`declinedId`), and reachable within
+ * `maxApproachSteps`. The result is ordered by id.
+ *
+ * Cost is bounded by distance, not affinity: free humans are tried nearest first (ties
+ * by id) until `maxCandidates` have a route or `maxRouteSearches` searches are spent.
+ * Unreachable humans do not use up a candidate slot, but nearer reachable strangers
+ * can leave a farther friend out.
  */
 export function socializeTargets(
   input: DecisionInput,
@@ -56,6 +60,7 @@ export function socializeTargets(
     .filter(
       (other) =>
         !occupied(other, self.id) &&
+        other.id !== input.declinedId &&
         cooledDown(input, other.id) &&
         near(other.pos) - 1 <= config.social.maxApproachSteps,
     )

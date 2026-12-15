@@ -19,6 +19,11 @@ export interface DecisionInput {
   config: SimConfig
   tick: number
   rng: RngState
+  /**
+   * The initiator this human declined in this decision, if any. Its decline is recorded
+   * only in the action phase, so this keeps the same decision from inviting it back.
+   */
+  declinedId?: string
 }
 
 /** Returns a new activity, or null to carry on with the current one. */

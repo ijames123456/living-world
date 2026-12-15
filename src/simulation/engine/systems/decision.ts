@@ -3,9 +3,10 @@ import { acceptInvitation, answerInvitation } from '../../ai/social'
 import type { Percepts } from '../../perception/perceive'
 import { listHumans } from '../../selectors'
 import type { Human, WorldState } from '../types'
-import { noteDecline } from './answers'
+import { clearDeclines, noteDecline } from './answers'
 
 export function decisionSystem(world: WorldState, percepts: Map<string, Percepts>): void {
+  clearDeclines(world)
   for (const human of listHumans(world)) {
     const { id, personality, needs, position, inventory, status, activity, memory } = human
     const input: DecisionInput = {
@@ -25,7 +26,7 @@ export function decisionSystem(world: WorldState, percepts: Map<string, Percepts
     // may still turn to something else, so the action phase records the decline once
     // the initiator is confirmed to be still inviting.
     if (answer) noteDecline(world, answer.initiatorId, id)
-    const next = decide(input)
+    const next = decide(answer ? { ...input, declinedId: answer.initiatorId } : input)
     if (next && !mustCloseConversation(world, human)) human.activity = next
   }
 }

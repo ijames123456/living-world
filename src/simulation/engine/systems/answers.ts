@@ -8,6 +8,11 @@ import type { WorldState } from '../types'
  */
 const declines = new WeakMap<WorldState, { tick: number; pairs: Set<string> }>()
 
+/** Starts a tick's decision phase with no declines on record. */
+export function clearDeclines(world: WorldState): void {
+  declines.delete(world)
+}
+
 const key = (initiatorId: string, partnerId: string) => `${initiatorId}>${partnerId}`
 
 export function noteDecline(world: WorldState, initiatorId: string, partnerId: string): void {
