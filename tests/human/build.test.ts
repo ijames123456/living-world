@@ -3,7 +3,7 @@ import { createRng } from '../../src/shared/rng/rng'
 import { toIndex, type TilePos } from '../../src/shared/utils/grid'
 import type { DecisionInput } from '../../src/simulation/ai/decide'
 import { buildAnchors, buildPlan, restPlan } from '../../src/simulation/ai/targets'
-import { DEFAULT_CONFIG, type SimConfig } from '../../src/simulation/engine/config'
+import { DEFAULT_CONFIG, validateConfig, type SimConfig } from '../../src/simulation/engine/config'
 import { createWorld } from '../../src/simulation/engine/createWorld'
 import { tick } from '../../src/simulation/engine/tick'
 import type { Human, SimEvent, Structure, WorldState } from '../../src/simulation/engine/types'
@@ -378,5 +378,65 @@ describe('building in a crowded world (T-030b)', () => {
     for (const resource of Object.values(a.world.resources)) {
       if (resource.kind !== 'water') expect(covered.has(toIndex(map, resource.pos))).toBe(false)
     }
+  })
+})
+
+describe('a failed build is remembered (T-030b review)', () => {
+  it('records the failure and the site when the world is already at maxShelters', () => {
+    const world = worldWith(3)
+    const site = trueSites(world)[0]!
+    const base = firstShelter(world)
+    // Four unseen shelters far away: the world is full but the human knows only one.
+    for (let i = 1; i <= DEFAULT_CONFIG.maxShelters - 1; i++) {
+      const id = `shelter-far-${i}`
+      world.structures[id] = { id, kind: 'shelter', pos: { x: 0, y: 4 * i }, size: base.size }
+    }
+    const human = listHumans(world)[0]!
+    startBuilding(world, human, site, DEFAULT_CONFIG.actions.buildWoodCost)
+    tick(world)
+    expect(human.activity.kind).not.toBe('build')
+    expect(human.inventory.wood).toBe(DEFAULT_CONFIG.actions.buildWoodCost)
+    expect(human.memory.buildFailedTick).toBeDefined()
+    expect(human.memory.blockedSites).toEqual([site])
+    expect(Object.keys(world.structures)).toHaveLength(DEFAULT_CONFIG.maxShelters)
+  })
+
+  it('does not plan to build before buildRetryTicks, then may try again', () => {
+    const memory = field()
+    memory.places['shelter-1']!.fullSeenTick = 90
+    memory.buildFailedTick = 95
+    const { buildRetryTicks } = DEFAULT_CONFIG.ai
+    expect(buildAnchors(input(memory, 50, 3, 100))).toBeNull()
+    expect(buildAnchors(input(memory, 50, 3, 95 + buildRetryTicks - 1))).toBeNull()
+    // The full-shelter memory has faded by then too, so refresh it.
+    memory.places['shelter-1']!.fullSeenTick = 95 + buildRetryTicks - 5
+    expect(buildAnchors(input(memory, 50, 3, 95 + buildRetryTicks))).toEqual([{ x: 11, y: 49 }])
+  })
+
+  it('does not choose a site where a build failed', () => {
+    const memory = field()
+    memory.places['shelter-1']!.fullSeenTick = 90
+    const anchors = buildAnchors(input(memory, 50))!
+    const first = buildPlan(input(memory, 50, 3), anchors)!.target!
+    memory.blockedSites = [first]
+    const second = buildPlan(input(memory, 50, 3), anchors)!.target!
+    expect(second).not.toEqual(first)
+  })
+
+  it('an old memory without the fields behaves as before', () => {
+    const memory = field()
+    memory.places['shelter-1']!.fullSeenTick = 90
+    expect(memory.buildFailedTick).toBeUndefined()
+    expect(buildAnchors(input(memory, 50))).toEqual([{ x: 11, y: 49 }])
+  })
+})
+
+describe('config validation (T-030b review)', () => {
+  it('rejects a wood inventory smaller than the cost of a shelter', () => {
+    const config = structuredClone(DEFAULT_CONFIG)
+    config.actions.woodInventoryCapacity = config.actions.buildWoodCost - 1
+    expect(() => validateConfig(config)).toThrow(/woodInventoryCapacity/)
+    expect(() => createWorld({ seed: 1, sim: config })).toThrow(/buildWoodCost/)
+    expect(() => validateConfig(DEFAULT_CONFIG)).not.toThrow()
   })
 })

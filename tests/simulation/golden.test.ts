@@ -42,6 +42,10 @@ const WOOD_KEYS = new Set([
   'gatherWoodTicksPerUnit',
   'woodInventoryCapacity',
   'wood',
+  // Build failure memory (T-030b review): only written after a failed build.
+  'buildRetryTicks',
+  'buildFailedTick',
+  'blockedSites',
 ])
 
 function isTree(value: unknown): boolean {

@@ -94,6 +94,8 @@ export interface SimConfig {
     buildSiteRadius: number
     /** How long a shelter the human was turned away from counts as full. */
     fullShelterRecheckTicks: number
+    /** After a build failed, the human does not plan to build again for this long (T-030b review). */
+    buildRetryTicks: number
   }
   social: {
     /** No Socialize while the social need is above this. */
@@ -249,6 +251,7 @@ export const DEFAULT_CONFIG: SimConfig = {
     buildBelowEnergy: 70,
     buildSiteRadius: 8,
     fullShelterRecheckTicks: 720,
+    buildRetryTicks: 720,
   },
   social: {
     seekBelow: 80,
@@ -285,4 +288,14 @@ export const DEFAULT_CONFIG: SimConfig = {
       affinityPerNewFact: 1,
     },
   },
+}
+
+/** Throws a clear error for a config the simulation cannot run (T-030b review). */
+export function validateConfig(config: SimConfig): void {
+  const { woodInventoryCapacity, buildWoodCost } = config.actions
+  if (woodInventoryCapacity < buildWoodCost) {
+    throw new Error(
+      `actions.woodInventoryCapacity (${woodInventoryCapacity}) must be at least actions.buildWoodCost (${buildWoodCost}), or no human can ever build`,
+    )
+  }
 }

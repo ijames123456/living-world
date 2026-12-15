@@ -1,7 +1,7 @@
 import { neighbors4, toIndex, type TilePos } from '../../../shared/utils/grid'
 import { idle } from '../../human/activity'
 import { move } from '../../human/movement'
-import { remember } from '../../memory/memory'
+import { remember, rememberBuildFailure } from '../../memory/memory'
 import { listHumans } from '../../selectors'
 import { advanceConversation, advanceSocialize, endLongChase } from '../../social/conversation'
 import { blockArea, contains, siteFits } from '../../world/structures'
@@ -229,13 +229,15 @@ function canBuild(world: WorldState, human: Human, site: TilePos): boolean {
 /**
  * Works on the site; after `buildWorkTicks` spends the wood and adds the shelter (T-030b).
  * The builder knows the new shelter at once; others learn it by seeing it. A site that no
- * longer fits, or a world already at `maxShelters`, ends the activity with nothing built.
+ * longer fits, or a world already at `maxShelters`, ends the activity with nothing built; the
+ * builder remembers the failure and the site (`rememberBuildFailure`).
  */
 function workBuild(world: WorldState, human: Human, events: SimEvent[]): void {
   const { activity, inventory, memory } = human
   const { config, tick } = world
   const site = activity.target!
   if (!canBuild(world, human, site)) {
+    rememberBuildFailure(memory, site, tick)
     human.activity = idle(tick)
     return
   }

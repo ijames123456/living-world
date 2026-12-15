@@ -221,6 +221,9 @@ const centreOf = ({ pos, size }: Place): TilePos => {
 export function buildAnchors(input: DecisionInput): TilePos[] | null {
   const { self, config } = input
   if (self.needs.energy >= config.ai.buildBelowEnergy) return null
+  // A build failed not long ago: the human cannot tell why, so it waits before trying again.
+  const failed = input.memory.buildFailedTick
+  if (failed !== undefined && input.tick - failed < config.ai.buildRetryTicks) return null
   const shelters = knownShelters(input)
   // Cheap check first: with no shelter believed full there is always room or nothing near.
   if (shelters.length >= config.maxShelters || !shelters.some(([, place]) => believedFull(place, input))) {
@@ -258,7 +261,9 @@ export function buildPlan(input: DecisionInput, anchors: readonly TilePos[]): Ac
     size: config.shelterSize,
     radius: config.ai.buildSiteRadius,
   })
-  for (const site of sites.slice(0, MAX_SITE_TRIES)) {
+  const failed = memory.blockedSites ?? []
+  const open = sites.filter((s) => !failed.some((f) => f.x === s.x && f.y === s.y))
+  for (const site of open.slice(0, MAX_SITE_TRIES)) {
     const path = areaRoute(input, { pos: site, size: config.shelterSize })
     if (path) return { ...begin(input, 'build', path), target: site }
   }

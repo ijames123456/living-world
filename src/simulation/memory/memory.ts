@@ -5,7 +5,8 @@ import type { Percepts } from '../perception/perceive'
 /**
  * A remembered place. `tree` (T-030a) is stored but is not a `Discovery`: seeing one adds no
  * experience or event, and it is never told in conversation. Telling trees is deferred
- * (T-030b): it would add events and random draws.
+ * (T-030b): it would add events and random draws. Finding a tree empty (`giveUp`) does store a
+ * `found_empty` experience and event, as it does for a bush.
  */
 export interface Place {
   kind: 'food' | 'shelter' | 'tree'
@@ -61,6 +62,21 @@ export interface Memory {
   /** Keyed by `factKey`. */
   heard: Record<string, HeardFact>
   experiences: Experience[]
+  /** Tick of the last build that failed; building waits `ai.buildRetryTicks` (T-030b review). Absent in old saves. */
+  buildFailedTick?: number
+  /** Sites where a build failed, oldest first, never planned again. Absent in old saves. */
+  blockedSites?: TilePos[]
+}
+
+/** Most failed sites remembered. */
+const MAX_BLOCKED_SITES = 20
+
+/** Remembers that building on `site` failed, so the human neither retries soon nor picks it again. */
+export function rememberBuildFailure(memory: Memory, site: TilePos, tick: number): void {
+  memory.buildFailedTick = tick
+  const sites = (memory.blockedSites ??= [])
+  if (!sites.some((s) => s.x === site.x && s.y === site.y)) sites.push({ ...site })
+  sites.splice(0, sites.length - MAX_BLOCKED_SITES)
 }
 
 export type Experience = { tick: number } & (

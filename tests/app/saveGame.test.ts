@@ -214,6 +214,14 @@ describe('saveGame', () => {
     for (let i = 0; i < 50; i++) expect(tick(loaded).events).toEqual(tick(world).events)
   })
 
+  it('drops a save whose wood inventory cannot hold the cost of a shelter (T-030b review)', async () => {
+    const store = fakeStore()
+    const world = createWorld({ seed: 9 })
+    world.config.actions.woodInventoryCapacity = world.config.actions.buildWoodCost - 1
+    store.data.set(SAVE_RECORD, { schema: 5, world })
+    expect(await loadWorld(store)).toBeNull()
+  })
+
   it('keeps heard facts through a save and load', async () => {
     const store = fakeStore()
     const world = createWorld({ seed: 7 })

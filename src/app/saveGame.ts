@@ -1,4 +1,4 @@
-import { DEFAULT_CONFIG, type SimConfig } from '../simulation/engine/config'
+import { DEFAULT_CONFIG, validateConfig, type SimConfig } from '../simulation/engine/config'
 import { addTrees } from '../simulation/engine/createWorld'
 import type { WorldState } from '../simulation/engine/types'
 import { SimulationStore } from './store'
@@ -180,7 +180,10 @@ function mergeConfig(saved: SimConfig): SimConfig {
     }
     return out
   }
-  return merge(structuredClone(DEFAULT_CONFIG) as unknown as Record<string, unknown>, saved as unknown as Record<string, unknown>) as unknown as SimConfig
+  const merged = merge(structuredClone(DEFAULT_CONFIG) as unknown as Record<string, unknown>, saved as unknown as Record<string, unknown>) as unknown as SimConfig
+  // Throws for an unusable config; the caller treats that as an unreadable save.
+  validateConfig(merged)
+  return merged
 }
 
 /** Adds what schema 2 needs. Leaves a shape it does not recognise alone: `runsCleanly` rejects it. */

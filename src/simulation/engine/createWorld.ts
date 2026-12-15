@@ -6,7 +6,7 @@ import { placeGroves, placeLakes, placeShelter, placeSpawns, shoreOf } from '../
 import { generateTerrain } from '../world/terrain'
 import { placeTrees } from '../world/trees'
 import { ensureReachable, reachableFrom } from '../world/validate'
-import { DEFAULT_CONFIG, type SimConfig } from './config'
+import { DEFAULT_CONFIG, validateConfig, type SimConfig } from './config'
 import type { WorldState } from './types'
 
 export interface WorldConfig {
@@ -16,6 +16,7 @@ export interface WorldConfig {
 
 export function createWorld({ seed, sim = DEFAULT_CONFIG }: WorldConfig): WorldState {
   const config = structuredClone(sim)
+  validateConfig(config)
   const map = generateTerrain(seed, config)
   const layout = createRng(deriveSeed(seed, 'layout'))
   const shelter = placeShelter(layout, map, config)
