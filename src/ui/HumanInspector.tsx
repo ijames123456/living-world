@@ -73,7 +73,7 @@ export function HumanInspector({ humans, selectedId, onSelect, following, onFoll
             key={human.id}
             aria-pressed={human.id === selectedId}
             onClick={() => onSelect(human.id)}
-            className="cursor-pointer rounded-md bg-slate-700 px-2 py-1 text-xs hover:bg-slate-600 aria-pressed:bg-emerald-600 aria-pressed:font-semibold"
+            className="cursor-pointer rounded-md bg-slate-700 px-2 py-1 text-xs hover:bg-slate-600 aria-pressed:bg-emerald-700 aria-pressed:font-semibold"
           >
             {human.identity.name}
           </button>
@@ -83,7 +83,7 @@ export function HumanInspector({ humans, selectedId, onSelect, following, onFoll
           aria-pressed={following}
           disabled={!selected}
           onClick={() => onFollow(!following)}
-          className="ml-auto flex cursor-pointer items-center gap-1 rounded-md bg-slate-700 px-2 py-1 text-xs hover:bg-slate-600 disabled:cursor-not-allowed disabled:opacity-40 aria-pressed:bg-sky-600 aria-pressed:font-semibold"
+          className="ml-auto flex cursor-pointer items-center gap-1 rounded-md bg-slate-700 px-2 py-1 text-xs hover:bg-slate-600 disabled:cursor-not-allowed disabled:opacity-40 aria-pressed:bg-sky-700 aria-pressed:font-semibold"
         >
           <Crosshair size={14} aria-hidden />
           ตามกล้อง
@@ -135,7 +135,7 @@ function Details({
             tabIndex={tab === id ? 0 : -1}
             aria-controls="human-tabpanel"
             onClick={() => onTab(id)}
-            className="shrink-0 cursor-pointer whitespace-nowrap rounded-md bg-slate-700 px-1.5 py-1 text-xs hover:bg-slate-600 aria-selected:bg-emerald-600 aria-selected:font-semibold"
+            className="shrink-0 cursor-pointer whitespace-nowrap rounded-md bg-slate-700 px-1.5 py-1 text-xs hover:bg-slate-600 aria-selected:bg-emerald-700 aria-selected:font-semibold"
           >
             {label}
           </button>

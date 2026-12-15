@@ -33,7 +33,7 @@ export function TimeControls({ tick, paused, speed, onPause, onSpeed }: Props) {
             key={value}
             aria-pressed={speed === value}
             onClick={() => onSpeed(value)}
-            className="cursor-pointer rounded-md bg-slate-700 px-2 py-1 text-xs tabular-nums hover:bg-slate-600 aria-pressed:bg-emerald-600 aria-pressed:font-semibold"
+            className="cursor-pointer rounded-md bg-slate-700 px-2 py-1 text-xs tabular-nums hover:bg-slate-600 aria-pressed:bg-emerald-700 aria-pressed:font-semibold"
           >
             {value}×
           </button>
