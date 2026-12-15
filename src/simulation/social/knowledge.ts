@@ -3,7 +3,7 @@ import { nextFloat } from '../../shared/rng/rng'
 import { compareStrings } from '../../shared/utils/compare'
 import type { GridSize, TilePos } from '../../shared/utils/grid'
 import type { KnowledgeConfig } from '../engine/config'
-import type { Discovery, Human, SimEvent, WorldState } from '../engine/types'
+import type { Discovery, Human, SimEvent, ToldOutcome, WorldState } from '../engine/types'
 import { confidenceFor, factKey, storeHeard } from '../memory/heard'
 import { remember, type HeardFact, type Memory } from '../memory/memory'
 
@@ -133,25 +133,32 @@ export function chooseFact(
  * Both sides tell one fact. Both are chosen before either is stored, so a fact heard here
  * is not told back and the order of the two speakers does not matter. Returns the
  * affinity each side gains for new facts, in the order `[a, b]`; the caller adds it
- * to the conversation's affinity change.
+ * to the conversation's affinity change. `outcomes`, when given, receives what each
+ * speaker did (diagnostic only; it draws no random numbers).
  */
 export function shareKnowledge(
   world: WorldState,
   a: Human,
   b: Human,
   events: SimEvent[],
+  outcomes?: ToldOutcome[],
 ): [number, number] {
   const { tick, map } = world
   const config = world.config.social.knowledge
-  const chosen = ([a, b] as const).map((speaker) =>
-    chooseFact(factCandidates(speaker.memory, map, speaker.position, tick, config), config.kindWeights, world.rng),
-  )
+  const counts: number[] = []
+  const chosen = ([a, b] as const).map((speaker) => {
+    const candidates = factCandidates(speaker.memory, map, speaker.position, tick, config)
+    counts.push(candidates.length)
+    return chooseFact(candidates, config.kindWeights, world.rng)
+  })
   const bonus: [number, number] = [0, 0]
   const sides = [
     { speaker: a, listener: b, fact: chosen[0]!, listenerIndex: 1 },
     { speaker: b, listener: a, fact: chosen[1]!, listenerIndex: 0 },
   ]
-  for (const { speaker, listener, fact, listenerIndex } of sides) {
+  for (const [side, { speaker, listener, fact, listenerIndex }] of sides.entries()) {
+    const outcome: ToldOutcome = { candidates: counts[side]!, kind: fact?.kind ?? null, result: null }
+    outcomes?.push(outcome)
     if (!fact) continue
     const affinity = listener.memory.humans[speaker.id]?.affinity ?? 0
     const heard: HeardFact = {
@@ -164,7 +171,8 @@ export function shareKnowledge(
       seenTick: fact.seenTick,
       confidence: confidenceFor(affinity, config),
     }
-    if (storeHeard(listener.memory, map, heard, tick, config) !== 'new') continue
+    outcome.result = storeHeard(listener.memory, map, heard, tick, config)
+    if (outcome.result !== 'new') continue
     bonus[listenerIndex]! += config.affinityPerNewFact
     remember(
       listener.memory,
