@@ -49,7 +49,7 @@ function describe(event: SimEvent, nameOf: (id: string | undefined) => string): 
 }
 
 /** Body of the Event Log panel, newest first. */
-export function EventLog({ events, humans }: Props) {
+export function EventLog({ events, humans }: Readonly<Props>) {
   const names = new Map(humans.map((human) => [human.id, human.identity.name]))
   const nameOf = (id: string | undefined = '') => names.get(id) ?? id
 

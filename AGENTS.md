@@ -41,6 +41,10 @@ tests/{simulation,world,human}/
 docs/{vision,architecture,specifications,decisions,development}/
 ```
 
+## Code rules
+
+- React component props: type as `Readonly<Props>` (SonarQube typescript:S6759). Example: `function Foo({ a }: Readonly<FooProps>)`.
+
 ## Worktrees
 
 Create git worktrees only under `.claude/worktrees/<name>` (git-ignored), never outside the repo folder. Remove a worktree with `git worktree remove` after its branch is merged.

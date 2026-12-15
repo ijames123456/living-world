@@ -43,7 +43,7 @@ interface Props {
   onStart: (options: NewGameOptions) => void
 }
 
-export function NewGameDialog({ replacesWorld, onCancel, onStart }: Props) {
+export function NewGameDialog({ replacesWorld, onCancel, onStart }: Readonly<Props>) {
   const [options, setOptions] = useState<NewGameOptions>(() => ({ ...DEFAULT_OPTIONS, seed: randomSeed() }))
   const [detailOpen, setDetailOpen] = useState(false)
   const [failed, setFailed] = useState(false)

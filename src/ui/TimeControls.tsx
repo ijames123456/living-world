@@ -11,7 +11,7 @@ interface Props {
   onSpeed: (speed: Speed) => void
 }
 
-export function TimeControls({ tick, paused, speed, effectiveSpeed, onPause, onSpeed }: Props) {
+export function TimeControls({ tick, paused, speed, effectiveSpeed, onPause, onSpeed }: Readonly<Props>) {
   const behind = formatEffectiveSpeed(speed, effectiveSpeed)
   return (
     <div className="flex flex-wrap items-center gap-2">

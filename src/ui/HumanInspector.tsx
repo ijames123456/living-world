@@ -61,7 +61,7 @@ function onTabKeyDown(event: KeyboardEvent<HTMLDivElement>, tab: TabId, onTab: (
 const row = 'flex items-center justify-between gap-3'
 
 /** Body of the Human Inspector panel. */
-export function HumanInspector({ humans, selectedId, onSelect, following, onFollow }: Props) {
+export function HumanInspector({ humans, selectedId, onSelect, following, onFollow }: Readonly<Props>) {
   const [tab, setTab] = useState<TabId>('needs')
   const selected = humans.find((human) => human.id === selectedId)
   return (
