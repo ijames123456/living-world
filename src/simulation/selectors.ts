@@ -1,6 +1,7 @@
 /** Read-only access for rendering and UI (D-013). */
 import { toIndex } from '../shared/utils/grid'
-import type { Human, ResourceNode, Structure, Tile, TileMap, WorldState } from './engine/types'
+import { effectiveConfidence } from './memory/heard'
+import type { Discovery, Human, ResourceNode,Structure, Tile, TileMap, WorldState } from './engine/types'
 
 export function getTile(map: TileMap, x: number, y: number): Tile {
   return map.tiles[toIndex(map, { x, y })]!
@@ -36,6 +37,31 @@ export function getKnowledge({ memory }: Human): Knowledge {
     shelter: places.some((place) => place.kind === 'shelter'),
     food: places.filter((place) => place.kind === 'food').length,
   }
+}
+
+/** One hearsay entry for the Inspector (V2). */
+export interface HeardView {
+  key: string
+  kind: Discovery
+  fromId: string
+  fromName: string
+  heardTick: number
+  /** Effective confidence now, 0..1 (fades with age). */
+  confidence: number
+}
+
+/** Hearsay a human holds, most confident first, then by key. */
+export function getHeard(world: WorldState, human: Human): HeardView[] {
+  return Object.entries(human.memory.heard)
+    .map(([key, fact]) => ({
+      key,
+      kind: fact.kind,
+      fromId: fact.fromId,
+      fromName: world.humans[fact.fromId]?.identity.name ?? fact.fromId,
+      heardTick: fact.heardTick,
+      confidence: Math.max(0, effectiveConfidence(fact, world.tick, world.config.social.knowledge)),
+    }))
+    .sort((a, b) => b.confidence - a.confidence || (a.key < b.key ? -1 : 1))
 }
 
 /** How one human sees another it has met. */

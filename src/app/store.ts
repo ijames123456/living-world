@@ -3,9 +3,11 @@ import { tick } from '../simulation/engine/tick'
 import type { Experience, Human, SimEvent, WorldState } from '../simulation/engine/types'
 import type { TilePos } from '../shared/utils/grid'
 import {
+  getHeard,
   getKnowledge,
   getRelationships,
   listHumans,
+  type HeardView,
   type Knowledge,
   type Relationship,
 } from '../simulation/selectors'
@@ -24,6 +26,7 @@ export type LoggedEvent = SimEvent & { id: number }
 export type HumanView = Omit<Human, 'memory'> & {
   knowledge: Knowledge
   relationships: Relationship[]
+  heard: HeardView[]
   /** Cloned, oldest first. */
   experiences: Experience[]
 }
@@ -146,6 +149,7 @@ export class SimulationStore {
         return {
           ...structuredClone(rest),
           knowledge: getKnowledge(human),
+          heard: getHeard(this.world, human),
           relationships: getRelationships(this.world, human),
           experiences: structuredClone(human.memory.experiences),
         }

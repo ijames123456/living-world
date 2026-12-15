@@ -158,7 +158,7 @@ function tabContent(tab: TabId, human: HumanView, humans: HumanView[]): ReactNod
     case 'needs':
       return <Needs human={human} />
     case 'knowledge':
-      return <Knowledge knowledge={human.knowledge} />
+      return <Knowledge knowledge={human.knowledge} heard={human.heard} />
     case 'personality':
       return <Personality personality={human.personality} />
     case 'relationships':
@@ -168,7 +168,13 @@ function tabContent(tab: TabId, human: HumanView, humans: HumanView[]): ReactNod
   }
 }
 
-function Knowledge({ knowledge }: { knowledge: HumanView['knowledge'] }) {
+function Knowledge({
+  knowledge,
+  heard,
+}: {
+  knowledge: HumanView['knowledge']
+  heard: HumanView['heard']
+}) {
   const knows = (value: boolean) => (value ? 'รู้แล้ว' : 'ยังไม่รู้')
   return (
     <div className="space-y-0.5">
@@ -188,6 +194,20 @@ function Knowledge({ knowledge }: { knowledge: HumanView['knowledge'] }) {
         <span>พุ่มอาหารที่รู้จัก</span>
         <span className="tabular-nums">{knowledge.food}</span>
       </div>
+      <h3 className="pt-2 text-xs font-semibold text-slate-300">ได้ยินมา</h3>
+      {heard.length === 0 ? (
+        <p className="m-0 text-slate-400">ยังไม่เคยได้ยินอะไร</p>
+      ) : (
+        heard.map((fact) => (
+          <div key={fact.key} className={row}>
+            <span>
+              {DISCOVERY_LABELS[fact.kind]} จาก {fact.fromName}{' '}
+              <time className="text-xs text-slate-400">{formatTime(fact.heardTick)}</time>
+            </span>
+            <span className="tabular-nums">{Math.round(fact.confidence * 100)}%</span>
+          </div>
+        ))
+      )}
     </div>
   )
 }
