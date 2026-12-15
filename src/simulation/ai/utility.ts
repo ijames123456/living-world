@@ -1,8 +1,8 @@
 import { nextFloat, type RngState } from '../../shared/rng/rng'
 import { distance, type TilePos } from '../../shared/utils/grid'
 import type { Activity } from '../human/activity'
+import { homeShelter, shelterCentre } from '../memory/memory'
 import type { DecisionInput } from './decide'
-import { homeShelter, shelterCentre } from './explore'
 import { socializeTargets } from './social'
 import {
   areaRoute,

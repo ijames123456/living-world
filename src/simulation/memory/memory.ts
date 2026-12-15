@@ -1,4 +1,5 @@
-import type { TilePos } from '../../shared/utils/grid'
+import { compareStrings } from '../../shared/utils/compare'
+import { distance, type TilePos } from '../../shared/utils/grid'
 import type { Discovery, Tile } from '../engine/types'
 import type { Percepts } from '../perception/perceive'
 
@@ -100,6 +101,27 @@ export function createMemory(tileCount: number): Memory {
     heard: {},
     experiences: [],
   }
+}
+
+/** Centre tile of a remembered shelter. */
+export function shelterCentre({ pos, size }: Place): TilePos {
+  const half = Math.floor((size ?? 1) / 2)
+  return { x: pos.x + half, y: pos.y + half }
+}
+
+/**
+ * The human's home: the remembered shelter whose centre is nearest to `from`, ties to the
+ * smaller id, or null if no shelter is known. The choice does not depend on the order in which
+ * shelters were learned (T-030c). With one shelter known it is that shelter, as before.
+ */
+export function homeShelter(memory: Memory, from: TilePos): Place | null {
+  let best: { id: string; place: Place; d: number } | null = null
+  for (const [id, place] of Object.entries(memory.places)) {
+    if (place.kind !== 'shelter') continue
+    const d = distance(from, shelterCentre(place))
+    if (!best || d < best.d || (d === best.d && compareStrings(id, best.id) < 0)) best = { id, place, d }
+  }
+  return best?.place ?? null
 }
 
 /** The memory of another human, created neutral and unfamiliar if it is new. */

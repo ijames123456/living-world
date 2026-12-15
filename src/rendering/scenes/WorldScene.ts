@@ -66,16 +66,14 @@ export class WorldScene extends Phaser.Scene {
     this.input.on('pointerupoutside', () => this.drag.end())
   }
 
-  /** The view shows part of the map, stays inside it, and starts on the humans. */
+  /** The view shows part of the map, stays inside it, and starts on the first human. */
   private setUpCamera(): void {
     const { map } = this.view.world
     const camera = this.cameras.main
     camera.setBounds(0, 0, map.width * TILE_PIXELS, map.height * TILE_PIXELS)
-    const humans = listHumans(this.view.world)
-    if (humans.length === 0) return
-    const mean = (pick: (human: Human) => number) =>
-      humans.reduce((sum, human) => sum + pick(human), 0) / humans.length
-    camera.centerOn(centre(mean((h) => h.position.x)), centre(mean((h) => h.position.y)))
+    // Not the mean of all positions: with humans spread over the map that point can show nobody.
+    const first = listHumans(this.view.world)[0]
+    if (first) camera.centerOn(centre(first.position.x), centre(first.position.y))
   }
 
   /** Selects the human nearest to a world position, if one is within a tile. */

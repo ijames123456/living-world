@@ -5,7 +5,7 @@ import type { GridSize, TilePos } from '../../shared/utils/grid'
 import type { KnowledgeConfig } from '../engine/config'
 import type { Discovery, Human, SimEvent, ToldOutcome, WorldState } from '../engine/types'
 import { confidenceFor, factKey, storeHeard } from '../memory/heard'
-import { remember, type HeardFact, type Memory } from '../memory/memory'
+import { homeShelter, remember, type HeardFact, type Memory } from '../memory/memory'
 
 /** A fact a speaker could tell. */
 export interface Candidate {
@@ -37,9 +37,9 @@ function drinkingSpots(size: GridSize, tiles: Memory['tiles']): number[] {
 }
 
 /**
- * What the speaker may tell: one drinking spot (the one nearest its shelter, or nearest
- * itself with no shelter known), the freshest few bushes that held food and are not too
- * old, and every shelter. Sorted by key so the order never depends on insertion order.
+ * What the speaker may tell: one drinking spot (the one nearest its home shelter, see
+ * `homeShelter`, or nearest itself with no shelter known), the freshest few bushes that held
+ * food and are not too old, and every shelter. Sorted by key so the order never depends on insertion order.
  */
 export function factCandidates(
   memory: Memory,
@@ -88,7 +88,7 @@ export function factCandidates(
 
   const spots = drinkingSpots(size, memory.tiles)
   if (spots.length > 0) {
-    const home = shelters[0] ? memory.places[shelters[0]]!.pos : from
+    const home = homeShelter(memory, from)?.pos ?? from
     let best = spots[0]!
     let bestDistance = Infinity
     for (const index of spots) {

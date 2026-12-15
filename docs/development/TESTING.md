@@ -1,6 +1,6 @@
 # Testing
 
-Vitest, Node environment. 18 files, 173 tests, about 90 s for the full run (2026-12-15).
+Vitest, Node environment. 35 files, 337 tests, about 60 s for the full run (2026-12-16).
 
 ## Commands
 
@@ -32,8 +32,9 @@ Before a milestone: all four, then a browser check (`npm run dev`, speed 32×, s
 | `tests/human/survival.test.ts` | Priority rules, gather, eat, regrowth, knowledge boundary, long runs, archetype distance from home. |
 | `tests/human/homeRange.test.ts` | Home range by curiosity and walking home when lonely (D-049). |
 | `tests/human/wood.test.ts` | Gather wood rate, carry limit, give up at an empty tree, trees remembered without discovery, `gatherWoodPlan`, no human gathers wood in the default 3-human world (D-061). |
-| `tests/human/build.test.ts` | Build sites (fit, order, determinism), building (work ticks, wood spent, memory, others learn by seeing, refused without wood, at `maxShelters`, on overlap), capacity 3 in id order, turned away rests outside, full memory kept, plans (`restPlan`, `buildAnchors`, `buildPlan`), crowded run: same seed same result, at most `maxShelters`, no overlap (D-062); failed build writes `buildFailedTick` and `blockedSites`, retry cooldown, blocked site skipped, old memory without the fields, `validateConfig` rejects wood capacity below build cost. With no shelter known (D-063): `buildAnchors` gives the human's position, wood first then a site near it, the shared-search site check picks the same site as plain routes; `homeShelter` is the nearest, ties to the smaller id, whatever the order learned. |
+| `tests/human/build.test.ts` | Build sites (fit, order, determinism), building (work ticks, wood spent, memory, others learn by seeing, refused without wood, at `maxShelters`, on overlap), capacity 3 in id order, turned away rests outside, full memory kept, plans (`restPlan`, `buildAnchors`, `buildPlan`), crowded run: same seed same result, at most `maxShelters`, no overlap (D-062); failed build writes `buildFailedTick` and `blockedSites`, retry cooldown, blocked site skipped, old memory without the fields, `validateConfig` rejects wood capacity below build cost. With no shelter known (D-063): `buildAnchors` gives the human's position, wood first then a site near it, the shared-search site check picks the same site as plain routes; `homeShelter` is the nearest, ties to the smaller id, whatever the order learned; a walled pocket with more than 20 nearer sites does not hide a reachable site. |
 | `tests/human/relationships.test.ts` | New meetings start neutral; relationship fields persist. |
+| `tests/social/knowledge.test.ts` | What a speaker tells (with two shelters, the drinking spot nearest the home shelter), weighted choice, sharing and its determinism. |
 | `tests/social/socialize.test.ts` | Invitation, decline, chase limit, conversation, interruption by critical needs, whole-sim social behavior. |
 | `tests/app/store.test.ts` | Event buffer, selection and follow, snapshot content. |
 | `tests/world/noStartShelter.test.ts` | Worlds without a starting shelter (D-063): absent key means true, explicit true gives the same world, same seed same world, no shelter, distinct spawns on reachable grass off bushes in the region with every bush and lake shore (60 seeds), spawns spread over the map, near lakes, groves and trees around the map centre, 30 humans, humans build their own shelters with the same result for the same seed. |
