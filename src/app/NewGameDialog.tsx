@@ -50,7 +50,10 @@ export function NewGameDialog({ replacesWorld, onCancel, onStart }: Props) {
   const titleId = useId()
   const detailId = useId()
   const preset = matchingPreset(options)
-  const patch = (change: Partial<NewGameOptions>) => setOptions((current) => normalizeOptions({ ...current, ...change }))
+  const patch = (change: Partial<NewGameOptions>) => {
+    setFailed(false)
+    setOptions((current) => normalizeOptions({ ...current, ...change }))
+  }
 
   useEffect(() => {
     if (!onCancel) return
@@ -97,8 +100,9 @@ export function NewGameDialog({ replacesWorld, onCancel, onStart }: Props) {
           try {
             setFailed(false)
             onStart(normalizeOptions(options))
-          } catch {
+          } catch (error) {
             // The world could not be built (for example no room to place every human); keep the dialog open.
+            console.error('New game failed', error)
             setFailed(true)
           }
         }}
