@@ -41,6 +41,10 @@ tests/{simulation,world,human}/
 docs/{vision,architecture,specifications,decisions,development}/
 ```
 
+## Worktrees
+
+Create git worktrees only under `.claude/worktrees/<name>` (git-ignored), never outside the repo folder. Remove a worktree with `git worktree remove` after its branch is merged.
+
 ## Future compatibility
 
 Keep boundaries that can later support collective knowledge, knowledge transfer, communities, population growth, generations, cultural evolution, technology discovery, economy, institutions, historical records, civilization development, multiple worlds and Creator intervention. Do not implement them early and do not overengineer for them. If a future capability would force a major architectural change, document the risk and propose alternatives.
