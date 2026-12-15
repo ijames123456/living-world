@@ -13,6 +13,13 @@ import {
 
 const DISTANCE_COST = 0.004
 const NOISE = 0.02
+/** Walks take longer than the shortest remembered route suggests; this allows for it. */
+const RETURN_MARGIN = 1.5
+/**
+ * The least score of a trip that must start now to arrive before the need turns critical.
+ * Above every other score except eating and socializing when those are pressing.
+ */
+const LEAVE_NOW = 1
 
 const urgency =(need: number) => (1 - need / 100) ** 2
 
@@ -31,31 +38,50 @@ export function decideByUtility(input: DecisionInput): Activity | null {
     bestScore = noisy
   }
   const travel = (path: unknown[]) => DISTANCE_COST * (path.length - 1)
+  // A rest is not interrupted before an emergency, so its length counts as time spent.
+  const rest = needs.energy < actions.restUntil ? restPlan(input) : null
+  const restTicks = rest
+    ? (rest.path.length - 1) / config.tilesPerTick +
+      (actions.restUntil - needs.energy) /
+        ((rest.id ? actions.restInShelterPerTick : actions.restOutsidePerTick) -
+          config.needs.drainPerTick.energy)
+    : 0
+  // True once the walk to the nearest known source, after any rest, would use up the time
+  // left before the need turns critical. On a large map, waiting for the emergency is too late.
+  const mustLeave = (need: 'hunger' | 'thirst', path: unknown[]) =>
+    restTicks + ((path.length - 1) / config.tilesPerTick) * RETURN_MARGIN >=
+    (needs[need] - config.needs.criticalBelow) / config.needs.drainPerTick[need]
 
   const water = needs.thirst < actions.drinkUntil ? waterRoute(input) : null
-  if (water) consider(urgency(needs.thirst) - travel(water), begin(input, 'drink', water))
+  const leaveForWater = water !== null && mustLeave('thirst', water)
+  if (water) {
+    const score = urgency(needs.thirst) - travel(water)
+    consider(leaveForWater ? Math.max(score, LEAVE_NOW) : score, begin(input, 'drink', water))
+  }
 
   if (inventory.food > 0 && needs.hunger < actions.eatUntil) {
     consider(1.1 * urgency(needs.hunger), begin(input, 'eat', [position]))
   }
 
   const bush = inventory.food < actions.inventoryCapacity ? bushRoute(input) : null
+  const leaveForFood = bush !== null && inventory.food === 0 && mustLeave('hunger', bush.path)
   if (bush) {
     const stock =
       0.3 * personality.diligence * (1 - inventory.food / actions.inventoryCapacity)
     const score =
       Math.max(urgency(needs.hunger), stock) * (0.8 + 0.4 * personality.diligence) -
       travel(bush.path)
-    consider(score, begin(input, 'gather', bush.path, bush.id))
+    const gather = begin(input, 'gather', bush.path, bush.id)
+    consider(leaveForFood ? Math.max(score, LEAVE_NOW) : score, gather)
   }
 
-  if (needs.energy < actions.restUntil) {
-    const rest = restPlan(input)
+  if (rest) {
+    const ready = needs.thirst > 40 && needs.hunger > 40 && !leaveForWater && !leaveForFood
     const score =
       urgency(needs.energy) *
         (knowsShelter(input) ? 1 : 0.6) *
         (0.8 + 0.4 * personality.caution) *
-        (needs.thirst > 40 && needs.hunger > 40 ? 1 : 0.3) -
+        (ready ? 1 : 0.3) -
       travel(rest.path)
     consider(score, begin(input, 'rest', rest.path, rest.id))
   }

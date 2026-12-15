@@ -1,18 +1,12 @@
 import { nextFloat, nextInt, type RngState } from '../../shared/rng/rng'
-import {
-  distance,
-  findPath,
-  inBounds,
-  neighbors4,
-  stepsFrom,
-  toIndex,
-  type GridSize,
-  type TilePos,
-} from '../../shared/utils/grid'
+import { neighbors4, toIndex, type GridSize, type TilePos } from '../../shared/utils/grid'
 import type { Traits } from '../engine/types'
 import type { Memory } from '../memory/memory'
+import { pathTo, searchFrom } from './search'
 
 const NOISE_STEPS = 3
+/** The least home pull while no water can be walked to: that of the most cautious human. */
+const SEARCH_HOME_PULL = 1
 
 /** A remembered walkable tile next to one never seen. */
 export function isFrontier(size: GridSize, memory: Memory, pos: TilePos): boolean {
@@ -22,17 +16,51 @@ export function isFrontier(size: GridSize, memory: Memory, pos: TilePos): boolea
   )
 }
 
-/** How many never-seen tiles would come into view from `pos`. */
-function unseenAround(size: GridSize, memory: Memory, pos: TilePos, radius: number): number {
+/** How many never-seen tiles would come into view from tile `index`. */
+function unseenAround(size: GridSize, memory: Memory, index: number, radius: number): number {
+  const { width, height } = size
+  const x = index % width
+  const y = (index - x) / width
   let unseen = 0
-  for (let dy = -radius; dy <= radius; dy++) {
-    for (let dx = -radius; dx <= radius; dx++) {
-      const near = { x: pos.x + dx, y: pos.y + dy }
-      if (dx * dx + dy * dy > radius * radius || !inBounds(size, near)) continue
-      if (memory.tiles[toIndex(size, near)] === null) unseen++
+  for (let ny = Math.max(0, y - radius); ny <= Math.min(height - 1, y + radius); ny++) {
+    const dy = ny - y
+    for (let nx = Math.max(0, x - radius); nx <= Math.min(width - 1, x + radius); nx++) {
+      const dx = nx - x
+      if (dx * dx + dy * dy <= radius * radius && memory.tiles[ny * width + nx] === null) unseen++
     }
   }
   return unseen
+}
+
+/** `isFrontier` by tile index, without allocating. */
+function frontierAt({ width, height }: GridSize, tiles: Memory['tiles'], index: number): boolean {
+  if (tiles[index] !== 'grass') return false
+  const x = index % width
+  return (
+    (index >= width && tiles[index - width] === null) ||
+    (x < width - 1 && tiles[index + 1] === null) ||
+    (index < width * (height - 1) && tiles[index + width] === null) ||
+    (x > 0 && tiles[index - 1] === null)
+  )
+}
+
+/** Whether tile `index` has remembered water directly beside it: a drinking spot (D-023). */
+export function besideWater({ width, height }: GridSize, tiles: Memory['tiles'], index: number) {
+  const x = index % width
+  return (
+    (index >= width && tiles[index - width] === 'water') ||
+    (x < width - 1 && tiles[index + 1] === 'water') ||
+    (index < width * (height - 1) && tiles[index + width] === 'water') ||
+    (x > 0 && tiles[index - 1] === 'water')
+  )
+}
+
+/** Whether the search reached a remembered drinking spot. */
+function reachesWater(size: GridSize, tiles: Memory['tiles'], steps: Int32Array): boolean {
+  for (let index = 0; index < steps.length; index++) {
+    if (steps[index]! >= 0 && besideWater(size, tiles, index)) return true
+  }
+  return false
 }
 
 /**
@@ -52,37 +80,46 @@ export function chooseExplorePath(
     ai: { roamRadius },
   }: { visionRadius: number; exploreGain: number; ai: { roamRadius: number } },
 ): TilePos[] | null {
-  const walkable = (pos: TilePos) => memory.tiles[toIndex(size, pos)] === 'grass'
-  const steps = stepsFrom(size, from, walkable)
+  const { tiles } = memory
+  const search = searchFrom(size, from, (index) => tiles[index] === 'grass')
+  const { steps } = search
   const shelter = Object.values(memory.places).find((place) => place.kind === 'shelter')
   const home = shelter?.pos ?? from
-  const homePull = personality.caution - personality.curiosity
+  // Until water can be walked to, everyone searches near home first: on a large map a
+  // human who heads straight out can miss the nearby lakes and run dry far from any (D-031).
+  const homePull = reachesWater(size, tiles, steps)
+    ? personality.caution - personality.curiosity
+    : Math.max(personality.caution - personality.curiosity, SEARCH_HOME_PULL)
 
-  let target: TilePos | null = null
-  let best = Infinity
-  const reachable: TilePos[] = []
-  for (let y = 0; y < size.height; y++) {
-    for (let x = 0; x < size.width; x++) {
-      const pos = { x, y }
-      const walked = steps[toIndex(size, pos)]!
-      if (walked <= 0) continue
-      if (distance(home, pos) <= roamRadius) reachable.push(pos)
-      if (!isFrontier(size, memory, pos)) continue
-      const cost =
-        walked +
-        homePull * distance(home, pos) +
-        nextFloat(rng) * NOISE_STEPS -
-        exploreGain * unseenAround(size, memory, pos, visionRadius)
-      if (cost < best) {
-        best = cost
-        target = pos
-      }
+  let fullView = 0
+  for (let dy = -visionRadius; dy <= visionRadius; dy++) {
+    for (let dx = -visionRadius; dx <= visionRadius; dx++) {
+      if (dx * dx + dy * dy <= visionRadius * visionRadius) fullView++
     }
   }
-  if (!target && reachable.length > 0) {
+
+  // Tiles are visited in map order, so the noise is drawn in a fixed order.
+  let target = -1
+  let best = Infinity
+  const reachable: number[] = []
+  for (let index = 0; index < steps.length; index++) {
+    const walked = steps[index]!
+    if (walked <= 0) continue
+    const x = index % size.width
+    const away = Math.max(Math.abs(home.x - x), Math.abs(home.y - (index - x) / size.width))
+    if (away <= roamRadius) reachable.push(index)
+    if (!frontierAt(size, tiles, index)) continue
+    const known = walked + homePull * away + nextFloat(rng) * NOISE_STEPS
+    // Counting unseen tiles is the slow part: skip it if even a full view could not win.
+    if (known - exploreGain * fullView >= best) continue
+    const cost = known - exploreGain * unseenAround(size, memory, index, visionRadius)
+    if (cost < best) {
+      best = cost
+      target = index
+    }
+  }
+  if (target < 0 && reachable.length > 0) {
     target = reachable[nextInt(rng, 0, reachable.length - 1)]!
   }
-  if (!target) return null
-  const goal = target
-  return findPath(size, from, (p) => p.x === goal.x && p.y === goal.y, walkable)
+  return target < 0 ? null : pathTo(size, search, target)
 }

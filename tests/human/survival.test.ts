@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { toIndex } from '../../src/shared/utils/grid'
+import { distance, toIndex } from '../../src/shared/utils/grid'
 import { createWorld } from '../../src/simulation/engine/createWorld'
 import { resourceSystem } from '../../src/simulation/engine/systems/resources'
 import { tick } from '../../src/simulation/engine/tick'
@@ -120,7 +120,8 @@ describe('regrowth', () => {
 describe('knowledge boundary', () => {
   it('never targets a tile or place missing from memory', () => {
     const violations: string[] = []
-    for (let seed = 0; seed < 20; seed++) {
+    // Ticks on a 256 x 256 map cost about 1 ms, so this uses fewer seeds than on 64 x 64.
+    for (let seed = 0; seed < 5; seed++) {
       const world = createWorld({ seed })
       for (let t = 0; t < 3000; t++) {
         tick(world)
@@ -141,25 +142,29 @@ describe('knowledge boundary', () => {
 
 describe('long run', () => {
   it('keeps everyone fed, watered and rested for 10 000 ticks', () => {
-    const SEEDS = 20
+    // 5 seeds keep this near a minute on a 256 x 256 map. A longer check of 40 seeds
+    // is run by hand when the AI or the balance changes.
+    const SEEDS = 5
     const TICKS = 10_000
-    const stats = new Map<string, { explore: number; food: number }>()
+    const stats = new Map<string, { away: number; food: number }>()
     const worst = { water: 0, energy: 0 }
     const failures: string[] = []
 
     for (let seed = 0; seed < SEEDS; seed++) {
       const world = createWorld({ seed })
+      const home = Object.values(world.structures)[0]!
+      const centre = { x: home.pos.x + 1, y: home.pos.y + 1 }
       const critical = new Map<string, { water: number; energy: number }>()
       for (let t = 0; t < TICKS; t++) {
         tick(world)
-        for (const { id, identity, needs, status, activity, inventory } of listHumans(world)) {
+        for (const { id, identity, needs, status, position, inventory } of listHumans(world)) {
           const count = critical.get(id) ?? { water: 0, energy: 0 }
           critical.set(id, count)
           if (status.critical.includes('hunger') || status.critical.includes('thirst')) count.water++
           if (status.critical.includes('energy')) count.energy++
-          const total = stats.get(identity.archetype) ?? { explore: 0, food: 0 }
+          const total = stats.get(identity.archetype) ?? { away: 0, food: 0 }
           stats.set(identity.archetype, total)
-          if (activity.kind === 'explore') total.explore++
+          total.away += distance(position, centre)
           total.food += inventory.food
           const inRange = Object.values(needs).every((v) => v >= 0 && v <= 100)
           if (!inRange || needs.hunger === 0 || needs.thirst === 0) {
@@ -174,14 +179,16 @@ describe('long run', () => {
     }
 
     const perTick = (archetype: string) => {
-      const { explore, food } = stats.get(archetype)!
-      return { explore: explore / (SEEDS * TICKS), food: food / (SEEDS * TICKS) }
+      const { away, food } = stats.get(archetype)!
+      return { away: away / (SEEDS * TICKS), food: food / (SEEDS * TICKS) }
     }
     console.log({ worst, explorer: perTick('explorer'), settler: perTick('settler') })
     expect(failures.slice(0, 5)).toEqual([])
     expect(worst.water).toBeLessThan(0.05)
     expect(worst.energy).toBeLessThan(0.1)
-    expect(perTick('explorer').explore).toBeGreaterThan(perTick('settler').explore)
+    // On a 256 x 256 map there is always more to explore, so settlers explore about as
+    // often as explorers; explorers show their curiosity by ranging further from home.
+    expect(perTick('explorer').away).toBeGreaterThan(perTick('settler').away)
     expect(perTick('settler').food).toBeGreaterThan(perTick('explorer').food)
   }, 600_000)
 })

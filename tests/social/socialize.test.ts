@@ -3,7 +3,7 @@ import { createRng } from '../../src/shared/rng/rng'
 import { floodFill, toIndex, type TilePos } from '../../src/shared/utils/grid'
 import type { DecisionInput } from '../../src/simulation/ai/decide'
 import { answerInvitation, socializeTargets } from '../../src/simulation/ai/social'
-import { DEFAULT_CONFIG } from '../../src/simulation/engine/config'
+import { DEFAULT_CONFIG, type SimConfig } from '../../src/simulation/engine/config'
 import { createWorld } from '../../src/simulation/engine/createWorld'
 import { actionSystem } from '../../src/simulation/engine/systems/action'
 import { clearDeclines, noteDecline, wasDeclined } from '../../src/simulation/engine/systems/answers'
@@ -412,7 +412,7 @@ function handInput(
 }
 
 function grassMemory(): Memory {
-  const memory = createMemory(64 * 64)
+  const memory = createMemory(DEFAULT_CONFIG.mapSize ** 2)
   memory.tiles.fill('grass')
   return memory
 }
@@ -480,8 +480,9 @@ describe('knowledge boundary', () => {
   })
 
   it('cannot reach a partner across unknown tiles', () => {
-    const memory = createMemory(64 * 64)
-    memory.tiles[toIndex({ width: 64, height: 64 }, { x: 10, y: 10 })] = 'grass'
+    const memory = createMemory(DEFAULT_CONFIG.mapSize ** 2)
+    const size = { width: DEFAULT_CONFIG.mapSize, height: DEFAULT_CONFIG.mapSize }
+    memory.tiles[toIndex(size, { x: 10, y: 10 })] = 'grass'
     const input = handInput([seenHuman('human-3', { x: 13, y: 10 })], { memory })
     expect(socializeTargets(input)).toEqual([])
   })
@@ -562,9 +563,16 @@ describe('whole simulation', () => {
     expect(conversations).toBeGreaterThan(0)
   }, 120_000)
 
+  // On a 64 x 64 map the humans meet often enough to talk within the run.
   it('is deterministic with social behavior active, including after serialization', () => {
-    const a = createWorld({ seed: 7 })
-    const b = createWorld({ seed: 7 })
+    const sim: SimConfig = {
+      ...DEFAULT_CONFIG,
+      mapSize: 64,
+      lake: { ...DEFAULT_CONFIG.lake, count: 1 },
+      groves: { ...DEFAULT_CONFIG.groves, count: 4 },
+    }
+    const a = createWorld({ seed: 7, sim })
+    const b = createWorld({ seed: 7, sim })
     const types: string[] = []
     for (let i = 0; i < 1500; i++) {
       types.push(...tick(a).events.map((e) => e.type))

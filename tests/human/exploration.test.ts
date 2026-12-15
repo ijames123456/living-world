@@ -2,12 +2,20 @@ import { describe, expect, expectTypeOf, it } from 'vitest'
 import { stepsFrom, toIndex } from '../../src/shared/utils/grid'
 import type { DecisionInput } from '../../src/simulation/ai/decide'
 import { isFrontier } from '../../src/simulation/ai/explore'
+import { DEFAULT_CONFIG, type SimConfig } from '../../src/simulation/engine/config'
 import { createWorld } from '../../src/simulation/engine/createWorld'
 import { tick } from '../../src/simulation/engine/tick'
 import type { Human, SimEvent, WorldState } from '../../src/simulation/engine/types'
 import { move } from '../../src/simulation/human/movement'
 import { perceive } from '../../src/simulation/perception/perceive'
 import { getKnowledge, listHumans } from '../../src/simulation/selectors'
+
+const SMALL_MAP: SimConfig = {
+  ...DEFAULT_CONFIG,
+  mapSize: 64,
+  lake: { ...DEFAULT_CONFIG.lake, count: 1 },
+  groves: { ...DEFAULT_CONFIG.groves, count: 4 },
+}
 
 const run = (world: WorldState, ticks: number) => {
   const events: SimEvent[] = []
@@ -31,7 +39,8 @@ describe('perception', () => {
     const world = createWorld({ seed: 1 })
     const human = listHumans(world)[0]!
     const { x, y } = human.position
-    const within = (i: number) => ((i % 64) - x) ** 2 + (Math.floor(i / 64) - y) ** 2 <= 36
+    const { width } = world.map
+    const within = (i: number) => ((i % width) - x) ** 2 + (Math.floor(i / width) - y) ** 2 <= 36
     const percepts = perceive(world, human)
     expect(percepts.tiles.every((t) => within(t.index))).toBe(true)
     expect(percepts.tiles.length).toBeGreaterThan(100)
@@ -82,12 +91,13 @@ describe('exploration', () => {
     }
   })
 
+  // A 256 x 256 map takes far longer to explore, so this runs on a 64 x 64 one.
   // One case per seed keeps each case well inside the default timeout.
   it.each(Array.from({ length: 10 }, (_, seed) => seed))(
     'explores until there is nothing left to discover (seed %i)',
     (seed) => {
-      const world = createWorld({ seed })
-      run(world, 4000)
+      const world = createWorld({ seed, sim: SMALL_MAP })
+      run(world, 6000)
       for (const human of listHumans(world)) {
         expect(canDiscover(world, human), `seed ${seed} ${human.identity.archetype}`).toBe(false)
       }
