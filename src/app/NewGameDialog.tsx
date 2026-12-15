@@ -46,10 +46,14 @@ interface Props {
 export function NewGameDialog({ replacesWorld, onCancel, onStart }: Props) {
   const [options, setOptions] = useState<NewGameOptions>(() => ({ ...DEFAULT_OPTIONS, seed: randomSeed() }))
   const [detailOpen, setDetailOpen] = useState(false)
+  const [failed, setFailed] = useState(false)
   const titleId = useId()
   const detailId = useId()
   const preset = matchingPreset(options)
-  const patch = (change: Partial<NewGameOptions>) => setOptions((current) => normalizeOptions({ ...current, ...change }))
+  const patch = (change: Partial<NewGameOptions>) => {
+    setFailed(false)
+    setOptions((current) => normalizeOptions({ ...current, ...change }))
+  }
 
   useEffect(() => {
     if (!onCancel) return
@@ -93,7 +97,14 @@ export function NewGameDialog({ replacesWorld, onCancel, onStart }: Props) {
         className="flex max-h-full w-full max-w-lg flex-col gap-4 overflow-y-auto rounded-lg border border-slate-700 bg-slate-900 p-4 text-slate-100 shadow-xl"
         onSubmit={(event) => {
           event.preventDefault()
-          onStart(normalizeOptions(options))
+          try {
+            setFailed(false)
+            onStart(normalizeOptions(options))
+          } catch (error) {
+            // The world could not be built (for example no room to place every human); keep the dialog open.
+            console.error('New game failed', error)
+            setFailed(true)
+          }
         }}
       >
         <header className="flex flex-col gap-1">
@@ -183,6 +194,15 @@ export function NewGameDialog({ replacesWorld, onCancel, onStart }: Props) {
             1 ถึง {MAX_SEED.toLocaleString()} · seed เดียวกันได้โลกเดียวกัน
           </span>
         </label>
+
+        {failed && (
+          <p
+            role="alert"
+            className="m-0 rounded border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-red-300"
+          >
+            สร้างโลกด้วยค่านี้ไม่สำเร็จ ลองเปลี่ยน seed หรือลดจำนวนมนุษย์
+          </p>
+        )}
 
         <div className="flex justify-end gap-2">
           {onCancel && (

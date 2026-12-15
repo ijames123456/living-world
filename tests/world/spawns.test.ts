@@ -11,7 +11,7 @@ describe('placeSpawns', () => {
     config.humanCount = 30
     config.lake.count = 16
     config.groves.count = 64
-    for (const seed of [1, 2, 3, 4, 5]) {
+    for (let seed = 1; seed <= 40; seed++) {
       const map = generateTerrain(seed, config)
       const layout = createRng(deriveSeed(seed, 'layout'))
       const shelter = placeShelter(layout, map, config)
