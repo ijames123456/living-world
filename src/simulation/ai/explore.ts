@@ -1,7 +1,8 @@
 import { nextFloat, nextInt, type RngState } from '../../shared/rng/rng'
-import { neighbors4, toIndex, type GridSize, type TilePos } from '../../shared/utils/grid'
+import { compareStrings } from '../../shared/utils/compare'
+import { distance, neighbors4, toIndex, type GridSize, type TilePos } from '../../shared/utils/grid'
 import type { Traits } from '../engine/types'
-import type { Memory } from '../memory/memory'
+import type { Memory, Place } from '../memory/memory'
 import { pathTo, searchMatching, type Search } from './search'
 
 const NOISE_STEPS = 3
@@ -105,10 +106,30 @@ function homeLimits(
   return { homePull, homeRange }
 }
 
-/** The remembered shelter's position, or `from` if no shelter is known. */
+/** Centre tile of a remembered shelter. */
+export function shelterCentre({ pos, size }: Place): TilePos {
+  const half = Math.floor((size ?? 1) / 2)
+  return { x: pos.x + half, y: pos.y + half }
+}
+
+/**
+ * The human's home: the remembered shelter whose centre is nearest to `from`, ties to the
+ * smaller id, or null if no shelter is known. The choice does not depend on the order in which
+ * shelters were learned (T-030c). With one shelter known it is that shelter, as before.
+ */
+export function homeShelter(memory: Memory, from: TilePos): Place | null {
+  let best: { id: string; place: Place; d: number } | null = null
+  for (const [id, place] of Object.entries(memory.places)) {
+    if (place.kind !== 'shelter') continue
+    const d = distance(from, shelterCentre(place))
+    if (!best || d < best.d || (d === best.d && compareStrings(id, best.id) < 0)) best = { id, place, d }
+  }
+  return best?.place ?? null
+}
+
+/** The home shelter's position, or `from` if no shelter is known (the start state without one). */
 function homeOf(memory: Memory, from: TilePos): TilePos {
-  const shelter = Object.values(memory.places).find((place) => place.kind === 'shelter')
-  return shelter?.pos ?? from
+  return homeShelter(memory, from)?.pos ?? from
 }
 
 /** A random tile among `reachable` to roam to, or -1 if there is none. */

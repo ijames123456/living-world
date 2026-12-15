@@ -213,10 +213,11 @@ const centreOf = ({ pos, size }: Place): TilePos => {
 }
 
 /**
- * The shelters to build beside, or null when the human does not want to build (T-030b): it
- * is tired, knows fewer than `maxShelters` shelters, and every remembered shelter near enough
- * to rest in turned it away recently. Only memory is read: the human cannot know how full a
- * shelter is until it tries to get in.
+ * The tiles to build beside, or null when the human does not want to build (T-030b): it is
+ * tired and either knows no shelter at all (T-030c: it builds beside where it stands) or knows
+ * fewer than `maxShelters` shelters and every remembered shelter near enough to rest in turned
+ * it away recently (it builds beside those). Only memory is read: the human cannot know how
+ * full a shelter is until it tries to get in, nor whether a shelter exists that it never saw.
  */
 export function buildAnchors(input: DecisionInput): TilePos[] | null {
   const { self, config } = input
@@ -225,6 +226,8 @@ export function buildAnchors(input: DecisionInput): TilePos[] | null {
   const failed = input.memory.buildFailedTick
   if (failed !== undefined && input.tick - failed < config.ai.buildRetryTicks) return null
   const shelters = knownShelters(input)
+  // No shelter known (the start state without a starting shelter): the site is near here.
+  if (shelters.length === 0) return [{ ...self.position }]
   // Cheap check first: with no shelter believed full there is always room or nothing near.
   if (shelters.length >= config.maxShelters || !shelters.some(([, place]) => believedFull(place, input))) {
     return null
@@ -263,11 +266,26 @@ export function buildPlan(input: DecisionInput, anchors: readonly TilePos[]): Ac
   })
   const failed = memory.blockedSites ?? []
   const open = sites.filter((s) => !failed.some((f) => f.x === s.x && f.y === s.y))
+  // Inside a decision the shared search already knows every reachable tile, so a site that
+  // cannot be reached is skipped by a lookup instead of a scan (T-030c, review nit of T-030b).
+  const search = sharedSearch(input)
   for (const site of open.slice(0, MAX_SITE_TRIES)) {
-    const path = areaRoute(input, { pos: site, size: config.shelterSize })
+    const area = { pos: site, size: config.shelterSize }
+    if (search && !areaReached(size.width, search, area)) continue
+    const path = areaRoute(input, area)
     if (path) return { ...begin(input, 'build', path), target: site }
   }
   return null
+}
+
+/** Whether a complete search reached any tile of the square `area`. Same answer as a route to it. */
+function areaReached(width: number, { steps }: Search, { pos, size }: { pos: TilePos; size: number }): boolean {
+  for (let y = pos.y; y < pos.y + size; y++) {
+    for (let x = pos.x; x < pos.x + size; x++) {
+      if (steps[y * width + x]! >= 0) return true
+    }
+  }
+  return false
 }
 
 /** True while the current explore trip is still worth finishing. */

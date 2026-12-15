@@ -8,7 +8,7 @@ export interface TreePlacement {
   /** How many of them lie within `nearDistance` of `home`, if there is room. */
   nearCount: number
   nearDistance: number
-  /** The shelter centre. */
+  /** The starting shelter's centre, or the map centre without one (T-030c). */
   home: TilePos
 }
 

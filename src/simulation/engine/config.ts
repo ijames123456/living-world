@@ -5,7 +5,11 @@ export interface SimConfig {
   /** Noise feature size in tiles, and the value above which the feature appears. */
   forest: { scale: number; threshold: number }
   rock: { scale: number; threshold: number }
-  /** The first `nearCount` lakes lie between the two shelter distances; the others anywhere. */
+  /**
+   * The first `nearCount` lakes lie between the two shelter distances; the others anywhere.
+   * Without a starting shelter the distances count from the map centre (T-030c), as do the
+   * near groves and near trees.
+   */
   lake: {
     count: number
     nearCount: number
@@ -34,6 +38,12 @@ export interface SimConfig {
   /** Wood a full tree holds. */
   woodCapacity: number
   shelterSize: number
+  /**
+   * Whether the world starts with one shelter near the middle (T-030c, D-062). Absent means
+   * true, so old saves and seeded test worlds keep their shelter; New Game sets false: no
+   * shelter, humans spawn anywhere on reachable grass and build their own.
+   */
+  startingShelter?: boolean
   /** Most shelters a world may hold, the first one included (T-030b). Building stops there. */
   maxShelters: number
   /** Most humans resting inside one shelter at a time (T-030b). */
@@ -288,6 +298,11 @@ export const DEFAULT_CONFIG: SimConfig = {
       affinityPerNewFact: 1,
     },
   },
+}
+
+/** True unless the config turns the starting shelter off (T-030c). */
+export function hasStartingShelter(config: SimConfig): boolean {
+  return config.startingShelter !== false
 }
 
 /** Throws a clear error for a config the simulation cannot run (T-030b review). */

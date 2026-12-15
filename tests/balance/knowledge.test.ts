@@ -12,7 +12,9 @@ const enabled = process.env.BALANCE === '1'
 describe.skipIf(!enabled)('balance baseline', () => {
   it('measures M1 to M7 over 20 seeds x 10 000 ticks', { timeout: 600_000 }, async () => {
     const knowledge = process.env.BALANCE_OFF !== '1'
-    const results = Array.from({ length: 20 }, (_, seed) => measureSeed(seed, 10_000, knowledge))
+    // BALANCE_NO_SHELTER=1 measures New Game worlds: no starting shelter, spawn anywhere (D-062).
+    const startingShelter = process.env.BALANCE_NO_SHELTER !== '1'
+    const results = Array.from({ length: 20 }, (_, seed) => measureSeed(seed, 10_000, knowledge, startingShelter))
     const summary = summarize(results)
     const text = JSON.stringify({ summary, results }, null, 2)
     // Set BALANCE_OUT to a file path to keep the numbers; vitest hides console output.
@@ -25,7 +27,8 @@ describe.skipIf(!enabled)('balance baseline', () => {
     }
     expect(summary.seeds).toBe(20)
     expect(summary.seedsReachedZero).toBe(0)
-    if (knowledge) {
+    // The bands were measured with a starting shelter; a New Game world is only reported.
+    if (knowledge && startingShelter) {
       // Bands from V2_KNOWLEDGE_TRANSFER.md 11.1; baselines measured at 1834469 with the feature off.
       expect(summary.worstCriticalShare).toBeLessThanOrEqual(0.0082)
       expect(summary.conversationsTotal).toBeGreaterThanOrEqual(316)

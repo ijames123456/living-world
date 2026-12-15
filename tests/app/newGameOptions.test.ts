@@ -16,9 +16,14 @@ import { tick } from '../../src/simulation/engine/tick'
 import { listHumans } from '../../src/simulation/selectors'
 
 describe('newGameOptions', () => {
-  it('default options give exactly the default config', () => {
-    expect(toSimConfig(DEFAULT_OPTIONS)).toEqual(DEFAULT_CONFIG)
+  it('default options give the default config with no starting shelter (D-062)', () => {
+    expect(toSimConfig(DEFAULT_OPTIONS)).toEqual({ ...DEFAULT_CONFIG, startingShelter: false })
     expect(toSimConfig(DEFAULT_OPTIONS)).not.toBe(DEFAULT_CONFIG)
+  })
+
+  it('a New Game world has no shelter at the start', () => {
+    const world = createWorld({ seed: 4, sim: toSimConfig(DEFAULT_OPTIONS) })
+    expect(Object.keys(world.structures)).toEqual([])
   })
 
   it('clamps values to their range and snaps them to the step', () => {

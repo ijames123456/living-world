@@ -1,17 +1,69 @@
-import { createRng, deriveSeed } from '../../shared/rng/rng'
-import { toIndex } from '../../shared/utils/grid'
+import { createRng, deriveSeed, type RngState } from '../../shared/rng/rng'
+import { toIndex, type TilePos } from '../../shared/utils/grid'
 import { createHumans } from '../human/createHumans'
 import { listResources, listStructures } from '../selectors'
-import { placeGroves, placeLakes, placeShelter, placeSpawns, shoreOf } from '../world/structures'
-import { generateTerrain } from '../world/terrain'
+import {
+  placeGroves,
+  placeLakes,
+  placeShelter,
+  placeSpawns,
+  placeSpawnsAnywhere,
+  shoreOf,
+  worldAnchor,
+} from '../world/structures'
+import { clearArea, generateTerrain } from '../world/terrain'
 import { placeTrees } from '../world/trees'
 import { ensureReachable, reachableFrom } from '../world/validate'
-import { DEFAULT_CONFIG, validateConfig, type SimConfig } from './config'
-import type { WorldState } from './types'
+import { DEFAULT_CONFIG, hasStartingShelter, validateConfig, type SimConfig } from './config'
+import type { TileMap, WorldState } from './types'
 
 export interface WorldConfig {
   seed: number
   sim?: SimConfig
+}
+
+/**
+ * The base that lakes, groves, trees and reachability are placed around: the starting
+ * shelter's centre, or the map centre in a world without one (T-030c, D-062). The map centre
+ * is made grass so that reachability can start there; it draws no random number.
+ */
+function placeBase(layout: RngState, map: TileMap, config: SimConfig): TilePos {
+  if (hasStartingShelter(config)) return placeShelter(layout, map, config)
+  const anchor = worldAnchor(map)
+  clearArea(map, anchor, 0)
+  return anchor
+}
+
+/**
+ * Spawn tiles and the reach map. With a starting shelter, humans spawn just outside it and
+ * the layout stream picks them, as before T-030c. Without one, they spawn anywhere on the
+ * reachable grass, from their own stream (`deriveSeed(seed, 'spawns')`), once every bush and
+ * lake shore has been made reachable.
+ */
+function placeHumansAndReach(
+  seed: number,
+  layout: RngState,
+  map: TileMap,
+  config: SimConfig,
+  base: TilePos,
+  bushes: TilePos[],
+  shores: TilePos[][],
+): { spawnPoints: TilePos[]; reached: boolean[] } {
+  const firstShores = shores.map((shore) => shore[0]!)
+  let spawnPoints: TilePos[]
+  if (hasStartingShelter(config)) {
+    spawnPoints = placeSpawns(layout, config, map, base, bushes)
+    ensureReachable(map, base, [...spawnPoints, ...bushes, ...firstShores])
+  } else {
+    ensureReachable(map, base, [...bushes, ...firstShores])
+    const blocked = new Set(bushes.map((pos) => toIndex(map, pos)))
+    const rng = createRng(deriveSeed(seed, 'spawns'))
+    spawnPoints = placeSpawnsAnywhere(rng, map, reachableFrom(map, base), blocked, config.humanCount)
+  }
+  if (spawnPoints.length < config.humanCount) {
+    throw new Error(`Only ${spawnPoints.length} spawn tiles for ${config.humanCount} humans`)
+  }
+  return { spawnPoints, reached: reachableFrom(map, base) }
 }
 
 export function createWorld({ seed, sim = DEFAULT_CONFIG }: WorldConfig): WorldState {
@@ -19,18 +71,12 @@ export function createWorld({ seed, sim = DEFAULT_CONFIG }: WorldConfig): WorldS
   validateConfig(config)
   const map = generateTerrain(seed, config)
   const layout = createRng(deriveSeed(seed, 'layout'))
-  const shelter = placeShelter(layout, map, config)
-  const lakes = placeLakes(layout, map, config, shelter)
+  const base = placeBase(layout, map, config)
+  const lakes = placeLakes(layout, map, config, base)
   const centres = lakes.map((lake) => lake.centre)
-  const bushes = placeGroves(layout, map, config, shelter, centres).flat()
-  const spawnPoints = placeSpawns(layout, config, map, shelter, bushes)
-  if (spawnPoints.length < config.humanCount) {
-    throw new Error(`Only ${spawnPoints.length} spawn tiles for ${config.humanCount} humans`)
-  }
-
+  const bushes = placeGroves(layout, map, config, base, centres).flat()
   const shores = lakes.map((lake) => shoreOf(map, lake))
-  ensureReachable(map, shelter, [...spawnPoints, ...bushes, ...shores.map((shore) => shore[0]!)])
-  const reached = reachableFrom(map, shelter)
+  const { spawnPoints, reached } = placeHumansAndReach(seed, layout, map, config, base, bushes, shores)
 
   const world: WorldState = {
     version: 1,
@@ -47,13 +93,15 @@ export function createWorld({ seed, sim = DEFAULT_CONFIG }: WorldConfig): WorldS
   }
   const newId = (prefix: string) => `${prefix}-${world.nextId++}`
 
-  const half = Math.floor(config.shelterSize / 2)
-  const shelterId = newId('shelter')
-  world.structures[shelterId] = {
-    id: shelterId,
-    kind: 'shelter',
-    pos: { x: shelter.x - half, y: shelter.y - half },
-    size: config.shelterSize,
+  if (hasStartingShelter(config)) {
+    const half = Math.floor(config.shelterSize / 2)
+    const shelterId = newId('shelter')
+    world.structures[shelterId] = {
+      id: shelterId,
+      kind: 'shelter',
+      pos: { x: base.x - half, y: base.y - half },
+      size: config.shelterSize,
+    }
   }
 
   lakes.forEach((lake, i) => {
@@ -93,8 +141,8 @@ export function createWorld({ seed, sim = DEFAULT_CONFIG }: WorldConfig): WorldS
 export function addTrees(world: WorldState): void {
   const resources = listResources(world)
   const structures = listStructures(world)
-  const shelter = structures[0]
-  if (!shelter || resources.some((resource) => resource.kind === 'tree')) return
+  const home = treeHome(world, structures)
+  if (!home || resources.some((resource) => resource.kind === 'tree')) return
   const { map, config } = world
   const blocked = new Set<number>()
   for (const { pos, size } of structures) {
@@ -106,8 +154,6 @@ export function addTrees(world: WorldState): void {
   for (const resource of resources) {
     if (resource.kind === 'food') blocked.add(toIndex(map, resource.pos))
   }
-  const half = Math.floor(shelter.size / 2)
-  const home = { x: shelter.pos.x + half, y: shelter.pos.y + half }
   const placement = {
     count: config.treeCount,
     nearCount: config.treeNearCount,
@@ -126,4 +172,18 @@ export function addTrees(world: WorldState): void {
       regrowProgress: 0,
     }
   })
+}
+
+/**
+ * Where the near trees go: the map centre in a world without a starting shelter, otherwise
+ * the starting shelter's centre. That shelter is `shelter-1`, the first structure in id order
+ * (built ones get larger ids from `nextId`); a world that should have one but has none gets
+ * no trees.
+ */
+function treeHome(world: WorldState, structures: readonly { pos: TilePos; size: number }[]): TilePos | null {
+  if (!hasStartingShelter(world.config)) return worldAnchor(world.map)
+  const shelter = structures[0]
+  if (!shelter) return null
+  const half = Math.floor(shelter.size / 2)
+  return { x: shelter.pos.x + half, y: shelter.pos.y + half }
 }

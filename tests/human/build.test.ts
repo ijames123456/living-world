@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { createRng } from '../../src/shared/rng/rng'
 import { toIndex, type TilePos } from '../../src/shared/utils/grid'
 import type { DecisionInput } from '../../src/simulation/ai/decide'
-import { buildAnchors, buildPlan, restPlan } from '../../src/simulation/ai/targets'
+import { homeShelter } from '../../src/simulation/ai/explore'
+import { buildAnchors, buildPlan, restPlan, withSharedSearch } from '../../src/simulation/ai/targets'
 import { DEFAULT_CONFIG, validateConfig, type SimConfig } from '../../src/simulation/engine/config'
 import { createWorld } from '../../src/simulation/engine/createWorld'
 import { tick } from '../../src/simulation/engine/tick'
@@ -438,5 +439,69 @@ describe('config validation (T-030b review)', () => {
     expect(() => validateConfig(config)).toThrow(/woodInventoryCapacity/)
     expect(() => createWorld({ seed: 1, sim: config })).toThrow(/buildWoodCost/)
     expect(() => validateConfig(DEFAULT_CONFIG)).not.toThrow()
+  })
+})
+
+describe('building with no shelter known (T-030c)', () => {
+  /** `field()` without its shelter. */
+  function bare(): Memory {
+    const memory = field()
+    delete memory.places['shelter-1']
+    return memory
+  }
+
+  it('a tired human that knows no shelter builds beside where it stands', () => {
+    const memory = bare()
+    expect(buildAnchors(input(memory, 50))).toEqual([{ x: 5, y: 50 }])
+    expect(buildAnchors(input(memory, DEFAULT_CONFIG.ai.buildBelowEnergy))).toBeNull()
+    memory.buildFailedTick = 90
+    expect(buildAnchors(input(memory, 50))).toBeNull()
+  })
+
+  it('gathers wood first, then builds on a remembered site near its position', () => {
+    const memory = bare()
+    memory.places['tree-1'] = { kind: 'tree', pos: { x: 2, y: 50 }, lastSeenTick: 90, lastKnownAmount: 3 }
+    const anchors = buildAnchors(input(memory, 50))!
+    expect(buildPlan(input(memory, 50, 0), anchors)).toMatchObject({ kind: 'gather_wood', targetId: 'tree-1' })
+    const plan = buildPlan(input(memory, 50, 3), anchors)!
+    expect(plan.kind).toBe('build')
+    const centre = { x: plan.target!.x + 1, y: plan.target!.y + 1 }
+    expect(Math.max(Math.abs(centre.x - 5), Math.abs(centre.y - 50))).toBeLessThanOrEqual(DEFAULT_CONFIG.ai.buildSiteRadius)
+    expect(contains({ pos: plan.target!, size: 3 }, { x: 2, y: 50 })).toBe(false)
+  })
+
+  it('picks the same site with the shared search as without it', () => {
+    const memory = bare()
+    // A ring of rock round (14..20, 46..54): the nearest sites lie inside it and cannot be
+    // reached, so the search must skip them.
+    const size = { width: DEFAULT_CONFIG.mapSize, height: DEFAULT_CONFIG.mapSize }
+    for (let y = 46; y <= 54; y++) {
+      for (let x = 14; x <= 20; x++) {
+        if (x === 14 || x === 20 || y === 46 || y === 54) memory.tiles[toIndex(size, { x, y })] = 'rock'
+      }
+    }
+    const anchors = [{ x: 17, y: 50 }]
+    const plain = buildPlan(input(memory, 50, 3), anchors)
+    const one = input(memory, 50, 3)
+    const shared = withSharedSearch(one, () => buildPlan(one, anchors))
+    expect(plain).not.toBeNull()
+    expect(plain!.target!.x < 13 || plain!.target!.x > 20 || plain!.target!.y < 46 || plain!.target!.y > 54).toBe(true)
+    expect(shared).toEqual(plain)
+  })
+})
+
+describe('home shelter (T-030c)', () => {
+  it('is the nearest known shelter, ties to the smaller id, whatever the order learned', () => {
+    const memory = createMemory(16)
+    memory.places['shelter-9'] = { kind: 'shelter', pos: { x: 40, y: 40 }, size: 3, lastSeenTick: 0 }
+    memory.places['shelter-12'] = { kind: 'shelter', pos: { x: 10, y: 10 }, size: 3, lastSeenTick: 0 }
+    memory.places['shelter-3'] = { kind: 'shelter', pos: { x: 10, y: 30 }, size: 3, lastSeenTick: 0 }
+    expect(homeShelter(memory, { x: 11, y: 12 })).toBe(memory.places['shelter-12'])
+    // (11, 21) is 10 tiles from both centres (11, 11) and (11, 31): the smaller id wins.
+    expect(homeShelter(memory, { x: 11, y: 21 })).toBe(memory.places['shelter-12'])
+    const reversed = createMemory(16)
+    for (const id of ['shelter-3', 'shelter-12', 'shelter-9']) reversed.places[id] = memory.places[id]!
+    expect(homeShelter(reversed, { x: 11, y: 21 })).toBe(memory.places['shelter-12'])
+    expect(homeShelter(createMemory(16), { x: 0, y: 0 })).toBeNull()
   })
 })
