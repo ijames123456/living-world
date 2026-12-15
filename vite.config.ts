@@ -3,6 +3,14 @@ import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
   plugins: [react()],
+  build: {
+    rolldownOptions: {
+      // Phaser changes rarely, so the browser can cache it apart from the app code.
+      output: {
+        codeSplitting: { groups: [{ name: 'phaser', test: /node_modules[\\/]phaser[\\/]/ }] },
+      },
+    },
+  },
   test: {
     include: ['tests/**/*.test.ts'],
     testTimeout: 20_000,

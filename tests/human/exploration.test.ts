@@ -92,17 +92,16 @@ describe('exploration', () => {
     }
   })
 
-  it('lets every human find water within 480 ticks', () => {
-    const late: string[] = []
-    for (let seed = 0; seed < 50; seed++) {
+  // One case per seed keeps each case well inside the default timeout.
+  it.each(Array.from({ length: 50 }, (_, seed) => seed))(
+    'lets every human find water within 480 ticks (seed %i)',
+    (seed) => {
       const world = createWorld({ seed })
-      run(world, 480)
-      for (const human of listHumans(world)) {
-        if (!getKnowledge(human).water) late.push(`seed ${seed} ${human.identity.archetype}`)
-      }
-    }
-    expect(late).toEqual([])
-  }, 120_000)
+      const late = () => listHumans(world).filter((human) => !getKnowledge(human).water)
+      for (let t = 0; t < 480 && late().length > 0; t++) tick(world)
+      expect(late().map((human) => human.identity.archetype)).toEqual([])
+    },
+  )
 
   it('reports each discovery of water and shelter once per human', () => {
     const world = createWorld({ seed: 2 })
