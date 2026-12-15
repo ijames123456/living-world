@@ -34,7 +34,7 @@ export const ACTIVITY_LABELS: Record<Activity['kind'], string> = {
   build: 'กำลังสร้างที่พัก',
 }
 
-/** Wood trees have ids `tree-N` (D-060); `found_empty` names the place by id only. */
+/** Wood trees have ids `tree-N` (D-061); `found_empty` names the place by id only. */
 export function isTreeId(placeId: string | undefined): boolean {
   return placeId?.startsWith('tree-') ?? false
 }

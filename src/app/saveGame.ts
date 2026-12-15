@@ -23,7 +23,7 @@ export const SAVE_SCHEMA = 6
  * `Place.fullSeenTick`; a schema 4 save needs nothing but the config defaults, which
  * `mergeConfig` gives every save. Schema 6 (T-030c) adds the optional `config.startingShelter`;
  * a schema 5 save has none, which means true, so it needs nothing. Older code drops a
- * schema 6 save (one-way, D-061, D-062).
+ * schema 6 save (one-way, D-062, D-063).
  */
 const OLDEST_UPGRADABLE_SCHEMA = 1
 

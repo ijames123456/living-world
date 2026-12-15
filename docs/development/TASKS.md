@@ -33,7 +33,7 @@
 | T-027 | V2.0 step T6: UI (Inspector, Event Log) | YELLOW | Done |
 | T-028 | V2.0 step T7: balance run, tuning, docs, tag `v2.0` | YELLOW | Done (D-056, tag `v2.0` at `28f41c7`) |
 | T-029 | New Game screen, IndexedDB save, file export/import (D-055) | YELLOW | Done (reviewed, merged in PRs 2 and 3) |
-| T-030 | Build shelter action: T-030a wood, T-030b build and capacity, T-030c no starting shelter and random spawn (see plan below) | RED | T-030a done on `feat/wood` (D-060), not merged; T-030b done on `feat/build-shelter` (D-061), not merged; T-030c done on `feat/no-start-shelter` (D-062), not merged; social contact without a starting shelter needs an owner decision |
+| T-030 | Build shelter action: T-030a wood, T-030b build and capacity, T-030c no starting shelter and random spawn (see plan below) | RED | T-030a done on `feat/wood` (D-061), not merged; T-030b done on `feat/build-shelter` (D-062), not merged; T-030c done on `feat/no-start-shelter` (D-063), not merged; social contact without a starting shelter needs an owner decision |
 | T-031 | New archetype dimensions and 3 new archetypes (planned, not started; see plan below) | RED | Plan recorded, awaiting owner approval of scope |
 | T-032 | Stale knowledge config in old saves, `SAVE_SCHEMA` 3 (D-057) | GREEN | Done, not committed |
 | T-033 | Dev world log per world id, pruned after 24 h (D-058) | YELLOW | Done, not committed |
@@ -66,7 +66,7 @@ Planned only. Building and wood are not in V1_SPEC, and V1_SPEC excludes craftin
 
 #### T-030a: wood
 
-Done on branch `feat/wood` (D-060). Differences from the steps below: trees are not a `Discovery` and are not shared in conversation yet (step 5 "may share"), because that would add events, experiences and random draws and so change seeds; `treeNearCount` and `treeNearDistance` were added so that some wood is near home; tree ids do not use `nextId`.
+Done on branch `feat/wood` (D-061). Differences from the steps below: trees are not a `Discovery` and are not shared in conversation yet (step 5 "may share"), because that would add events, experiences and random draws and so change seeds; `treeNearCount` and `treeNearDistance` were added so that some wood is near home; tree ids do not use `nextId`.
 
 
 1. Add resource kind `tree` next to the bush kind in `src/simulation/engine/types.ts` (amount, capacity, `regrowProgress`). Keep food and wood rules separate.
@@ -80,7 +80,7 @@ Done on branch `feat/wood` (D-060). Differences from the steps below: trees are 
 
 #### T-030b: build and shelter capacity
 
-Done on branch `feat/build-shelter` (D-061). Differences from the steps below: a human wants to build only when every known shelter within `maxShelterSteps` turned it away recently (`Place.fullSeenTick`), because sites must lie near a known shelter (owner: "near the existing shelter"); so with the default 3 humans and capacity 3 nobody builds and existing seeds behave the same. A human that knows no shelter does not build (T-030c must give sites another anchor). Sites keep one tile clear of other shelters. Trees are still not told in conversation (deferred). `SAVE_SCHEMA` 5.
+Done on branch `feat/build-shelter` (D-062). Differences from the steps below: a human wants to build only when every known shelter within `maxShelterSteps` turned it away recently (`Place.fullSeenTick`), because sites must lie near a known shelter (owner: "near the existing shelter"); so with the default 3 humans and capacity 3 nobody builds and existing seeds behave the same. A human that knows no shelter does not build (T-030c must give sites another anchor). Sites keep one tile clear of other shelters. Trees are still not told in conversation (deferred). `SAVE_SCHEMA` 5.
 
 1. Add `Activity.kind = 'build'` in `src/simulation/human/activity.ts`.
 2. Utility score: build when energy is low, no known shelter with room is near, shelters < 5. Gather wood first if wood < 3.
@@ -93,7 +93,7 @@ Risks: `Structure = Shelter` is the only kind; `listStructures().some(contains)`
 
 #### T-030c: no starting shelter, random spawn (owner request, separate PR)
 
-Done on branch `feat/no-start-shelter`, stacked on `feat/build-shelter` (D-062). Differences from the plan below: `startingShelter` is optional and absent means true, so `DEFAULT_CONFIG` keeps the shelter; `SAVE_SCHEMA` is 6 (schema 5 saves load); `?seed=` test worlds follow New Game (false); a human that knows only shelters it cannot reach still does not build; the 0.6 rest weight without a known shelter is kept; tree and lake distances were not re-tuned because survival held. Open: without a starting shelter conversations fall from 451 to 108 and social need sits at 0 about 60% of the time, because each human settles alone; the owner chooses whether to accept it or add a rule (spawn spacing, a meeting pull, or shared building). Known limitations: a human that knows no shelter may start a build when the world already holds `maxShelters` and retries every 720 ticks; `homeOf` uses a shelter's top-left `pos` and `homeRoute` its centre (one tile apart, kept for golden hashes).
+Done on branch `feat/no-start-shelter`, stacked on `feat/build-shelter` (D-063). Differences from the plan below: `startingShelter` is optional and absent means true, so `DEFAULT_CONFIG` keeps the shelter; `SAVE_SCHEMA` is 6 (schema 5 saves load); `?seed=` test worlds follow New Game (false); a human that knows only shelters it cannot reach still does not build; the 0.6 rest weight without a known shelter is kept; tree and lake distances were not re-tuned because survival held. Open: without a starting shelter conversations fall from 451 to 108 and social need sits at 0 about 60% of the time, because each human settles alone; the owner chooses whether to accept it or add a rule (spawn spacing, a meeting pull, or shared building). Known limitations: a human that knows no shelter may start a build when the world already holds `maxShelters` and retries every 720 ticks; `homeOf` uses a shelter's top-left `pos` and `homeRoute` its centre (one tile apart, kept for golden hashes).
 
 Needs T-030b merged first. Changes D-009 (shelter pre-placed) and the world layout rules; RED.
 
@@ -102,7 +102,7 @@ Needs T-030b merged first. Changes D-009 (shelter pre-placed) and the world layo
 - Risk: a human may start far from water and food and far from other humans, so early deaths and no social contact are possible. Balance (D-047, D-049) must be measured; if survival fails, the agent stops and proposes options to the owner (for example a minimum spawn spacing or a water/food reach rule). Do not add such a rule without approval.
 - Spawn tiles must lie in the one connected grass region that holds water and food (`ensureReachable`), with distinct tiles and a fixed pick order from the seeded RNG.
 - A world anchor (map centre, no shelter) replaces the shelter as the base for lakes, groves, trees and `ensureReachable` in `createWorld.ts`, `world/structures.ts`, `world/trees.ts`.
-- Code that assumes a first shelter: `addTrees` (`structures[0]`), `saveGame.ts` upgrade, `ai/explore.ts` home position, `ai/utility.ts` weight 0.6 when no shelter is known (this becomes the start state). Also `buildAnchors` in `ai/targets.ts` (D-061): a human that knows no shelter never builds, and a full shelter is the only build trigger; T-030c needs a site anchor and a trigger for a human with no shelter.
+- Code that assumes a first shelter: `addTrees` (`structures[0]`), `saveGame.ts` upgrade, `ai/explore.ts` home position, `ai/utility.ts` weight 0.6 when no shelter is known (this becomes the start state). Also `buildAnchors` in `ai/targets.ts` (D-062): a human that knows no shelter never builds, and a full shelter is the only build trigger; T-030c needs a site anchor and a trigger for a human with no shelter.
 - Re-measure balance (D-047, D-049, D-056) from scratch; re-tune tree and lake distances; decision D-0xx; docs.
 - Delivery: PR 3 stacked on PR 2 (`feat/no-start-shelter` from `feat/build-shelter`).
 

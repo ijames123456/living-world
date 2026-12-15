@@ -39,7 +39,7 @@ export interface SimConfig {
   woodCapacity: number
   shelterSize: number
   /**
-   * Whether the world starts with one shelter near the middle (T-030c, D-062). Absent means
+   * Whether the world starts with one shelter near the middle (T-030c, D-063). Absent means
    * true, so old saves and seeded test worlds keep their shelter; New Game sets false: no
    * shelter, humans spawn anywhere on reachable grass and build their own.
    */

@@ -24,7 +24,7 @@ export interface WorldConfig {
 
 /**
  * The base that lakes, groves, trees and reachability are placed around: the starting
- * shelter's centre, or the map centre in a world without one (T-030c, D-062). The map centre
+ * shelter's centre, or the map centre in a world without one (T-030c, D-063). The map centre
  * is made grass so that reachability can start there; it draws no random number.
  */
 function placeBase(layout: RngState, map: TileMap, config: SimConfig): TilePos {

@@ -286,7 +286,7 @@ function spawnTiles(
 
 /**
  * The map centre: the base for lakes, groves, trees and reachability in a world with no
- * starting shelter (T-030c, D-062). It draws no random number.
+ * starting shelter (T-030c, D-063). It draws no random number.
  */
 export function worldAnchor(grid: GridSize): TilePos {
   return { x: Math.floor(grid.width / 2), y: Math.floor(grid.height / 2) }

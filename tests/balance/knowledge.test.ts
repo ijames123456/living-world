@@ -12,7 +12,7 @@ const enabled = process.env.BALANCE === '1'
 describe.skipIf(!enabled)('balance baseline', () => {
   it('measures M1 to M7 over 20 seeds x 10 000 ticks', { timeout: 600_000 }, async () => {
     const knowledge = process.env.BALANCE_OFF !== '1'
-    // BALANCE_NO_SHELTER=1 measures New Game worlds: no starting shelter, spawn anywhere (D-062).
+    // BALANCE_NO_SHELTER=1 measures New Game worlds: no starting shelter, spawn anywhere (D-063).
     const startingShelter = process.env.BALANCE_NO_SHELTER !== '1'
     const results = Array.from({ length: 20 }, (_, seed) => measureSeed(seed, 10_000, knowledge, startingShelter))
     const summary = summarize(results)

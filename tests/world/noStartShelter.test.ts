@@ -8,7 +8,7 @@ import { listHumans, listResources } from '../../src/simulation/selectors'
 import { worldAnchor } from '../../src/simulation/world/structures'
 import { reachableFrom } from '../../src/simulation/world/validate'
 
-/** A world with no starting shelter (T-030c, D-062). */
+/** A world with no starting shelter (T-030c, D-063). */
 function noShelterWorld(seed: number, change: (sim: SimConfig) => void = () => {}): WorldState {
   const sim = structuredClone(DEFAULT_CONFIG)
   sim.startingShelter = false

@@ -34,7 +34,7 @@ const saver = createSaver(db)
 async function bootWorld() {
   if (seedParam !== null) {
     const seed = Number(seedParam)
-    // Same rules as New Game (no starting shelter, D-062), with the default options.
+    // Same rules as New Game (no starting shelter, D-063), with the default options.
     return createWorld({ seed: Number.isSafeInteger(seed) ? seed : 1, sim: toSimConfig(DEFAULT_OPTIONS) })
   }
   await migrateLegacySave(window.localStorage, db)
