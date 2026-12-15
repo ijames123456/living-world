@@ -27,8 +27,8 @@
 | T-021 | Save and load game (autosave, Save button, New world button) | YELLOW | Done |
 | T-022 | V2.0 step T1: balance harness and baseline (D-049 numbers, M4, M5), no `src` change | GREEN | Done |
 | T-023 | V2.0 step T2: data model, `Memory.heard`, config, save schema 2 with upgrade | YELLOW | Done |
-| T-024 | V2.0 step T3: telling facts in conversation | YELLOW | Done, not committed |
-| T-025 | V2.0 step T4: confirmation and forgetting | YELLOW | Planned |
+| T-024 | V2.0 step T3: telling facts in conversation | YELLOW | Done |
+| T-025 | V2.0 step T4: confirmation and forgetting | YELLOW | Done |
 | T-026 | V2.0 step T5: Explore lure, enable the feature | YELLOW | Planned |
 | T-027 | V2.0 step T6: UI (Inspector, Event Log) | YELLOW | Planned |
 | T-028 | V2.0 step T7: balance run, tuning, docs, tag `v2.0` | YELLOW | Planned |
