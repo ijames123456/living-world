@@ -1,4 +1,5 @@
 import type { GridSize, TilePos } from '../../shared/utils/grid'
+import { compareStrings } from '../../shared/utils/compare'
 import { toIndex } from '../../shared/utils/grid'
 import type { KnowledgeConfig } from '../engine/config'
 import type { Discovery } from '../engine/types'
@@ -89,7 +90,7 @@ export function storeHeard(
     return 'unchanged'
   }
   memory.heard[key] = fact
-  const keys = Object.keys(memory.heard).sort()
+  const keys = Object.keys(memory.heard).sort(compareStrings)
   if (keys.length > config.heardCapacity) {
     // Evict the weakest; ties go to the older fact, then to the smaller key.
     const weakest = keys.reduce((a, b) => {
@@ -100,7 +101,7 @@ export function storeHeard(
       const hb = memory.heard[b]!.heardTick
       if (ha !== hb) return ha < hb ? a : b
       return a < b ? a : b
-    })
+    }, keys[0]!)
     delete memory.heard[weakest]
     if (weakest === key) return 'redundant'
   }
@@ -124,7 +125,7 @@ export function resolveHeard(
   config: Pick<KnowledgeConfig, 'forgetAfterTicks'>,
 ): ResolvedHeard {
   const result: ResolvedHeard = { confirmed: [], refuted: [] }
-  for (const key of Object.keys(memory.heard).sort()) {
+  for (const key of Object.keys(memory.heard).sort(compareStrings)) {
     const fact = memory.heard[key]!
     if (memory.tiles[toIndex(size, fact.pos)] !== null) {
       const holds =

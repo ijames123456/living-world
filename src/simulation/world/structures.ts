@@ -92,25 +92,29 @@ export function placeLakes(
       },
       near ? { centre: shelter, range: maxShelterDistance } : undefined,
     )
-
-    const water: TilePos[] = []
-    for (let dy = -radius; dy <= radius; dy++) {
-      for (let dx = -radius; dx <= radius; dx++) {
-        const limit = radius - nextFloat(rng) * 1.5
-        const pos = { x: centre.x + dx, y: centre.y + dy }
-        if (dx * dx + dy * dy <= limit * limit && inBounds(map, pos)) water.push(pos)
-      }
-    }
-    for (const pos of water) map.tiles[toIndex(map, pos)] = 'water'
-    for (const pos of water) {
-      for (const next of neighbors4(map, pos)) {
-        const index = toIndex(map, next)
-        if (map.tiles[index] !== 'water') map.tiles[index] = 'grass'
-      }
-    }
-    lakes.push({ centre, water })
+    lakes.push({ centre, water: digLake(rng, map, centre, radius) })
   }
   return lakes
+}
+
+/** Digs one irregular lake round `centre` and lays a walkable shore. Returns its water tiles. */
+function digLake(rng: RngState, map: TileMap, centre: TilePos, radius: number): TilePos[] {
+  const water: TilePos[] = []
+  for (let dy = -radius; dy <= radius; dy++) {
+    for (let dx = -radius; dx <= radius; dx++) {
+      const limit = radius - nextFloat(rng) * 1.5
+      const pos = { x: centre.x + dx, y: centre.y + dy }
+      if (dx * dx + dy * dy <= limit * limit && inBounds(map, pos)) water.push(pos)
+    }
+  }
+  for (const pos of water) map.tiles[toIndex(map, pos)] = 'water'
+  for (const pos of water) {
+    for (const next of neighbors4(map, pos)) {
+      const index = toIndex(map, next)
+      if (map.tiles[index] !== 'water') map.tiles[index] = 'grass'
+    }
+  }
+  return water
 }
 
 /** Walkable tiles next to the lake, in map order. */

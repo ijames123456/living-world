@@ -36,8 +36,8 @@ export function ensureReachable(map: TileMap, origin: TilePos, targets: TilePos[
 function extendReach(map: TileMap, reached: boolean[], from: TilePos[]): void {
   const queue = from.filter((pos) => !reached[toIndex(map, pos)])
   for (const pos of queue) reached[toIndex(map, pos)] = true
-  for (let head = 0; head < queue.length; head++) {
-    for (const next of neighbors4(map, queue[head]!)) {
+  for (const current of queue) {
+    for (const next of neighbors4(map, current)) {
       const index = toIndex(map, next)
       if (reached[index] || !isPassable(map, next)) continue
       reached[index] = true

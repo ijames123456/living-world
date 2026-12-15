@@ -49,64 +49,81 @@ function giveUp(world: WorldState, human: Human, events: SimEvent[]): void {
 }
 
 function work(world: WorldState, human: Human, events: SimEvent[]): void {
-  const { activity, needs, inventory, position, memory } = human
-  const { actions, experienceCapacity } = world.config
-  const { tick, map } = world
-  const actors = [human.id]
-  const finish = () => {
-    human.activity = idle(tick)
-  }
-
-  switch (activity.kind) {
-    case 'drink': {
-      if (!neighbors4(map, position).some((p) => map.tiles[toIndex(map, p)] === 'water')) {
-        finish()
-        return
-      }
-      needs.thirst = Math.min(100, needs.thirst + actions.drinkPerTick)
-      if (needs.thirst < actions.drinkUntil) return
-      remember(memory, { tick, type: 'drank' }, experienceCapacity)
-      events.push({ tick, type: 'human.drank', actors, data: { thirst: needs.thirst } })
-      finish()
+  switch (human.activity.kind) {
+    case 'drink':
+      workDrink(world, human, events)
       return
-    }
-    case 'gather': {
-      const bush = world.resources[activity.targetId!]!
-      if (bush.kind !== 'food' || bush.amount === 0) {
-        giveUp(world, human, events)
-        return
-      }
-      activity.workTicks += 1
-      if (activity.workTicks % actions.gatherTicksPerUnit !== 0) return
-      bush.amount -= 1
-      inventory.food += 1
-      if (bush.amount === 0 || inventory.food >= actions.inventoryCapacity) finish()
+    case 'gather':
+      workGather(world, human, events)
       return
-    }
-    case 'eat': {
-      activity.workTicks += 1
-      if (activity.workTicks % actions.eatTicksPerUnit !== 0) return
-      inventory.food -= 1
-      needs.hunger = Math.min(100, needs.hunger + actions.foodValue)
-      remember(memory, { tick, type: 'ate' }, experienceCapacity)
-      events.push({ tick, type: 'human.ate', actors, data: { hunger: needs.hunger } })
-      if (inventory.food === 0 || needs.hunger >= actions.eatUntil) finish()
+    case 'eat':
+      workEat(world, human, events)
       return
-    }
     case 'socialize':
-      advanceSocialize(world, human, events, wasDeclined(world, human.id, activity.targetId!))
+      advanceSocialize(world, human, events, wasDeclined(world, human.id, human.activity.targetId!))
       return
     case 'converse':
       advanceConversation(world, human, events)
       return
-    case 'rest': {
-      const sheltered = listStructures(world).some((s) => contains(s, position))
-      const gain = sheltered ? actions.restInShelterPerTick : actions.restOutsidePerTick
-      needs.energy = Math.min(100, needs.energy + gain)
-      if (needs.energy < actions.restUntil) return
-      events.push({ tick, type: 'human.rested', actors, data: { sheltered } })
-      finish()
+    case 'rest':
+      workRest(world, human, events)
       return
-    }
   }
+}
+
+function workDrink(world: WorldState, human: Human, events: SimEvent[]): void {
+  const { needs, position, memory } = human
+  const { actions, experienceCapacity } = world.config
+  const { tick, map } = world
+  if (!neighbors4(map, position).some((p) => map.tiles[toIndex(map, p)] === 'water')) {
+    human.activity = idle(tick)
+    return
+  }
+  needs.thirst = Math.min(100, needs.thirst + actions.drinkPerTick)
+  if (needs.thirst < actions.drinkUntil) return
+  remember(memory, { tick, type: 'drank' }, experienceCapacity)
+  events.push({ tick, type: 'human.drank', actors: [human.id], data: { thirst: needs.thirst } })
+  human.activity = idle(tick)
+}
+
+function workGather(world: WorldState, human: Human, events: SimEvent[]): void {
+  const { activity, inventory } = human
+  const { actions } = world.config
+  const bush = world.resources[activity.targetId!]!
+  if (bush.kind !== 'food' || bush.amount === 0) {
+    giveUp(world, human, events)
+    return
+  }
+  activity.workTicks += 1
+  if (activity.workTicks % actions.gatherTicksPerUnit !== 0) return
+  bush.amount -= 1
+  inventory.food += 1
+  if (bush.amount === 0 || inventory.food >= actions.inventoryCapacity) {
+    human.activity = idle(world.tick)
+  }
+}
+
+function workEat(world: WorldState, human: Human, events: SimEvent[]): void {
+  const { activity, needs, inventory, memory } = human
+  const { actions, experienceCapacity } = world.config
+  const { tick } = world
+  activity.workTicks += 1
+  if (activity.workTicks % actions.eatTicksPerUnit !== 0) return
+  inventory.food -= 1
+  needs.hunger = Math.min(100, needs.hunger + actions.foodValue)
+  remember(memory, { tick, type: 'ate' }, experienceCapacity)
+  events.push({ tick, type: 'human.ate', actors: [human.id], data: { hunger: needs.hunger } })
+  if (inventory.food === 0 || needs.hunger >= actions.eatUntil) human.activity = idle(tick)
+}
+
+function workRest(world: WorldState, human: Human, events: SimEvent[]): void {
+  const { needs, position } = human
+  const { actions } = world.config
+  const { tick } = world
+  const sheltered = listStructures(world).some((s) => contains(s, position))
+  const gain = sheltered ? actions.restInShelterPerTick : actions.restOutsidePerTick
+  needs.energy = Math.min(100, needs.energy + gain)
+  if (needs.energy < actions.restUntil) return
+  events.push({ tick, type: 'human.rested', actors: [human.id], data: { sheltered } })
+  human.activity = idle(tick)
 }

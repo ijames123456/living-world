@@ -105,9 +105,6 @@ export type SimEvent = { tick: number; actors: string[] } & (
   | { type: 'human.confirmed_knowledge'; data: { what: Discovery } }
 )
 
-/** Outside influence on the world. V1 has none: the Creator only observes. */
-export type Command = never
-
 export interface TickResult {
   events: SimEvent[]
 }

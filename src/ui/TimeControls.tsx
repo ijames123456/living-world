@@ -28,7 +28,7 @@ export function TimeControls({ tick, paused, speed, effectiveSpeed, onPause, onS
       >
         {paused ? <Play size={16} aria-hidden /> : <Pause size={16} aria-hidden />}
       </button>
-      <div role="group" aria-label="ความเร็วเวลา" className="flex flex-wrap gap-1">
+      <fieldset aria-label="ความเร็วเวลา" className="m-0 flex min-w-0 flex-wrap gap-1 border-0 p-0">
         {SPEEDS.map((value) => (
           <button
             type="button"
@@ -40,7 +40,7 @@ export function TimeControls({ tick, paused, speed, effectiveSpeed, onPause, onS
             {value}×
           </button>
         ))}
-      </div>
+      </fieldset>
       {behind !== null && (
         <span className="whitespace-nowrap text-xs tabular-nums text-amber-400">
           {behind}
