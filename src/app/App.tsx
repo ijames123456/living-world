@@ -98,6 +98,13 @@ export function App() {
   )
 }
 
+const SAVE_LABELS = {
+  idle: 'บันทึก',
+  saved: 'บันทึกแล้ว',
+  failed: 'บันทึกไม่สำเร็จ',
+  badFile: 'บันทึก',
+} as const
+
 interface GameProps {
   store: SimulationStore
   onNewGame: () => void
@@ -115,6 +122,7 @@ function Game({ store, onNewGame, onImport }: GameProps) {
   const toggle = (id: PanelId) => setOpen((current) => ({ ...current, [id]: !current[id] }))
 
   const [saveNote, setSaveNote] = useState<'saved' | 'failed' | 'badFile' | null>(null)
+  const saveLabel = SAVE_LABELS[saveNote ?? 'idle']
   const flash = (note: 'saved' | 'failed' | 'badFile') => {
     setSaveNote(note)
     window.setTimeout(() => setSaveNote(null), 2000)
@@ -193,7 +201,7 @@ function Game({ store, onNewGame, onImport }: GameProps) {
               onClick={manualSave}
               className="whitespace-nowrap rounded border border-slate-600 px-2 py-1 text-sm text-slate-200 hover:bg-slate-700"
             >
-              {saveNote === 'saved' ? 'บันทึกแล้ว' : saveNote === 'failed' ? 'บันทึกไม่สำเร็จ' : 'บันทึก'}
+              {saveLabel}
             </button>
             <button
               type="button"

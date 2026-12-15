@@ -90,139 +90,143 @@ export function NewGameDialog({ replacesWorld, onCancel, onStart }: Props) {
 
   return (
     <div className="pointer-events-auto absolute inset-0 z-10 flex items-center justify-center bg-slate-950/70 p-3">
-      <form
-        role="dialog"
+      <dialog
+        open
         aria-modal="true"
         aria-labelledby={titleId}
-        className="flex max-h-full w-full max-w-lg flex-col gap-4 overflow-y-auto rounded-lg border border-slate-700 bg-slate-900 p-4 text-slate-100 shadow-xl"
-        onSubmit={(event) => {
-          event.preventDefault()
-          try {
-            setFailed(false)
-            onStart(normalizeOptions(options))
-          } catch (error) {
-            // The world could not be built (for example no room to place every human); keep the dialog open.
-            console.error('New game failed', error)
-            setFailed(true)
-          }
-        }}
+        className="static m-0 max-h-full w-full max-w-lg overflow-y-auto rounded-lg border border-slate-700 bg-slate-900 p-4 text-slate-100 shadow-xl"
       >
-        <header className="flex flex-col gap-1">
-          <h2 id={titleId} className="m-0 text-lg font-semibold">
-            เริ่มโลกใหม่
-          </h2>
-          <p className="m-0 text-xs text-slate-400">เลือกความยากแล้วกดเริ่ม ค่าอื่นปรับทีหลังได้</p>
-        </header>
+        <form
+          className="flex flex-col gap-4"
+          onSubmit={(event) => {
+            event.preventDefault()
+            try {
+              setFailed(false)
+              onStart(normalizeOptions(options))
+            } catch (error) {
+              // The world could not be built (for example no room to place every human); keep the dialog open.
+              console.error('New game failed', error)
+              setFailed(true)
+            }
+          }}
+        >
+          <header className="flex flex-col gap-1">
+            <h2 id={titleId} className="m-0 text-lg font-semibold">
+              เริ่มโลกใหม่
+            </h2>
+            <p className="m-0 text-xs text-slate-400">เลือกความยากแล้วกดเริ่ม ค่าอื่นปรับทีหลังได้</p>
+          </header>
 
-        {replacesWorld && (
-          <p
-            role="alert"
-            className="m-0 flex items-center gap-2 rounded border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-300"
-          >
-            <TriangleAlert size={16} aria-hidden className="shrink-0" />
-            โลกที่บันทึกไว้จะถูกแทนที่
-          </p>
-        )}
-
-        <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
-          <legend className="mb-2 p-0 text-sm text-slate-300">ความยาก</legend>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-            {(Object.keys(PRESETS) as PresetId[]).map((id) => (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={preset === id}
-                onClick={() => patch(PRESETS[id])}
-                className={`flex min-h-9 cursor-pointer flex-col gap-1 rounded border p-3 text-left ${FOCUS_RING} ${
-                  preset === id
-                    ? 'border-sky-400 bg-sky-500/20 text-sky-200'
-                    : 'border-slate-600 bg-slate-800 hover:bg-slate-700'
-                }`}
-              >
-                <span className="text-sm font-semibold">{PRESET_INFO[id].label}</span>
-                <span className="text-xs text-slate-300">{PRESET_INFO[id].description}</span>
-                <span className="text-xs tabular-nums text-slate-400">{presetSummary(id)}</span>
-              </button>
-            ))}
-          </div>
-        </fieldset>
-
-        {rangeField(HUMAN_FIELD)}
-
-        <section className="flex flex-col gap-3">
-          <h3 className="m-0 text-sm font-normal">
-            <button
-              type="button"
-              aria-expanded={detailOpen}
-              aria-controls={detailOpen ? detailId : undefined}
-              onClick={() => setDetailOpen((open) => !open)}
-              className={`flex w-full cursor-pointer items-center gap-2 rounded px-2 py-2 text-left text-slate-300 hover:bg-slate-800 ${FOCUS_RING}`}
+          {replacesWorld && (
+            <p
+              role="alert"
+              className="m-0 flex items-center gap-2 rounded border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-300"
             >
-              {detailOpen ? <ChevronDown size={16} aria-hidden /> : <ChevronRight size={16} aria-hidden />}
-              <span className="flex-1">ปรับละเอียด</span>
-              {preset === null && <span className="text-xs text-sky-300">ปรับเอง</span>}
-            </button>
-          </h3>
-          {detailOpen && (
-            <div id={detailId} className="flex flex-col gap-4 px-2">
-              {DETAIL_FIELDS.map(rangeField)}
+              <TriangleAlert size={16} aria-hidden className="shrink-0" />
+              โลกที่บันทึกไว้จะถูกแทนที่
+            </p>
+          )}
+
+          <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
+            <legend className="mb-2 p-0 text-sm text-slate-300">ความยาก</legend>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+              {(Object.keys(PRESETS) as PresetId[]).map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={preset === id}
+                  onClick={() => patch(PRESETS[id])}
+                  className={`flex min-h-9 cursor-pointer flex-col gap-1 rounded border p-3 text-left ${FOCUS_RING} ${
+                    preset === id
+                      ? 'border-sky-400 bg-sky-500/20 text-sky-200'
+                      : 'border-slate-600 bg-slate-800 hover:bg-slate-700'
+                  }`}
+                >
+                  <span className="text-sm font-semibold">{PRESET_INFO[id].label}</span>
+                  <span className="text-xs text-slate-300">{PRESET_INFO[id].description}</span>
+                  <span className="text-xs tabular-nums text-slate-400">{presetSummary(id)}</span>
+                </button>
+              ))}
             </div>
-          )}
-        </section>
+          </fieldset>
 
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="text-slate-300">Seed</span>
-          <span className="flex gap-2">
-            <input
-              type="number"
-              min={1}
-              max={MAX_SEED}
-              value={options.seed}
-              onChange={(event) => patch({ seed: event.target.valueAsNumber })}
-              className={`min-w-0 flex-1 rounded border border-slate-600 bg-slate-800 px-2 py-2 tabular-nums ${FOCUS_RING}`}
-            />
-            <button
-              type="button"
-              onClick={() => patch({ seed: randomSeed() })}
-              className={`flex cursor-pointer items-center gap-1 whitespace-nowrap rounded border border-slate-600 px-3 py-2 hover:bg-slate-700 ${FOCUS_RING}`}
+          {rangeField(HUMAN_FIELD)}
+
+          <section className="flex flex-col gap-3">
+            <h3 className="m-0 text-sm font-normal">
+              <button
+                type="button"
+                aria-expanded={detailOpen}
+                aria-controls={detailOpen ? detailId : undefined}
+                onClick={() => setDetailOpen((open) => !open)}
+                className={`flex w-full cursor-pointer items-center gap-2 rounded px-2 py-2 text-left text-slate-300 hover:bg-slate-800 ${FOCUS_RING}`}
+              >
+                {detailOpen ? <ChevronDown size={16} aria-hidden /> : <ChevronRight size={16} aria-hidden />}
+                <span className="flex-1">ปรับละเอียด</span>
+                {preset === null && <span className="text-xs text-sky-300">ปรับเอง</span>}
+              </button>
+            </h3>
+            {detailOpen && (
+              <div id={detailId} className="flex flex-col gap-4 px-2">
+                {DETAIL_FIELDS.map(rangeField)}
+              </div>
+            )}
+          </section>
+
+          <label className="flex flex-col gap-1 text-sm">
+            <span className="text-slate-300">Seed</span>
+            <span className="flex gap-2">
+              <input
+                type="number"
+                min={1}
+                max={MAX_SEED}
+                value={options.seed}
+                onChange={(event) => patch({ seed: event.target.valueAsNumber })}
+                className={`min-w-0 flex-1 rounded border border-slate-600 bg-slate-800 px-2 py-2 tabular-nums ${FOCUS_RING}`}
+              />
+              <button
+                type="button"
+                onClick={() => patch({ seed: randomSeed() })}
+                className={`flex cursor-pointer items-center gap-1 whitespace-nowrap rounded border border-slate-600 px-3 py-2 hover:bg-slate-700 ${FOCUS_RING}`}
+              >
+                <Dices size={16} aria-hidden />
+                สุ่ม
+              </button>
+            </span>
+            <span className="text-xs text-slate-400">
+              1 ถึง {MAX_SEED.toLocaleString()} · seed เดียวกันได้โลกเดียวกัน
+            </span>
+          </label>
+
+          {failed && (
+            <p
+              role="alert"
+              className="m-0 rounded border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-red-300"
             >
-              <Dices size={16} aria-hidden />
-              สุ่ม
-            </button>
-          </span>
-          <span className="text-xs text-slate-400">
-            1 ถึง {MAX_SEED.toLocaleString()} · seed เดียวกันได้โลกเดียวกัน
-          </span>
-        </label>
-
-        {failed && (
-          <p
-            role="alert"
-            className="m-0 rounded border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-red-300"
-          >
-            สร้างโลกด้วยค่านี้ไม่สำเร็จ ลองเปลี่ยน seed หรือลดจำนวนมนุษย์
-          </p>
-        )}
-
-        <div className="flex justify-end gap-2">
-          {onCancel && (
-            <button
-              type="button"
-              onClick={onCancel}
-              className={`min-h-9 cursor-pointer rounded border border-slate-600 px-4 text-sm hover:bg-slate-700 ${FOCUS_RING}`}
-            >
-              ยกเลิก
-            </button>
+              สร้างโลกด้วยค่านี้ไม่สำเร็จ ลองเปลี่ยน seed หรือลดจำนวนมนุษย์
+            </p>
           )}
-          <button
-            type="submit"
-            autoFocus
-            className={`min-h-9 cursor-pointer rounded bg-sky-600 px-5 text-sm font-medium hover:bg-sky-500 ${FOCUS_RING}`}
-          >
-            เริ่ม
-          </button>
-        </div>
-      </form>
+
+          <div className="flex justify-end gap-2">
+            {onCancel && (
+              <button
+                type="button"
+                onClick={onCancel}
+                className={`min-h-9 cursor-pointer rounded border border-slate-600 px-4 text-sm hover:bg-slate-700 ${FOCUS_RING}`}
+              >
+                ยกเลิก
+              </button>
+            )}
+            <button
+              type="submit"
+              autoFocus
+              className={`min-h-9 cursor-pointer rounded bg-sky-600 px-5 text-sm font-medium hover:bg-sky-500 ${FOCUS_RING}`}
+            >
+              เริ่ม
+            </button>
+          </div>
+        </form>
+      </dialog>
     </div>
   )
 }
