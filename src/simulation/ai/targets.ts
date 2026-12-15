@@ -214,7 +214,7 @@ const centreOf = ({ pos, size }: Place): TilePos => {
 
 /**
  * The tiles to build beside, or null when the human does not want to build (T-030b): it is
- * tired and either knows no shelter at all (T-030c: it builds beside where it stands) or knows
+ * tired and either knows no shelter at all (T-030c: it builds beside its birthplace, D-066) or knows
  * fewer than `maxShelters` shelters and every remembered shelter near enough to rest in turned
  * it away recently (it builds beside those). Only memory is read: the human cannot know how
  * full a shelter is until it tries to get in, nor whether a shelter exists that it never saw.
@@ -226,8 +226,9 @@ export function buildAnchors(input: DecisionInput): TilePos[] | null {
   const failed = input.memory.buildFailedTick
   if (failed !== undefined && input.tick - failed < config.ai.buildRetryTicks) return null
   const shelters = knownShelters(input)
-  // No shelter known (the start state without a starting shelter): the site is near here.
-  if (shelters.length === 0) return [{ ...self.position }]
+  // No shelter known (the start state without a starting shelter): the site is near the
+  // birthplace, so the shelters of those born together end up together (D-066).
+  if (shelters.length === 0) return [{ ...(input.memory.origin ?? self.position) }]
   // Cheap check first: with no shelter believed full there is always room or nothing near.
   if (shelters.length >= config.maxShelters || !shelters.some(([, place]) => believedFull(place, input))) {
     return null

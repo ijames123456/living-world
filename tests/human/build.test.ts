@@ -317,6 +317,14 @@ describe('planning to rest and build (T-030b)', () => {
     expect(buildAnchors(input(memory, 50))).toBeNull()
   })
 
+  it('builds its first shelter beside its birthplace (D-066)', () => {
+    const memory = field()
+    delete memory.places['shelter-1']
+    expect(buildAnchors(input(memory, 50))).toEqual([{ x: 5, y: 50 }])
+    memory.origin = { x: 30, y: 45 }
+    expect(buildAnchors(input(memory, 50))).toEqual([{ x: 30, y: 45 }])
+  })
+
   it('does not want to build once it knows maxShelters shelters', () => {
     const memory = field()
     for (let i = 2; i <= DEFAULT_CONFIG.maxShelters; i++) {
