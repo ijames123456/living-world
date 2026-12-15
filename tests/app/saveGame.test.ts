@@ -209,6 +209,17 @@ describe('saveGame', () => {
     for (let i = 0; i < 50; i++) expect(tick(loaded).events).toEqual(tick(world).events)
   })
 
+  it('loads a schema 5 save and drops a save with a bad startingShelter (T-030c review)', async () => {
+    const store = fakeStore()
+    const world = createWorld({ seed: 6 })
+    store.data.set(SAVE_RECORD, { schema: 5, world: structuredClone(world) })
+    expect(await loadWorld(store)).toEqual(world)
+    const bad = structuredClone(world) as unknown as { config: Record<string, unknown> }
+    bad.config.startingShelter = 'yes'
+    store.data.set(SAVE_RECORD, { schema: SAVE_SCHEMA, world: bad })
+    expect(await loadWorld(store)).toBeNull()
+  })
+
   it('keeps a New Game world without a starting shelter through a save and load (T-030c)', async () => {
     const store = fakeStore()
     const world = createWorld({ seed: 4, sim: toSimConfig(normalizeOptions({ seed: 4 })) })

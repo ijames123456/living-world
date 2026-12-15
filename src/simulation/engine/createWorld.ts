@@ -51,19 +51,22 @@ function placeHumansAndReach(
 ): { spawnPoints: TilePos[]; reached: boolean[] } {
   const firstShores = shores.map((shore) => shore[0]!)
   let spawnPoints: TilePos[]
+  let reached: boolean[]
   if (hasStartingShelter(config)) {
     spawnPoints = placeSpawns(layout, config, map, base, bushes)
     ensureReachable(map, base, [...spawnPoints, ...bushes, ...firstShores])
+    reached = reachableFrom(map, base)
   } else {
     ensureReachable(map, base, [...bushes, ...firstShores])
+    reached = reachableFrom(map, base)
     const blocked = new Set(bushes.map((pos) => toIndex(map, pos)))
     const rng = createRng(deriveSeed(seed, 'spawns'))
-    spawnPoints = placeSpawnsAnywhere(rng, map, reachableFrom(map, base), blocked, config.humanCount)
+    spawnPoints = placeSpawnsAnywhere(rng, map, reached, blocked, config.humanCount)
   }
   if (spawnPoints.length < config.humanCount) {
     throw new Error(`Only ${spawnPoints.length} spawn tiles for ${config.humanCount} humans`)
   }
-  return { spawnPoints, reached: reachableFrom(map, base) }
+  return { spawnPoints, reached }
 }
 
 export function createWorld({ seed, sim = DEFAULT_CONFIG }: WorldConfig): WorldState {

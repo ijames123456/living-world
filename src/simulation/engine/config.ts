@@ -307,6 +307,10 @@ export function hasStartingShelter(config: SimConfig): boolean {
 
 /** Throws a clear error for a config the simulation cannot run (T-030b review). */
 export function validateConfig(config: SimConfig): void {
+  const { startingShelter } = config
+  if (startingShelter !== undefined && typeof startingShelter !== 'boolean') {
+    throw new TypeError(`startingShelter must be a boolean when set, got ${JSON.stringify(startingShelter)}`)
+  }
   const { woodInventoryCapacity, buildWoodCost } = config.actions
   if (woodInventoryCapacity < buildWoodCost) {
     throw new Error(

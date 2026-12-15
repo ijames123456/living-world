@@ -440,6 +440,17 @@ describe('config validation (T-030b review)', () => {
     expect(() => createWorld({ seed: 1, sim: config })).toThrow(/buildWoodCost/)
     expect(() => validateConfig(DEFAULT_CONFIG)).not.toThrow()
   })
+
+  it('rejects a startingShelter that is not a boolean (T-030c review)', () => {
+    for (const bad of ['no', 0, null]) {
+      const config = structuredClone(DEFAULT_CONFIG) as unknown as Record<string, unknown>
+      config.startingShelter = bad
+      expect(() => validateConfig(config as unknown as SimConfig)).toThrow(/startingShelter/)
+      expect(() => createWorld({ seed: 1, sim: config as unknown as SimConfig })).toThrow(/startingShelter/)
+    }
+    expect(() => validateConfig({ ...DEFAULT_CONFIG, startingShelter: false })).not.toThrow()
+    expect(() => validateConfig({ ...DEFAULT_CONFIG, startingShelter: true })).not.toThrow()
+  })
 })
 
 describe('building with no shelter known (T-030c)', () => {
