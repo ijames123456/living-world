@@ -129,6 +129,8 @@ C8, C9, C10 and C12 run in parallel worktrees (`../lw-cN`), then C11, then C6 an
 
 All three themes are in V2 scope (D-051), built in the order below, one milestone each. Excluded from V1. Each theme needs its own design and approval before cards are written.
 
+The V2 scope, status per theme and cross-theme constraints are in `docs/specifications/V2_SPEC.md`.
+
 | Theme | Why | Cost |
 |---|---|---|
 | Knowledge transfer in conversation (recommended) | Builds directly on Socialize; memory is already discrete facts | Low to medium |
