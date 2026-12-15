@@ -103,6 +103,8 @@ export interface SimConfig {
     acceptAbove: number
     /** Largest seeded random change added to the answer score, either way. */
     answerNoise: number
+    /** Taken off the answer score while the human is gathering, resting or seeking while exploring. */
+    busyPenalty: number
     /**
      * Weight of walking home when lonely, with no partner to approach and home beyond
      * `ai.roamRadius` (D-049).
@@ -186,6 +188,7 @@ export const DEFAULT_CONFIG: SimConfig = {
     retryAfterTicks: 120,
     acceptAbove: 0.4,
     answerNoise: 0.1,
+    busyPenalty: 0.1,
     lonelyHomeWeight: 1.2,
   },
 }

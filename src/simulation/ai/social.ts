@@ -10,8 +10,6 @@ import { begin, route } from './targets'
 
 type SeenHuman = Percepts['humans'][number]
 
-const BUSY_PENALTY = 0.2
-
 /** Doing something that cannot be interrupted, or seeking someone else. */
 function occupied(seen: SeenHuman, selfId: string): boolean {
   const { activity, targetId } = seen
@@ -147,7 +145,7 @@ export function answerInvitation(
     (1 - needs.social / 100) * (0.5 + personality.sociability) +
     (memory.humans[inviter.id]?.affinity ?? 0) / 200 +
     (nextFloat(rng) * 2 - 1) * config.social.answerNoise -
-    (busy ? BUSY_PENALTY : 0)
+    (busy ? config.social.busyPenalty : 0)
   return { initiatorId: inviter.id, accept: score > config.social.acceptAbove }
 }
 
