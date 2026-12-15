@@ -34,7 +34,7 @@ const LEAVE_NOW = 1
  */
 const BUILD_WEIGHT = 0.5
 
-/** Weight of giving food at neutral generosity (D-065): above an ordinary explore. */
+/** Weight of giving food at neutral generosity (D-069): above an ordinary explore. */
 const SHARE_WEIGHT = 0.9
 
 const urgency =(need: number) => (1 - need / 100) ** 2
@@ -174,7 +174,7 @@ function considerSocial(input: DecisionInput, picker: Picker): void {
   }
 }
 
-/** Offers giving food to the most liked hungry human in view; ties go to the lowest id (D-065). */
+/** Offers giving food to the most liked hungry human in view; ties go to the lowest id (D-069). */
 function considerShare(input: DecisionInput, picker: Picker): void {
   const { generosity } = input.self.personality
   let best: { score: number; activity: Activity } | null = null

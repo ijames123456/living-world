@@ -32,7 +32,7 @@ const offer = (world: WorldState, giver: ReturnType<typeof pair>['giver'], targe
   return events
 }
 
-describe('sharing food (D-065)', () => {
+describe('sharing food (D-069)', () => {
   it('gives one food to a hungry human in view', () => {
     const { world, giver, receiver } = pair()
     expect(sharesIn(world, 3).map((e) => e.actors)).toEqual([[giver.id, receiver.id]])

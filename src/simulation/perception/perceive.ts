@@ -18,7 +18,7 @@ export interface SeenHuman {
   pos: TilePos
   activity: Activity['kind']
   targetId: string | null
-  /** Looks hungry; only set while food sharing is on (D-065). */
+  /** Looks hungry; only set while food sharing is on (D-069). */
   hungry?: boolean
 }
 

@@ -24,7 +24,7 @@ export const SAVE_SCHEMA = 8
  * `mergeConfig` gives every save. Schema 6 (T-030c) adds the optional `config.startingShelter`;
  * a schema 5 save has none, which means true, so it needs nothing. Older code drops a
  * schema 6 save (one-way, D-062, D-063). Schema 7 (D-064) adds three traits; older humans get
- * the neutral 0.5, which changes nothing in how they behave. Schema 8 (D-065) adds food sharing:
+ * the neutral 0.5, which changes nothing in how they behave. Schema 8 (D-069) adds food sharing:
  * the config default (off) is all an older save needs.
  */
 const OLDEST_UPGRADABLE_SCHEMA = 1

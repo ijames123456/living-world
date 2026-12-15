@@ -26,13 +26,13 @@ export interface Place {
 export interface HumanMemory {
   lastSeenTick: number
   lastSeenPos: TilePos
-  /** -100..100, 0 is neutral. Changed by conversation and by sharing food (D-065). */
+  /** -100..100, 0 is neutral. Changed by conversation and by sharing food (D-069). */
   affinity: number
   /** 0..100. */
   familiarity: number
   /** The last conversation or decline between the two, if any. */
   lastInteractionTick: number | null
-  /** The last time food passed between the two, either way (D-065). Kept apart so talking goes on. */
+  /** The last time food passed between the two, either way (D-069). Kept apart so talking goes on. */
   lastSharedTick?: number
 }
 
