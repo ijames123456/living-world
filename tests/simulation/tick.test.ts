@@ -38,7 +38,9 @@ describe('tick', () => {
     const world = createWorld({ seed: 1 })
     const human = firstHuman(world)
     human.needs.thirst = 20.05
-    const events = run(world, 3).filter((e) => e.actors[0] === human.id)
+    const events = run(world, 3).filter(
+      (e) => e.actors[0] === human.id && e.type === 'human.need_critical',
+    )
     expect(events).toEqual([
       { tick: 1, type: 'human.need_critical', actors: [human.id], data: { need: 'thirst' } },
     ])

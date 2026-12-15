@@ -1,4 +1,5 @@
-import type { Archetype, Human, NeedKind, Traits } from '../simulation/engine/types'
+import type { HumanView } from '../app/store'
+import type { Activity, Archetype, NeedKind, Traits } from '../simulation/engine/types'
 
 const ARCHETYPE_LABELS: Record<Archetype, string> = {
   explorer: 'นักสำรวจ',
@@ -20,8 +21,13 @@ const TRAIT_LABELS: Record<keyof Traits, string> = {
   caution: 'ความระวัง',
 }
 
+const ACTIVITY_LABELS: Record<Activity['kind'], string> = {
+  idle: 'ว่าง',
+  explore: 'กำลังสำรวจ',
+}
+
 interface Props {
-  humans: Human[]
+  humans: HumanView[]
   selectedId: string | null
   onSelect: (id: string) => void
 }
@@ -50,11 +56,33 @@ export function HumanInspector({ humans, selectedId, onSelect }: Props) {
   )
 }
 
-function Details({ human }: { human: Human }) {
+function Details({ human }: { human: HumanView }) {
   return (
     <>
       <h2>{human.identity.name}</h2>
       <p>{ARCHETYPE_LABELS[human.identity.archetype]}</p>
+      <p>{ACTIVITY_LABELS[human.activity.kind]}</p>
+      <h3>ความรู้</h3>
+      <table>
+        <tbody>
+          <tr>
+            <td>สำรวจแผนที่แล้ว</td>
+            <td>{Math.floor(human.knowledge.explored * 100)}%</td>
+          </tr>
+          <tr>
+            <td>แหล่งน้ำ</td>
+            <td>{human.knowledge.water ? 'รู้แล้ว' : 'ยังไม่รู้'}</td>
+          </tr>
+          <tr>
+            <td>ที่พัก</td>
+            <td>{human.knowledge.shelter ? 'รู้แล้ว' : 'ยังไม่รู้'}</td>
+          </tr>
+          <tr>
+            <td>พุ่มอาหารที่รู้จัก</td>
+            <td>{human.knowledge.food}</td>
+          </tr>
+        </tbody>
+      </table>
       <h3>ความต้องการ</h3>
       <table>
         <tbody>

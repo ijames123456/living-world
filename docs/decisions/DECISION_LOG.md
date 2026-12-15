@@ -33,3 +33,7 @@ Only the Product Owner can change a confirmed decision. Add new entries; do not 
 | D-027 | 2026-12-15 | Traits are curiosity, sociability, diligence and caution: archetype base value plus seeded variation of up to 0.15. |
 | D-028 | 2026-12-15 | UI labels are in Thai; character names are in English. |
 | D-029 | 2026-12-15 | While hunger or thirst is critical, energy drains 1.5× faster and movement speed is 0.5×. Details D-008. |
+| D-030 | 2026-12-15 | T-006 is split into 006a (perception, memory, movement, Explore) and 006b (priority rules, Utility AI, survival actions), with approval between. |
+| D-031 | 2026-12-15 | Humans start knowing only what they see; water and food must be discovered. |
+| D-032 | 2026-12-15 | Until Socialize exists (T-007), the social need drains with no action and no effect. |
+| D-033 | 2026-12-15 | Balance defaults, adjustable after observation: vision radius 6, 1 tile per tick, drink +10 per tick, gather 1 unit per 3 ticks, inventory 5, 1 food = +30 hunger, rest +0.25 per tick in shelter and +0.15 outside, food regrows 1 unit per bush per 6 hours. |

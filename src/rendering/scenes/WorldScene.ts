@@ -17,6 +17,9 @@ export interface WorldView {
   readonly world: WorldState
   selectedHumanId(): string | null
   selectHuman(id: string): void
+  previousPosition(id: string): { x: number; y: number } | undefined
+  /** Progress towards the next tick, 0..1. */
+  alpha(): number
 }
 
 const centre = (tile: number) => (tile + 0.5) * TILE_PIXELS
@@ -35,8 +38,10 @@ export class WorldScene extends Phaser.Scene {
     this.humanLayer = this.add.graphics()
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
       // Hit areas of neighbours overlap, so take the nearest human.
-      const offset = ({ position }: Human) =>
-        Math.hypot(pointer.x - centre(position.x), pointer.y - centre(position.y))
+      const offset = (human: Human) => {
+        const { x, y } = this.drawnPosition(human)
+        return Math.hypot(pointer.x - x, pointer.y - y)
+      }
       const nearest = listHumans(this.view.world).sort((a, b) => offset(a) - offset(b))[0]
       if (nearest && offset(nearest) <= TILE_PIXELS) this.view.selectHuman(nearest.id)
     })
@@ -45,8 +50,7 @@ export class WorldScene extends Phaser.Scene {
   update(): void {
     this.humanLayer.clear()
     for (const human of listHumans(this.view.world)) {
-      const x = centre(human.position.x)
-      const y = centre(human.position.y)
+      const { x, y } = this.drawnPosition(human)
       this.humanLayer.fillStyle(human.identity.appearance.colour)
       this.humanLayer.fillCircle(x, y, TILE_PIXELS * 0.5)
       this.humanLayer.lineStyle(1, 0x000000)
@@ -55,6 +59,16 @@ export class WorldScene extends Phaser.Scene {
         this.humanLayer.lineStyle(2, 0xffffff)
         this.humanLayer.strokeCircle(x, y, TILE_PIXELS)
       }
+    }
+  }
+
+  /** Pixel position, interpolated between the last two ticks. */
+  private drawnPosition({ id, position }: Human): { x: number; y: number } {
+    const from = this.view.previousPosition(id) ?? position
+    const alpha = this.view.alpha()
+    return {
+      x: centre(from.x + (position.x - from.x) * alpha),
+      y: centre(from.y + (position.y - from.y) * alpha),
     }
   }
 

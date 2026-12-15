@@ -12,6 +12,11 @@ export class SimulationClock {
   speed: Speed = 1
   private accumulated = 0
 
+  /** Progress towards the next tick, 0..1. Rendering interpolates with it. */
+  get alpha(): number {
+    return this.accumulated / MS_PER_TICK
+  }
+
   advance(elapsedMs: number): number {
     if (this.paused) return 0
     this.accumulated += elapsedMs * this.speed

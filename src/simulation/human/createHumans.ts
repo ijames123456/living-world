@@ -2,6 +2,8 @@ import { createRng, deriveSeed, nextFloat, nextInt, type RngState } from '../../
 import type { TilePos } from '../../shared/utils/grid'
 import type { SimConfig } from '../engine/config'
 import type { Archetype, Human, Traits } from '../engine/types'
+import { createMemory } from '../memory/memory'
+import { idle } from './activity'
 
 const ARCHETYPES: Archetype[] = ['explorer', 'settler', 'social']
 
@@ -59,6 +61,8 @@ export function createHumans(
       },
       position: { ...spawn },
       inventory: { food: 0 },
+      memory: createMemory(config.mapSize * config.mapSize),
+      activity: idle(0),
       status: { critical: [], speedMultiplier: 1 },
     }
   })

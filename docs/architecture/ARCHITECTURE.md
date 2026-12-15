@@ -153,7 +153,7 @@ Actions: Explore, Gather Food, Eat, Drink Water, Rest, Socialize (D-007).
 
 ### 4.6 Movement
 
-A* on the 4-direction tile grid, over passable tiles. Humans path only to targets they know. Explore picks the nearest unknown frontier, with a personality bias. Critical needs lower `speedMultiplier` (D-008): a human moves one tile every N ticks.
+Breadth-first search on the 4-direction tile grid (same path lengths as A* on a uniform grid), over remembered passable tiles. Humans path only to targets they know. Explore picks the nearest unknown frontier, with a personality bias. Critical needs lower `speedMultiplier` (D-008): a human moves one tile every N ticks.
 
 ### 4.7 Social (`simulation/social`)
 

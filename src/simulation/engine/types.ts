@@ -1,3 +1,5 @@
+import type { Activity } from '../human/activity'
+import type { Memory } from '../memory/memory'
 import type { RngState } from '../../shared/rng/rng'
 import type { GridSize, TilePos } from '../../shared/utils/grid'
 import type { SimConfig } from './config'
@@ -61,15 +63,17 @@ export interface Human {
   needs: Needs
   position: TilePos
   inventory: { food: number }
+  memory: Memory
+  activity: Activity
   status: { critical: NeedKind[]; speedMultiplier: number }
 }
 
-export interface SimEvent {
-  tick: number
-  type: 'human.need_critical'
-  actors: string[]
-  data: { need: NeedKind }
-}
+export type Discovery = 'water' | 'food' | 'shelter'
+
+export type SimEvent = { tick: number; actors: string[] } & (
+  | { type: 'human.need_critical'; data: { need: NeedKind } }
+  | { type: 'human.discovered'; data: { what: Discovery } }
+)
 
 /** Outside influence on the world. V1 has none: the Creator only observes. */
 export type Command = never
@@ -91,3 +95,6 @@ export interface WorldState {
   humans: Record<string, Human>
   nextId: number
 }
+
+export type { Activity } from '../human/activity'
+export type { Memory } from '../memory/memory'

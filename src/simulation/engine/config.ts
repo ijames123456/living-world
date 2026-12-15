@@ -17,6 +17,12 @@ export interface SimConfig {
   foodCapacity: number
   shelterSize: number
   humanCount: number
+  visionRadius: number
+  tilesPerTick: number
+  /** How many steps a frontier may be further away per unseen tile it would reveal. */
+  exploreGain: number
+  /** Personal experiences kept per human. */
+  experienceCapacity: number
   needs: {
     /** Points lost per tick (one simulated minute). */
     drainPerTick: Record<NeedKind, number>
@@ -43,6 +49,10 @@ export const DEFAULT_CONFIG: SimConfig = {
   foodCapacity: 5,
   shelterSize: 3,
   humanCount: 3,
+  visionRadius: 6,
+  tilesPerTick: 1,
+  exploreGain: 1,
+  experienceCapacity: 20,
   needs: {
     // Simulated hours from full to empty: 24, 16, 20, 32 (D-026).
     drainPerTick: {

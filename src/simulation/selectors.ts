@@ -19,3 +19,21 @@ export function listStructures(world: WorldState): Structure[] {
 export function listHumans(world: WorldState): Human[] {
   return Object.values(world.humans).sort(byId)
 }
+
+export interface Knowledge {
+  /** Share of the map this human has seen, 0..1. */
+  explored: number
+  water: boolean
+  shelter: boolean
+  food: number
+}
+
+export function getKnowledge({ memory }: Human): Knowledge {
+  const places = Object.values(memory.places)
+  return {
+    explored: memory.tiles.filter((tile) => tile !== null).length / memory.tiles.length,
+    water: memory.tiles.includes('water'),
+    shelter: places.some((place) => place.kind === 'shelter'),
+    food: places.filter((place) => place.kind === 'food').length,
+  }
+}

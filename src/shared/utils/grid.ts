@@ -81,3 +81,24 @@ export function floodFill(
   }
   return reached
 }
+
+/** Steps from `start` to every tile through 4-connected passable tiles; -1 if unreachable. */
+export function stepsFrom(
+  size: GridSize,
+  start: TilePos,
+  isPassable: (pos: TilePos) => boolean,
+): number[] {
+  const steps = new Array<number>(size.width * size.height).fill(-1)
+  const queue: TilePos[] = [start]
+  steps[toIndex(size, start)] = 0
+  for (let head = 0; head < queue.length; head++) {
+    const current = queue[head]!
+    for (const next of neighbors4(size, current)) {
+      const index = toIndex(size, next)
+      if (steps[index] !== -1 || !isPassable(next)) continue
+      steps[index] = steps[toIndex(size, current)]! + 1
+      queue.push(next)
+    }
+  }
+  return steps
+}

@@ -31,3 +31,14 @@ describe('SimulationClock', () => {
     expect(clock.advance(0)).toBe(0)
   })
 })
+
+describe('SimulationClock alpha', () => {
+  it('is the progress towards the next tick and freezes while paused', () => {
+    const clock = new SimulationClock()
+    clock.advance(1250)
+    expect(clock.alpha).toBeCloseTo(0.25)
+    clock.paused = true
+    clock.advance(500)
+    expect(clock.alpha).toBeCloseTo(0.25)
+  })
+})
