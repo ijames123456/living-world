@@ -64,6 +64,7 @@ export class SimulationStore {
   private nextEventId = 1
   private readonly eventCapacity: number
   private readonly now: () => number
+  private readonly sinks = new Set<(events: readonly SimEvent[]) => void>()
   private snapshot: Snapshot
 
   constructor(
@@ -104,17 +105,26 @@ export class SimulationStore {
     const limited = budgetMs !== Infinity
     const deadline = limited ? this.now() + budgetMs : Infinity
     let ran = 0
+    const batch: SimEvent[] = []
     while (ran < count && (ran === 0 || !limited || this.now() < deadline)) {
       this.rememberPositions()
       for (const event of tick(this.world).events) {
         this.events.push({ ...event, id: this.nextEventId++ })
+        batch.push(event)
       }
       ran++
     }
     if (ran === 0) return 0
     this.events.splice(0, this.events.length - this.eventCapacity)
+    for (const sink of this.sinks) sink(batch)
     this.publish()
     return ran
+  }
+
+  /** Receives every event of each run of ticks, not only the last `eventCapacity`. Returns a remove function. */
+  addEventSink(sink: (events: readonly SimEvent[]) => void): () => void {
+    this.sinks.add(sink)
+    return () => this.sinks.delete(sink)
   }
 
   subscribe = (listener: () => void): (() => void) => {

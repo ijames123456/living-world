@@ -36,6 +36,7 @@
 | T-030 | Build shelter action (planned, not started; see plan below) | RED | Plan recorded, awaiting owner approval of scope |
 | T-031 | New archetype dimensions and 3 new archetypes (planned, not started; see plan below) | RED | Plan recorded, awaiting owner approval of scope |
 | T-032 | Stale knowledge config in old saves, `SAVE_SCHEMA` 3 (D-057) | GREEN | Done, not committed |
+| T-033 | Dev world log per world id, pruned after 24 h (D-058) | YELLOW | Done, not committed |
 
 ### T-031 plan: archetype dimensions and new archetypes
 
