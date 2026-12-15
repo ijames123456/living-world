@@ -94,9 +94,10 @@ export class SimulationStore {
    * least one tick always runs, so the world keeps moving.
    */
   runTicks(count: number, budgetMs: number = Infinity): number {
-    const deadline = this.now() + budgetMs
+    const limited = budgetMs !== Infinity
+    const deadline = limited ? this.now() + budgetMs : Infinity
     let ran = 0
-    while (ran < count && (ran === 0 || this.now() < deadline)) {
+    while (ran < count && (ran === 0 || !limited || this.now() < deadline)) {
       this.rememberPositions()
       for (const event of tick(this.world).events) {
         this.events.push({ ...event, id: this.nextEventId++ })

@@ -28,7 +28,8 @@ describe('SimulationStore', () => {
 
     it('stops when the budget is spent and reports how many ticks ran', () => {
       const store = new SimulationStore(createWorld({ seed: 3 }), 200, steppedClock(5))
-      // deadline = 5 + 12 = 17; reads give 10, 15, 20, so ticks 1..2 run
+      // Deadline is 5 + 12 = 17. Tick 1 runs without a read; reads of 10 and 15
+      // allow ticks 2 and 3; the read of 20 stops the loop.
       expect(store.runTicks(100, 12)).toBe(3)
       expect(store.getSnapshot().tick).toBe(3)
     })
