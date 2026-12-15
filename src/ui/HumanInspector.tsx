@@ -92,7 +92,11 @@ function Details({
         {human.activity.reason === 'priority' && ' · เร่งด่วน'}
       </p>
       <p className="m-0">อาหารในกระเป๋า: {human.inventory.food}</p>
-      <div role="tablist" aria-label="ข้อมูลตัวละคร" className="mt-3 flex flex-wrap gap-1">
+      <div
+        role="tablist"
+        aria-label="ข้อมูลตัวละคร"
+        className="sticky top-0 z-10 -mx-3 mt-3 flex flex-wrap gap-1 border-b border-slate-700 bg-slate-900 px-3 pb-2 pt-1"
+      >
         {TABS.map(({ id, label }) => (
           <button
             type="button"
@@ -102,7 +106,7 @@ function Details({
             aria-selected={tab === id}
             aria-controls="human-tabpanel"
             onClick={() => onTab(id)}
-            className="cursor-pointer rounded-md bg-slate-700 px-2 py-1 text-xs hover:bg-slate-600 aria-selected:bg-emerald-600 aria-selected:font-semibold"
+            className="cursor-pointer rounded-md bg-slate-700 px-1.5 py-1 text-xs hover:bg-slate-600 aria-selected:bg-emerald-600 aria-selected:font-semibold"
           >
             {label}
           </button>
