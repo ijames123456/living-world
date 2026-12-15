@@ -207,7 +207,10 @@ function lureFor(input: DecisionInput): Lure | null {
 export function explorePlan(input: DecisionInput): Activity | null {
   const { self, memory, config, rng } = input
   const size = mapSize(input)
-  const path = chooseExplorePath(size, memory, self.position, self.personality, rng, config, lureFor(input), sharedSearch(input))
+  const path = chooseExplorePath(size, memory, self.position, self.personality, rng, config, {
+    lure: lureFor(input),
+    search: sharedSearch(input),
+  })
   if (!path) return null
   const seeking = isFrontier(size, memory, path.at(-1)!)
   return begin(input, 'explore', path, null, seeking)

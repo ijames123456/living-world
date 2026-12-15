@@ -70,6 +70,60 @@ function reachesWater(size: GridSize, tiles: Memory['tiles'], { order, reached }
   return false
 }
 
+/** How many tiles a full view of `radius` covers. */
+function viewArea(radius: number): number {
+  let fullView = 0
+  for (let dy = -radius; dy <= radius; dy++) {
+    for (let dx = -radius; dx <= radius; dx++) {
+      if (dx * dx + dy * dy <= radius * radius) fullView++
+    }
+  }
+  return fullView
+}
+
+/** The extra cost a `lure` adds to the frontier at (`x`, `y`); 0 without one. */
+function lurePull(lure: Lure | null, lurePerStep: number, x: number, y: number): number {
+  return lure
+    ? lurePerStep * lure.confidence * Math.max(Math.abs(lure.pos.x - x), Math.abs(lure.pos.y - y))
+    : 0
+}
+
+/** The cost per step away from home, and the farthest a frontier may be from home. */
+function homeLimits(
+  personality: Traits,
+  knowsWater: boolean,
+  roamRadius: number,
+  homeRangePerCuriosity: number,
+): { homePull: number; homeRange: number } {
+  const homePull = knowsWater
+    ? personality.caution - personality.curiosity
+    : Math.max(personality.caution - personality.curiosity, SEARCH_HOME_PULL)
+  // The search for water is not limited, so the range applies only once water is known (D-047).
+  const homeRange = knowsWater
+    ? roamRadius + homeRangePerCuriosity * personality.curiosity ** 2
+    : Infinity
+  return { homePull, homeRange }
+}
+
+/** The remembered shelter's position, or `from` if no shelter is known. */
+function homeOf(memory: Memory, from: TilePos): TilePos {
+  const shelter = Object.values(memory.places).find((place) => place.kind === 'shelter')
+  return shelter?.pos ?? from
+}
+
+/** A random tile among `reachable` to roam to, or -1 if there is none. */
+function roamTarget(rng: RngState, reachable: number[]): number {
+  return reachable.length > 0 ? reachable[nextInt(rng, 0, reachable.length - 1)]! : -1
+}
+
+/** Optional inputs to `chooseExplorePath`. */
+export interface ExploreOptions {
+  /** A heard place to lean toward. */
+  lure?: Lure | null
+  /** A complete search over remembered grass from `from`, if one was already made. */
+  search?: Search | null
+}
+
 /**
  * Picks where to explore next, using only remembered tiles. Frontiers that are
  * close and would reveal much are preferred. Curious humans lean away from home and cautious ones stay near it. With nothing left to discover,
@@ -97,32 +151,23 @@ export function chooseExplorePath(
     ai: { roamRadius: number; homeRangePerCuriosity: number }
     social: { knowledge: { lurePerStep: number } }
   },
-  lure: Lure | null = null,
-  /** A complete search over remembered grass from `from`, if one was already made. */
-  search: Search | null = null,
+  { lure = null, search: given = null }: ExploreOptions = {},
 ): TilePos[] | null {
   const { tiles } = memory
-  search ??= searchMatching(size, from, tiles, 'grass')
+  const search = given ?? searchMatching(size, from, tiles, 'grass')
   const { steps } = search
-  const shelter = Object.values(memory.places).find((place) => place.kind === 'shelter')
-  const home = shelter?.pos ?? from
+  const home = homeOf(memory, from)
   // Until water can be walked to, everyone searches near home first: on a large map a
   // human who heads straight out can miss the nearby lakes and run dry far from any (D-031).
   const knowsWater = reachesWater(size, tiles, search)
-  const homePull = knowsWater
-    ? personality.caution - personality.curiosity
-    : Math.max(personality.caution - personality.curiosity, SEARCH_HOME_PULL)
-  // The search for water is not limited, so the range applies only once water is known (D-047).
-  const homeRange = knowsWater
-    ? roamRadius + homeRangePerCuriosity * personality.curiosity ** 2
-    : Infinity
+  const { homePull, homeRange } = homeLimits(
+    personality,
+    knowsWater,
+    roamRadius,
+    homeRangePerCuriosity,
+  )
 
-  let fullView = 0
-  for (let dy = -visionRadius; dy <= visionRadius; dy++) {
-    for (let dx = -visionRadius; dx <= visionRadius; dx++) {
-      if (dx * dx + dy * dy <= visionRadius * visionRadius) fullView++
-    }
-  }
+  const fullView = viewArea(visionRadius)
 
   // Tiles are visited in map order, so the noise is drawn in a fixed order.
   let target = -1
@@ -136,9 +181,7 @@ export function chooseExplorePath(
     if (away <= roamRadius) reachable.push(index)
     if (away > homeRange || !frontierAt(size, tiles, index)) continue
     const y = (index - x) / size.width
-    const pull = lure
-      ? lurePerStep * lure.confidence * Math.max(Math.abs(lure.pos.x - x), Math.abs(lure.pos.y - y))
-      : 0
+    const pull = lurePull(lure, lurePerStep, x, y)
     const known = walked + homePull * away + pull + nextFloat(rng) * NOISE_STEPS
     // Counting unseen tiles is the slow part: skip it if even a full view could not win.
     if (known - exploreGain * fullView >= best) continue
@@ -148,8 +191,6 @@ export function chooseExplorePath(
       target = index
     }
   }
-  if (target < 0 && reachable.length > 0) {
-    target = reachable[nextInt(rng, 0, reachable.length - 1)]!
-  }
+  if (target < 0) target = roamTarget(rng, reachable)
   return target < 0 ? null : pathTo(size, search, target)
 }

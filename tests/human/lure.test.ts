@@ -58,7 +58,7 @@ const waterFact = (pos: TilePos) => ({ 'water:x': fact('water', pos) })
 
 describe('explore lure (V2)', () => {
   const explore = (lure: { pos: TilePos; confidence: number } | null) =>
-    chooseExplorePath(size, corridor(), START, traits, createRng(1), DEFAULT_CONFIG, lure)
+    chooseExplorePath(size, corridor(), START, traits, createRng(1), DEFAULT_CONFIG, { lure })
 
   it('pulls the chosen frontier toward the lure', () => {
     expect(end(explore({ pos: { x: 0, y: ROW }, confidence: 0.9 }))).toEqual({ x: 10, y: ROW })
@@ -75,16 +75,14 @@ describe('explore lure (V2)', () => {
     const lures = [0, 1, 2, 3, 4, 5].map((seed) =>
       end(
         chooseExplorePath(size, corridor(), START, traits, createRng(seed), DEFAULT_CONFIG, {
-          pos: { x: 0, y: ROW },
-          confidence: 0.05,
+          lure: { pos: { x: 0, y: ROW }, confidence: 0.05 },
         }),
       ),
     )
     const strong = [0, 1, 2, 3, 4, 5].map((seed) =>
       end(
         chooseExplorePath(size, corridor(), START, traits, createRng(seed), DEFAULT_CONFIG, {
-          pos: { x: 0, y: ROW },
-          confidence: 0.9,
+          lure: { pos: { x: 0, y: ROW }, confidence: 0.9 },
         }),
       ),
     )
