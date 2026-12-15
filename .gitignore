@@ -6,3 +6,4 @@ coverage/
 .claude/worktrees/
 
 .logs/
+tsconfig.tsbuildinfo

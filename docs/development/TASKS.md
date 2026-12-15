@@ -35,8 +35,10 @@
 | T-029 | New Game screen, IndexedDB save, file export/import (D-055) | YELLOW | Done (reviewed, merged in PRs 2 and 3) |
 | T-030 | Build shelter action: T-030a wood, T-030b build and capacity, T-030c no starting shelter and random spawn (see plan below) | RED | T-030a done on `feat/wood` (D-061), not merged; T-030b done on `feat/build-shelter` (D-062), not merged; T-030c done on `feat/no-start-shelter` (D-063), not merged; social contact without a starting shelter needs an owner decision |
 | T-031 | New archetype dimensions and 3 new archetypes (planned, not started; see plan below) | RED | Plan recorded, awaiting owner approval of scope |
-| T-032 | Stale knowledge config in old saves, `SAVE_SCHEMA` 3 (D-057) | GREEN | Done, not committed |
-| T-033 | Dev world log per world id, pruned after 24 h (D-058) | YELLOW | Done, not committed |
+| T-032 | Stale knowledge config in old saves, `SAVE_SCHEMA` 3 (D-057) | GREEN | Done, merged (PR 4) |
+| T-033 | Dev world log per world id, pruned after 24 h (D-058) | YELLOW | Done, merged (PR 8) |
+| T-034 | Log what each speaker told and the `storeHeard` result (D-059) | GREEN | Done, merged (PR 10) |
+| T-035 | V2 spec (`docs/specifications/V2_SPEC.md`) and v2.2 risk stub (`docs/architecture/V2_POPULATION_GENERATIONS.md`) | GREEN | Done, awaiting owner review |
 
 ### T-031 plan: archetype dimensions and new archetypes
 
@@ -108,4 +110,3 @@ Needs T-030b merged first. Changes D-009 (shelter pre-placed) and the world layo
 
 
 `MODULES.md` is in `docs/architecture/`, `TESTING.md` in `docs/development/`.
-| T-034 | Log what each speaker told and the `storeHeard` result (D-059) | GREEN | Done, not committed |
