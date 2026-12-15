@@ -24,5 +24,6 @@
 | T-018 | C12: diagonal movement | YELLOW | Done |
 | T-019 | C13: camera follow | YELLOW | Done |
 | T-020 | Inspector tabs and UI fixes | GREEN | Done |
+| T-021 | Save and load game (autosave, Save button, New world button) | YELLOW | Done |
 
 `MODULES.md` and `TESTING.md` will be written once there are modules and tests.
