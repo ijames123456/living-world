@@ -171,4 +171,19 @@ describe('knowledge in running conversations', () => {
     )
     expect(conversed).toBeDefined()
   })
+
+  it('records what each side told on every conversation when enabled, and nothing when disabled', () => {
+    const conversed = (events: SimEvent[]) => events.filter((e) => e.type === 'human.conversed')
+    const on = conversed(runWorld(true, 2500).events)
+    const off = conversed(runWorld(false, 2500).events)
+    expect(on.length).toBeGreaterThan(0)
+    for (const e of on) {
+      if (e.type !== 'human.conversed') continue
+      expect(e.data.told).toHaveLength(2)
+    }
+    for (const e of off) {
+      if (e.type !== 'human.conversed') continue
+      expect(e.data.told).toBeUndefined()
+    }
+  })
 })

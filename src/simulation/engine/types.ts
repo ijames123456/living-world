@@ -131,7 +131,7 @@ export interface WorldState {
 export type { Activity } from '../human/activity'
 export type { Experience, HumanMemory, Memory } from '../memory/memory'
 
-/** What one speaker did when telling a fact (diagnostic, D-059). `none`: nothing to tell. */
+/** What one speaker did when telling a fact (diagnostic, D-059). `candidates` 0 means nothing to tell. */
 export interface ToldOutcome {
   /** How many facts the speaker could choose from. */
   candidates: number
