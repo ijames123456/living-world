@@ -318,7 +318,7 @@ describe('socialize hardening', () => {
       const { world, a, b } = pairWorld()
       // a: idle, lonely enough to seek company, but declines (sociability 0 at social 50).
       a.needs.social = 50
-      a.personality = { curiosity: 0, sociability: 0, diligence: 0, caution: 0.5 }
+      a.personality = { curiosity: 0, sociability: 0, diligence: 0, caution: 0.5, courage: 0.5, generosity: 0.5, patience: 0.5 }
       b.position = { x: a.position.x + 1, y: a.position.y }
       socializing(world, b, a)
       b.needs.thirst = initiatorThirst
@@ -409,8 +409,8 @@ describe('affinity', () => {
   })
 
   it('rates identical traits as fully compatible and opposite ones as not', () => {
-    const t = { curiosity: 0.2, sociability: 0.8, diligence: 0.5, caution: 1 }
-    const opposite = { curiosity: 1, sociability: 0, diligence: 0.5, caution: 0 }
+    const t = { curiosity: 0.2, sociability: 0.8, diligence: 0.5, caution: 1, courage: 0.5, generosity: 0.5, patience: 0.5 }
+    const opposite = { curiosity: 1, sociability: 0, diligence: 0.5, caution: 0, courage: 0.5, generosity: 0.5, patience: 0.5 }
     expect(compatibility(t, t)).toBe(1)
     expect(compatibility(t, opposite)).toBeCloseTo(1 - (0.8 + 0.8 + 0 + 1) / 4)
   })
@@ -429,7 +429,7 @@ function handInput(
   return {
     self: {
       id: 'human-5',
-      personality: { curiosity: 0.5, sociability: 0.8, diligence: 0.5, caution: 0.5 },
+      personality: { curiosity: 0.5, sociability: 0.8, diligence: 0.5, caution: 0.5, courage: 0.5, generosity: 0.5, patience: 0.5 },
       needs: { hunger: 90, thirst: 90, energy: 90, social },
       position: { x: 10, y: 10 },
       inventory: { food: 0, wood: 0 },

@@ -5,12 +5,25 @@ import type { Archetype, Human, Traits } from '../engine/types'
 import { createMemory } from '../memory/memory'
 import { idle } from './activity'
 
-const ARCHETYPES: Archetype[] = ['explorer', 'settler', 'social']
+const ARCHETYPES: Archetype[] = ['explorer', 'settler', 'social', 'hunter', 'caretaker', 'loner']
 
-const BASE_TRAITS: Record<Archetype, Traits> = {
+type CoreTraits = Pick<Traits, 'curiosity' | 'sociability' | 'diligence' | 'caution'>
+type ExtraTraits = Pick<Traits, 'courage' | 'generosity' | 'patience'>
+
+const BASE_TRAITS: Record<Archetype, CoreTraits> = {
   explorer: { curiosity: 0.8, sociability: 0.4, diligence: 0.5, caution: 0.3 },
   settler: { curiosity: 0.3, sociability: 0.5, diligence: 0.8, caution: 0.7 },
   social: { curiosity: 0.5, sociability: 0.85, diligence: 0.4, caution: 0.5 },
+  hunter: { curiosity: 0.5, sociability: 0.25, diligence: 0.8, caution: 0.4 },
+  caretaker: { curiosity: 0.4, sociability: 0.75, diligence: 0.6, caution: 0.75 },
+  loner: { curiosity: 0.8, sociability: 0.15, diligence: 0.5, caution: 0.4 },
+}
+
+/** Traits added by D-064. The first three archetypes stay neutral, so old seeds behave as before. */
+const EXTRA_TRAITS: Partial<Record<Archetype, ExtraTraits>> = {
+  hunter: { courage: 0.85, generosity: 0.4, patience: 0.6 },
+  caretaker: { courage: 0.35, generosity: 0.85, patience: 0.65 },
+  loner: { courage: 0.65, generosity: 0.3, patience: 0.6 },
 }
 
 const TRAIT_VARIATION = 0.15
@@ -32,14 +45,26 @@ export function humanColour(index: number): number {
   return (channel(0) << 16) | (channel(8) << 8) | channel(4)
 }
 
-function rollTraits(rng: RngState, base: Traits): Traits {
-  const roll = (value: number) =>
-    Math.min(1, Math.max(0, value + (nextFloat(rng) * 2 - 1) * TRAIT_VARIATION))
+function roll(rng: RngState, value: number): number {
+  return Math.min(1, Math.max(0, value + (nextFloat(rng) * 2 - 1) * TRAIT_VARIATION))
+}
+
+function rollTraits(rng: RngState, base: CoreTraits): CoreTraits {
   return {
-    curiosity: roll(base.curiosity),
-    sociability: roll(base.sociability),
-    diligence: roll(base.diligence),
-    caution: roll(base.caution),
+    curiosity: roll(rng, base.curiosity),
+    sociability: roll(rng, base.sociability),
+    diligence: roll(rng, base.diligence),
+    caution: roll(rng, base.caution),
+  }
+}
+
+/** Uses its own stream, so the draws of the older traits and needs do not move. */
+function rollExtraTraits(rng: RngState, base: ExtraTraits | undefined): ExtraTraits {
+  if (!base) return { courage: 0.5, generosity: 0.5, patience: 0.5 }
+  return {
+    courage: roll(rng, base.courage),
+    generosity: roll(rng, base.generosity),
+    patience: roll(rng, base.patience),
   }
 }
 
@@ -50,6 +75,7 @@ export function createHumans(
   newId: () => string,
 ): Human[] {
   const rng = createRng(deriveSeed(seed, 'humans'))
+  const extraRng = createRng(deriveSeed(seed, 'humans-extra-traits'))
   return spawnPoints.slice(0, config.humanCount).map((spawn, i) => {
     const archetype = ARCHETYPES[i % ARCHETYPES.length]!
     return {
@@ -59,7 +85,10 @@ export function createHumans(
         archetype,
         appearance: { colour: humanColour(i) },
       },
-      personality: rollTraits(rng, BASE_TRAITS[archetype]),
+      personality: {
+        ...rollTraits(rng, BASE_TRAITS[archetype]),
+        ...rollExtraTraits(extraRng, EXTRA_TRAITS[archetype]),
+      },
       needs: {
         hunger: nextInt(rng, 70, 100),
         thirst: nextInt(rng, 70, 100),

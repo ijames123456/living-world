@@ -35,8 +35,8 @@ export interface SeedMetrics {
  * `knowledge` false runs the V1 behaviour (A/B runs). `startingShelter` false measures a New
  * Game world: no shelter at the start and humans spawned anywhere (T-030c, D-063).
  */
-export function measureSeed(seed: number, ticks: number, knowledge = true, startingShelter = true): SeedMetrics {
-  const sim = structuredClone(DEFAULT_CONFIG)
+export function measureSeed(seed: number, ticks: number, knowledge = true, startingShelter = true, base = DEFAULT_CONFIG): SeedMetrics {
+  const sim = structuredClone(base)
   sim.social.knowledge.enabled = knowledge
   if (!startingShelter) sim.startingShelter = false
   const world = createWorld({ seed, sim })

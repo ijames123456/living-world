@@ -48,6 +48,9 @@ const WOOD_KEYS = new Set([
   'blockedSites',
 ])
 
+/** Traits added by D-064: neutral for these humans, so the hashes were not retaken. */
+const TRAIT_KEYS = new Set(['courage', 'generosity', 'patience'])
+
 function isTree(value: unknown): boolean {
   return typeof value === 'object' && value !== null && (value as { kind?: unknown }).kind === 'tree'
 }
@@ -59,7 +62,7 @@ function runHash(seed: number, ticks: number): string {
   for (let i = 0; i < ticks; i++) tick(world)
   return hash(
     JSON.stringify(world, (key, value: unknown) =>
-      V2_KEYS.has(key) || WOOD_KEYS.has(key) || isTree(value) ? undefined : value,
+      V2_KEYS.has(key) || WOOD_KEYS.has(key) || TRAIT_KEYS.has(key) || isTree(value) ? undefined : value,
     ),
   )
 }
@@ -69,7 +72,7 @@ function defaultRunHash(seed: number, ticks: number): string {
   const world = createWorld({ seed })
   for (let i = 0; i < ticks; i++) tick(world)
   return hash(
-    JSON.stringify(world, (key, value: unknown) => (WOOD_KEYS.has(key) || isTree(value) ? undefined : value)),
+    JSON.stringify(world, (key, value: unknown) => (WOOD_KEYS.has(key) || TRAIT_KEYS.has(key) || isTree(value) ? undefined : value)),
   )
 }
 

@@ -58,7 +58,7 @@ export interface Shelter {
 
 export type Structure = Shelter
 
-export type Archetype = 'explorer' | 'settler' | 'social'
+export type Archetype = 'explorer' | 'settler' | 'social' | 'hunter' | 'caretaker' | 'loner'
 
 export type NeedKind = 'hunger' | 'thirst' | 'energy' | 'social'
 
@@ -71,6 +71,12 @@ export interface Traits {
   sociability: number
   diligence: number
   caution: number
+  /** How far from home the human ranges (D-064). 0.5 is neutral, as are the two below. */
+  courage: number
+  /** Below 0.5 the human sometimes keeps a fact to itself (D-064). */
+  generosity: number
+  /** Willingness to gather wood and build (D-064). */
+  patience: number
 }
 
 export interface Human {
@@ -153,7 +159,7 @@ export type { Experience, HumanMemory, Memory } from '../memory/memory'
 export interface ToldOutcome {
   /** How many facts the speaker could choose from. */
   candidates: number
-  /** Kind of the fact told, or null when `candidates` is 0. */
+  /** Kind of the fact told, or null when `candidates` is 0 or the speaker held it back (D-064). */
   kind: Discovery | null
   /** `new`, `unchanged` or `redundant` as returned by `storeHeard`; null when nothing was told. */
   result: 'new' | 'unchanged' | 'redundant' | null

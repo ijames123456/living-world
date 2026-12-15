@@ -175,7 +175,9 @@ function considerBuild(input: DecisionInput, picker: Picker): void {
   const anchors = buildAnchors(input)
   const plan = anchors && buildPlan(input, anchors)
   if (!plan) return
-  const score = BUILD_WEIGHT * (0.8 + 0.4 * input.self.personality.diligence) - DISTANCE_COST * plan.path.length
+  const { diligence, patience } = input.self.personality
+  const score =
+    BUILD_WEIGHT * (0.8 + 0.4 * diligence) * (0.8 + 0.4 * patience) - DISTANCE_COST * plan.path.length
   picker.consider(score, plan)
 }
 

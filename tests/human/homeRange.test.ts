@@ -11,7 +11,7 @@ import { createMemory, type Memory } from '../../src/simulation/memory/memory'
 import { contains } from '../../src/simulation/world/structures'
 
 const size = { width: DEFAULT_CONFIG.mapSize, height: DEFAULT_CONFIG.mapSize }
-const traits: Traits = { curiosity: 0.5, sociability: 0.5, diligence: 0.5, caution: 0.5 }
+const traits: Traits = { curiosity: 0.5, sociability: 0.5, diligence: 0.5, caution: 0.5, courage: 0.5, generosity: 0.5, patience: 0.5 }
 const ROW = 100
 const shelter = { pos: { x: 0, y: ROW - 1 }, size: 3 }
 
@@ -72,6 +72,18 @@ describe('home range by curiosity (D-049)', () => {
 
   it('lets a more curious human reach the same frontier', () => {
     expect(end(explore(corridor(40, { walled: true }), 0.4))).toEqual({ x: 40, y: ROW })
+  })
+
+  it('lets courage stretch or shrink the range (D-064)', () => {
+    const path = chooseExplorePath(
+      size,
+      corridor(40, { walled: true }),
+      { x: 0, y: ROW },
+      { ...traits, curiosity: 0.4, courage: 0 },
+      createRng(1),
+      DEFAULT_CONFIG,
+    )
+    expect(end(path)!.x).toBeLessThan(40)
   })
 
   it('does not limit the search before water is known', () => {
