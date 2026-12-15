@@ -2,14 +2,13 @@ import { describe, expect, it } from 'vitest'
 import { createRng } from '../../src/shared/rng/rng'
 import { toIndex, type TilePos } from '../../src/shared/utils/grid'
 import type { DecisionInput } from '../../src/simulation/ai/decide'
-import { homeShelter } from '../../src/simulation/ai/explore'
 import { buildAnchors, buildPlan, restPlan, withSharedSearch } from '../../src/simulation/ai/targets'
 import { DEFAULT_CONFIG, validateConfig, type SimConfig } from '../../src/simulation/engine/config'
 import { createWorld } from '../../src/simulation/engine/createWorld'
 import { tick } from '../../src/simulation/engine/tick'
 import type { Human, SimEvent, Structure, WorldState } from '../../src/simulation/engine/types'
 import { idle } from '../../src/simulation/human/activity'
-import { createMemory, type Memory } from '../../src/simulation/memory/memory'
+import { createMemory, homeShelter, type Memory } from '../../src/simulation/memory/memory'
 import { listHumans, listStructures } from '../../src/simulation/selectors'
 import { blockArea, buildSites, contains, siteFits } from '../../src/simulation/world/structures'
 
@@ -498,6 +497,27 @@ describe('building with no shelter known (T-030c)', () => {
     expect(plain).not.toBeNull()
     expect(plain!.target!.x < 13 || plain!.target!.x > 20 || plain!.target!.y < 46 || plain!.target!.y > 54).toBe(true)
     expect(shared).toEqual(plain)
+  })
+})
+
+describe('unreachable sites do not hide reachable ones (T-030c review)', () => {
+  it('builds outside a walled pocket that holds more than 20 nearer sites', () => {
+    const memory = field()
+    delete memory.places['shelter-1']
+    const size = { width: DEFAULT_CONFIG.mapSize, height: DEFAULT_CONFIG.mapSize }
+    // A rock ring with a 7x7 inside: 25 sites, all nearer the anchor than any outside it.
+    for (let y = 46; y <= 54; y++) {
+      for (let x = 13; x <= 21; x++) {
+        if (x === 13 || x === 21 || y === 46 || y === 54) memory.tiles[toIndex(size, { x, y })] = 'rock'
+      }
+    }
+    const anchors = [{ x: 17, y: 50 }]
+    const plain = buildPlan(input(memory, 50, 3), anchors)
+    const one = input(memory, 50, 3)
+    expect(withSharedSearch(one, () => buildPlan(one, anchors))).toEqual(plain)
+    expect(plain?.kind).toBe('build')
+    const { x, y } = plain!.target!
+    expect(x + 2 < 13 || x > 21 || y + 2 < 46 || y > 54).toBe(true)
   })
 })
 

@@ -43,6 +43,15 @@ describe('factCandidates', () => {
     ])
   })
 
+  it('with two shelters takes the drinking spot by the nearest one, not by the smallest id', () => {
+    const memory = knowingMemory()
+    memory.places['shelter-2'] = { kind: 'shelter', pos: { x: 2, y: 5 }, size: 3, lastSeenTick: 4 }
+    const water = (y: number) =>
+      factCandidates(memory, size, { x: 0, y }, 1000, config).find((c) => c.kind === 'water')?.key
+    expect(water(5)).toBe('water:19,5')
+    expect(water(25)).toBe('water:19,25')
+  })
+
   it('offers nothing for an empty memory and keeps water nearest the speaker without a shelter', () => {
     expect(factCandidates(createMemory(900), size, { x: 0, y: 0 }, 0, config)).toEqual([])
     const memory = knowingMemory()

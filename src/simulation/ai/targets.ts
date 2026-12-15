@@ -241,9 +241,6 @@ export function buildAnchors(input: DecisionInput): TilePos[] | null {
   return anchors.length > 0 ? anchors : null
 }
 
-/** Site candidates tried for a route, nearest first. */
-const MAX_SITE_TRIES = 20
-
 /**
  * Gathers wood first if the human carries less than a shelter costs, otherwise walks to the
  * nearest free remembered site beside `anchors` and builds there. Null when neither works.
@@ -266,16 +263,14 @@ export function buildPlan(input: DecisionInput, anchors: readonly TilePos[]): Ac
   })
   const failed = memory.blockedSites ?? []
   const open = sites.filter((s) => !failed.some((f) => f.x === s.x && f.y === s.y))
-  // Inside a decision the shared search already knows every reachable tile, so a site that
-  // cannot be reached is skipped by a lookup instead of a scan (T-030c, review nit of T-030b).
-  const search = sharedSearch(input)
-  for (const site of open.slice(0, MAX_SITE_TRIES)) {
-    const area = { pos: site, size: config.shelterSize }
-    if (search && !areaReached(size.width, search, area)) continue
-    const path = areaRoute(input, area)
-    if (path) return { ...begin(input, 'build', path), target: site }
-  }
-  return null
+  // One complete search knows every reachable tile, so a site that cannot be reached is
+  // skipped by a lookup. No cap on candidates: a cap would let unreachable sites hide
+  // reachable ones. Inside a decision this is the shared search (T-030c).
+  const search = sharedSearch(input) ?? searchMatching(size, self.position, memory.tiles, 'grass')
+  const site = open.find((pos) => areaReached(size.width, search, { pos, size: config.shelterSize }))
+  if (!site) return null
+  const path = areaRoute(input, { pos: site, size: config.shelterSize })
+  return path && { ...begin(input, 'build', path), target: site }
 }
 
 /** Whether a complete search reached any tile of the square `area`. Same answer as a route to it. */
