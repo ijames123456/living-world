@@ -1,0 +1,37 @@
+/** Pointer movement below this many pixels still counts as a click. */
+export const CLICK_TOLERANCE = 4
+
+/**
+ * Tells a drag (pan the view) from a click (select a human). No Phaser here,
+ * so it can be tested on its own.
+ */
+export class DragTracker {
+  private last: { x: number; y: number } | null = null
+  private travelled = 0
+
+  start(x: number, y: number): void {
+    this.last = { x, y }
+    this.travelled = 0
+  }
+
+  /** Pixels moved since the last call; zero when no drag has started. */
+  move(x: number, y: number): { dx: number; dy: number } {
+    if (!this.last) return { dx: 0, dy: 0 }
+    const dx = x - this.last.x
+    const dy = y - this.last.y
+    this.last = { x, y }
+    this.travelled += Math.abs(dx) + Math.abs(dy)
+    return { dx, dy }
+  }
+
+  /** Ends the drag. True when it moved so little that it was a click. */
+  end(): boolean {
+    const wasDrag = this.last !== null
+    this.last = null
+    return wasDrag && this.travelled <= CLICK_TOLERANCE
+  }
+
+  get dragging(): boolean {
+    return this.last !== null
+  }
+}

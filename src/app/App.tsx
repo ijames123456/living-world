@@ -1,6 +1,6 @@
 import * as Phaser from 'phaser'
 import { useEffect, useRef, useState } from 'react'
-import { TILE_PIXELS, WorldScene } from '../rendering/scenes/WorldScene'
+import { WorldScene } from '../rendering/scenes/WorldScene'
 import { createWorld } from '../simulation/engine/createWorld'
 import { EventLog } from '../ui/EventLog'
 import { HumanInspector } from '../ui/HumanInspector'
@@ -22,12 +22,11 @@ export function App() {
   useEffect(() => store.start(), [store])
 
   useEffect(() => {
-    const { map } = store.world
     const game = new Phaser.Game({
       type: Phaser.AUTO,
       parent: container.current,
-      width: map.width * TILE_PIXELS,
-      height: map.height * TILE_PIXELS,
+      // The canvas fills its container; the scene pans over the map (D-041).
+      scale: { mode: Phaser.Scale.RESIZE },
       pixelArt: true,
       scene: new WorldScene(store),
     })
@@ -48,7 +47,7 @@ export function App() {
         />
       </header>
       <div className="layout">
-        <div ref={container} />
+        <div ref={container} className="world-view" />
         <HumanInspector
           humans={snapshot.humans}
           selectedId={snapshot.selectedHumanId}

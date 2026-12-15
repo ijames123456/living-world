@@ -23,6 +23,18 @@ h1 {
   gap: 16px;
 }
 
+.world-view {
+  flex: 1 1 640px;
+  min-width: 320px;
+  height: 640px;
+  cursor: grab;
+  overflow: hidden;
+}
+
+.world-view:active {
+  cursor: grabbing;
+}
+
 .controls,
 .people {
   display: flex;
