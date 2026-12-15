@@ -27,6 +27,8 @@ export interface Knowledge {
   water: boolean
   shelter: boolean
   food: number
+  /** Wood trees remembered (T-030a). */
+  trees: number
 }
 
 export function getKnowledge({ memory }: Human): Knowledge {
@@ -36,6 +38,7 @@ export function getKnowledge({ memory }: Human): Knowledge {
     water: memory.tiles.includes('water'),
     shelter: places.some((place) => place.kind === 'shelter'),
     food: places.filter((place) => place.kind === 'food').length,
+    trees: places.filter((place) => place.kind === 'tree').length,
   }
 }
 

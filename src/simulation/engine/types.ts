@@ -22,6 +22,21 @@ export interface FoodNode {
   regrowProgress: number
 }
 
+/**
+ * A tree that gives wood (T-030a). It runs out and regrows slowly, like a bush, but
+ * its rules are kept apart from food. Not the impassable `tree` terrain tile: it
+ * stands on grass, at a forest edge where possible.
+ */
+export interface TreeNode {
+  id: string
+  kind: 'tree'
+  pos: TilePos
+  amount: number
+  capacity: number
+  /** Ticks counted towards the next regrown unit. */
+  regrowProgress: number
+}
+
 /** A lake. It never runs out (D-010). */
 export interface WaterNode {
   id: string
@@ -31,7 +46,7 @@ export interface WaterNode {
   accessTiles: TilePos[]
 }
 
-export type ResourceNode = FoodNode | WaterNode
+export type ResourceNode = FoodNode | TreeNode | WaterNode
 
 export interface Shelter {
   id: string
@@ -64,7 +79,8 @@ export interface Human {
   personality: Traits
   needs: Needs
   position: TilePos
-  inventory: { food: number }
+  /** `wood` is gathered but not yet used (T-030a); building spends it in T-030b. */
+  inventory: { food: number; wood: number }
   memory: Memory
   activity: Activity
   status: { critical: NeedKind[]; speedMultiplier: number }

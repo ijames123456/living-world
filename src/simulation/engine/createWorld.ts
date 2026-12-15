@@ -1,8 +1,10 @@
 import { createRng, deriveSeed } from '../../shared/rng/rng'
 import { toIndex } from '../../shared/utils/grid'
 import { createHumans } from '../human/createHumans'
+import { listResources, listStructures } from '../selectors'
 import { placeGroves, placeLakes, placeShelter, placeSpawns, shoreOf } from '../world/structures'
 import { generateTerrain } from '../world/terrain'
+import { placeTrees } from '../world/trees'
 import { ensureReachable, reachableFrom } from '../world/validate'
 import { DEFAULT_CONFIG, type SimConfig } from './config'
 import type { WorldState } from './types'
@@ -77,5 +79,50 @@ export function createWorld({ seed, sim = DEFAULT_CONFIG }: WorldConfig): WorldS
   for (const human of createHumans(seed, config, spawnPoints, () => newId('human'))) {
     world.humans[human.id] = human
   }
+  addTrees(world)
   return world
+}
+
+/**
+ * Adds the wood trees (T-030a) to a world that has none, also to one loaded from an older
+ * save. Runs after everything else and uses its own random stream. Tree ids have their own
+ * counter (`tree-1`, `tree-2`, ...) and do not take from `nextId`, so the ids, map and random
+ * streams of everything else stay as they were before trees existed.
+ */
+export function addTrees(world: WorldState): void {
+  const resources = listResources(world)
+  const structures = listStructures(world)
+  const shelter = structures[0]
+  if (!shelter || resources.some((resource) => resource.kind === 'tree')) return
+  const { map, config } = world
+  const blocked = new Set<number>()
+  for (const { pos, size } of structures) {
+    for (let y = pos.y; y < pos.y + size; y++) {
+      for (let x = pos.x; x < pos.x + size; x++) blocked.add(toIndex(map, { x, y }))
+    }
+  }
+  for (const pos of world.spawnPoints) blocked.add(toIndex(map, pos))
+  for (const resource of resources) {
+    if (resource.kind === 'food') blocked.add(toIndex(map, resource.pos))
+  }
+  const half = Math.floor(shelter.size / 2)
+  const home = { x: shelter.pos.x + half, y: shelter.pos.y + half }
+  const placement = {
+    count: config.treeCount,
+    nearCount: config.treeNearCount,
+    nearDistance: config.treeNearDistance,
+    home,
+  }
+  const tiles = placeTrees(world.seed, map, reachableFrom(map, home), blocked, placement)
+  tiles.forEach((pos, i) => {
+    const id = `tree-${i + 1}`
+    world.resources[id] = {
+      id,
+      kind: 'tree',
+      pos,
+      amount: config.woodCapacity,
+      capacity: config.woodCapacity,
+      regrowProgress: 0,
+    }
+  })
 }

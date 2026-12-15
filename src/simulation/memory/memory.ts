@@ -2,8 +2,12 @@ import type { TilePos } from '../../shared/utils/grid'
 import type { Discovery, Tile } from '../engine/types'
 import type { Percepts } from '../perception/perceive'
 
+/**
+ * A remembered place. `tree` (T-030a) is stored but is not a `Discovery`: seeing one adds no
+ * experience or event, and it is never told in conversation, until wood has a use (T-030b).
+ */
 export interface Place {
-  kind: 'food' | 'shelter'
+  kind: 'food' | 'shelter' | 'tree'
   pos: TilePos
   size?: number
   lastSeenTick: number
@@ -113,6 +117,9 @@ export function observe(
   for (const { id, pos, amount } of percepts.food) {
     if (!memory.places[id]) discoveries.push('food')
     memory.places[id] = { kind: 'food', pos, lastSeenTick: tick, lastKnownAmount: amount }
+  }
+  for (const { id, pos, amount } of percepts.trees) {
+    memory.places[id] = { kind: 'tree', pos, lastSeenTick: tick, lastKnownAmount: amount }
   }
   for (const { id, pos } of percepts.humans) {
     if (!memory.humans[id]) met.push(id)

@@ -1,6 +1,6 @@
 import type { HumanView, LoggedEvent } from '../app/store'
 import type { SimEvent } from '../simulation/engine/types'
-import { DISCOVERY_LABELS, NEED_LABELS } from './labels'
+import { DISCOVERY_LABELS, isTreeId, NEED_LABELS } from './labels'
 import { formatTime } from './time'
 
 interface Props {
@@ -27,7 +27,7 @@ function describe(event: SimEvent, nameOf: (id: string | undefined) => string): 
     case 'human.rested':
       return `${self} พักผ่อนเสร็จแล้ว (${event.data.sheltered ? 'ในที่พัก' : 'นอกที่พัก'})`
     case 'human.found_empty':
-      return `${self} พบว่าพุ่มอาหารไม่มีอาหารเหลือ`
+      return isTreeId(event.data.placeId) ? `${self} พบว่าต้นไม้ไม่มีไม้เหลือ` : `${self} พบว่าพุ่มอาหารไม่มีอาหารเหลือ`
     case 'human.met':
       return `${self} ได้พบกับ ${other}`
     case 'human.invited':

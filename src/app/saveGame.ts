@@ -1,4 +1,5 @@
 import { DEFAULT_CONFIG, type SimConfig } from '../simulation/engine/config'
+import { addTrees } from '../simulation/engine/createWorld'
 import type { WorldState } from '../simulation/engine/types'
 import { SimulationStore } from './store'
 
@@ -13,9 +14,12 @@ export const LEGACY_SAVE_KEY = 'living-world:save:v1'
  * removed or renamed). Older saves are then dropped instead of crashing the page, unless
  * `OLDEST_UPGRADABLE_SCHEMA` covers them and `restoreWorld` upgrades them.
  */
-export const SAVE_SCHEMA = 3
+export const SAVE_SCHEMA = 4
 
-/** Schemas 1 and 2 are upgraded, not dropped: 1 has no `Memory.heard` (V2, D-053); 2 may hold a stale knowledge config. */
+/**
+ * Schemas 1 to 3 are upgraded, not dropped: 1 has no `Memory.heard` (V2, D-053); 2 may hold a
+ * stale knowledge config; 1 to 3 have no wood trees and no `inventory.wood` (T-030a).
+ */
 const OLDEST_UPGRADABLE_SCHEMA = 1
 
 /**
@@ -24,6 +28,9 @@ const OLDEST_UPGRADABLE_SCHEMA = 1
  * schema 3 on the saved block is kept, so a deliberate `enabled: false` survives a reload.
  */
 const KNOWLEDGE_REFRESH_SCHEMA = 3
+
+/** Saves before schema 4 have no wood (T-030a): trees are placed and `inventory.wood` starts at 0. */
+const WOOD_SCHEMA = 4
 
 export interface SaveFile {
   schema: number
@@ -149,6 +156,7 @@ export function restoreWorld(record: unknown): WorldState | null {
     if (!valid) return null
     world.config = mergeConfig(world.config)
     if (file.schema < KNOWLEDGE_REFRESH_SCHEMA) world.config.social.knowledge = structuredClone(DEFAULT_CONFIG.social.knowledge)
+    if (file.schema < WOOD_SCHEMA) upgradeToWood(world)
     return runsCleanly(world) ? world : null
   } catch {
     return null
@@ -178,6 +186,20 @@ function upgradeFromSchema1(world: WorldState): void {
   if (world.humans === null || typeof world.humans !== 'object') return
   for (const human of Object.values(world.humans)) {
     if (human?.memory && typeof human.memory === 'object') human.memory.heard ??= {}
+  }
+}
+
+/**
+ * Gives an older world the wood it lacks. Trees go where a new world with the same seed
+ * would put them, given the same map, and use their own random stream, so nothing else in
+ * the save changes.
+ */
+function upgradeToWood(world: WorldState): void {
+  for (const human of Object.values(world.humans)) {
+    if (human?.inventory && typeof human.inventory === 'object') human.inventory.wood ??= 0
+  }
+  if (world.structures !== null && typeof world.structures === 'object' && Array.isArray(world.spawnPoints)) {
+    addTrees(world)
   }
 }
 

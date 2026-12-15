@@ -25,11 +25,17 @@ export const ACTIVITY_LABELS: Record<Activity['kind'], string> = {
   idle: 'ว่าง',
   explore: 'กำลังสำรวจ',
   gather: 'กำลังเก็บอาหาร',
+  gather_wood: 'กำลังเก็บไม้',
   eat: 'กำลังกินอาหาร',
   drink: 'กำลังดื่มน้ำ',
   rest: 'กำลังพักผ่อน',
   socialize: 'กำลังไปหาเพื่อนคุย',
   converse: 'กำลังสนทนา',
+}
+
+/** Wood trees have ids `tree-N` (D-061); `found_empty` names the place by id only. */
+export function isTreeId(placeId: string | undefined): boolean {
+  return placeId?.startsWith('tree-') ?? false
 }
 
 export const DISCOVERY_LABELS: Record<Discovery, string> = {
