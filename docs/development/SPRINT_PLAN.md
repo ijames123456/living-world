@@ -8,7 +8,7 @@ Status: **Approved** by the owner on 2026-12-15. Each YELLOW card still needs it
 |---|---|---|---|
 | S0 | pre-V1 | Foundation, architecture, world, humans, survival (T-001 to T-006b) | Done |
 | S1 | V1.0 | Everything left in `V1_SPEC.md`: social interaction, Event Log, World Status, release checks | Approved |
-| S2 | V2.0 | Not defined yet | Needs an owner decision |
+| S2 | V2.0 to V2.2 | Knowledge transfer (v2.0), Creator intervention (v2.1), population and generations (v2.2) | Scope approved (D-051); designs pending |
 
 ## S1: finish V1
 
@@ -127,7 +127,7 @@ C8, C9, C10 and C12 run in parallel worktrees (`../lw-cN`), then C11, then C6 an
 
 ## S2: V2 candidates
 
-Everything here is excluded from V1 and is **not approved**. Cards will be written after V1.0, once the owner picks a theme.
+All three themes are in V2 scope (D-051), built in the order below, one milestone each. Excluded from V1. Each theme needs its own design and approval before cards are written.
 
 | Theme | Why | Cost |
 |---|---|---|
@@ -137,4 +137,4 @@ Everything here is excluded from V1 and is **not approved**. Cards will be writt
 
 ## Open decisions
 
-The V2 theme can wait until V1.0. The environment factor is settled in D-036.
+The V2 scope is settled in D-051. The environment factor is settled in D-036.
