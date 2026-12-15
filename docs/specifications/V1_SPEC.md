@@ -58,15 +58,18 @@ Single page: World View, Human Inspector, World Status, Event Log, Time Controls
 
 ## Persistence
 
-No save/load. The same seed recreates the world. Simulation state must stay serializable (D-011).
+The world is saved in the browser (`localStorage`) every 5 seconds, when the page is hidden, and with the Save button; it loads on start. The New world button clears the save. `?seed=N` creates a world from that seed without loading or autosaving. Speed, event log, camera and selection are not saved (D-050, replaces D-011). Simulation state stays serializable.
 
 ## Excluded unless approved (deferred, not abandoned)
 
 Reproduction, population growth, generations, advanced civilization, culture, science and technology, complex economy, crafting, multiple worlds, multiverse, VR or 3D, LLM-driven inhabitants, complex knowledge transfer, full persistent world simulation.
 
-## Open items (settle in architecture or balancing)
+## Settled open items
 
-- Need rates, critical thresholds and movement speed.
-- Inventory size and food regrowth rate.
-- Vision radius.
-- Which environmental conditions affect decisions.
+Values live in `src/simulation/engine/config.ts`; reasons are in the decision log (D-026, D-033 to D-035, D-047, D-049).
+
+- Need rates: hunger, thirst, energy and social drain from full to empty in 24, 16, 20 and 32 simulated hours. Critical below 20.
+- Movement speed: 2 tiles per tick; 0.5 when starving.
+- Inventory: 5 food. Food regrows 1 unit per 360 ticks.
+- Vision radius: 6 tiles.
+- Environment in decisions: distance, terrain and resource state only (D-036).

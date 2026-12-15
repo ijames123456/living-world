@@ -62,7 +62,7 @@ interface WorldState {
   rng: RngState                 // PRNG state lives in the world, so it serializes
   tick: number                  // 1 tick = 1 simulated minute
   config: SimConfig             // balancing numbers: rates, thresholds, radii
-  map: TileMap                  // 64×64, flat arrays indexed y * width + x
+  map: TileMap                  // 256×256 (D-039), flat arrays indexed y * width + x
   resources: Record<ResourceId, ResourceNode>
   structures: Record<StructureId, Structure>
   spawnPoints: TilePos[]        // chosen at generation
@@ -163,7 +163,7 @@ Breadth-first search on the 8-direction tile grid without corner cutting (D-042)
 
 Activity kinds: `socialize` (walking to the partner or waiting for an answer) and `converse` (the conversation is running). For both, `targetId` is the partner's human id. Each human keeps `affinity` (-100..100, changed only by conversation), `familiarity` (0..100) and `lastInteractionTick` per known human in `Memory.humans`. Tuning lives in `config.social`.
 
-### 4.8 Events (`simulation/events`)
+### 4.8 Events (built in `engine/tick.ts` and the systems)
 
 `SimEvent = { tick, type, actors, data }`, for example `human.ate`, `human.met`, `resource.depleted`. The event log UI reads them. Later, the same stream can feed historical records.
 
@@ -181,7 +181,7 @@ The store keeps the newest `EVENT_LOG_CAPACITY` (200) events, each with a sequen
 
 ## 5. Time (`app/SimulationClock`)
 
-- A fixed-step accumulator driven by `requestAnimationFrame`. At 1×, one tick per second. 2× and 4× run two or four ticks per real second; simulated time per tick does not change.
+- A fixed-step accumulator driven by `requestAnimationFrame`. At 1×, one tick per second. 2× to 32× run two to 32 ticks per real second; simulated time per tick does not change.
 - Pause stops the accumulator. The world does not change while paused.
 - Each frame the clock exposes `alpha` (0..1 progress to the next tick). Rendering interpolates a human's previous and current position with it, giving smooth movement from discrete ticks.
 - A step limit per frame avoids a spiral when the tab was in the background.
@@ -229,7 +229,7 @@ Nothing else without approval: no noise, ECS, pathfinding or state libraries.
 | Knowledge transfer, collective knowledge | memory as discrete facts |
 | Historical records | event stream |
 | Multiple worlds | no globals; `WorldState` is self-contained |
-| Save/load | serializable state with `version` |
+| Save/load | serializable state with `version`; implemented in V1 (`app/saveGame.ts`, D-050) |
 
 Known risk: if the population grows to hundreds, per-tick perception and A* cost grows. A spatial index and path caching would fix this inside the simulation layer, without changing the layer boundaries.
 

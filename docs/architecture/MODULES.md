@@ -1,0 +1,60 @@
+# Modules
+
+What each module does in V1. The design and the reasons are in `ARCHITECTURE.md`; numbers are in `src/simulation/engine/config.ts`. Layer rules: `shared` imports nothing; `simulation` imports `shared`; `rendering` and `ui` import only `shared` and simulation types and selectors; `app` wires everything. `tests/architecture/layers.test.ts` enforces this.
+
+## `src/shared`
+
+| File | Role |
+|---|---|
+| `rng/rng.ts` | Seeded PRNG with serializable state; `deriveSeed` makes sub-seeds by label. |
+| `utils/grid.ts` | Tile positions, neighbours, 8-direction steps without corner cutting (D-042). |
+| `utils/noise.ts` | Seeded value noise for terrain. |
+
+## `src/simulation`
+
+| Module | Role |
+|---|---|
+| `engine/types.ts` | `WorldState`, `Human`, `SimEvent`, `Command` and the other shared types. |
+| `engine/config.ts` | `DEFAULT_CONFIG`: map size, rates, thresholds, radii, social and AI tuning. |
+| `engine/createWorld.ts` | Builds a world from a seed: map, resources, structures, humans. |
+| `engine/tick.ts` | `tick(state)` runs the systems below in a fixed order and returns events. |
+| `engine/systems/needs.ts` | Drains needs; sets critical status and the starving penalty (D-008). |
+| `engine/systems/perception.ts` | Runs `perceive` for each human. |
+| `engine/systems/memory.ts` | Writes percepts into memory. |
+| `engine/systems/decision.ts` | Chooses a new activity for humans that need one. |
+| `engine/systems/action.ts` | Advances each activity one step: move, gather, eat, drink, rest, converse. |
+| `engine/systems/answers.ts` | Holds a decline for one tick and writes it in the action phase (D-046). |
+| `engine/systems/resources.ts` | Regrows food (D-010). |
+| `world/terrain.ts`, `structures.ts`, `validate.ts` | Terrain, lakes, shelter and groves; reachability check and path carving. |
+| `human/createHumans.ts` | Explorer, Settler and Social with seeded secondary traits. |
+| `human/activity.ts`, `movement.ts` | Activity kinds and interpolated tile movement. |
+| `perception/perceive.ts` | Percepts inside the vision radius. |
+| `memory/memory.ts` | Location, social and experience memory. |
+| `ai/decide.ts` | Entry point; gets `DecisionInput`, never the world (knowledge boundary). |
+| `ai/priority.ts` | Priority rules for critical needs. |
+| `ai/utility.ts` | Utility AI for ordinary activities, including walking home when lonely (D-049). |
+| `ai/explore.ts` | Frontier choice with the home range by curiosity (D-049) and roaming (D-035). |
+| `ai/search.ts`, `targets.ts` | Path search over remembered tiles; choice of food, water and shelter targets. |
+| `ai/social.ts` | Partner choice and the answer to an invitation (D-045, D-046). |
+| `social/conversation.ts`, `affinity.ts`, `pairs.ts` | Invitation, chase, conversation and affinity changes. |
+| `selectors.ts`, `worldStatus.ts` | Read-only views for UI and rendering; world totals. |
+
+## `src/rendering`
+
+| File | Role |
+|---|---|
+| `scenes/WorldScene.ts` | One Phaser scene: terrain as one texture, human sprites, draggable camera, click to select, camera follow. Reads snapshots only. |
+| `scenes/DragTracker.ts` | Tells a drag from a click. |
+
+## `src/ui`
+
+React panels: `HumanInspector`, `WorldStatus`, `EventLog`, `TimeControls`, shared `Panel`, plus `labels.ts` (names for display) and `time.ts` (tick to clock text). They read snapshots and call store setters; they never change the world.
+
+## `src/app`
+
+| File | Role |
+|---|---|
+| `main.tsx`, `App.tsx` | Page, panel layout, Phaser start, autosave timer. |
+| `store.ts` | `SimulationStore`: owns `WorldState`, clock, event buffer (200), selection, follow and speed; React reads it through `useSyncExternalStore`. |
+| `SimulationClock.ts` | Real time to ticks; pause, 1× to 32×, burst cap, `alpha` for interpolation. |
+| `saveGame.ts` | Save and load of `WorldState` in `localStorage` (D-050). |
