@@ -19,6 +19,9 @@ export { SPEEDS, type Speed } from './SimulationClock'
 /** How many events the store keeps for the Event Log. */
 export const EVENT_LOG_CAPACITY = 200
 
+/** How long one frame may spend on simulation ticks, leaving the rest for React and Phaser. */
+export const FRAME_BUDGET_MS = 12
+
 /** A simulation event with the store's sequence number, for React keys. */
 export type LoggedEvent = SimEvent & { id: number }
 
@@ -56,11 +59,17 @@ export class SimulationStore {
   private events: LoggedEvent[] = []
   private nextEventId = 1
   private readonly eventCapacity: number
+  private readonly now: () => number
   private snapshot: Snapshot
 
-  constructor(world: WorldState, eventCapacity: number = EVENT_LOG_CAPACITY) {
+  constructor(
+    world: WorldState,
+    eventCapacity: number = EVENT_LOG_CAPACITY,
+    now: () => number = () => performance.now(),
+  ) {
     this.world = world
     this.eventCapacity = eventCapacity
+    this.now = now
     this.snapshot = this.takeSnapshot()
   }
 
@@ -71,24 +80,33 @@ export class SimulationStore {
     const loop = (now: number) => {
       const ticks = this.clock.advance(last === null ? 0 : now - last)
       last = now
-      this.runTicks(ticks)
+      this.runTicks(ticks, FRAME_BUDGET_MS)
       frame = requestAnimationFrame(loop)
     }
     frame = requestAnimationFrame(loop)
     return () => cancelAnimationFrame(frame)
   }
 
-  /** Advances the world, buffers its events and publishes once. Does nothing for 0. */
-  runTicks(count: number): void {
-    for (let i = 0; i < count; i++) {
-      if (i === count - 1) this.rememberPositions()
+  /**
+   * Advances the world, buffers its events and publishes once. Returns how many
+   * ticks ran. With a budget it stops once that many milliseconds are spent and
+   * drops the rest, so a slow world runs slower instead of freezing the UI. At
+   * least one tick always runs, so the world keeps moving.
+   */
+  runTicks(count: number, budgetMs: number = Infinity): number {
+    const deadline = this.now() + budgetMs
+    let ran = 0
+    while (ran < count && (ran === 0 || this.now() < deadline)) {
+      this.rememberPositions()
       for (const event of tick(this.world).events) {
         this.events.push({ ...event, id: this.nextEventId++ })
       }
+      ran++
     }
-    if (count <= 0) return
+    if (ran === 0) return 0
     this.events.splice(0, this.events.length - this.eventCapacity)
     this.publish()
+    return ran
   }
 
   subscribe = (listener: () => void): (() => void) => {

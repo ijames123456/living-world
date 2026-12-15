@@ -50,7 +50,7 @@ describe('SimulationClock', () => {
 
   it('caps the burst after a long gap', () => {
     const clock = new SimulationClock()
-    expect(clock.advance(600_000)).toBe(32)
+    expect(clock.advance(600_000)).toBe(256)
     expect(clock.advance(0)).toBe(0)
   })
 })

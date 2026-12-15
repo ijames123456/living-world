@@ -19,6 +19,47 @@ describe('SimulationStore', () => {
     expect(events).toEqual(expected.map((event, i) => ({ ...event, id: i + 1 })))
   })
 
+  describe('frame time budget', () => {
+    /** A clock that moves `step` ms every time it is read. */
+    function steppedClock(step: number): () => number {
+      let t = 0
+      return () => (t += step)
+    }
+
+    it('stops when the budget is spent and reports how many ticks ran', () => {
+      const store = new SimulationStore(createWorld({ seed: 3 }), 200, steppedClock(5))
+      // deadline = 5 + 12 = 17; reads give 10, 15, 20, so ticks 1..2 run
+      expect(store.runTicks(100, 12)).toBe(3)
+      expect(store.getSnapshot().tick).toBe(3)
+    })
+
+    it('always runs one tick, even with no budget left', () => {
+      const store = new SimulationStore(createWorld({ seed: 3 }), 200, steppedClock(100))
+      expect(store.runTicks(50, 0)).toBe(1)
+      expect(store.getSnapshot().tick).toBe(1)
+    })
+
+    it('runs every tick when the budget is not exceeded', () => {
+      const store = new SimulationStore(createWorld({ seed: 3 }), 200, steppedClock(0))
+      expect(store.runTicks(20, 12)).toBe(20)
+    })
+
+    it('runs nothing and publishes nothing for a count of 0', () => {
+      const store = new SimulationStore(createWorld({ seed: 3 }))
+      const before = store.getSnapshot()
+      expect(store.runTicks(0, 12)).toBe(0)
+      expect(store.getSnapshot()).toBe(before)
+    })
+
+    it('gives the same world as running the same ticks with no budget', () => {
+      const a = new SimulationStore(createWorld({ seed: 5 }), 200, steppedClock(5))
+      const b = new SimulationStore(createWorld({ seed: 5 }))
+      const ran = a.runTicks(200, 12)
+      b.runTicks(ran)
+      expect(a.getSnapshot().humans).toEqual(b.getSnapshot().humans)
+    })
+  })
+
   it('follows only a selected human and stops when the selection is cleared', () => {
     const store = new SimulationStore(createWorld({ seed: 1 }))
     store.setFollowing(true)
