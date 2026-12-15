@@ -205,6 +205,7 @@ function Game({ store, onNewGame, onImport }: GameProps) {
               tick={snapshot.tick}
               paused={snapshot.paused}
               speed={snapshot.speed}
+              effectiveSpeed={snapshot.effectiveSpeed}
               onPause={store.setPaused}
               onSpeed={store.setSpeed}
             />

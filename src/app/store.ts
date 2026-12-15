@@ -12,6 +12,7 @@ import {
   type Relationship,
 } from '../simulation/selectors'
 import { summarizeWorld, type WorldSummary } from '../simulation/worldStatus'
+import { RunRatio } from './RunRatio'
 import { SimulationClock, type Speed } from './SimulationClock'
 
 export { SPEEDS, type Speed } from './SimulationClock'
@@ -40,6 +41,8 @@ export interface Snapshot {
   tick: number
   paused: boolean
   speed: Speed
+  /** Ticks per second the world really runs, in units of 1x. Null while paused or not measured yet. */
+  effectiveSpeed: number | null
   humans: HumanView[]
   selectedHumanId: string | null
   /** The camera follows the selected human. */
@@ -52,6 +55,7 @@ export interface Snapshot {
 export class SimulationStore {
   readonly world: WorldState
   private readonly clock = new SimulationClock()
+  private readonly runRatio = new RunRatio()
   private readonly listeners = new Set<() => void>()
   private selected: string | null = null
   private follow = false
@@ -78,9 +82,11 @@ export class SimulationStore {
     let frame = 0
     let last: number | null = null
     const loop = (now: number) => {
-      const ticks = this.clock.advance(last === null ? 0 : now - last)
+      const elapsed = last === null ? 0 : now - last
+      const ticks = this.clock.advance(elapsed)
       last = now
-      this.runTicks(ticks, FRAME_BUDGET_MS)
+      const ran = this.runTicks(ticks, FRAME_BUDGET_MS)
+      if (!this.clock.paused) this.runRatio.record(ticks, ran, elapsed)
       frame = requestAnimationFrame(loop)
     }
     frame = requestAnimationFrame(loop)
@@ -119,11 +125,13 @@ export class SimulationStore {
 
   setPaused = (paused: boolean): void => {
     this.clock.paused = paused
+    this.runRatio.reset()
     this.publish()
   }
 
   setSpeed = (speed: Speed): void => {
     this.clock.speed = speed
+    this.runRatio.reset()
     this.publish()
   }
 
@@ -162,6 +170,7 @@ export class SimulationStore {
       tick: this.world.tick,
       paused: this.clock.paused,
       speed: this.clock.speed,
+      effectiveSpeed: this.clock.paused || this.runRatio.ratio === null ? null : this.runRatio.ratio * this.clock.speed,
       humans: listHumans(this.world).map((human) => {
         const rest: Omit<Human, 'memory'> & { memory?: Human['memory'] } = { ...human }
         delete rest.memory

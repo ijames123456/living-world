@@ -1,16 +1,18 @@
 import { Clock, Pause, Play } from 'lucide-react'
 import { SPEEDS, type Speed } from '../app/store'
-import { formatTime } from './time'
+import { formatEffectiveSpeed, formatTime } from './time'
 
 interface Props {
   tick: number
   paused: boolean
   speed: Speed
+  effectiveSpeed: number | null
   onPause: (paused: boolean) => void
   onSpeed: (speed: Speed) => void
 }
 
-export function TimeControls({ tick, paused, speed, onPause, onSpeed }: Props) {
+export function TimeControls({ tick, paused, speed, effectiveSpeed, onPause, onSpeed }: Props) {
+  const behind = formatEffectiveSpeed(speed, effectiveSpeed)
   return (
     <div className="flex flex-wrap items-center gap-2">
       <span className="flex items-center gap-1.5 whitespace-nowrap font-semibold tabular-nums">
@@ -39,6 +41,11 @@ export function TimeControls({ tick, paused, speed, onPause, onSpeed }: Props) {
           </button>
         ))}
       </div>
+      {behind !== null && (
+        <span role="status" className="whitespace-nowrap text-xs tabular-nums text-amber-400">
+          {behind}
+        </span>
+      )}
     </div>
   )
 }
