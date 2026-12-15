@@ -8,13 +8,17 @@ function fakeFs() {
   const files = new Map<string, { text: string; mtimeMs: number }>()
   const fs: FsLike = {
     mkdir: async () => undefined,
-    appendFile: async (path, text) => void files.set(path, { text: (files.get(path)?.text ?? '') + text, mtimeMs: 0 }),
+    appendFile: async (path, text) => {
+      files.set(path, { text: (files.get(path)?.text ?? '') + text, mtimeMs: 0 })
+    },
     stat: async (path) => {
       const f = files.get(path)
       return f ? { size: f.text.length, mtimeMs: f.mtimeMs } : null
     },
     readdir: async () => [...files.keys()].map((p) => p.split('/').pop()!),
-    unlink: async (path) => void files.delete(path),
+    unlink: async (path) => {
+      files.delete(path)
+    },
   }
   return { fs, files }
 }

@@ -10,7 +10,9 @@ import {
 } from './worldLog.ts'
 
 const fs: FsLike = {
-  mkdir: async (dir) => void (await mkdir(dir, { recursive: true })),
+  mkdir: async (dir) => {
+    await mkdir(dir, { recursive: true })
+  },
   appendFile,
   stat: async (path) => {
     try {
@@ -48,7 +50,9 @@ export function worldLogPlugin(): Plugin {
     configureServer(server) {
       // Vitest also runs this hook, without an HTTP server; a timer there would keep it from exiting.
       if (!server.httpServer) return
-      const prune = () => void pruneWorldLogs(fs, Date.now()).catch(() => undefined)
+      const prune = () => {
+        pruneWorldLogs(fs, Date.now()).catch(() => undefined)
+      }
       prune()
       const timer = setInterval(prune, PRUNE_EVERY_MS)
       server.httpServer.on('close', () => clearInterval(timer))

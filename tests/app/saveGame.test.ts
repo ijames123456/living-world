@@ -26,8 +26,12 @@ function fakeStore(): SaveStore & { data: Map<string, unknown> } {
   return {
     data,
     get: async (key) => data.get(key),
-    put: async (key, value) => void data.set(key, structuredClone(value)),
-    delete: async (key) => void data.delete(key),
+    put: async (key, value) => {
+      data.set(key, structuredClone(value))
+    },
+    delete: async (key) => {
+      data.delete(key)
+    },
   }
 }
 
@@ -324,7 +328,9 @@ describe('saveGame', () => {
       const storage = {
         value: initial,
         getItem: () => storage.value,
-        removeItem: () => void (storage.value = null),
+        removeItem: () => {
+          storage.value = null
+        },
       }
       return storage
     }

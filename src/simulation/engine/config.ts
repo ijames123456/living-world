@@ -155,7 +155,7 @@ export interface SimConfig {
     lonelyHomeWeight: number
     /** Knowledge transfer in conversation (V2, D-053). */
     knowledge: KnowledgeConfig
-    /** Giving food to a hungry human (D-065). */
+    /** Giving food to a hungry human (D-069). */
     sharing: SharingConfig
   }
 }

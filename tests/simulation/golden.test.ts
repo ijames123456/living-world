@@ -49,7 +49,7 @@ const WOOD_KEYS = new Set([
 ])
 
 /**
- * Traits added by D-064 are neutral for these humans, and food sharing (D-065) is off by
+ * Traits added by D-064 are neutral for these humans, and food sharing (D-069) is off by
  * default, so their keys are left out and the hashes were not retaken.
  */
 const TRAIT_KEYS = new Set(['courage', 'generosity', 'patience', 'sharing'])

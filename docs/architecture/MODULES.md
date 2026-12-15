@@ -16,16 +16,16 @@ What each module does in V1. The design and the reasons are in `ARCHITECTURE.md`
 |---|---|
 | `engine/types.ts` | `WorldState`, `Human`, `SimEvent`, `Command` and the other shared types. |
 | `engine/config.ts` | `DEFAULT_CONFIG`: map size, rates, thresholds, radii, social and AI tuning. |
-| `engine/createWorld.ts` | Builds a world from a seed: map, resources, structures, humans; `addTrees` adds wood trees last (also to old saves, D-061). With `startingShelter` false there is no shelter, the map centre is the base and humans spawn anywhere in sight of water (D-063, D-070). |
+| `engine/createWorld.ts` | Builds a world from a seed: map, resources, structures, humans; `addTrees` adds wood trees last (also to old saves, D-061). With `startingShelter` false there is no shelter, the map centre is the base and humans spawn anywhere (D-063). |
 | `engine/tick.ts` | `tick(state)` runs the systems below in a fixed order and returns events. |
 | `engine/systems/needs.ts` | Drains needs; sets critical status and the starving penalty (D-008). |
 | `engine/systems/perception.ts` | Runs `perceive` for each human. |
 | `engine/systems/memory.ts` | Writes percepts into memory. |
 | `engine/systems/decision.ts` | Chooses a new activity for humans that need one. |
-| `engine/systems/action.ts` | Advances each activity one step: move, gather, gather wood, eat, drink, rest (shelter capacity), converse, build (D-062), share food (`social/sharing.ts`; decision in `ai/share.ts`, D-065). |
+| `engine/systems/action.ts` | Advances each activity one step: move, gather, gather wood, eat, drink, rest (shelter capacity), converse, build (D-062), share food (`social/sharing.ts`; decision in `ai/share.ts`, D-069). |
 | `engine/systems/answers.ts` | Holds a decline for one tick and writes it in the action phase (D-046). |
 | `engine/systems/resources.ts` | Regrows food (D-010) and wood (D-061). |
-| `world/terrain.ts`, `structures.ts`, `validate.ts` | Terrain, lakes, shelter and groves; `worldAnchor` and `placeSpawnsAnywhere` for worlds without a starting shelter (D-063); build sites (`buildSites`, `siteFits`, `blockArea`, D-062); reachability check and path carving. |
+| `world/terrain.ts`, `structures.ts`, `validate.ts` | Terrain, lakes, shelter and groves; `worldAnchor` and `placeSpawnCluster` for worlds without a starting shelter (D-063, D-065); build sites (`buildSites`, `siteFits`, `blockArea`, D-062); reachability check and path carving. |
 | `world/trees.ts` | Picks wood tree tiles with its own random stream (D-061). |
 | `human/createHumans.ts` | Explorer, Settler and Social with seeded secondary traits. |
 | `human/activity.ts`, `movement.ts` | Activity kinds and interpolated tile movement. |

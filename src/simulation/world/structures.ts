@@ -293,54 +293,19 @@ export function worldAnchor(grid: GridSize): TilePos {
 }
 
 /**
- * Marks the reached tiles from which a drinking spot is in view (D-070): a reached grass tile
- * and the water beside it, both within `radius` as `perceive` measures it. A human that
- * spawns on a marked tile knows where to drink from the first tick.
- */
-export function inSightOfWater(map: TileMap, reached: readonly boolean[], radius: number): boolean[] {
-  const marked = reached.map(() => false)
-  map.tiles.forEach((tile, index) => {
-    if (tile !== 'water') return
-    const water = { x: index % map.width, y: Math.floor(index / map.width) }
-    for (const spot of neighbors4(map, water)) {
-      const at = toIndex(map, spot)
-      if (reached[at] && map.tiles[at] === 'grass') markViewers(map, reached, radius, [water, spot], marked)
-    }
-  })
-  return marked
-}
-
-/** Marks the reached tiles that have every tile of `targets` within `radius`. */
-function markViewers(
-  map: TileMap,
-  reached: readonly boolean[],
-  radius: number,
-  targets: readonly [TilePos, TilePos],
-  marked: boolean[],
-): void {
-  const [first] = targets
-  for (let y = first.y - radius; y <= first.y + radius; y++) {
-    for (let x = first.x - radius; x <= first.x + radius; x++) {
-      if (!inBounds(map, { x, y })) continue
-      const index = toIndex(map, { x, y })
-      const sees = targets.every((t) => (t.x - x) ** 2 + (t.y - y) ** 2 <= radius * radius)
-      if (reached[index] && sees) marked[index] = true
-    }
-  }
-}
-
-/**
- * Picks `count` distinct spawn tiles anywhere on the map (T-030c, owner choice B): grass that
+ * Picks `count` distinct spawn tiles together at a random place on the map (D-065): grass that
  * `reached` marks (the one region that holds the water and food, see `ensureReachable`) and
- * that is not in `blocked`. Candidates are taken in map order and drawn from `rng`, so the
- * same seed always gives the same tiles in the same order. Returns fewer if too few fit.
+ * that is not in `blocked`. The first tile is drawn from the whole map; the others lie within
+ * `radius` of it, and the circle grows only while it holds too few tiles. Candidates are taken
+ * in map order and drawn from `rng`, so the same seed always gives the same tiles in the same
+ * order. Returns fewer if too few fit on the map.
  */
-export function placeSpawnsAnywhere(
+export function placeSpawnCluster(
   rng: RngState,
   map: TileMap,
   reached: readonly boolean[],
   blocked: ReadonlySet<number>,
-  count: number,
+  { count, radius }: { count: number; radius: number },
 ): TilePos[] {
   const free: TilePos[] = []
   for (let y = 0; y < map.height; y++) {
@@ -349,9 +314,17 @@ export function placeSpawnsAnywhere(
       if (reached[index] && map.tiles[index] === 'grass' && !blocked.has(index)) free.push({ x, y })
     }
   }
-  const spawns: TilePos[] = []
-  while (spawns.length < count && free.length > 0) {
-    spawns.push(...free.splice(nextInt(rng, 0, free.length - 1), 1))
+  if (count <= 0 || free.length === 0) return []
+  const [first] = free.splice(nextInt(rng, 0, free.length - 1), 1)
+  const spawns = [first!]
+  const wanted = Math.min(count - 1, free.length)
+  let near: TilePos[] = []
+  for (let reach = radius; near.length < wanted; reach++) {
+    // A circle, as vision is in `perceive`.
+    near = free.filter((pos) => (pos.x - first!.x) ** 2 + (pos.y - first!.y) ** 2 <= reach * reach)
+  }
+  while (spawns.length < count && near.length > 0) {
+    spawns.push(...near.splice(nextInt(rng, 0, near.length - 1), 1))
   }
   return spawns
 }
