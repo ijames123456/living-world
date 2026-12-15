@@ -254,9 +254,8 @@ export function indexedDbStore(): SaveStore {
       const tx = db.transaction(OBJECT_STORE, mode)
       const request = action(tx.objectStore(OBJECT_STORE))
       tx.oncomplete = () => resolve(request.result)
-      const fail = () => reject(tx.error ?? new Error('IndexedDB transaction failed'))
-      tx.onerror = fail
-      tx.onabort = fail
+      // A failed request also aborts, and `tx.error` is only set by then, not yet at `error`.
+      tx.onabort = () => reject(tx.error ?? new Error('IndexedDB transaction failed'))
     })
   }
   return {
