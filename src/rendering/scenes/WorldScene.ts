@@ -1,6 +1,7 @@
 import * as Phaser from 'phaser'
 import type { Human, Tile, WorldState } from '../../simulation/engine/types'
 import { getTile, listHumans, listResources, listStructures } from '../../simulation/selectors'
+import { DragTracker } from './DragTracker'
 
 /** Placeholder art (D-012). */
 const TILE_COLOURS: Record<Tile, number> = {
@@ -28,6 +29,7 @@ export class WorldScene extends Phaser.Scene {
   private readonly view: WorldView
   private foodLayer!: Phaser.GameObjects.Graphics
   private humanLayer!: Phaser.GameObjects.Graphics
+  private readonly drag = new DragTracker()
 
   constructor(view: WorldView) {
     super('world')
@@ -38,15 +40,42 @@ export class WorldScene extends Phaser.Scene {
     this.drawTerrain()
     this.foodLayer = this.add.graphics()
     this.humanLayer = this.add.graphics()
-    this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
-      // Hit areas of neighbours overlap, so take the nearest human.
-      const offset = (human: Human) => {
-        const { x, y } = this.drawnPosition(human)
-        return Math.hypot(pointer.x - x, pointer.y - y)
-      }
-      const nearest = listHumans(this.view.world).sort((a, b) => offset(a) - offset(b))[0]
-      if (nearest && offset(nearest) <= TILE_PIXELS) this.view.selectHuman(nearest.id)
+    this.setUpCamera()
+    this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => this.drag.start(pointer.x, pointer.y))
+    this.input.on('pointermove', (pointer: Phaser.Input.Pointer) => {
+      if (!pointer.isDown) return
+      const { dx, dy } = this.drag.move(pointer.x, pointer.y)
+      const camera = this.cameras.main
+      camera.scrollX -= dx / camera.zoom
+      camera.scrollY -= dy / camera.zoom
     })
+    this.input.on('pointerup', (pointer: Phaser.Input.Pointer) => {
+      if (this.drag.end()) this.selectNear(pointer.worldX, pointer.worldY)
+    })
+    this.input.on('pointerupoutside', () => this.drag.end())
+  }
+
+  /** The view shows part of the map, stays inside it, and starts on the humans. */
+  private setUpCamera(): void {
+    const { map } = this.view.world
+    const camera = this.cameras.main
+    camera.setBounds(0, 0, map.width * TILE_PIXELS, map.height * TILE_PIXELS)
+    const humans = listHumans(this.view.world)
+    if (humans.length === 0) return
+    const mean = (pick: (human: Human) => number) =>
+      humans.reduce((sum, human) => sum + pick(human), 0) / humans.length
+    camera.centerOn(centre(mean((h) => h.position.x)), centre(mean((h) => h.position.y)))
+  }
+
+  /** Selects the human nearest to a world position, if one is within a tile. */
+  private selectNear(worldX: number, worldY: number): void {
+    // Hit areas of neighbours overlap, so take the nearest human.
+    const offset = (human: Human) => {
+      const { x, y } = this.drawnPosition(human)
+      return Math.hypot(worldX - x, worldY - y)
+    }
+    const nearest = listHumans(this.view.world).sort((a, b) => offset(a) - offset(b))[0]
+    if (nearest && offset(nearest) <= TILE_PIXELS) this.view.selectHuman(nearest.id)
   }
 
   update(): void {
@@ -75,20 +104,27 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
+  /**
+   * Terrain never changes, so it is drawn once into a texture with one pixel per
+   * tile and scaled up. A graphics object with every tile would be redrawn each
+   * frame, which is too slow on a large map.
+   */
   private drawTerrain(): void {
     const { map } = this.view.world
-    const graphics = this.add.graphics()
+    const texture = this.textures.createCanvas('terrain', map.width, map.height)!
+    const context = texture.getContext()
+    const fill = (colour: number, x: number, y: number, size: number) => {
+      context.fillStyle = `#${colour.toString(16).padStart(6, '0')}`
+      context.fillRect(x, y, size, size)
+    }
     for (let y = 0; y < map.height; y++) {
-      for (let x = 0; x < map.width; x++) {
-        graphics.fillStyle(TILE_COLOURS[getTile(map, x, y)])
-        graphics.fillRect(x * TILE_PIXELS, y * TILE_PIXELS, TILE_PIXELS, TILE_PIXELS)
-      }
+      for (let x = 0; x < map.width; x++) fill(TILE_COLOURS[getTile(map, x, y)], x, y, 1)
     }
     for (const structure of listStructures(this.view.world)) {
-      const size = structure.size * TILE_PIXELS
-      graphics.fillStyle(0x8b5a2b)
-      graphics.fillRect(structure.pos.x * TILE_PIXELS, structure.pos.y * TILE_PIXELS, size, size)
+      fill(0x8b5a2b, structure.pos.x, structure.pos.y, structure.size)
     }
+    texture.refresh()
+    this.add.image(0, 0, 'terrain').setOrigin(0, 0).setScale(TILE_PIXELS)
   }
 
   /** Bushes change, so they have their own layer. An empty bush is dimmed. */
