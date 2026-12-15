@@ -29,7 +29,7 @@ export interface SeedMetrics {
   shared: number
   /** `human.shared_food` events (D-065). */
   foodShared: number
-  /** `human.hunted` events (D-068). */
+  /** `human.hunted` events (D-071). */
   hunted: number
   /** Shelters standing at the end, the starting one included (T-030c). */
   shelters: number

@@ -59,7 +59,7 @@ describe('animals (T-031c)', () => {
 
   it('wander one tile at a time, on grass and outside shelters', () => {
     const world = animalWorld(4)
-    // No one to hunt them: a taken deer jumps to another place (D-068).
+    // No one to hunt them: a taken deer jumps to another place (D-071).
     world.humans = {}
     const start = listAnimals(world).map((animal) => ({ ...animal.pos }))
     let before = start
