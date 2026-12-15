@@ -288,11 +288,25 @@ function Relationships({ relationships }: Readonly<{ relationships: HumanView['r
   )
 }
 
+/**
+ * Experiences have no id. Key = content + count of identical earlier ones,
+ * counted over the full list so the key survives new items at the end.
+ */
+function keyExperiences(experiences: Experience[]): { key: string; experience: Experience }[] {
+  const seen = new Map<string, number>()
+  return experiences.map((experience) => {
+    const content = JSON.stringify(experience)
+    const count = seen.get(content) ?? 0
+    seen.set(content, count + 1)
+    return { key: `${content}#${count}`, experience }
+  })
+}
+
 function Experiences({
   experiences,
   humans,
 }: Readonly<{ experiences: Experience[]; humans: HumanView[] }>) {
-  const recent = experiences.slice(-RECENT_EXPERIENCES).reverse()
+  const recent = keyExperiences(experiences).slice(-RECENT_EXPERIENCES).reverse()
   const nameOf = (id: string) => humans.find((human) => human.id === id)?.identity.name ?? id
   return (
     <>
@@ -300,8 +314,8 @@ function Experiences({
         <p className="m-0 text-slate-400">ยังไม่มีประสบการณ์</p>
       ) : (
         <ol className="m-0 list-none p-0 wrap-anywhere">
-          {recent.map((experience, index) => (
-            <li key={index} className="border-t border-slate-700 py-1.5">
+          {recent.map(({ key, experience }) => (
+            <li key={key} className="border-t border-slate-700 py-1.5">
               <time className="text-xs text-slate-400">{formatTime(experience.tick)}</time>
               <div>{describeExperience(experience, nameOf)}</div>
             </li>
