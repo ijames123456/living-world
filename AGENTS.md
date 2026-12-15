@@ -45,6 +45,8 @@ docs/{vision,architecture,specifications,decisions,development}/
 
 - No nested ternaries (SonarQube typescript:S3358): use a lookup object, `if`/`else` or a helper function.
 - React component props: type as `Readonly<Props>` (SonarQube typescript:S6759). Example: `function Foo({ a }: Readonly<FooProps>)`.
+- Dialogs: use native `<dialog>`, not `role="dialog"` (SonarQube typescript:S6819).
+- Every SonarQube issue fixed adds a rule here: rule key, what to do instead. Fix all occurrences, not only the flagged line.
 
 ## Worktrees
 
