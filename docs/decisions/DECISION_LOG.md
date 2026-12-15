@@ -26,3 +26,6 @@ Only the Product Owner can change a confirmed decision. Add new entries; do not 
 | D-020 | 2026-12-15 | TypeScript pinned to `~6.0.3` until `typescript-eslint` supports 7. |
 | D-021 | 2026-12-15 | Use Phaser 4. |
 | D-022 | 2026-12-15 | Add `@types/react` and `@types/react-dom` to the D-019 dependency list. |
+| D-023 | 2026-12-15 | Only grass is passable; trees, rock and water are not. Drinking happens from a tile next to water. |
+| D-024 | 2026-12-15 | Default world: one lake, four food groves of 3 to 5 bushes, one shelter. All values are configurable. |
+| D-025 | 2026-12-15 | The three humans start near the shelter. |

@@ -1,0 +1,36 @@
+export interface SimConfig {
+  mapSize: number
+  /** Noise feature size in tiles, and the value above which the feature appears. */
+  forest: { scale: number; threshold: number }
+  rock: { scale: number; threshold: number }
+  lake: { radius: number; minShelterDistance: number; maxShelterDistance: number }
+  groves: {
+    count: number
+    radius: number
+    minBushes: number
+    maxBushes: number
+    minShelterDistance: number
+    minSpacing: number
+  }
+  foodCapacity: number
+  shelterSize: number
+  humanCount: number
+}
+
+export const DEFAULT_CONFIG: SimConfig = {
+  mapSize: 64,
+  forest: { scale: 7, threshold: 0.62 },
+  rock: { scale: 4, threshold: 0.8 },
+  lake: { radius: 5, minShelterDistance: 14, maxShelterDistance: 24 },
+  groves: {
+    count: 4,
+    radius: 2,
+    minBushes: 3,
+    maxBushes: 5,
+    minShelterDistance: 9,
+    minSpacing: 12,
+  },
+  foodCapacity: 5,
+  shelterSize: 3,
+  humanCount: 3,
+}

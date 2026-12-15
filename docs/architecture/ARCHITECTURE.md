@@ -65,7 +65,8 @@ interface WorldState {
   map: TileMap                  // 64×64, flat arrays indexed y * width + x
   resources: Record<ResourceId, ResourceNode>
   structures: Record<StructureId, Structure>
-  humans: Record<HumanId, Human>
+  spawnPoints: TilePos[]        // chosen at generation
+  humans: Record<HumanId, Human>   // added with the human system (not yet in code)
   nextId: number                // id generator, ready for future births
 }
 ```

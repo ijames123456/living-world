@@ -1,0 +1,83 @@
+export interface TilePos {
+  x: number
+  y: number
+}
+
+export interface GridSize {
+  width: number
+  height: number
+}
+
+export function toIndex(size: GridSize, pos: TilePos): number {
+  return pos.y * size.width + pos.x
+}
+
+export function inBounds(size: GridSize, pos: TilePos): boolean {
+  return pos.x >= 0 && pos.y >= 0 && pos.x < size.width && pos.y < size.height
+}
+
+export function neighbors4(size: GridSize, { x, y }: TilePos): TilePos[] {
+  return [
+    { x, y: y - 1 },
+    { x: x + 1, y },
+    { x, y: y + 1 },
+    { x: x - 1, y },
+  ].filter((pos) => inBounds(size, pos))
+}
+
+/** Chebyshev distance: the number of king moves between two tiles. */
+export function distance(a: TilePos, b: TilePos): number {
+  return Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y))
+}
+
+/**
+ * Breadth-first search from `start` through 4-connected passable tiles.
+ * Returns the path to the first tile matching `isGoal`, or null.
+ */
+export function findPath(
+  size: GridSize,
+  start: TilePos,
+  isGoal: (pos: TilePos) => boolean,
+  isPassable: (pos: TilePos) => boolean,
+): TilePos[] | null {
+  const queue: TilePos[] = [start]
+  const parent = new Map<number, TilePos | null>([[toIndex(size, start), null]])
+  for (let head = 0; head < queue.length; head++) {
+    const current = queue[head]!
+    if (isGoal(current)) {
+      const path: TilePos[] = []
+      for (let step: TilePos | null = current; step; step = parent.get(toIndex(size, step))!) {
+        path.push(step)
+      }
+      return path.reverse()
+    }
+    for (const next of neighbors4(size, current)) {
+      const index = toIndex(size, next)
+      if (parent.has(index) || !isPassable(next)) continue
+      parent.set(index, current)
+      queue.push(next)
+    }
+  }
+  return null
+}
+
+/** Marks every tile reachable from `start` through 4-connected passable tiles. */
+export function floodFill(
+  size: GridSize,
+  start: TilePos,
+  isPassable: (pos: TilePos) => boolean,
+): boolean[] {
+  const reached = new Array<boolean>(size.width * size.height).fill(false)
+  if (!isPassable(start)) return reached
+  const queue: TilePos[] = [start]
+  reached[toIndex(size, start)] = true
+  for (let head = 0; head < queue.length; head++) {
+    for (const next of neighbors4(size, queue[head]!)) {
+      const index = toIndex(size, next)
+      if (reached[index] || !isPassable(next)) continue
+      reached[index] = true
+      queue.push(next)
+    }
+  }
+  return reached
+}

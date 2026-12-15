@@ -1,0 +1,29 @@
+import { findPath, floodFill, toIndex, type TilePos } from '../../shared/utils/grid'
+import type { TileMap } from '../engine/types'
+
+export function isPassable(map: TileMap, pos: TilePos): boolean {
+  return map.tiles[toIndex(map, pos)] === 'grass'
+}
+
+export function reachableFrom(map: TileMap, origin: TilePos): boolean[] {
+  return floodFill(map, origin, (pos) => isPassable(map, pos))
+}
+
+/**
+ * Carves a path through trees and rock to every target that cannot be reached
+ * from `origin`. Water is never carved. Throws if a target stays cut off.
+ */
+export function ensureReachable(map: TileMap, origin: TilePos, targets: TilePos[]): void {
+  for (const target of targets) {
+    const reached = reachableFrom(map, origin)
+    if (reached[toIndex(map, target)]) continue
+    const path = findPath(
+      map,
+      target,
+      (pos) => reached[toIndex(map, pos)] === true,
+      (pos) => map.tiles[toIndex(map, pos)] !== 'water',
+    )
+    if (!path) throw new Error(`No route to tile ${target.x},${target.y}`)
+    for (const pos of path) map.tiles[toIndex(map, pos)] = 'grass'
+  }
+}
