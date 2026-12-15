@@ -16,9 +16,17 @@ const AUTOSAVE_MS = 5000
 /** Set while the page reloads for a new world, so no handler re-saves the old one. */
 let resetting = false
 
-/** `?seed=123` in the URL picks a new world. Without it, the saved world loads. */
+const seedParam = new URLSearchParams(window.location.search).get('seed')
+
+/**
+ * `?seed=123` in the URL picks a new world and turns autosave off, so a test
+ * world never overwrites the saved one. The Save button still works.
+ */
+const autosaveEnabled = seedParam === null
+
+/** Without `?seed=`, the saved world loads. */
 function initialWorld() {
-  const param = new URLSearchParams(window.location.search).get('seed')
+  const param = seedParam
   if (param === null) {
     const saved = loadWorld(window.localStorage)
     if (saved) return saved
@@ -56,6 +64,7 @@ export function App() {
   useEffect(() => store.start(), [store])
 
   useEffect(() => {
+    if (!autosaveEnabled) return
     const save = () => {
       if (!resetting) saveWorld(window.localStorage, store.world)
     }
@@ -92,6 +101,9 @@ export function App() {
           <div className="pointer-events-auto flex max-w-full flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-slate-700 bg-slate-900/90 px-3 py-2 shadow-lg backdrop-blur">
             <h1 className="m-0 whitespace-nowrap text-base font-semibold">Living World</h1>
             <span className="whitespace-nowrap text-sm text-slate-400">Seed: {snapshot.seed}</span>
+            {!autosaveEnabled && (
+              <span className="whitespace-nowrap text-sm text-amber-300">ไม่บันทึกอัตโนมัติ</span>
+            )}
             <button
               type="button"
               onClick={manualSave}

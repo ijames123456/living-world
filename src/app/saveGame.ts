@@ -1,7 +1,19 @@
 import { DEFAULT_CONFIG } from '../simulation/engine/config'
 import type { WorldState } from '../simulation/engine/types'
+import { SimulationStore } from './store'
 
 export const SAVE_KEY = 'living-world:save:v1'
+
+/**
+ * Raise this by one whenever the shape of `WorldState` changes (a field added,
+ * removed or renamed). Older saves are then dropped instead of crashing the page.
+ */
+export const SAVE_SCHEMA = 1
+
+interface SaveFile {
+  schema: number
+  world: WorldState
+}
 
 /** The part of `Storage` the save code needs, so tests can pass a fake. */
 export type SaveStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
@@ -9,7 +21,7 @@ export type SaveStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 /** False when the browser refuses (quota, private mode). */
 export function saveWorld(storage: SaveStorage, world: WorldState): boolean {
   try {
-    storage.setItem(SAVE_KEY, JSON.stringify(world))
+    storage.setItem(SAVE_KEY, JSON.stringify({ schema: SAVE_SCHEMA, world } satisfies SaveFile))
     return true
   } catch {
     return false
@@ -25,7 +37,9 @@ export function loadWorld(storage: SaveStorage): WorldState | null {
   try {
     const raw = storage.getItem(SAVE_KEY)
     if (raw === null) return null
-    const world = JSON.parse(raw) as WorldState
+    const file = JSON.parse(raw) as SaveFile | null
+    if (file === null || typeof file !== 'object' || file.schema !== SAVE_SCHEMA) return null
+    const world = file.world
     const valid =
       world !== null &&
       typeof world === 'object' &&
@@ -40,11 +54,25 @@ export function loadWorld(storage: SaveStorage): WorldState | null {
       typeof world.humans === 'object' &&
       world.resources !== null &&
       typeof world.resources === 'object'
-    if (!valid) return null
+    if (!valid || !runsCleanly(world)) return null
     world.config = structuredClone(DEFAULT_CONFIG)
     return world
   } catch {
     return null
+  }
+}
+
+/** Runs a copy for a few ticks and builds a snapshot, so a save that is missing fields is caught here. */
+function runsCleanly(world: WorldState): boolean {
+  try {
+    const probe = structuredClone(world)
+    probe.config = structuredClone(DEFAULT_CONFIG)
+    const store = new SimulationStore(probe)
+    store.runTicks(3)
+    store.getSnapshot()
+    return true
+  } catch {
+    return false
   }
 }
 

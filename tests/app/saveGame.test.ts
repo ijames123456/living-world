@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { SAVE_KEY, clearSave, loadWorld, saveWorld, type SaveStorage } from '../../src/app/saveGame'
+import { SAVE_KEY, SAVE_SCHEMA, clearSave, loadWorld, saveWorld, type SaveStorage } from '../../src/app/saveGame'
 import { createWorld } from '../../src/simulation/engine/createWorld'
 import { tick } from '../../src/simulation/engine/tick'
+import type { Human } from '../../src/simulation/engine/types'
 
 function fakeStorage(): SaveStorage & { data: Map<string, string> } {
   const data = new Map<string, string>()
@@ -43,6 +44,21 @@ describe('saveGame', () => {
 
     storage.setItem(SAVE_KEY, JSON.stringify({ ...world, map: { ...world.map, tiles: [] } }))
     expect(loadWorld(storage)).toBeNull()
+  })
+
+  it('drops a save from another schema or with missing human fields', () => {
+    const storage = fakeStorage()
+    const world = createWorld({ seed: 4 })
+    storage.setItem(SAVE_KEY, JSON.stringify({ schema: SAVE_SCHEMA + 1, world }))
+    expect(loadWorld(storage)).toBeNull()
+
+    const broken = structuredClone(world)
+    delete (Object.values(broken.humans)[0] as Partial<Human>).needs
+    storage.setItem(SAVE_KEY, JSON.stringify({ schema: SAVE_SCHEMA, world: broken }))
+    expect(loadWorld(storage)).toBeNull()
+
+    saveWorld(storage, world)
+    expect(loadWorld(storage)).not.toBeNull()
   })
 
   it('clears the save, and survives a storage that throws', () => {
