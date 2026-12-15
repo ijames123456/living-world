@@ -119,7 +119,10 @@ function Game({ store, onNewGame, onImport }: GameProps) {
     setSaveNote(note)
     window.setTimeout(() => setSaveNote(null), 2000)
   }
-  const manualSave = () => void saver.save(store.world).then((ok) => flash(ok ? 'saved' : 'failed'))
+  const manualSave = () => {
+    if (activeStore !== store) return
+    void saver.save(store.world).then((ok) => flash(ok ? 'saved' : 'failed'))
+  }
   const exportFile = async () => {
     try {
       const url = URL.createObjectURL(await exportWorld(store.world))
@@ -135,7 +138,10 @@ function Game({ store, onNewGame, onImport }: GameProps) {
   }
   const importFile = async (file: File | undefined) => {
     if (!file) return
-    if (!window.confirm('นำเข้าไฟล์จะแทนที่โลกปัจจุบันและทับเซฟเดิม ต้องการดำเนินการต่อหรือไม่?')) return
+    const warning = autosaveEnabled
+      ? 'นำเข้าไฟล์จะแทนที่โลกปัจจุบันและทับเซฟเดิม ต้องการดำเนินการต่อหรือไม่?'
+      : 'นำเข้าไฟล์จะแทนที่โลกปัจจุบัน ต้องการดำเนินการต่อหรือไม่?'
+    if (!window.confirm(warning)) return
     if (!(await onImport(file))) flash('badFile')
   }
 
