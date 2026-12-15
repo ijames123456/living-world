@@ -60,6 +60,7 @@ docs/{vision,architecture,specifications,decisions,development}/
 - Plain loop whose index only reads the array: use `for...of` (S4138). It also visits items pushed during the loop, so BFS queues work.
 - `.sort()` on strings takes a compare function (S2871). Use `compareStrings` from `src/shared/utils/compare.ts`, never `localeCompare` in simulation code: order must not depend on locale.
 - Do not apply `| 0` to `Math.trunc` (S7767) in RNG code: `| 0` wraps to int32, `Math.trunc` does not, so the random stream would change. Keep it and mark the line `// NOSONAR S7767` with the reason. Use `NOSONAR` only when the fix would break behaviour, and say why.
+- No array index as React `key` (S6479): use a stable id. No id on the data? Build a key from content plus a count of identical earlier items, counted over the full list before `slice`/`reverse`. Fix all occurrences.
 - Cognitive complexity max 15 (S3776), max 7 parameters (S107): split into small named helpers or pass an options object. Simulation changes need tests proving the same result for the same seed.
 
 ## Worktrees
