@@ -42,3 +42,9 @@ Only the Product Owner can change a confirmed decision. Add new entries; do not 
 | D-036 | 2026-12-15 | In V1 the "environment" decision factor means distance, terrain and resource state only. No weather and no day and night. |
 | D-037 | 2026-12-15 | The rest of V1 follows `docs/development/SPRINT_PLAN.md`: cards C0 to C7 (T-007 to T-013), with parallel git worktrees in Wave 1. |
 | D-038 | 2026-12-15 | C0 contracts, approved by the owner: initial `config.social` values (tuned in C1 and C6); all five social event types; visible stub panels; Wave 1 ownership changes as listed in `SPRINT_PLAN.md`. C5 also owned `tests/human/exploration.test.ts`. |
+| D-039 | 2026-12-15 | The map is 256 × 256 tiles, with more lakes and food groves to match. Replaces the 64 × 64 size in `V1_SPEC.md`. |
+| D-040 | 2026-12-15 | Time controls are 1×, 2×, 4×, 8×, 16× and 32×. Extends D-017. |
+| D-041 | 2026-12-15 | The World View is a viewport that the owner pans by holding the mouse button and dragging. |
+| D-042 | 2026-12-15 | Humans move in 8 directions. A diagonal step needs both adjacent orthogonal tiles passable and costs the same as a straight step. Drinking still needs water directly above, below, left or right. |
+| D-043 | 2026-12-15 | Add `tailwindcss`, `@tailwindcss/vite`, `lucide-react` and IBM Plex Sans Thai from `@fontsource` to the D-019 dependency list. Information panels can be opened and closed. |
+| D-044 | 2026-12-15 | Cards C8 to C12 (T-014 to T-018) in `SPRINT_PLAN.md` are approved, and run before C6. |

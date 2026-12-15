@@ -17,5 +17,10 @@
 | T-011 | C5: slow seed test and Phaser chunk | GREEN | Done |
 | T-012 | C6: integration and balance | YELLOW | Not started |
 | T-013 | C7: V1 release | YELLOW | Not started |
+| T-014 | C8: 8×, 16×, 32× speeds | YELLOW | Not started |
+| T-015 | C9: 256 × 256 map | RED | Not started |
+| T-016 | C10: draggable camera | YELLOW | Not started |
+| T-017 | C11: interface redesign | YELLOW | Not started |
+| T-018 | C12: diagonal movement | YELLOW | Not started |
 
 `MODULES.md` and `TESTING.md` will be written once there are modules and tests.

@@ -4,7 +4,7 @@ V1 is a small, functional autonomous life simulation that lays the foundation fo
 
 ## World
 
-- One world, fantasy forest, 2D top-down pixel art, 64 × 64 tiles.
+- One world, fantasy forest, 2D top-down pixel art, 256 × 256 tiles (D-039).
 - Hybrid procedural generation: major structures defined by hand, environmental details generated.
 - Connectivity and reachability validation.
 - Placeholder art until real assets exist (D-012).
@@ -50,7 +50,7 @@ Approach another human, hold a simple conversation, change relationships. Person
 
 ## Time
 
-Discrete simulation updates with continuous rendering. Pause and resume; speed 1×, 2×, 4×. Default (adjustable through approved decisions): one tick per second at 1×, one tick = one simulated minute.
+Discrete simulation updates with continuous rendering. Pause and resume; speed 1×, 2×, 4×, 8×, 16×, 32× (D-040). Default (adjustable through approved decisions): one tick per second at 1×, one tick = one simulated minute.
 
 ## Creator interface
 

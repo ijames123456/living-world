@@ -153,7 +153,7 @@ Actions: Explore, Gather Food, Eat, Drink Water, Rest, Socialize (D-007).
 
 ### 4.6 Movement
 
-Breadth-first search on the 4-direction tile grid (same path lengths as A* on a uniform grid), over remembered passable tiles. Humans path only to targets they know. Explore picks the nearest unknown frontier, with a personality bias. Critical needs lower `speedMultiplier` (D-008): a human moves one tile every N ticks.
+Breadth-first search on the 8-direction tile grid without corner cutting (D-042), over remembered passable tiles. Humans path only to targets they know. Explore picks the nearest unknown frontier, with a personality bias. Critical needs lower `speedMultiplier` (D-008): a human moves one tile every N ticks.
 
 ### 4.7 Social (`simulation/social`)
 
@@ -201,6 +201,8 @@ The store keeps the newest `EVENT_LOG_CAPACITY` (200) events, each with a sequen
 ## 8. Dependencies
 
 Runtime: `react`, `react-dom`, `phaser`. Dev: `vite`, `@vitejs/plugin-react`, `typescript`, `vitest`, `eslint`, `typescript-eslint`, `eslint-plugin-react-hooks`, `@types/react`, `@types/react-dom`. Versions: Phaser 4, TypeScript `~6.0.3` (D-020 to D-022).
+
+Added by D-043: `tailwindcss`, `@tailwindcss/vite`, `lucide-react`, `@fontsource` IBM Plex Sans Thai.
 
 Nothing else without approval: no noise, ECS, pathfinding or state libraries.
 

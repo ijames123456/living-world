@@ -28,8 +28,13 @@ Wave 2 (serial)     C6 Integration and balance, then C7 V1 release
 | C3 | T-009 | GREEN | Sonnet | C0 |
 | C4 | T-010 | GREEN | Sonnet | C0 |
 | C5 | T-011 | GREEN | Sonnet | none |
-| C6 | T-012 | YELLOW | Opus | C1 to C5 merged |
+| C6 | T-012 | YELLOW | Opus | C1 to C5 and C8 to C12 merged |
 | C7 | T-013 | YELLOW | Sonnet | C6 |
+| C8 | T-014 | YELLOW | Sonnet | Wave 1 merged |
+| C9 | T-015 | RED | Opus | Wave 1 merged; C12 for performance measurement |
+| C10 | T-016 | YELLOW | Sonnet | Wave 1 merged |
+| C11 | T-017 | YELLOW | Sonnet | C8, C10 |
+| C12 | T-018 | YELLOW | Sonnet | Wave 1 merged |
 
 ### C0: Contracts
 
@@ -73,6 +78,36 @@ Long run over 20 seeds × 10 000 ticks with social behavior on. Tune survival ag
 ### C7: V1 release
 
 Walk through `V1_SPEC.md` item by item, write `MODULES.md` and `TESTING.md`, do a browser check, then tag `v1.0` after the owner authorizes it.
+
+## Wave 1b: owner requests (D-039 to D-044)
+
+C8, C9, C10 and C12 run in parallel worktrees (`../lw-cN`), then C11, then C6 and C7.
+
+### C8: Fast speeds
+
+- Owns: `app/SimulationClock.ts`, `ui/TimeControls.tsx`, `tests/simulation/clock.test.ts`.
+- Done when: 8×, 16× and 32× can be selected and run at that rate.
+
+### C9: Large map
+
+- Owns: `simulation/world/`, `simulation/engine/config.ts`, `simulation/engine/createWorld.ts`, `simulation/ai/`, `tests/world/`.
+- Scope: 256 × 256 with more lakes and food groves; keep tick time low enough for 32×.
+- Done when: many seeds generate valid worlds, survival is measured in a long run, and tick time is measured.
+
+### C10: Camera
+
+- Owns: `rendering/`, the Phaser setup in `app/App.tsx`.
+- Done when: the view pans by dragging, stays inside the map, clicking still selects a human, and terrain drawing does not slow down on a 256 × 256 map.
+
+### C11: Interface redesign
+
+- Owns: `ui/`, `app/App.tsx`, `app/app.css`, `app/main.tsx`, `package.json`, `vite.config.ts`.
+- Done when: Tailwind, the Thai font and icons are in use, and each information panel opens and closes.
+
+### C12: Diagonal movement
+
+- Owns: `shared/utils/grid.ts` and its tests.
+- Done when: humans move in 8 directions without cutting corners.
 
 ## Parallel worktree rules
 
