@@ -232,7 +232,9 @@ function Game({ store, onNewGame, onImport }: Readonly<GameProps>) {
             </button>
             <button
               type="button"
-              onClick={() => void exportFile()}
+              onClick={() => {
+                exportFile()
+              }}
               className="whitespace-nowrap rounded border border-slate-600 px-2 py-1 text-sm text-slate-200 hover:bg-slate-700"
             >
               ส่งออก

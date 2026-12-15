@@ -1,7 +1,7 @@
 import { nextFloat, type RngState } from '../../shared/rng/rng'
 import { distance, type TilePos } from '../../shared/utils/grid'
 import type { Activity } from '../human/activity'
-import { homeShelter, shelterCentre } from '../memory/memory'
+import { homeArea, shelterCentre } from '../memory/memory'
 import type { DecisionInput } from './decide'
 import { socializeTargets } from './social'
 import {
@@ -38,14 +38,14 @@ const urgency =(need: number) => (1 - need / 100) ** 2
 const travel = (path: unknown[]) => DISTANCE_COST * (path.length - 1)
 
 /**
- * The way back into the home shelter (`homeShelter`), if the human is farther from its centre
- * than the roam radius. Others are most often met near home (D-049). Null with no shelter known.
+ * The way back into the home area (`homeArea`), if the human is farther from its centre than
+ * the roam radius. Others are most often met near home (D-049, D-066). Null with no home.
  */
 function homeRoute(input: DecisionInput): TilePos[] | null {
-  const shelter = homeShelter(input.memory, input.self.position)
-  if (!shelter) return null
-  if (distance(input.self.position, shelterCentre(shelter)) <= input.config.ai.roamRadius) return null
-  return areaRoute(input, { pos: shelter.pos, size: shelter.size ?? 1 })
+  const home = homeArea(input.memory, input.self.position)
+  if (!home) return null
+  if (distance(input.self.position, shelterCentre(home)) <= input.config.ai.roamRadius) return null
+  return areaRoute(input, home)
 }
 
 /** Keeps the best activity offered so far. Every offer draws one noise value. */

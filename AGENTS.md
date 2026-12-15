@@ -54,6 +54,8 @@ docs/{vision,architecture,specifications,decisions,development}/
 - Every SonarQube issue fixed adds a rule here: rule key, what to do instead. Fix all occurrences, not only the flagged line.
 - Tailwind: use the canonical utility the editor suggests (`suggestCanonicalClasses`), e.g. `wrap-anywhere` not `[overflow-wrap:anywhere]`.
 - No `void` operator (S3735): use a block body, `async () => { await x }`.
+- No `await` inside a loop (S9382): for independent items use `await Promise.all(items.map(...))`, which keeps result order. If the steps depend on each other and must run in order, keep the loop, mark the line `// NOSONAR S9382` and say why.
+- A Promise rejection reason is always an `Error` (S6671): a nullable source such as `request.error` needs a fallback, `reject(request.error ?? new Error('...'))`.
 - Class members never reassigned are `readonly` (S2933).
 - `.at(-1)` not `arr[arr.length - 1]` (S7755).
 - `codePointAt` not `charCodeAt` (S7758). Hash and RNG code must keep the same output for ASCII input.

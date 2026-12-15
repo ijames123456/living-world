@@ -7,7 +7,7 @@ import {
   placeLakes,
   placeShelter,
   placeSpawns,
-  placeSpawnsAnywhere,
+  placeSpawnCluster,
   shoreOf,
   worldAnchor,
 } from '../world/structures'
@@ -36,8 +36,8 @@ function placeBase(layout: RngState, map: TileMap, config: SimConfig): TilePos {
 
 /**
  * Spawn tiles and the reach map. With a starting shelter, humans spawn just outside it and
- * the layout stream picks them, as before T-030c. Without one, they spawn anywhere on the
- * reachable grass, from their own stream (`deriveSeed(seed, 'spawns')`), once every bush and
+ * the layout stream picks them, as before T-030c. Without one, they spawn together at a random
+ * place on the reachable grass (D-065), from their own stream (`deriveSeed(seed, 'spawns')`), once every bush and
  * lake shore has been made reachable.
  */
 function placeHumansAndReach(
@@ -61,7 +61,9 @@ function placeHumansAndReach(
     reached = reachableFrom(map, base)
     const blocked = new Set(bushes.map((pos) => toIndex(map, pos)))
     const rng = createRng(deriveSeed(seed, 'spawns'))
-    spawnPoints = placeSpawnsAnywhere(rng, map, reached, blocked, config.humanCount)
+    // Half the vision radius: any two humans start within sight of each other (D-065).
+    const radius = Math.floor(config.visionRadius / 2)
+    spawnPoints = placeSpawnCluster(rng, map, reached, blocked, { count: config.humanCount, radius })
   }
   if (spawnPoints.length < config.humanCount) {
     throw new Error(`Only ${spawnPoints.length} spawn tiles for ${config.humanCount} humans`)
@@ -129,6 +131,8 @@ export function createWorld({ seed, sim = DEFAULT_CONFIG }: WorldConfig): WorldS
     }
   }
   for (const human of createHumans(seed, config, spawnPoints, () => newId('human'))) {
+    // With no shelter to gather at, the birthplace is home for everyone (D-066).
+    if (!hasStartingShelter(config)) human.memory.origin = { ...human.position }
     world.humans[human.id] = human
   }
   addTrees(world)
