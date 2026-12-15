@@ -13,6 +13,7 @@ import { createMemory, type Memory } from '../../src/simulation/memory/memory'
 import type { Percepts } from '../../src/simulation/perception/perceive'
 import { listHumans } from '../../src/simulation/selectors'
 import { affinityDelta, compatibility } from '../../src/simulation/social/affinity'
+import { endLongChase } from '../../src/simulation/social/conversation'
 import { manhattan } from '../../src/simulation/social/pairs'
 
 const SOCIAL_TYPES = [
@@ -262,6 +263,50 @@ describe('socialize hardening', () => {
     expect(b.memory.humans[a.id]?.lastInteractionTick ?? null).toBeNull()
   })
 
+  it('records no decline when a higher-id initiator turns away after the answer', () => {
+    const { world, a, b } = pairWorld()
+    // a (lower id) decides first and declines b, then b leaves for water.
+    resting(world, a)
+    a.needs.social = 100
+    a.personality.sociability = 0.1
+    b.position = { x: a.position.x + 1, y: a.position.y }
+    socializing(world, b, a)
+    b.needs.thirst = 10
+    const events = run(world, 1)
+
+    expect(b.activity).toMatchObject({ kind: 'drink', reason: 'priority' })
+    expect(social(events)).toEqual([])
+    expect(a.memory.experiences.filter((x) => x.type === 'declined')).toEqual([])
+    expect(a.memory.humans[b.id]?.lastInteractionTick ?? null).toBeNull()
+  })
+
+  it('reports a decline even when no experiences are kept', () => {
+    const { world, a, b } = pairWorld()
+    world.config = { ...world.config, experienceCapacity: 0 }
+    resting(world, b)
+    b.needs.social = 100
+    b.personality.sociability = 0.1
+    const events = run(world, 200, has('human.declined'))
+
+    expect(social(events).map((e) => e.type)).toEqual(['human.invited', 'human.declined'])
+    expect(a.activity.kind).toBe('idle')
+    expect(b.memory.humans[a.id]!.lastInteractionTick).toBe(world.tick)
+  })
+
+  it('does not count ticks spent waiting for an answer towards the chase limit', () => {
+    const { world, a, b } = pairWorld()
+    const { maxChaseTicks } = world.config.social
+    socializing(world, a, b, 3)
+    a.activity.path = [{ x: a.position.x + 1, y: a.position.y }]
+    world.tick += maxChaseTicks + 3
+    // maxChaseTicks + 3 ticks since it began, 3 of them spent waiting: not over yet.
+    expect(endLongChase(world, a)).toBe(false)
+    world.tick += 1
+    expect(endLongChase(world, a)).toBe(true)
+    expect(a.activity.kind).toBe('idle')
+    expect(a.memory.humans[b.id]!.lastInteractionTick).toBe(world.tick)
+  })
+
   it('does not read a timeout in a mutual invitation as a decline', () => {
     const { world, a, b } = pairWorld()
     b.position = { x: a.position.x + 1, y: a.position.y }
@@ -379,6 +424,22 @@ describe('knowledge boundary', () => {
     ])
     expect(DEFAULT_CONFIG.social.maxCandidates).toBe(3)
     expect(socializeTargets(input).map((t) => t.id)).toEqual(['human-3', 'human-7', 'human-12'])
+  })
+
+  it('keeps looking past unreachable nearer humans for a reachable one', () => {
+    const memory = grassMemory()
+    // A wall of water at x = 12 cuts off everyone to the east.
+    for (let y = 0; y < 64; y++) memory.tiles[toIndex({ width: 64, height: 64 }, { x: 12, y })] = 'water'
+    const input = handInput(
+      [
+        seenHuman('human-1', { x: 13, y: 10 }),
+        seenHuman('human-2', { x: 13, y: 9 }),
+        seenHuman('human-3', { x: 13, y: 11 }),
+        seenHuman('human-9', { x: 10, y: 5 }),
+      ],
+      { memory },
+    )
+    expect(socializeTargets(input).map((t) => t.id)).toEqual(['human-9'])
   })
 
   it('cannot reach a partner across unknown tiles', () => {

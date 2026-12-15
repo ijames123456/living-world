@@ -8,16 +8,6 @@ import { compareIds, manhattan } from './pairs'
 const aimedAt = (human: Human, kind: Human['activity']['kind'], id: string) =>
   human.activity.kind === kind && human.activity.targetId === id
 
-/** The partner recorded declining this initiator during this tick's decision phase. */
-function declinedThisTick(partner: Human, initiatorId: string, tick: number): boolean {
-  const { experiences } = partner.memory
-  for (let i = experiences.length - 1; i >= 0 && experiences[i]!.tick === tick; i--) {
-    const experience = experiences[i]!
-    if (experience.type === 'declined' && experience.withId === initiatorId) return true
-  }
-  return false
-}
-
 /** Ends the initiator's Socialize without an answer and leaves the partner alone for a while. */
 function giveUp(world: WorldState, human: Human, partner: Human): void {
   knowHuman(human.memory, partner.id, world.tick, partner.position).lastInteractionTick = world.tick
@@ -26,12 +16,14 @@ function giveUp(world: WorldState, human: Human, partner: Human): void {
 
 /**
  * Ends a Socialize whose initiator is still walking after `maxChaseTicks`, so that a
- * partner who keeps moving away is not chased forever. Returns whether it ended.
+ * partner who keeps moving away is not chased forever. Ticks spent waiting next to the
+ * partner for an answer (`workTicks`) do not count. Returns whether it ended.
  */
 export function endLongChase(world: WorldState, human: Human): boolean {
   const { activity } = human
   if (activity.kind !== 'socialize' || activity.path.length === 0) return false
-  if (world.tick - activity.startedTick <= world.config.social.maxChaseTicks) return false
+  const chasing = world.tick - activity.startedTick - activity.workTicks
+  if (chasing <= world.config.social.maxChaseTicks) return false
   const partner = world.humans[activity.targetId!]
   if (partner) giveUp(world, human, partner)
   else human.activity = idle(world.tick)
@@ -40,9 +32,16 @@ export function endLongChase(world: WorldState, human: Human): boolean {
 
 /**
  * The initiator has stopped next to the partner: invite once, then wait for the answer.
- * The partner answers on its own decision; this only reads the outcome.
+ * The partner answers on its own decision; this only reads the outcome. `partnerDeclined`
+ * is the partner's answer from this tick's decision phase, which is recorded here, on
+ * both sides, only because the initiator is confirmed to be still inviting.
  */
-export function advanceSocialize(world: WorldState, human: Human, events: SimEvent[]): void {
+export function advanceSocialize(
+  world: WorldState,
+  human: Human,
+  events: SimEvent[],
+  partnerDeclined: boolean,
+): void {
   const { activity } = human
   const { tick } = world
   const partner = world.humans[activity.targetId!]
@@ -53,7 +52,7 @@ export function advanceSocialize(world: WorldState, human: Human, events: SimEve
   const actors = [human.id, partner.id]
   const adjacent = manhattan(human.position, partner.position) === 1
   const accepted = aimedAt(partner, 'converse', human.id)
-  const declined = !accepted && declinedThisTick(partner, human.id, tick)
+  const declined = !accepted && partnerDeclined
 
   if (activity.workTicks === 0) {
     // In a mutual invitation the lower id walks over and invites; the higher id waits.
@@ -79,6 +78,12 @@ export function advanceSocialize(world: WorldState, human: Human, events: SimEve
     return
   }
   if (declined) {
+    knowHuman(partner.memory, human.id, tick, human.position).lastInteractionTick = tick
+    remember(
+      partner.memory,
+      { tick, type: 'declined', withId: human.id },
+      world.config.experienceCapacity,
+    )
     knowHuman(human.memory, partner.id, tick, partner.position).lastInteractionTick = tick
     remember(
       human.memory,

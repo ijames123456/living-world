@@ -1,9 +1,9 @@
 import { decide, type DecisionInput } from '../../ai/decide'
 import { acceptInvitation, answerInvitation } from '../../ai/social'
-import { remember } from '../../memory/memory'
 import type { Percepts } from '../../perception/perceive'
 import { listHumans } from '../../selectors'
 import type { Human, WorldState } from '../types'
+import { noteDecline } from './answers'
 
 export function decisionSystem(world: WorldState, percepts: Map<string, Percepts>): void {
   for (const human of listHumans(world)) {
@@ -16,40 +16,18 @@ export function decisionSystem(world: WorldState, percepts: Map<string, Percepts
       tick: world.tick,
       rng: world.rng,
     }
-    const answer = stillInviting(world, answerInvitation(input), id)
+    const answer = answerInvitation(input)
     if (answer?.accept) {
       human.activity = acceptInvitation(input, answer.initiatorId)
       continue
     }
-    if (answer) {
-      // The initiator reads the 'declined' experience in the action phase and reports it.
-      const known = memory.humans[answer.initiatorId]
-      if (known) known.lastInteractionTick = world.tick
-      remember(
-        memory,
-        { tick: world.tick, type: 'declined', withId: answer.initiatorId },
-        world.config.experienceCapacity,
-      )
-    }
+    // Only expressed here. The percepts are from the start of the tick and the initiator
+    // may still turn to something else, so the action phase records the decline once
+    // the initiator is confirmed to be still inviting.
+    if (answer) noteDecline(world, answer.initiatorId, id)
     const next = decide(input)
     if (next && !mustCloseConversation(world, human)) human.activity = next
   }
-}
-
-/**
- * The answer, unless its initiator has turned to something else earlier in this decision
- * loop: the percepts are from the start of the tick, so such an invitation is stale.
- */
-function stillInviting<T extends { initiatorId: string }>(
-  world: WorldState,
-  answer: T | null,
-  selfId: string,
-): T | null {
-  if (!answer) return null
-  const initiator = world.humans[answer.initiatorId]
-  const inviting =
-    initiator?.activity.kind === 'socialize' && initiator.activity.targetId === selfId
-  return inviting ? answer : null
 }
 
 /**

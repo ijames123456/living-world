@@ -43,7 +43,9 @@ function cooledDown({ memory, tick, config }: DecisionInput, id: string): boolea
 
 /**
  * Humans in view that are free to talk and can be walked to, lowest id first.
- * Only the nearest few free humans (ties by id) are searched for a route.
+ * Free humans are tried nearest first (ties by id) until `maxCandidates` have a route,
+ * so unreachable ones do not crowd out a reachable one, with at most
+ * `maxRouteSearches` route searches.
  */
 export function socializeTargets(
   input: DecisionInput,
@@ -58,9 +60,10 @@ export function socializeTargets(
         near(other.pos) - 1 <= config.social.maxApproachSteps,
     )
     .sort((a, b) => near(a.pos) - near(b.pos) || compareIds(a.id, b.id))
-    .slice(0, config.social.maxCandidates)
+    .slice(0, config.social.maxRouteSearches)
   const targets: { id: string; path: TilePos[]; affinity: number }[] = []
   for (const other of candidates) {
+    if (targets.length >= config.social.maxCandidates) break
     const path = approachRoute(input, other.pos)
     if (!path) continue
     targets.push({ id: other.id, path, affinity: input.memory.humans[other.id]?.affinity ?? 0 })

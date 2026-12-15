@@ -57,13 +57,16 @@ export interface SimConfig {
     seekBelow: number
     /** Further than this, a partner is not worth walking to. */
     maxApproachSteps: number
-    /** Most free humans in view searched for a route when choosing a partner, nearest first. */
+    /** Most reachable partners weighed when choosing whom to approach, nearest first. */
     maxCandidates: number
+    /** Most route searches spent finding those partners in one decision. */
+    maxRouteSearches: number
     /** How long an initiator waits next to the partner for an answer. */
     answerTimeoutTicks: number
     /**
-     * Longest an initiator keeps walking after a partner, counted from the start of the
-     * Socialize. A partner who keeps moving away is then left alone for a while.
+     * Longest an initiator keeps walking after a partner: ticks since the Socialize began,
+     * less ticks spent waiting for an answer. A partner who keeps moving away is then
+     * left alone for a while.
      */
     maxChaseTicks: number
     /** Length of a completed conversation. */
@@ -139,6 +142,7 @@ export const DEFAULT_CONFIG: SimConfig = {
     seekBelow: 80,
     maxApproachSteps: 20,
     maxCandidates: 3,
+    maxRouteSearches: 6,
     answerTimeoutTicks: 5,
     maxChaseTicks: 30,
     conversationTicks: 15,

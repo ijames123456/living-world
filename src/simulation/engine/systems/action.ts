@@ -5,6 +5,7 @@ import { remember } from '../../memory/memory'
 import { listHumans, listStructures } from '../../selectors'
 import { advanceConversation, advanceSocialize, endLongChase } from '../../social/conversation'
 import { contains } from '../../world/structures'
+import { wasDeclined } from './answers'
 import type { Human, SimEvent, WorldState } from '../types'
 
 /** Advances each activity one tick. This is where world truth decides what works. */
@@ -93,7 +94,7 @@ function work(world: WorldState, human: Human, events: SimEvent[]): void {
       return
     }
     case 'socialize':
-      advanceSocialize(world, human, events)
+      advanceSocialize(world, human, events, wasDeclined(world, human.id, activity.targetId!))
       return
     case 'converse':
       advanceConversation(world, human, events)
