@@ -79,7 +79,7 @@ export interface Human {
   personality: Traits
   needs: Needs
   position: TilePos
-  /** `wood` is gathered but not yet used (T-030a); building spends it in T-030b. */
+  /** `wood` is gathered from trees (T-030a) and spent on building a shelter (T-030b). */
   inventory: { food: number; wood: number }
   memory: Memory
   activity: Activity
@@ -121,6 +121,8 @@ export type SimEvent = { tick: number; actors: string[] } & (
   | { type: 'human.shared_knowledge'; data: { what: Discovery } }
   /** [listener, original speaker]. The listener saw a place it was told about. */
   | { type: 'human.confirmed_knowledge'; data: { what: Discovery } }
+  /** [builder]. A new shelter was finished (T-030b). */
+  | { type: 'structure.built'; data: { structureId: string; pos: TilePos } }
 )
 
 /** Outside influence on the world. V1 has none: the Creator only observes. */

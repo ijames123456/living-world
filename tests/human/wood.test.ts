@@ -151,7 +151,9 @@ describe('planning to gather wood (T-030a)', () => {
     expect(gatherWoodPlan(input(memory, DEFAULT_CONFIG.actions.woodInventoryCapacity))).toBeNull()
   })
 
-  it('is never chosen by the AI yet: no human gathers wood in a long run', () => {
+  // Only building asks for wood (T-030b), and with 3 humans and shelterCapacity 3 the shelter is
+  // never full, so nobody wants to build in the default world.
+  it('is not chosen by the AI in the default world: no human gathers wood in a long run', () => {
     const world = createWorld({ seed: 11 })
     for (let i = 0; i < 3000; i++) {
       tick(world)

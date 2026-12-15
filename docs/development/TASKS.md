@@ -33,7 +33,7 @@
 | T-027 | V2.0 step T6: UI (Inspector, Event Log) | YELLOW | Done |
 | T-028 | V2.0 step T7: balance run, tuning, docs, tag `v2.0` | YELLOW | Done (D-056, tag `v2.0` at `28f41c7`) |
 | T-029 | New Game screen, IndexedDB save, file export/import (D-055) | YELLOW | Done (reviewed, merged in PRs 2 and 3) |
-| T-030 | Build shelter action: T-030a wood, then T-030b build and capacity (see plan below) | RED | T-030a done on `feat/wood` (D-061), not merged; T-030b not started |
+| T-030 | Build shelter action: T-030a wood, T-030b build and capacity, T-030c no starting shelter and random spawn (see plan below) | RED | T-030a done on `feat/wood` (D-061), not merged; T-030b done on `feat/build-shelter` (D-062), not merged; T-030c not started |
 | T-031 | New archetype dimensions and 3 new archetypes (planned, not started; see plan below) | RED | Plan recorded, awaiting owner approval of scope |
 | T-032 | Stale knowledge config in old saves, `SAVE_SCHEMA` 3 (D-057) | GREEN | Done, merged (PR 4) |
 | T-033 | Dev world log per world id, pruned after 24 h (D-058) | YELLOW | Done, merged (PR 8) |
@@ -53,7 +53,7 @@ Planned only. It changes D-027 (traits are curiosity, sociability, diligence, ca
 - Risks: archetype is picked by `i % 6` and new traits use more RNG, so existing seeds give different results; survival needs re-tuning (D-047, D-049); a trait that does not affect behaviour is meaningless, so each must be wired into utility; the old explorer and settler explore shares are almost equal (48% and 47%, SPRINT_PLAN.md line 76), so the new traits should widen that gap.
 - Related: T-030 may later limit who can build by archetype.
 
-### T-030 plan: build shelter action (split in two parts)
+### T-030 plan: build shelter action (split in three parts)
 
 Planned only. Building and wood are not in V1_SPEC, and V1_SPEC excludes crafting and complex economy, so the owner must approve the scope first. Owner choices ("ตามแนะนำ" unless noted):
 
@@ -63,7 +63,7 @@ Planned only. Building and wood are not in V1_SPEC, and V1_SPEC excludes craftin
 - Who: every human.
 - Limit: at most 5 shelters. Each shelter holds at most 3 humans.
 - Shelter full: the human walks to another known shelter with room. If none, the human rests outside at the normal rate.
-- Order (owner): wood first (T-030a), then build and capacity (T-030b).
+- Order (owner): wood first (T-030a), then build and capacity (T-030b), then no starting shelter and random spawn (T-030c).
 - Delivery (owner): stacked PRs. Branch `feat/wood` (worktree `.claude/worktrees/wood`) opens PR 1 against `main`. Branch `feat/build-shelter` (worktree `.claude/worktrees/build-shelter`) is cut from `feat/wood` and opens PR 2 against `feat/wood`. After PR 1 merges, retarget PR 2 to `main` and rebase.
 
 #### T-030a: wood
@@ -82,6 +82,8 @@ Done on branch `feat/wood` (D-061). Differences from the steps below: trees are 
 
 #### T-030b: build and shelter capacity
 
+Done on branch `feat/build-shelter` (D-062). Differences from the steps below: a human wants to build only when every known shelter within `maxShelterSteps` turned it away recently (`Place.fullSeenTick`), because sites must lie near a known shelter (owner: "near the existing shelter"); so with the default 3 humans and capacity 3 nobody builds and existing seeds behave the same. A human that knows no shelter does not build (T-030c must give sites another anchor). Sites keep one tile clear of other shelters. Trees are still not told in conversation (deferred). `SAVE_SCHEMA` 5.
+
 1. Add `Activity.kind = 'build'` in `src/simulation/human/activity.ts`.
 2. Utility score: build when energy is low, no known shelter with room is near, shelters < 5. Gather wood first if wood < 3.
 3. Walk to the tile, work N ticks, spend 3 wood, add a `Structure` through the action system.
@@ -90,5 +92,19 @@ Done on branch `feat/wood` (D-061). Differences from the steps below: trees are 
 6. Event `structure.built`, Thai label, Phaser rendering, tests, docs, and a decision D-0xx that changes D-009 (shelter is no longer only pre-placed).
 
 Risks: `Structure = Shelter` is the only kind; `listStructures().some(contains)` runs on every rest tick, so check performance and occupant counting; T-030b changes seeds, so balance (D-047, D-049) needs a re-run; wood adds a second resource to inventory, perception and memory; overlaps V2 Creator Intervention (shelters, `docs/architecture/V2_CREATOR_INTERVENTION.md`).
+
+#### T-030c: no starting shelter, random spawn (owner request, separate PR)
+
+Needs T-030b merged first. Changes D-009 (shelter pre-placed) and the world layout rules; RED.
+
+- New Game has no shelter. Humans start without one and build their own (T-030b). Config `startingShelter` (new games `false`; old saves and existing tests keep `true`, so golden hashes and old saves stay valid).
+- Humans spawn at random reachable grass anywhere on the map (owner choice B). No cluster, no start area.
+- Risk: a human may start far from water and food and far from other humans, so early deaths and no social contact are possible. Balance (D-047, D-049) must be measured; if survival fails, the agent stops and proposes options to the owner (for example a minimum spawn spacing or a water/food reach rule). Do not add such a rule without approval.
+- Spawn tiles must lie in the one connected grass region that holds water and food (`ensureReachable`), with distinct tiles and a fixed pick order from the seeded RNG.
+- A world anchor (map centre, no shelter) replaces the shelter as the base for lakes, groves, trees and `ensureReachable` in `createWorld.ts`, `world/structures.ts`, `world/trees.ts`.
+- Code that assumes a first shelter: `addTrees` (`structures[0]`), `saveGame.ts` upgrade, `ai/explore.ts` home position, `ai/utility.ts` weight 0.6 when no shelter is known (this becomes the start state). Also `buildAnchors` in `ai/targets.ts` (D-062): a human that knows no shelter never builds, and a full shelter is the only build trigger; T-030c needs a site anchor and a trigger for a human with no shelter.
+- Re-measure balance (D-047, D-049, D-056) from scratch; re-tune tree and lake distances; decision D-0xx; docs.
+- Delivery: PR 3 stacked on PR 2 (`feat/no-start-shelter` from `feat/build-shelter`).
+
 
 `MODULES.md` is in `docs/architecture/`, `TESTING.md` in `docs/development/`.

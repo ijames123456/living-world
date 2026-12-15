@@ -84,7 +84,7 @@ interface Human {
   personality: Traits                 // archetype base + seeded secondary traits, 0..1 each
   needs: { hunger: number; thirst: number; energy: number; social: number }  // 0..100, 100 = satisfied
   position: TilePos
-  inventory: { food: number; wood: number }  // each capped by config; wood unused until T-030b (D-061)
+  inventory: { food: number; wood: number }  // each capped by config; wood is spent on building (D-061, D-062)
   memory: Memory
   activity: Activity                  // current multi-tick action
   status: { critical: NeedKind[]; speedMultiplier: number }
@@ -102,7 +102,7 @@ Systems are plain functions `(state, ctx) => void` that run in a fixed order. `c
 | 3 | perception | compute what each human sees within vision radius |
 | 4 | memory | write observations into memory; age old entries |
 | 5 | decision | humans with no activity, or interrupted by a priority rule, choose a new activity |
-| 6 | action | advance each activity one step: move, gather, eat, drink, rest, converse |
+| 6 | action | advance each activity one step: move, gather, eat, drink, rest (shelter capacity, D-062), converse, build (D-062) |
 | 7 | resources | regrow food (D-010) and wood (D-061), each at its own rate |
 | 8 | events | flush events for the log |
 

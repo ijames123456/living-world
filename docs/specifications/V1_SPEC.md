@@ -27,7 +27,7 @@ Food, Water, Shelter. Each has real simulation state and consequences.
 
 - Food can be depleted and regrows over time (D-010).
 - Water does not run out (D-010).
-- Shelter is a pre-placed structure; resting inside restores Energy faster (D-009).
+- Shelter is a pre-placed structure; resting inside restores Energy faster (D-009). After V1, humans can also build shelters from wood, at most 5, each holding 3 resting humans (D-062, T-030b).
 - Gathered food goes into a small personal inventory (D-007).
 
 ## Decisions

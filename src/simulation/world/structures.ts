@@ -1,7 +1,7 @@
 import { nextFloat, nextInt, type RngState } from '../../shared/rng/rng'
-import { distance, inBounds, neighbors4, toIndex, type TilePos } from '../../shared/utils/grid'
+import { distance, inBounds, neighbors4, toIndex, type GridSize, type TilePos } from '../../shared/utils/grid'
 import type { SimConfig } from '../engine/config'
-import type { Structure, TileMap } from '../engine/types'
+import type { Structure, Tile, TileMap } from '../engine/types'
 import { clearArea } from './terrain'
 
 const ATTEMPTS = 500
@@ -10,8 +10,83 @@ export function contains({ pos, size }: Pick<Structure, 'pos' | 'size'>, tile: T
   return tile.x >= pos.x && tile.y >= pos.y && tile.x < pos.x + size && tile.y < pos.y + size
 }
 
+/** A square area such as a shelter or a build site. */
+type Area = Pick<Structure, 'pos' | 'size'>
+
+/** Adds the tiles of `area`, grown by `margin` on every side, to `blocked` as map indexes. */
+export function blockArea(blocked: Set<number>, grid: GridSize, area: Area, margin: number): void {
+  for (let y = area.pos.y - margin; y < area.pos.y + area.size + margin; y++) {
+    for (let x = area.pos.x - margin; x < area.pos.x + area.size + margin; x++) {
+      if (inBounds(grid, { x, y })) blocked.add(toIndex(grid, { x, y }))
+    }
+  }
+}
+
+/** True when every tile of `area` is on the map, `grass` in `tiles` and not in `blocked`. */
+export function siteFits(
+  grid: GridSize,
+  tiles: readonly (Tile | null)[],
+  blocked: ReadonlySet<number>,
+  area: Area,
+): boolean {
+  for (let y = area.pos.y; y < area.pos.y + area.size; y++) {
+    for (let x = area.pos.x; x < area.pos.x + area.size; x++) {
+      if (!inBounds(grid, { x, y })) return false
+      const index = toIndex(grid, { x, y })
+      if (tiles[index] !== 'grass' || blocked.has(index)) return false
+    }
+  }
+  return true
+}
+
+/** Where a new shelter may go (T-030b). */
+export interface SiteSearch {
+  /** Remembered tiles (AI) or the map's tiles (checks); null means unknown. */
+  tiles: readonly (Tile | null)[]
+  /** Tiles a site must not cover: structures with a margin, bushes, trees. */
+  blocked: ReadonlySet<number>
+  /** Centres of the shelters to build near. */
+  anchors: readonly TilePos[]
+  /** Side of the square site. */
+  size: number
+  /** Most tiles from a site centre to its nearest anchor centre. */
+  radius: number
+}
+
+/**
+ * Top-left tiles of every site that fits, nearest anchor first, then by y, then by x. Fixed
+ * order and no random draws, so the same memory always gives the same sites.
+ */
+export function buildSites(grid: GridSize, search: SiteSearch): TilePos[] {
+  const found = new Map<number, { pos: TilePos; d: number }>()
+  for (const anchor of search.anchors) addSitesAround(grid, search, anchor, found)
+  return [...found.values()]
+    .sort((a, b) => a.d - b.d || a.pos.y - b.pos.y || a.pos.x - b.pos.x)
+    .map(({ pos }) => pos)
+}
+
+/** Adds to `found`, by top-left index, each fitting site centred within `radius` of `anchor`. */
+function addSitesAround(
+  grid: GridSize,
+  search: SiteSearch,
+  anchor: TilePos,
+  found: Map<number, { pos: TilePos; d: number }>,
+): void {
+  const { anchors, size, radius } = search
+  const half = Math.floor(size / 2)
+  for (let cy = anchor.y - radius; cy <= anchor.y + radius; cy++) {
+    for (let cx = anchor.x - radius; cx <= anchor.x + radius; cx++) {
+      const pos = { x: cx - half, y: cy - half }
+      if (!inBounds(grid, pos) || found.has(toIndex(grid, pos))) continue
+      if (!siteFits(grid, search.tiles, search.blocked, { pos, size })) continue
+      const centre = { x: cx, y: cy }
+      found.set(toIndex(grid, pos), { pos, d: Math.min(...anchors.map((a) => distance(centre, a))) })
+    }
+  }
+}
+
 /** Where `sampleTile` draws from: a square of half-width `range` around `centre`. */
-interface Area {
+interface SampleArea {
   centre: TilePos
   range: number
 }
@@ -26,7 +101,7 @@ function sampleTile(
   map: TileMap,
   edge: number,
   score: (pos: TilePos) => number,
-  area?: Area,
+  area?: SampleArea,
 ): TilePos {
   const low = (c: number) => Math.max(edge, area ? c - area.range : edge)
   const high = (c: number, size: number) =>

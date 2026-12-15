@@ -4,7 +4,9 @@ import type { Percepts } from '../perception/perceive'
 
 /**
  * A remembered place. `tree` (T-030a) is stored but is not a `Discovery`: seeing one adds no
- * experience or event, and it is never told in conversation, until wood has a use (T-030b).
+ * experience or event, and it is never told in conversation. Telling trees is deferred
+ * (T-030b): it would add events and random draws. Finding a tree empty (`giveUp`) does store a
+ * `found_empty` experience and event, as it does for a bush.
  */
 export interface Place {
   kind: 'food' | 'shelter' | 'tree'
@@ -12,6 +14,11 @@ export interface Place {
   size?: number
   lastSeenTick: number
   lastKnownAmount?: number
+  /**
+   * Shelter: the last tick this human was turned away because it was full (T-030b). Seeing the
+   * shelter does not clear it: who rests inside cannot be seen from outside.
+   */
+  fullSeenTick?: number
 }
 
 /** What one human knows about another. */
@@ -55,6 +62,21 @@ export interface Memory {
   /** Keyed by `factKey`. */
   heard: Record<string, HeardFact>
   experiences: Experience[]
+  /** Tick of the last build that failed; building waits `ai.buildRetryTicks` (T-030b review). Absent in old saves. */
+  buildFailedTick?: number
+  /** Sites where a build failed, oldest first, never planned again. Absent in old saves. */
+  blockedSites?: TilePos[]
+}
+
+/** Most failed sites remembered. */
+const MAX_BLOCKED_SITES = 20
+
+/** Remembers that building on `site` failed, so the human neither retries soon nor picks it again. */
+export function rememberBuildFailure(memory: Memory, site: TilePos, tick: number): void {
+  memory.buildFailedTick = tick
+  const sites = (memory.blockedSites ??= [])
+  if (!sites.some((s) => s.x === site.x && s.y === site.y)) sites.push({ ...site })
+  sites.splice(0, sites.length - MAX_BLOCKED_SITES)
 }
 
 export type Experience = { tick: number } & (
@@ -111,8 +133,10 @@ export function observe(
   if (seesWater && !knewWater) discoveries.push('water')
 
   for (const { id, pos, size } of percepts.shelters) {
-    if (!memory.places[id]) discoveries.push('shelter')
+    const known = memory.places[id]
+    if (!known) discoveries.push('shelter')
     memory.places[id] = { kind: 'shelter', pos, size, lastSeenTick: tick }
+    if (known?.fullSeenTick !== undefined) memory.places[id].fullSeenTick = known.fullSeenTick
   }
   for (const { id, pos, amount } of percepts.food) {
     if (!memory.places[id]) discoveries.push('food')

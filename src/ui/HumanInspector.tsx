@@ -197,8 +197,8 @@ function Knowledge({
         <span>{knows(knowledge.water)}</span>
       </div>
       <div className={row}>
-        <span>ที่พัก</span>
-        <span>{knows(knowledge.shelter)}</span>
+        <span>ที่พักที่รู้จัก</span>
+        <span className="tabular-nums">{knowledge.shelters}</span>
       </div>
       <div className={row}>
         <span>พุ่มอาหารที่รู้จัก</span>

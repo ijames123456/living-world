@@ -6,6 +6,8 @@ import { socializeTargets } from './social'
 import {
   areaRoute,
   begin,
+  buildAnchors,
+  buildPlan,
   bushRoute,
   explorePlan,
   knowsShelter,
@@ -22,6 +24,12 @@ const RETURN_MARGIN = 1.5
  * Above every other score except eating and socializing when those are pressing.
  */
 const LEAVE_NOW = 1
+/**
+ * Weight of building (and of gathering wood for it) once every near shelter turned the human
+ * away (T-030b). Below the weight of resting when energy is near critical, so an exhausted
+ * human rests outside first.
+ */
+const BUILD_WEIGHT = 0.5
 
 const urgency =(need: number) => (1 - need / 100) ** 2
 
@@ -161,6 +169,15 @@ function considerSocial(input: DecisionInput, picker: Picker): void {
   }
 }
 
+/** Offers gathering wood or building, only while the human wants a new shelter (T-030b). */
+function considerBuild(input: DecisionInput, picker: Picker): void {
+  const anchors = buildAnchors(input)
+  const plan = anchors && buildPlan(input, anchors)
+  if (!plan) return
+  const score = BUILD_WEIGHT * (0.8 + 0.4 * input.self.personality.diligence) - DISTANCE_COST * plan.path.length
+  picker.consider(score, plan)
+}
+
 function considerExplore(input: DecisionInput, picker: Picker): void {
   const { memory } = input
   const { personality } = input.self
@@ -197,6 +214,8 @@ export function decideByUtility(input: DecisionInput): Activity | null {
   if (rest) considerRest(input, picker, rest, leaveForWater, leaveForFood)
 
   if (needs.social < config.social.seekBelow) considerSocial(input, picker)
+
+  considerBuild(input, picker)
 
   considerExplore(input, picker)
   return picker.best

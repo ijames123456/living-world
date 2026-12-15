@@ -5,6 +5,7 @@ import type { Activity } from '../human/activity'
 import type { HeardFact, Place } from '../memory/memory'
 import type { DecisionInput } from './decide'
 import { effectiveConfidence } from '../memory/heard'
+import { blockArea, buildSites } from '../world/structures'
 import { besideWater, chooseExplorePath, isFrontier, type Lure } from './explore'
 import { createSearchBuffers, findRoute, firstGoal, pathTo, searchMatching, type Search } from './search'
 
@@ -162,8 +163,7 @@ export function treeRoute(input: DecisionInput): { path: TilePos[]; id: string }
 
 /**
  * Walks to the nearest known tree to gather wood, or null if none is known or the human
- * already carries all it can. No utility score uses it yet: wood has no use until building
- * (T-030b), so existing seeds keep their results.
+ * already carries all it can. Only building asks for it (T-030b, `buildPlan`).
  */
 export function gatherWoodPlan(input: DecisionInput): Activity | null {
   if (input.self.inventory.wood >= input.config.actions.woodInventoryCapacity) return null
@@ -175,15 +175,99 @@ export function knowsShelter({ memory }: DecisionInput): boolean {
   return Object.values(memory.places).some((place) => place.kind === 'shelter')
 }
 
-/** Into the shelter if it is near enough, otherwise on the spot. */
+/** Remembered shelters in id order. */
+function knownShelters({ memory }: DecisionInput): [string, Place][] {
+  return Object.entries(memory.places)
+    .filter(([, place]) => place.kind === 'shelter')
+    .sort(([a], [b]) => compareStrings(a, b))
+}
+
+/** The human was turned away from this shelter not long ago, so it counts as full (T-030b). */
+export function believedFull(place: Place, { tick, config }: DecisionInput): boolean {
+  return place.fullSeenTick !== undefined && tick - place.fullSeenTick < config.ai.fullShelterRecheckTicks
+}
+
+/** Route into a remembered shelter, or null if it is unreachable or too far to walk tired. */
+function shelterRoute(input: DecisionInput, place: Place): TilePos[] | null {
+  const path = areaRoute(input, { pos: place.pos, size: place.size! })
+  return path && path.length - 1 <= input.config.ai.maxShelterSteps ? path : null
+}
+
+/**
+ * Into the nearest shelter near enough that is not believed full, otherwise on the spot.
+ * Ties go to the smaller id.
+ */
 export function restPlan(input: DecisionInput): { path: TilePos[]; id: string | null } {
-  for (const [id, place] of Object.entries(input.memory.places)) {
-    if (place.kind !== 'shelter') continue
-    const shelter = { pos: place.pos, size: place.size! }
-    const path = areaRoute(input, shelter)
-    if (path && path.length - 1 <= input.config.ai.maxShelterSteps) return { path, id }
+  let best: { path: TilePos[]; id: string } | null = null
+  for (const [id, place] of knownShelters(input)) {
+    if (believedFull(place, input)) continue
+    const path = shelterRoute(input, place)
+    if (path && (!best || path.length < best.path.length)) best = { path, id }
   }
-  return { path: [input.self.position], id: null }
+  return best ?? { path: [input.self.position], id: null }
+}
+
+const centreOf = ({ pos, size }: Place): TilePos => {
+  const half = Math.floor(size! / 2)
+  return { x: pos.x + half, y: pos.y + half }
+}
+
+/**
+ * The shelters to build beside, or null when the human does not want to build (T-030b): it
+ * is tired, knows fewer than `maxShelters` shelters, and every remembered shelter near enough
+ * to rest in turned it away recently. Only memory is read: the human cannot know how full a
+ * shelter is until it tries to get in.
+ */
+export function buildAnchors(input: DecisionInput): TilePos[] | null {
+  const { self, config } = input
+  if (self.needs.energy >= config.ai.buildBelowEnergy) return null
+  // A build failed not long ago: the human cannot tell why, so it waits before trying again.
+  const failed = input.memory.buildFailedTick
+  if (failed !== undefined && input.tick - failed < config.ai.buildRetryTicks) return null
+  const shelters = knownShelters(input)
+  // Cheap check first: with no shelter believed full there is always room or nothing near.
+  if (shelters.length >= config.maxShelters || !shelters.some(([, place]) => believedFull(place, input))) {
+    return null
+  }
+  const anchors: TilePos[] = []
+  for (const [, place] of shelters) {
+    if (!shelterRoute(input, place)) continue
+    if (!believedFull(place, input)) return null
+    anchors.push(centreOf(place))
+  }
+  return anchors.length > 0 ? anchors : null
+}
+
+/** Site candidates tried for a route, nearest first. */
+const MAX_SITE_TRIES = 20
+
+/**
+ * Gathers wood first if the human carries less than a shelter costs, otherwise walks to the
+ * nearest free remembered site beside `anchors` and builds there. Null when neither works.
+ */
+export function buildPlan(input: DecisionInput, anchors: readonly TilePos[]): Activity | null {
+  const { self, memory, config } = input
+  if (self.inventory.wood < config.actions.buildWoodCost) return gatherWoodPlan(input)
+  const size = mapSize(input)
+  const blocked = new Set<number>()
+  for (const place of Object.values(memory.places)) {
+    if (place.kind === 'shelter') blockArea(blocked, size, { pos: place.pos, size: place.size! }, 1)
+    else blocked.add(toIndex(size, place.pos))
+  }
+  const sites = buildSites(size, {
+    tiles: memory.tiles,
+    blocked,
+    anchors,
+    size: config.shelterSize,
+    radius: config.ai.buildSiteRadius,
+  })
+  const failed = memory.blockedSites ?? []
+  const open = sites.filter((s) => !failed.some((f) => f.x === s.x && f.y === s.y))
+  for (const site of open.slice(0, MAX_SITE_TRIES)) {
+    const path = areaRoute(input, { pos: site, size: config.shelterSize })
+    if (path) return { ...begin(input, 'build', path), target: site }
+  }
+  return null
 }
 
 /** True while the current explore trip is still worth finishing. */

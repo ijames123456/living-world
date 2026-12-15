@@ -31,6 +31,7 @@ export const ACTIVITY_LABELS: Record<Activity['kind'], string> = {
   rest: 'กำลังพักผ่อน',
   socialize: 'กำลังไปหาเพื่อนคุย',
   converse: 'กำลังสนทนา',
+  build: 'กำลังสร้างที่พัก',
 }
 
 /** Wood trees have ids `tree-N` (D-061); `found_empty` names the place by id only. */

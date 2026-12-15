@@ -31,12 +31,13 @@ Before a milestone: all four, then a browser check (`npm run dev`, speed 32×, s
 | `tests/human/planning.test.ts` | Leaves for far water early; does not leave while thirst is high. |
 | `tests/human/survival.test.ts` | Priority rules, gather, eat, regrowth, knowledge boundary, long runs, archetype distance from home. |
 | `tests/human/homeRange.test.ts` | Home range by curiosity and walking home when lonely (D-049). |
-| `tests/human/wood.test.ts` | Gather wood rate, carry limit, give up at an empty tree, trees remembered without discovery, `gatherWoodPlan`, no human gathers wood yet (D-061). |
+| `tests/human/wood.test.ts` | Gather wood rate, carry limit, give up at an empty tree, trees remembered without discovery, `gatherWoodPlan`, no human gathers wood in the default 3-human world (D-061). |
+| `tests/human/build.test.ts` | Build sites (fit, order, determinism), building (work ticks, wood spent, memory, others learn by seeing, refused without wood, at `maxShelters`, on overlap), capacity 3 in id order, turned away rests outside, full memory kept, plans (`restPlan`, `buildAnchors`, `buildPlan`), crowded run: same seed same result, at most `maxShelters`, no overlap (D-062); failed build writes `buildFailedTick` and `blockedSites`, retry cooldown, blocked site skipped, old memory without the fields, `validateConfig` rejects wood capacity below build cost. |
 | `tests/human/relationships.test.ts` | New meetings start neutral; relationship fields persist. |
 | `tests/social/socialize.test.ts` | Invitation, decline, chase limit, conversation, interruption by critical needs, whole-sim social behavior. |
 | `tests/app/store.test.ts` | Event buffer, selection and follow, snapshot content. |
-| `tests/app/saveGame.test.ts` | A saved world continues identically; corrupt, wrong-version and wrong-size saves are dropped; throwing storage; schema 3 saves get trees and `inventory.wood` (D-061). |
-| `tests/simulation/golden.test.ts` | Hashes of seeded runs: V1 behaviour with knowledge off, and the default world from before wood (wood left out of the hash, D-061). |
+| `tests/app/saveGame.test.ts` | A saved world continues identically; corrupt, wrong-version and wrong-size saves are dropped; throwing storage; schema 3 saves get trees and `inventory.wood` (D-061); built shelters and full memory round trip, schema 4 saves get the build config (D-062). |
+| `tests/simulation/golden.test.ts` | Hashes of seeded runs: V1 behaviour with knowledge off, and the default world (wood left out of the hash, D-061; retaken for D-062 with behaviour unchanged). |
 | `tests/rendering/dragTracker.test.ts` | Drag against click. |
 
 ## Balance runs
