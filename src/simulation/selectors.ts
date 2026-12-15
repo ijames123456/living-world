@@ -1,6 +1,6 @@
 /** Read-only access for rendering and UI (D-013). */
 import { toIndex } from '../shared/utils/grid'
-import type { ResourceNode, Structure, Tile, TileMap, WorldState } from './engine/types'
+import type { Human, ResourceNode, Structure, Tile, TileMap, WorldState } from './engine/types'
 
 export function getTile(map: TileMap, x: number, y: number): Tile {
   return map.tiles[toIndex(map, { x, y })]!
@@ -14,4 +14,8 @@ export function listResources(world: WorldState): ResourceNode[] {
 
 export function listStructures(world: WorldState): Structure[] {
   return Object.values(world.structures).sort(byId)
+}
+
+export function listHumans(world: WorldState): Human[] {
+  return Object.values(world.humans).sort(byId)
 }

@@ -1,0 +1,33 @@
+import { describe, expect, it } from 'vitest'
+import { SimulationClock, type Speed } from '../../src/app/SimulationClock'
+
+function ticksIn(speed: Speed, frames: number): number {
+  const clock = new SimulationClock()
+  clock.speed = speed
+  let total = 0
+  for (let i = 0; i < frames; i++) total += clock.advance(125)
+  return total
+}
+
+describe('SimulationClock', () => {
+  it('runs one tick per second at 1x and scales with speed', () => {
+    expect(ticksIn(1, 80)).toBe(10)
+    expect(ticksIn(2, 80)).toBe(20)
+    expect(ticksIn(4, 80)).toBe(40)
+  })
+
+  it('does not tick while paused and keeps its partial progress', () => {
+    const clock = new SimulationClock()
+    clock.advance(750)
+    clock.paused = true
+    expect(clock.advance(10_000)).toBe(0)
+    clock.paused = false
+    expect(clock.advance(250)).toBe(1)
+  })
+
+  it('caps the burst after a long gap', () => {
+    const clock = new SimulationClock()
+    expect(clock.advance(600_000)).toBe(8)
+    expect(clock.advance(0)).toBe(0)
+  })
+})

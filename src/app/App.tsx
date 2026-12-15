@@ -2,6 +2,9 @@ import * as Phaser from 'phaser'
 import { useEffect, useRef, useState } from 'react'
 import { TILE_PIXELS, WorldScene } from '../rendering/scenes/WorldScene'
 import { createWorld } from '../simulation/engine/createWorld'
+import { HumanInspector } from '../ui/HumanInspector'
+import { TimeControls } from '../ui/TimeControls'
+import { SimulationStore, useSimulation } from './store'
 
 /** `?seed=123` in the URL picks the world. */
 function seedFromUrl(): number {
@@ -11,25 +14,45 @@ function seedFromUrl(): number {
 
 export function App() {
   const container = useRef<HTMLDivElement>(null)
-  const [world] = useState(() => createWorld({ seed: seedFromUrl() }))
+  const [store] = useState(() => new SimulationStore(createWorld({ seed: seedFromUrl() })))
+  const snapshot = useSimulation(store)
+
+  useEffect(() => store.start(), [store])
 
   useEffect(() => {
+    const { map } = store.world
     const game = new Phaser.Game({
       type: Phaser.AUTO,
       parent: container.current,
-      width: world.map.width * TILE_PIXELS,
-      height: world.map.height * TILE_PIXELS,
+      width: map.width * TILE_PIXELS,
+      height: map.height * TILE_PIXELS,
       pixelArt: true,
-      scene: new WorldScene(world),
+      scene: new WorldScene(store),
     })
     return () => game.destroy(true)
-  }, [world])
+  }, [store])
 
   return (
     <main>
-      <h1>Living World</h1>
-      <p>Seed: {world.seed}</p>
-      <div ref={container} />
+      <header>
+        <h1>Living World</h1>
+        <span>Seed: {snapshot.seed}</span>
+        <TimeControls
+          tick={snapshot.tick}
+          paused={snapshot.paused}
+          speed={snapshot.speed}
+          onPause={store.setPaused}
+          onSpeed={store.setSpeed}
+        />
+      </header>
+      <div className="layout">
+        <div ref={container} />
+        <HumanInspector
+          humans={snapshot.humans}
+          selectedId={snapshot.selectedHumanId}
+          onSelect={store.selectHuman}
+        />
+      </div>
     </main>
   )
 }

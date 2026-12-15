@@ -1,5 +1,6 @@
 import { createRng, deriveSeed } from '../../shared/rng/rng'
 import { neighbors4, toIndex, type TilePos } from '../../shared/utils/grid'
+import { createHumans } from '../human/createHumans'
 import { placeGroves, placeLake, placeShelter, placeSpawns } from '../world/structures'
 import { generateTerrain } from '../world/terrain'
 import { ensureReachable, reachableFrom } from '../world/validate'
@@ -47,6 +48,7 @@ export function createWorld({ seed, sim = DEFAULT_CONFIG }: WorldConfig): WorldS
     resources: {},
     structures: {},
     spawnPoints,
+    humans: {},
     nextId: 1,
   }
   const newId = (prefix: string) => `${prefix}-${world.nextId++}`
@@ -77,6 +79,9 @@ export function createWorld({ seed, sim = DEFAULT_CONFIG }: WorldConfig): WorldS
       amount: config.foodCapacity,
       capacity: config.foodCapacity,
     }
+  }
+  for (const human of createHumans(seed, config, spawnPoints, () => newId('human'))) {
+    world.humans[human.id] = human
   }
   return world
 }

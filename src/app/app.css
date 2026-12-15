@@ -1,0 +1,53 @@
+body {
+  margin: 16px;
+  font-family: system-ui, sans-serif;
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 1.4rem;
+}
+
+.layout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.controls,
+.people {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+button[aria-pressed='true'] {
+  font-weight: bold;
+  outline: 2px solid #2f5d34;
+}
+
+aside {
+  width: 280px;
+}
+
+meter {
+  width: 120px;
+}
+
+td {
+  padding-right: 8px;
+}
+
+.critical {
+  color: #b00020;
+  font-weight: bold;
+}

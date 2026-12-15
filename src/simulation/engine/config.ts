@@ -1,3 +1,5 @@
+import type { NeedKind } from './types'
+
 export interface SimConfig {
   mapSize: number
   /** Noise feature size in tiles, and the value above which the feature appears. */
@@ -15,6 +17,14 @@ export interface SimConfig {
   foodCapacity: number
   shelterSize: number
   humanCount: number
+  needs: {
+    /** Points lost per tick (one simulated minute). */
+    drainPerTick: Record<NeedKind, number>
+    criticalBelow: number
+    /** Applied while hunger or thirst is critical (D-008). */
+    starvingEnergyDrain: number
+    starvingSpeed: number
+  }
 }
 
 export const DEFAULT_CONFIG: SimConfig = {
@@ -33,4 +43,16 @@ export const DEFAULT_CONFIG: SimConfig = {
   foodCapacity: 5,
   shelterSize: 3,
   humanCount: 3,
+  needs: {
+    // Simulated hours from full to empty: 24, 16, 20, 32 (D-026).
+    drainPerTick: {
+      hunger: 100 / (24 * 60),
+      thirst: 100 / (16 * 60),
+      energy: 100 / (20 * 60),
+      social: 100 / (32 * 60),
+    },
+    criticalBelow: 20,
+    starvingEnergyDrain: 1.5,
+    starvingSpeed: 0.5,
+  },
 }

@@ -66,7 +66,7 @@ interface WorldState {
   resources: Record<ResourceId, ResourceNode>
   structures: Record<StructureId, Structure>
   spawnPoints: TilePos[]        // chosen at generation
-  humans: Record<HumanId, Human>   // added with the human system (not yet in code)
+  humans: Record<HumanId, Human>
   nextId: number                // id generator, ready for future births
 }
 ```
@@ -85,9 +85,9 @@ interface Human {
   needs: { hunger: number; thirst: number; energy: number; social: number }  // 0..100, 100 = satisfied
   position: TilePos
   inventory: { food: number }         // capped by config
-  memory: Memory
-  activity: Activity                  // current multi-tick action
-  status: { critical: boolean; speedMultiplier: number }
+  memory: Memory                      // not yet in code
+  activity: Activity                  // current multi-tick action, not yet in code
+  status: { critical: NeedKind[]; speedMultiplier: number }
 }
 ```
 

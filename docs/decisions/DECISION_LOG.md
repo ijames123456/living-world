@@ -29,3 +29,7 @@ Only the Product Owner can change a confirmed decision. Add new entries; do not 
 | D-023 | 2026-12-15 | Only grass is passable; trees, rock and water are not. Drinking happens from a tile next to water. |
 | D-024 | 2026-12-15 | Default world: one lake, four food groves of 3 to 5 bushes, one shelter. All values are configurable. |
 | D-025 | 2026-12-15 | The three humans start near the shelter. |
+| D-026 | 2026-12-15 | Needs run from 100 (satisfied) to 0. Simulated hours from full to empty: thirst 16, energy 20, hunger 24, social 32. Critical below 20. |
+| D-027 | 2026-12-15 | Traits are curiosity, sociability, diligence and caution: archetype base value plus seeded variation of up to 0.15. |
+| D-028 | 2026-12-15 | UI labels are in Thai; character names are in English. |
+| D-029 | 2026-12-15 | While hunger or thirst is critical, energy drains 1.5× faster and movement speed is 0.5×. Details D-008. |

@@ -44,6 +44,7 @@ describe('createWorld', () => {
       for (const bush of food) {
         expect(distance(bush.pos, centre), where).toBeGreaterThan(1)
       }
+      expect(Object.values(world.humans).length, where).toBe(3)
       for (const spawn of world.spawnPoints) {
         expect(distance(spawn, centre), where).toBeLessThanOrEqual(3)
       }

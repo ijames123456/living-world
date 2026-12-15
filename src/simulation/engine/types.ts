@@ -39,6 +39,45 @@ export interface Shelter {
 
 export type Structure = Shelter
 
+export type Archetype = 'explorer' | 'settler' | 'social'
+
+export type NeedKind = 'hunger' | 'thirst' | 'energy' | 'social'
+
+/** 0..100, where 100 is fully satisfied. */
+export type Needs = Record<NeedKind, number>
+
+/** Each trait is 0..1. */
+export interface Traits {
+  curiosity: number
+  sociability: number
+  diligence: number
+  caution: number
+}
+
+export interface Human {
+  id: string
+  identity: { name: string; archetype: Archetype; appearance: { colour: number } }
+  personality: Traits
+  needs: Needs
+  position: TilePos
+  inventory: { food: number }
+  status: { critical: NeedKind[]; speedMultiplier: number }
+}
+
+export interface SimEvent {
+  tick: number
+  type: 'human.need_critical'
+  actors: string[]
+  data: { need: NeedKind }
+}
+
+/** Outside influence on the world. V1 has none: the Creator only observes. */
+export type Command = never
+
+export interface TickResult {
+  events: SimEvent[]
+}
+
 export interface WorldState {
   version: 1
   seed: number
@@ -49,5 +88,6 @@ export interface WorldState {
   resources: Record<string, ResourceNode>
   structures: Record<string, Structure>
   spawnPoints: TilePos[]
+  humans: Record<string, Human>
   nextId: number
 }
