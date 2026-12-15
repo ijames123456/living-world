@@ -21,7 +21,8 @@ export function createRng(seed: number): RngState {
 /** Returns a float in [0, 1) and advances the state. */
 export function nextFloat(state: RngState): number {
   const [a, b, c, d] = state
-  const t = (((a + b) | 0) + d) | 0
+  // `| 0` wraps to int32; Math.trunc does not, and the random stream must stay identical.
+  const t = (((a + b) | 0) + d) | 0 // NOSONAR S7767
   state[0] = (b ^ (b >>> 9)) >>> 0
   state[1] = (c + (c << 3)) >>> 0
   state[2] = (((c << 21) | (c >>> 11)) + t) >>> 0
@@ -38,7 +39,7 @@ export function nextInt(state: RngState, min: number, max: number): number {
 export function deriveSeed(seed: number, label: string): number {
   let hash = (0x811c9dc5 ^ seed) >>> 0
   for (let i = 0; i < label.length; i++) {
-    hash = Math.imul(hash ^ label.charCodeAt(i), 0x01000193) >>> 0
+    hash = Math.imul(hash ^ label.codePointAt(i)!, 0x01000193) >>> 0
   }
   return splitmix32(hash)()
 }

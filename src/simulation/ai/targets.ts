@@ -1,4 +1,5 @@
 /** Turns remembered places into activities. Nothing here reads the world. */
+import { compareStrings } from '../../shared/utils/compare'
 import { toIndex, type TilePos } from '../../shared/utils/grid'
 import type { Activity } from '../human/activity'
 import type { HeardFact, Place } from '../memory/memory'
@@ -108,7 +109,7 @@ export function begin(
 ): Activity {
   return {
     kind,
-    target: path[path.length - 1]!,
+    target: path.at(-1)!,
     targetId,
     seeking,
     path: path.slice(1),
@@ -139,7 +140,7 @@ export function bushRoute(input: DecisionInput): { path: TilePos[]; id: string }
   }
   if (bushes.size === 0) return null
   const path = routeTo(input, (index) => bushes.has(index))
-  return path && { path, id: bushes.get(toIndex(size, path[path.length - 1]!))! }
+  return path && { path, id: bushes.get(toIndex(size, path.at(-1)!))! }
 }
 
 export function knowsShelter({ memory }: DecisionInput): boolean {
@@ -175,7 +176,7 @@ function bestHeard(input: DecisionInput, kind: HeardFact['kind']): Lure | null {
   const knowledge = config.social.knowledge
   let best: Lure | null = null
   let bestDistance = 0
-  for (const key of Object.keys(memory.heard).sort()) {
+  for (const key of Object.keys(memory.heard).sort(compareStrings)) {
     const fact = memory.heard[key]!
     if (fact.kind !== kind) continue
     const confidence = effectiveConfidence(fact, tick, knowledge)
@@ -208,6 +209,6 @@ export function explorePlan(input: DecisionInput): Activity | null {
   const size = mapSize(input)
   const path = chooseExplorePath(size, memory, self.position, self.personality, rng, config, lureFor(input), sharedSearch(input))
   if (!path) return null
-  const seeking = isFrontier(size, memory, path[path.length - 1]!)
+  const seeking = isFrontier(size, memory, path.at(-1)!)
   return begin(input, 'explore', path, null, seeking)
 }

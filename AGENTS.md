@@ -48,6 +48,14 @@ docs/{vision,architecture,specifications,decisions,development}/
 - Dialogs: use native `<dialog>`, not `role="dialog"` (SonarQube typescript:S6819).
 - Every SonarQube issue fixed adds a rule here: rule key, what to do instead. Fix all occurrences, not only the flagged line.
 - Tailwind: use the canonical utility the editor suggests (`suggestCanonicalClasses`), e.g. `wrap-anywhere` not `[overflow-wrap:anywhere]`.
+- No `void` operator (S3735): use a block body, `async () => { await x }`.
+- Class members never reassigned are `readonly` (S2933).
+- `.at(-1)` not `arr[arr.length - 1]` (S7755).
+- `codePointAt` not `charCodeAt` (S7758). Hash and RNG code must keep the same output for ASCII input.
+- Plain loop whose index only reads the array: use `for...of` (S4138). It also visits items pushed during the loop, so BFS queues work.
+- `.sort()` on strings takes a compare function (S2871). Use `compareStrings` from `src/shared/utils/compare.ts`, never `localeCompare` in simulation code: order must not depend on locale.
+- Do not apply `| 0` to `Math.trunc` (S7767) in RNG code: `| 0` wraps to int32, `Math.trunc` does not, so the random stream would change. Keep it and mark the line `// NOSONAR S7767` with the reason. Use `NOSONAR` only when the fix would break behaviour, and say why.
+- Cognitive complexity max 15 (S3776), max 7 parameters (S107): split into small named helpers or pass an options object. Simulation changes need tests proving the same result for the same seed.
 
 ## Worktrees
 
