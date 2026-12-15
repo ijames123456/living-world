@@ -1,0 +1,49 @@
+import { describe, expect, it } from 'vitest'
+import {
+  ART_SIZE,
+  BERRIES,
+  FACINGS,
+  PALETTE,
+  ROCK,
+  STUMP,
+  WALK_FRAMES,
+  WATER,
+  humanGrid,
+  type PixelGrid,
+} from '../../src/rendering/art/pixels'
+import { COMPOSED, facingOf, shelterTile, terrainTile } from '../../src/rendering/art/sprites'
+
+const humans = FACINGS.flatMap((facing) =>
+  Array.from({ length: WALK_FRAMES }, (_, step): [string, PixelGrid] => [`${facing} ${step}`, humanGrid(facing, step)]),
+)
+
+describe('pixel grids', () => {
+  it.each<[string, PixelGrid]>([['water', WATER], ['rock', ROCK], ['berries', BERRIES], ['stump', STUMP], ...humans])(
+    '%s is a full tile in palette colours',
+    (_, grid) => {
+      expect(grid).toHaveLength(ART_SIZE)
+      for (const row of grid) {
+        expect(row).toHaveLength(ART_SIZE)
+        expect([...row].filter((key) => key !== '.' && key !== 'c' && !PALETTE[key])).toEqual([])
+      }
+    },
+  )
+})
+
+describe('picture choice', () => {
+  it('gives the same grass for the same tile', () => {
+    expect(terrainTile('grass', 7, 9)).toBe(terrainTile('grass', 7, 9))
+    expect(terrainTile('water', 7, 9)).toBe(COMPOSED.water)
+  })
+
+  it('uses the corners and the door of the shelter', () => {
+    expect([shelterTile(0, 0, 3), shelterTile(2, 0, 3), shelterTile(1, 2, 3)]).toEqual([52, 54, 85])
+  })
+
+  it('faces the way of the step and keeps it when still', () => {
+    const from = { x: 1, y: 1 }
+    expect(facingOf(from, { x: 0, y: 1 }, 'down')).toBe('left')
+    expect(facingOf(from, { x: 1, y: 0 }, 'down')).toBe('up')
+    expect(facingOf(from, from, 'right')).toBe('right')
+  })
+})

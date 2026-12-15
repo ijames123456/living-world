@@ -46,8 +46,11 @@ What each module does in V1. The design and the reasons are in `ARCHITECTURE.md`
 
 | File | Role |
 |---|---|
-| `scenes/WorldScene.ts` | One Phaser scene: terrain as one texture, human sprites, draggable camera, click to select, camera follow. Reads snapshots only. |
+| `scenes/WorldScene.ts` | One Phaser scene: terrain as a tilemap layer, resource, shelter and human sprites, draggable camera, click to select, camera follow. Reads snapshots only. |
 | `scenes/DragTracker.ts` | Tells a drag from a click. |
+| `art/pixels.ts` | Pixel grids drawn in code: water, rock, berries, stump and humans. |
+| `art/sprites.ts` | Which tile or frame to show. |
+| `art/textures.ts` | Builds the tile atlas and each human's walk sheet. |
 
 ## `src/ui`
 

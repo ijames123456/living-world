@@ -1,0 +1,70 @@
+/** Which picture to show. Pure choices: nothing here draws, and nothing affects the simulation. */
+import type { Tile } from '../../simulation/engine/types'
+import type { Facing } from './pixels'
+
+/** Tiny Town sheet: index = row * 12 + column. */
+export const SHEET_COLUMNS = 12
+export const SHEET_TILES = 132
+
+const PACK = { grass: 0, grassTuft: 1, grassFlower: 2, bush: 5, autumnTree: 27, pine: 28, tree: 16 }
+
+/** Tiles composed at load time, appended after the pack's own. */
+export const COMPOSED = {
+  water: SHEET_TILES,
+  rock: SHEET_TILES + 1,
+  pine: SHEET_TILES + 2,
+  berryBush: SHEET_TILES + 3,
+  stump: SHEET_TILES + 4,
+}
+
+/** Each composed tile as the pack tile under it and the code grid over it. */
+export const RECIPES = {
+  water: { base: null, over: 'water' },
+  rock: { base: PACK.grass, over: 'rock' },
+  pine: { base: PACK.grass, over: PACK.pine },
+  berryBush: { base: PACK.bush, over: 'berries' },
+  stump: { base: null, over: 'stump' },
+} as const
+
+export const EMPTY_BUSH = PACK.bush
+export const WOOD_TREE = PACK.autumnTree
+
+/** A shelter's three columns by three rows: red roof over a wooden front with a door. */
+const SHELTER = [
+  [52, 53, 54],
+  [64, 65, 66],
+  [72, 85, 75],
+] as const
+
+/** Picks the left/top, middle or right/bottom part, so any shelter size is covered. */
+function part(offset: number, size: number): number {
+  if (offset === 0) return 0
+  return offset === size - 1 ? 2 : 1
+}
+
+export function shelterTile(dx: number, dy: number, size: number): number {
+  return SHELTER[part(dy, size)]![part(dx, size)]!
+}
+
+/** Ground picture of a map tile. Grass varies by position only, so it never flickers. */
+export function terrainTile(tile: Tile, x: number, y: number): number {
+  if (tile === 'water') return COMPOSED.water
+  if (tile === 'rock') return COMPOSED.rock
+  if (tile === 'tree') return COMPOSED.pine
+  const roll = (Math.imul(x, 73856093) ^ Math.imul(y, 19349663)) >>> 0
+  if (roll % 29 === 0) return PACK.grassFlower
+  return roll % 7 === 0 ? PACK.grassTuft : PACK.grass
+}
+
+/** Direction of a step; `previous` is kept when the human stands still. */
+export function facingOf(
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+  previous: Facing,
+): Facing {
+  const dx = to.x - from.x
+  const dy = to.y - from.y
+  if (dx === 0 && dy === 0) return previous
+  if (Math.abs(dx) > Math.abs(dy)) return dx > 0 ? 'right' : 'left'
+  return dy > 0 ? 'down' : 'up'
+}

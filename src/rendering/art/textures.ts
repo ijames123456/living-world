@@ -1,0 +1,92 @@
+/** Builds the textures the scene draws from: the tile atlas and one walk sheet per shirt colour. */
+import type * as Phaser from 'phaser'
+import {
+  ART_SIZE,
+  BERRIES,
+  FACINGS,
+  PALETTE,
+  ROCK,
+  STUMP,
+  WALK_FRAMES,
+  WATER,
+  humanGrid,
+  type Facing,
+  type PixelGrid,
+} from './pixels'
+import { COMPOSED, RECIPES, SHEET_COLUMNS, SHEET_TILES } from './sprites'
+
+export const SHEET_KEY = 'tiny-town'
+export const ATLAS_KEY = 'tiles'
+
+const GRIDS = { water: WATER, rock: ROCK, berries: BERRIES, stump: STUMP }
+
+function paint(
+  context: CanvasRenderingContext2D,
+  grid: PixelGrid,
+  left: number,
+  top: number,
+  shirt?: string,
+): void {
+  grid.forEach((row, y) => {
+    let x = 0
+    for (const key of row) {
+      const colour = key === 'c' ? shirt : PALETTE[key]
+      if (colour) {
+        context.fillStyle = colour
+        context.fillRect(left + x, top + y, 1, 1)
+      }
+      x++
+    }
+  })
+}
+
+const column = (index: number) => (index % SHEET_COLUMNS) * ART_SIZE
+const row = (index: number) => Math.floor(index / SHEET_COLUMNS) * ART_SIZE
+
+/** The pack's sheet with the composed tiles appended; frame n is tile n. */
+export function buildAtlas(textures: Phaser.Textures.TextureManager): void {
+  const sheet = textures.get(SHEET_KEY).getSourceImage() as HTMLImageElement
+  const names = Object.keys(RECIPES) as (keyof typeof RECIPES)[]
+  const count = SHEET_TILES + names.length
+  const height = Math.ceil(count / SHEET_COLUMNS) * ART_SIZE
+  const atlas = textures.createCanvas(ATLAS_KEY, SHEET_COLUMNS * ART_SIZE, height)!
+  const context = atlas.getContext()
+  context.drawImage(sheet, 0, 0)
+
+  const stamp = (tile: number, at: number) =>
+    context.drawImage(
+      sheet,
+      column(tile), row(tile), ART_SIZE, ART_SIZE,
+      column(at), row(at), ART_SIZE, ART_SIZE,
+    )
+  for (const name of names) {
+    const { base, over } = RECIPES[name]
+    const at = COMPOSED[name]
+    if (base !== null) stamp(base, at)
+    if (typeof over === 'number') stamp(over, at)
+    else paint(context, GRIDS[over], column(at), row(at))
+  }
+  for (let i = 0; i < count; i++) atlas.add(i, 0, column(i), row(i), ART_SIZE, ART_SIZE)
+  atlas.refresh()
+}
+
+export const humanFrame = (facing: Facing, step: number) =>
+  FACINGS.indexOf(facing) * WALK_FRAMES + step
+
+/** Texture key of a human's walk sheet, drawn on first use. */
+export function humanTexture(textures: Phaser.Textures.TextureManager, colour: number): string {
+  const key = `human-${colour}`
+  if (textures.exists(key)) return key
+  const sheet = textures.createCanvas(key, FACINGS.length * WALK_FRAMES * ART_SIZE, ART_SIZE)!
+  const context = sheet.getContext()
+  const shirt = `#${colour.toString(16).padStart(6, '0')}`
+  for (const facing of FACINGS) {
+    for (let step = 0; step < WALK_FRAMES; step++) {
+      const frame = humanFrame(facing, step)
+      paint(context, humanGrid(facing, step), frame * ART_SIZE, 0, shirt)
+      sheet.add(frame, 0, frame * ART_SIZE, 0, ART_SIZE, ART_SIZE)
+    }
+  }
+  sheet.refresh()
+  return key
+}
