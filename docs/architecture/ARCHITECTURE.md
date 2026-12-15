@@ -161,9 +161,23 @@ Breadth-first search on the 4-direction tile grid (same path lengths as A* on a 
 2. B accepts or declines on its own next decision, via its own utility. A human cannot be forced into conversation.
 3. A conversation lasts several ticks. Both humans gain social need. Affinity changes by trait compatibility plus seeded noise. An event is emitted.
 
+Activity kinds: `socialize` (walking to the partner or waiting for an answer) and `converse` (the conversation is running). For both, `targetId` is the partner's human id. Each human keeps `affinity` (-100..100, changed only by conversation), `familiarity` (0..100) and `lastInteractionTick` per known human in `Memory.humans`. Tuning lives in `config.social`.
+
 ### 4.8 Events (`simulation/events`)
 
 `SimEvent = { tick, type, actors, data }`, for example `human.ate`, `human.met`, `resource.depleted`. The event log UI reads them. Later, the same stream can feed historical records.
+
+Social event types. `actors[0]` does the verb, `actors[1]` is the other human.
+
+| Type | Actors | Data |
+|---|---|---|
+| `human.met` | self, other | none |
+| `human.invited` | initiator, partner | none |
+| `human.declined` | decliner, initiator | none |
+| `human.conversation_started` | initiator, partner | none |
+| `human.conversed` | initiator, partner | `ticks`, `completed` (false when a priority rule interrupted it), `affinityChange` in actor order |
+
+The store keeps the newest `EVENT_LOG_CAPACITY` (200) events, each with a sequence `id`.
 
 ## 5. Time (`app/SimulationClock`)
 

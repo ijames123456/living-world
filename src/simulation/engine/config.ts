@@ -52,6 +52,26 @@ export interface SimConfig {
     /** Once nothing is left to discover, humans roam this close to home. */
     roamRadius: number
   }
+  social: {
+    /** No Socialize while the social need is above this. */
+    seekBelow: number
+    /** Further than this, a partner is not worth walking to. */
+    maxApproachSteps: number
+    /** How long an initiator waits next to the partner for an answer. */
+    answerTimeoutTicks: number
+    /** Length of a completed conversation. */
+    conversationTicks: number
+    /** Social need gained per conversation tick, for each side. */
+    gainPerTick: number
+    /** Affinity change per conversation at full trait compatibility. */
+    affinityPerConversation: number
+    /** Largest seeded random change added to the affinity change, either way. */
+    affinityNoise: number
+    /** Familiarity gained per conversation. */
+    familiarityPerConversation: number
+    /** Ticks after a conversation or decline before the same pair interacts again. */
+    retryAfterTicks: number
+  }
 }
 
 export const DEFAULT_CONFIG: SimConfig = {
@@ -103,5 +123,16 @@ export const DEFAULT_CONFIG: SimConfig = {
     emptyBushRecheckTicks: 720,
     maxShelterSteps: 25,
     roamRadius: 15,
+  },
+  social: {
+    seekBelow: 80,
+    maxApproachSteps: 20,
+    answerTimeoutTicks: 5,
+    conversationTicks: 15,
+    gainPerTick: 2,
+    affinityPerConversation: 5,
+    affinityNoise: 2,
+    familiarityPerConversation: 5,
+    retryAfterTicks: 120,
   },
 }

@@ -42,7 +42,7 @@ Fixes every shared interface first, so that Wave 1 cards do not edit the same fi
 
 ### C1: Socialize
 
-- Owns: `simulation/social/`, `simulation/ai/`, `simulation/engine/systems/`, `simulation/memory/`, `simulation/human/`, `tests/social/`.
+- Owns: `simulation/social/`, `simulation/ai/`, `simulation/engine/systems/`, `simulation/memory/`, `simulation/human/`, `simulation/perception/`, the `social` block of `simulation/engine/config.ts`, `tests/social/`.
 - Scope: `ARCHITECTURE.md` section 4.7. Initiate, walk over, accept or decline, converse, change affinity, emit events. Ends D-032.
 - Done when: a conversation raises the social need and changes affinity for both humans; a decline is possible; decisions use only percepts and memory; the determinism test passes.
 
@@ -53,12 +53,12 @@ Fixes every shared interface first, so that Wave 1 cards do not edit the same fi
 
 ### C3: World Status
 
-- Owns: `ui/WorldStatus.tsx`, `ui/worldStatus.css`, `simulation/worldStatus.ts` and its test.
+- Owns: `ui/WorldStatus.tsx`, `ui/worldStatus.css`, `simulation/worldStatus.ts` and its test `tests/simulation/worldStatus.test.ts`.
 - Done when: day and time, population, food left on the map and empty bushes are shown.
 
 ### C4: Inspector
 
-- Owns: `ui/HumanInspector.tsx`.
+- Owns: `ui/HumanInspector.tsx`, `ui/humanInspector.css`.
 - Done when: relationships and recent experiences are shown in Thai. Real relationship values appear after C1 is merged.
 
 ### C5: Chores
@@ -79,6 +79,7 @@ Walk through `V1_SPEC.md` item by item, write `MODULES.md` and `TESTING.md`, do 
 1. Commit this plan and merge C0 into `main` before creating Wave 1 worktrees.
 2. One card, one branch, one worktree, in a sibling folder so that lint and tests in `main` do not scan it: `git worktree add ../lw-c1 -b card/c1-socialize`, then `npm ci` inside it.
 3. A card edits only the files it owns. If it needs another file, it stops and reports.
+   Frozen in Wave 1 (change on `main` first): `simulation/engine/types.ts`, `app/App.tsx`, `app/app.css`, `app/store.ts`, `ui/labels.ts`, `ui/time.ts`, `simulation/selectors.ts`.
 4. Cards do not edit `PROGRESS.md`, `TASKS.md` or `DECISION_LOG.md`. The integrator updates them at merge time and assigns decision IDs.
 5. Merge one card at a time. After each merge run `npm run typecheck`, `npm run lint`, `npm test` and `npm run build`.
 6. Suggested merge order: C5, C2, C3, C4, C1.

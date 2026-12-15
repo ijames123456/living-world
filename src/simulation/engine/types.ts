@@ -79,6 +79,26 @@ export type SimEvent = { tick: number; actors: string[] } & (
   | { type: 'human.drank'; data: { thirst: number } }
   | { type: 'human.rested'; data: { sheltered: boolean } }
   | { type: 'human.found_empty'; data: { placeId: string } }
+  // Social events. actors[0] does the verb, actors[1] is the other human.
+  /** [self, other]. */
+  | { type: 'human.met'; data: Record<string, never> }
+  /** [initiator, partner]. */
+  | { type: 'human.invited'; data: Record<string, never> }
+  /** [decliner, initiator]. */
+  | { type: 'human.declined'; data: Record<string, never> }
+  /** [initiator, partner]. */
+  | { type: 'human.conversation_started'; data: Record<string, never> }
+  /** [initiator, partner]. */
+  | {
+      type: 'human.conversed'
+      data: {
+        ticks: number
+        /** False when a priority rule interrupted the conversation. */
+        completed: boolean
+        /** In actor order. */
+        affinityChange: [number, number]
+      }
+    }
 )
 
 /** Outside influence on the world. V1 has none: the Creator only observes. */
@@ -103,4 +123,4 @@ export interface WorldState {
 }
 
 export type { Activity } from '../human/activity'
-export type { Memory } from '../memory/memory'
+export type { Experience, HumanMemory, Memory } from '../memory/memory'

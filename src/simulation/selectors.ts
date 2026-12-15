@@ -37,3 +37,27 @@ export function getKnowledge({ memory }: Human): Knowledge {
     food: places.filter((place) => place.kind === 'food').length,
   }
 }
+
+/** How one human sees another it has met. */
+export interface Relationship {
+  humanId: string
+  name: string
+  affinity: number
+  familiarity: number
+  lastInteractionTick: number | null
+  lastSeenTick: number
+}
+
+/** Everyone this human remembers, sorted by id. */
+export function getRelationships(world: WorldState, human: Human): Relationship[] {
+  return Object.entries(human.memory.humans)
+    .sort(([a], [b]) => (a < b ? -1 : 1))
+    .map(([humanId, known]) => ({
+      humanId,
+      name: world.humans[humanId]?.identity.name ?? humanId,
+      affinity: known.affinity,
+      familiarity: known.familiarity,
+      lastInteractionTick: known.lastInteractionTick,
+      lastSeenTick: known.lastSeenTick,
+    }))
+}
