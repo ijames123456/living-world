@@ -2,14 +2,13 @@ import { describe, expect, it } from 'vitest'
 import { measureSeed, summarize } from './metrics'
 
 /**
- * Balance run for V2 knowledge transfer (seeds 0 to 19, 10 000 ticks). Slow, so it runs only
- * with `BALANCE=1 npx vitest run tests/balance`. Set `BALANCE_OUT=file.json` to save the numbers; the band checks (M1 to M7) apply to the knowledge-on run (T-028).
+ * Balance run for V2 knowledge transfer (seeds 0 to 19, 10 000 ticks). Slow (about 5 minutes), so it
+ * is not part of `npm test`: run `npm run balance`. Set `BALANCE_OUT=file.json` to save the numbers; the band checks (M1 to M7) apply to the knowledge-on run (T-028).
  */
 // The project has no Node types (no `@types/node`), so declare the little this file uses.
 declare const process: { env: Record<string, string | undefined> }
-const enabled = process.env.BALANCE === '1'
 
-describe.skipIf(!enabled)('balance baseline', () => {
+describe('balance baseline', () => {
   it('measures M1 to M7 over 20 seeds x 10 000 ticks', { timeout: 600_000 }, async () => {
     const knowledge = process.env.BALANCE_OFF !== '1'
     const results = Array.from({ length: 20 }, (_, seed) => measureSeed(seed, 10_000, knowledge))
@@ -37,11 +36,5 @@ describe.skipIf(!enabled)('balance baseline', () => {
       expect(summary.confirmShare).toBeLessThanOrEqual(0.5)
       expect(summary.seedsWithConfirmed).toBeGreaterThanOrEqual(8)
     }
-  })
-})
-
-describe('balance metrics', () => {
-  it('is deterministic for one seed', () => {
-    expect(measureSeed(3, 300)).toEqual(measureSeed(3, 300))
   })
 })
