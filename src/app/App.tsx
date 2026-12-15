@@ -68,7 +68,13 @@ export function App() {
               onSelect={store.selectHuman}
             />
           </Panel>
-          <Panel title="สถานะโลก" icon={Activity} open={open.status} onToggle={() => toggle('status')}>
+          <Panel
+            title="สถานะโลก"
+            icon={Activity}
+            open={open.status}
+            onToggle={() => toggle('status')}
+            fixed
+          >
             <WorldStatus tick={snapshot.tick} status={snapshot.worldStatus} />
           </Panel>
           <Panel title="บันทึกเหตุการณ์" icon={ScrollText} open={open.log} onToggle={() => toggle('log')}>

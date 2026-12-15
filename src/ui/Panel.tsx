@@ -6,13 +6,17 @@ interface Props {
   icon: LucideIcon
   open: boolean
   onToggle: () => void
+  /** Keeps its full height when space is short; the others shrink and scroll. */
+  fixed?: boolean
   children: ReactNode
 }
 
 /** An information panel whose body the Creator can open and close. */
-export function Panel({ title, icon: Icon, open, onToggle, children }: Props) {
+export function Panel({ title, icon: Icon, open, onToggle, fixed = false, children }: Props) {
+  // A closed panel is only its header. An open one that may shrink keeps a little body.
+  const size = fixed || !open ? 'shrink-0' : 'min-h-28'
   return (
-    <section className="flex min-h-0 flex-col rounded-lg border border-slate-700 bg-slate-900/90 text-slate-100 shadow-lg backdrop-blur">
+    <section className={`flex ${size} flex-col rounded-lg border border-slate-700 bg-slate-900/90 text-slate-100 shadow-lg backdrop-blur`}>
       <h2 className="m-0 text-sm font-semibold">
         <button
           type="button"
