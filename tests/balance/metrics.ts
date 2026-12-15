@@ -27,12 +27,18 @@ export interface SeedMetrics {
   confirmed: number
   /** `human.shared_knowledge` events. */
   shared: number
+  /** Shelters standing at the end, the starting one included (T-030c). */
+  shelters: number
 }
 
-/** `knowledge` false runs the V1 behaviour (A/B runs). */
-export function measureSeed(seed: number, ticks: number, knowledge = true): SeedMetrics {
+/**
+ * `knowledge` false runs the V1 behaviour (A/B runs). `startingShelter` false measures a New
+ * Game world: no shelter at the start and humans spawned anywhere (T-030c, D-063).
+ */
+export function measureSeed(seed: number, ticks: number, knowledge = true, startingShelter = true): SeedMetrics {
   const sim = structuredClone(DEFAULT_CONFIG)
   sim.social.knowledge.enabled = knowledge
+  if (!startingShelter) sim.startingShelter = false
   const world = createWorld({ seed, sim })
   const humans = listHumans(world)
   const criticalTicks = new Map<string, number>()
@@ -91,6 +97,7 @@ export function measureSeed(seed: number, ticks: number, knowledge = true): Seed
     discovered,
     confirmed,
     shared,
+    shelters: Object.keys(world.structures).length,
     socialZeroShare: mean(humans.map((h) => (socialZeroTicks.get(h.id) ?? 0) / ticks)),
     exploredShare: mean(explored),
     exploreSeekShare: Object.fromEntries(

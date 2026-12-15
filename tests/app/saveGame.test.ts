@@ -15,8 +15,8 @@ import {
   type SaveStore,
 } from '../../src/app/saveGame'
 import { toSimConfig, normalizeOptions } from '../../src/app/newGameOptions'
-import { DEFAULT_CONFIG } from '../../src/simulation/engine/config'
-import { createWorld } from '../../src/simulation/engine/createWorld'
+import { DEFAULT_CONFIG, hasStartingShelter } from '../../src/simulation/engine/config'
+import { addTrees, createWorld } from '../../src/simulation/engine/createWorld'
 import { tick } from '../../src/simulation/engine/tick'
 import type { Human } from '../../src/simulation/engine/types'
 
@@ -193,6 +193,53 @@ describe('saveGame', () => {
     expect(loaded).toEqual(world)
     for (let i = 0; i < 100; i++) expect(tick(loaded).events).toEqual(tick(world).events)
     expect(loaded).toEqual(world)
+  })
+
+  it('loads a save made before T-030c as a world with a starting shelter', async () => {
+    const store = fakeStore()
+    const world = createWorld({ seed: 6 })
+    for (let i = 0; i < 100; i++) tick(world)
+    // Saves before T-030c have no `startingShelter` key: absent means true.
+    expect('startingShelter' in world.config).toBe(false)
+    store.data.set(SAVE_RECORD, { schema: SAVE_SCHEMA, world: structuredClone(world) })
+    const loaded = (await loadWorld(store))!
+    expect(hasStartingShelter(loaded.config)).toBe(true)
+    expect(Object.keys(loaded.structures)).toEqual(['shelter-1'])
+    expect(loaded).toEqual(world)
+    for (let i = 0; i < 50; i++) expect(tick(loaded).events).toEqual(tick(world).events)
+  })
+
+  it('loads a schema 5 save and drops a save with a bad startingShelter (T-030c review)', async () => {
+    const store = fakeStore()
+    const world = createWorld({ seed: 6 })
+    store.data.set(SAVE_RECORD, { schema: 5, world: structuredClone(world) })
+    expect(await loadWorld(store)).toEqual(world)
+    const bad = structuredClone(world) as unknown as { config: Record<string, unknown> }
+    bad.config.startingShelter = 'yes'
+    store.data.set(SAVE_RECORD, { schema: SAVE_SCHEMA, world: bad })
+    expect(await loadWorld(store)).toBeNull()
+  })
+
+  it('keeps a New Game world without a starting shelter through a save and load (T-030c)', async () => {
+    const store = fakeStore()
+    const world = createWorld({ seed: 4, sim: toSimConfig(normalizeOptions({ seed: 4 })) })
+    for (let i = 0; i < 200; i++) tick(world)
+    expect(await saveWorld(store, world)).toBe(true)
+    const loaded = (await loadWorld(store))!
+    expect(loaded.config.startingShelter).toBe(false)
+    expect(loaded).toEqual(world)
+    for (let i = 0; i < 100; i++) expect(tick(loaded).events).toEqual(tick(world).events)
+    expect(loaded).toEqual(world)
+  })
+
+  it('places the trees of a world without a starting shelter around the map centre again', () => {
+    const world = createWorld({ seed: 4, sim: toSimConfig(normalizeOptions({ seed: 4 })) })
+    const bare = structuredClone(world)
+    for (const [id, resource] of Object.entries(bare.resources)) {
+      if (resource.kind === 'tree') delete bare.resources[id]
+    }
+    addTrees(bare)
+    expect(bare.resources).toEqual(world.resources)
   })
 
   it('upgrades a schema 4 save: build config keys take the defaults (T-030b)', async () => {

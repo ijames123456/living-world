@@ -140,7 +140,8 @@ export interface Lake {
 /**
  * Digs irregular lakes with a walkable shore. The first `nearCount` lie within
  * reach of the shelter so that humans can find water in time (D-031); the
- * others are spread over the map.
+ * others are spread over the map. `shelter` is the starting shelter's centre, or the map
+ * centre in a world without one (`worldAnchor`, T-030c).
  */
 export function placeLakes(
   rng: RngState,
@@ -206,7 +207,8 @@ export function shoreOf(map: TileMap, lake: Lake): TilePos[] {
 
 /**
  * Clears food groves and returns the bush positions of each. The first
- * `nearCount` lie within reach of the shelter; the others are spread over the map.
+ * `nearCount` lie within reach of the shelter (or the map centre without one, T-030c); the
+ * others are spread over the map.
  */
 export function placeGroves(
   rng: RngState,
@@ -280,6 +282,41 @@ function spawnTiles(
     }
   }
   return tiles
+}
+
+/**
+ * The map centre: the base for lakes, groves, trees and reachability in a world with no
+ * starting shelter (T-030c, D-063). It draws no random number.
+ */
+export function worldAnchor(grid: GridSize): TilePos {
+  return { x: Math.floor(grid.width / 2), y: Math.floor(grid.height / 2) }
+}
+
+/**
+ * Picks `count` distinct spawn tiles anywhere on the map (T-030c, owner choice B): grass that
+ * `reached` marks (the one region that holds the water and food, see `ensureReachable`) and
+ * that is not in `blocked`. Candidates are taken in map order and drawn from `rng`, so the
+ * same seed always gives the same tiles in the same order. Returns fewer if too few fit.
+ */
+export function placeSpawnsAnywhere(
+  rng: RngState,
+  map: TileMap,
+  reached: readonly boolean[],
+  blocked: ReadonlySet<number>,
+  count: number,
+): TilePos[] {
+  const free: TilePos[] = []
+  for (let y = 0; y < map.height; y++) {
+    for (let x = 0; x < map.width; x++) {
+      const index = toIndex(map, { x, y })
+      if (reached[index] && map.tiles[index] === 'grass' && !blocked.has(index)) free.push({ x, y })
+    }
+  }
+  const spawns: TilePos[] = []
+  while (spawns.length < count && free.length > 0) {
+    spawns.push(...free.splice(nextInt(rng, 0, free.length - 1), 1))
+  }
+  return spawns
 }
 
 /** Picks distinct spawn tiles in the cleared ring just outside the shelter. */

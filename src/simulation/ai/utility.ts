@@ -2,6 +2,7 @@ import { nextFloat, type RngState } from '../../shared/rng/rng'
 import { distance, type TilePos } from '../../shared/utils/grid'
 import type { Activity } from '../human/activity'
 import type { DecisionInput } from './decide'
+import { homeShelter, shelterCentre } from './explore'
 import { socializeTargets } from './social'
 import {
   areaRoute,
@@ -26,8 +27,9 @@ const RETURN_MARGIN = 1.5
 const LEAVE_NOW = 1
 /**
  * Weight of building (and of gathering wood for it) once every near shelter turned the human
- * away (T-030b). Below the weight of resting when energy is near critical, so an exhausted
- * human rests outside first.
+ * away (T-030b), or while it knows no shelter at all (T-030c). Below the weight of resting in a
+ * known shelter when energy is near critical. Without a known shelter building can outweigh
+ * resting outside until energy turns critical; the priority rule then makes the human rest.
  */
 const BUILD_WEIGHT = 0.5
 
@@ -36,17 +38,14 @@ const urgency =(need: number) => (1 - need / 100) ** 2
 const travel = (path: unknown[]) => DISTANCE_COST * (path.length - 1)
 
 /**
- * The way back into the remembered shelter, if the human is farther from its centre than
- * the roam radius. Others are most often met near home (D-049).
+ * The way back into the home shelter (`homeShelter`), if the human is farther from its centre
+ * than the roam radius. Others are most often met near home (D-049). Null with no shelter known.
  */
 function homeRoute(input: DecisionInput): TilePos[] | null {
-  const shelter = Object.values(input.memory.places).find((place) => place.kind === 'shelter')
+  const shelter = homeShelter(input.memory, input.self.position)
   if (!shelter) return null
-  const area = { pos: shelter.pos, size: shelter.size ?? 1 }
-  const half = Math.floor(area.size / 2)
-  const centre = { x: area.pos.x + half, y: area.pos.y + half }
-  if (distance(input.self.position, centre) <= input.config.ai.roamRadius) return null
-  return areaRoute(input, area)
+  if (distance(input.self.position, shelterCentre(shelter)) <= input.config.ai.roamRadius) return null
+  return areaRoute(input, { pos: shelter.pos, size: shelter.size ?? 1 })
 }
 
 /** Keeps the best activity offered so far. Every offer draws one noise value. */
@@ -140,6 +139,8 @@ function considerRest(
   const ready = needs.thirst > 40 && needs.hunger > 40 && !leaveForWater && !leaveForFood
   const score =
     urgency(needs.energy) *
+      // Without a known shelter a rest is outside and slower, so it waits longer; in a world
+      // with no starting shelter this is the start state, and building can win first (T-030c).
       (knowsShelter(input) ? 1 : 0.6) *
       (0.8 + 0.4 * personality.caution) *
       (ready ? 1 : 0.3) -
@@ -169,7 +170,7 @@ function considerSocial(input: DecisionInput, picker: Picker): void {
   }
 }
 
-/** Offers gathering wood or building, only while the human wants a new shelter (T-030b). */
+/** Offers gathering wood or building, only while the human wants a new shelter (T-030b, T-030c). */
 function considerBuild(input: DecisionInput, picker: Picker): void {
   const anchors = buildAnchors(input)
   const plan = anchors && buildPlan(input, anchors)

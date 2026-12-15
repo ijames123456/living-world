@@ -10,7 +10,7 @@ import { Panel } from '../ui/Panel'
 import { TimeControls } from '../ui/TimeControls'
 import { WorldStatus } from '../ui/WorldStatus'
 import { NewGameDialog } from './NewGameDialog'
-import { toSimConfig, type NewGameOptions } from './newGameOptions'
+import { DEFAULT_OPTIONS, toSimConfig, type NewGameOptions } from './newGameOptions'
 import { createSaver, exportWorld, importWorld, indexedDbStore, loadWorld, migrateLegacySave } from './saveGame'
 import { SimulationStore, useSimulation } from './store'
 import { createWorldLog, loadOrCreateWorldId, newWorldId, postToDevServer, WORLD_ID_RECORD } from './worldLog'
@@ -30,11 +30,12 @@ const autosaveEnabled = seedParam === null
 const db = indexedDbStore()
 const saver = createSaver(db)
 
-/** `?seed=` makes a default world from that seed; without it, the saved world loads. */
+/** `?seed=` makes a New Game world with the default options from that seed; without it, the saved world loads. */
 async function bootWorld() {
   if (seedParam !== null) {
     const seed = Number(seedParam)
-    return createWorld({ seed: Number.isSafeInteger(seed) ? seed : 1 })
+    // Same rules as New Game (no starting shelter, D-063), with the default options.
+    return createWorld({ seed: Number.isSafeInteger(seed) ? seed : 1, sim: toSimConfig(DEFAULT_OPTIONS) })
   }
   await migrateLegacySave(window.localStorage, db)
   return loadWorld(db)

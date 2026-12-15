@@ -33,7 +33,7 @@
 | T-027 | V2.0 step T6: UI (Inspector, Event Log) | YELLOW | Done |
 | T-028 | V2.0 step T7: balance run, tuning, docs, tag `v2.0` | YELLOW | Done (D-056, tag `v2.0` at `28f41c7`) |
 | T-029 | New Game screen, IndexedDB save, file export/import (D-055) | YELLOW | Done (reviewed, merged in PRs 2 and 3) |
-| T-030 | Build shelter action: T-030a wood, T-030b build and capacity, T-030c no starting shelter and random spawn (see plan below) | RED | T-030a done on `feat/wood` (D-061), not merged; T-030b done on `feat/build-shelter` (D-062), not merged; T-030c not started |
+| T-030 | Build shelter action: T-030a wood, T-030b build and capacity, T-030c no starting shelter and random spawn (see plan below) | RED | T-030a done on `feat/wood` (D-061), not merged; T-030b done on `feat/build-shelter` (D-062), not merged; T-030c done on `feat/no-start-shelter` (D-063), not merged; social contact without a starting shelter needs an owner decision |
 | T-031 | New archetype dimensions and 3 new archetypes (planned, not started; see plan below) | RED | Plan recorded, awaiting owner approval of scope |
 | T-032 | Stale knowledge config in old saves, `SAVE_SCHEMA` 3 (D-057) | GREEN | Done, merged (PR 4) |
 | T-033 | Dev world log per world id, pruned after 24 h (D-058) | YELLOW | Done, merged (PR 8) |
@@ -94,6 +94,8 @@ Done on branch `feat/build-shelter` (D-062). Differences from the steps below: a
 Risks: `Structure = Shelter` is the only kind; `listStructures().some(contains)` runs on every rest tick, so check performance and occupant counting; T-030b changes seeds, so balance (D-047, D-049) needs a re-run; wood adds a second resource to inventory, perception and memory; overlaps V2 Creator Intervention (shelters, `docs/architecture/V2_CREATOR_INTERVENTION.md`).
 
 #### T-030c: no starting shelter, random spawn (owner request, separate PR)
+
+Done on branch `feat/no-start-shelter`, stacked on `feat/build-shelter` (D-063). Differences from the plan below: `startingShelter` is optional and absent means true, so `DEFAULT_CONFIG` keeps the shelter; `SAVE_SCHEMA` is 6 (schema 5 saves load); `?seed=` test worlds follow New Game (false); a human that knows only shelters it cannot reach still does not build; the 0.6 rest weight without a known shelter is kept; tree and lake distances were not re-tuned because survival held. Open: without a starting shelter conversations fall from 451 to 108 and social need sits at 0 about 60% of the time, because each human settles alone; the owner chooses whether to accept it or add a rule (spawn spacing, a meeting pull, or shared building). Known limitations: a human that knows no shelter may start a build when the world already holds `maxShelters` and retries every 720 ticks; `homeOf` uses a shelter's top-left `pos` and `homeRoute` its centre (one tile apart, kept for golden hashes).
 
 Needs T-030b merged first. Changes D-009 (shelter pre-placed) and the world layout rules; RED.
 
