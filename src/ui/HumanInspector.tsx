@@ -24,10 +24,10 @@ interface Props {
 type TabId = 'needs' | 'knowledge' | 'personality' | 'relationships' | 'experiences'
 
 const TABS: { id: TabId; label: string }[] = [
-  { id: 'needs', label: 'ความต้องการ' },
+  { id: 'needs', label: 'ต้องการ' },
   { id: 'knowledge', label: 'ความรู้' },
   { id: 'personality', label: 'บุคลิก' },
-  { id: 'relationships', label: 'ความสัมพันธ์' },
+  { id: 'relationships', label: 'สัมพันธ์' },
   { id: 'experiences', label: 'ประสบการณ์' },
 ]
 
@@ -123,7 +123,7 @@ function Details({
         role="tablist"
         aria-label="ข้อมูลตัวละคร"
         onKeyDown={(event) => onTabKeyDown(event, tab, onTab)}
-        className="sticky top-0 z-10 -mx-3 mt-3 flex flex-wrap gap-1 border-b border-slate-700 bg-slate-900 px-3 pb-2 pt-1"
+        className="sticky top-0 z-10 -mx-3 mt-3 flex flex-nowrap gap-1 overflow-x-auto border-b border-slate-700 bg-slate-900 px-3 pb-2 pt-1"
       >
         {TABS.map(({ id, label }) => (
           <button
@@ -135,7 +135,7 @@ function Details({
             tabIndex={tab === id ? 0 : -1}
             aria-controls="human-tabpanel"
             onClick={() => onTab(id)}
-            className="cursor-pointer rounded-md bg-slate-700 px-1.5 py-1 text-xs hover:bg-slate-600 aria-selected:bg-emerald-600 aria-selected:font-semibold"
+            className="shrink-0 cursor-pointer whitespace-nowrap rounded-md bg-slate-700 px-1.5 py-1 text-xs hover:bg-slate-600 aria-selected:bg-emerald-600 aria-selected:font-semibold"
           >
             {label}
           </button>
