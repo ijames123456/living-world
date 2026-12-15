@@ -26,6 +26,13 @@ export interface SimConfig {
     minSpacing: number
   }
   foodCapacity: number
+  /** Trees that give wood (T-030a). Placed with their own random stream, after everything else. */
+  treeCount: number
+  /** The first `treeNearCount` trees lie within `treeNearDistance` of the shelter, like the near groves. */
+  treeNearCount: number
+  treeNearDistance: number
+  /** Wood a full tree holds. */
+  woodCapacity: number
   shelterSize: number
   humanCount: number
   visionRadius: number
@@ -47,6 +54,10 @@ export interface SimConfig {
     drinkUntil: number
     gatherTicksPerUnit: number
     inventoryCapacity: number
+    /** Ticks of work per unit of wood taken from a tree. */
+    gatherWoodTicksPerUnit: number
+    /** Most wood a human carries. */
+    woodInventoryCapacity: number
     foodValue: number
     eatTicksPerUnit: number
     eatUntil: number
@@ -55,6 +66,8 @@ export interface SimConfig {
     restUntil: number
   }
   foodRegrowTicks: number
+  /** Ticks for a tree below capacity to regrow one unit of wood. */
+  woodRegrowTicks: number
   ai: {
     /** How long after seeing a bush empty it is worth checking again. */
     emptyBushRecheckTicks: number
@@ -171,6 +184,10 @@ export const DEFAULT_CONFIG: SimConfig = {
     minSpacing: 12,
   },
   foodCapacity: 5,
+  treeCount: 60,
+  treeNearCount: 8,
+  treeNearDistance: 28,
+  woodCapacity: 3,
   shelterSize: 3,
   humanCount: 3,
   visionRadius: 6,
@@ -194,6 +211,8 @@ export const DEFAULT_CONFIG: SimConfig = {
     drinkUntil: 98,
     gatherTicksPerUnit: 3,
     inventoryCapacity: 5,
+    gatherWoodTicksPerUnit: 5,
+    woodInventoryCapacity: 3,
     foodValue: 30,
     eatTicksPerUnit: 2,
     eatUntil: 90,
@@ -202,6 +221,8 @@ export const DEFAULT_CONFIG: SimConfig = {
     restUntil: 95,
   },
   foodRegrowTicks: 360,
+  // One unit a simulated day: wood regrows much slower than food (T-030a, owner choice B).
+  woodRegrowTicks: 1440,
   ai: {
     emptyBushRecheckTicks: 720,
     maxShelterSteps: 25,

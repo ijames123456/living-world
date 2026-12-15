@@ -6,6 +6,7 @@ import {
   ACTIVITY_LABELS,
   ARCHETYPE_LABELS,
   DISCOVERY_LABELS,
+  isTreeId,
   NEED_LABELS,
   TRAIT_LABELS,
 } from './labels'
@@ -127,6 +128,7 @@ function Details({
         {human.activity.reason === 'priority' && ' · เร่งด่วน'}
       </p>
       <p className="m-0">อาหารในกระเป๋า: {human.inventory.food}</p>
+      <p className="m-0">ไม้ในกระเป๋า: {human.inventory.wood}</p>
       <div
         role="tablist"
         aria-label="ข้อมูลตัวละคร"
@@ -201,6 +203,10 @@ function Knowledge({
       <div className={row}>
         <span>พุ่มอาหารที่รู้จัก</span>
         <span className="tabular-nums">{knowledge.food}</span>
+      </div>
+      <div className={row}>
+        <span>ต้นไม้ที่รู้จัก</span>
+        <span className="tabular-nums">{knowledge.trees}</span>
       </div>
       <h3 className="pt-2 text-xs font-semibold text-slate-300">ได้ยินมา</h3>
       {heard.length === 0 ? (
@@ -336,7 +342,7 @@ function describeExperience(experience: Experience, nameOf: (id: string) => stri
     case 'drank':
       return 'ดื่มน้ำ'
     case 'found_empty':
-      return 'พบว่าพุ่มอาหารหมด'
+      return isTreeId(experience.placeId) ? 'พบว่าต้นไม้หมดไม้' : 'พบว่าพุ่มอาหารหมด'
     case 'conversed':
       return `คุยกับ ${nameOf(experience.withId)} (ความชอบ ${formatSigned(experience.affinityChange)})`
     case 'declined':

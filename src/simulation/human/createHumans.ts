@@ -67,7 +67,7 @@ export function createHumans(
         social: nextInt(rng, 70, 100),
       },
       position: { ...spawn },
-      inventory: { food: 0 },
+      inventory: { food: 0, wood: 0 },
       memory: createMemory(config.mapSize * config.mapSize),
       activity: idle(0),
       status: { critical: [], speedMultiplier: 1 },

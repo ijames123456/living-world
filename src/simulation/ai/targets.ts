@@ -143,6 +143,34 @@ export function bushRoute(input: DecisionInput): { path: TilePos[]; id: string }
   return path && { path, id: bushes.get(toIndex(size, path.at(-1)!))! }
 }
 
+export function believedToHaveWood(place: Place, { tick, config }: DecisionInput): boolean {
+  if (place.kind !== 'tree') return false
+  return place.lastKnownAmount! > 0 || tick - place.lastSeenTick >= config.woodRegrowTicks
+}
+
+/** The nearest reachable tree believed to have wood (T-030a). */
+export function treeRoute(input: DecisionInput): { path: TilePos[]; id: string } | null {
+  const size = mapSize(input)
+  const trees = new Map<number, string>()
+  for (const [id, place] of Object.entries(input.memory.places)) {
+    if (believedToHaveWood(place, input)) trees.set(toIndex(size, place.pos), id)
+  }
+  if (trees.size === 0) return null
+  const path = routeTo(input, (index) => trees.has(index))
+  return path && { path, id: trees.get(toIndex(size, path.at(-1)!))! }
+}
+
+/**
+ * Walks to the nearest known tree to gather wood, or null if none is known or the human
+ * already carries all it can. No utility score uses it yet: wood has no use until building
+ * (T-030b), so existing seeds keep their results.
+ */
+export function gatherWoodPlan(input: DecisionInput): Activity | null {
+  if (input.self.inventory.wood >= input.config.actions.woodInventoryCapacity) return null
+  const tree = treeRoute(input)
+  return tree && begin(input, 'gather_wood', tree.path, tree.id)
+}
+
 export function knowsShelter({ memory }: DecisionInput): boolean {
   return Object.values(memory.places).some((place) => place.kind === 'shelter')
 }

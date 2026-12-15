@@ -2,10 +2,20 @@ import type { TilePos } from '../../shared/utils/grid'
 
 export interface Activity {
   /**
+   * `gather_wood`: walking to a tree and taking wood (T-030a). No utility score picks it yet.
    * `socialize`: walking to the partner, or waiting for the partner's answer.
    * `converse`: the conversation is running.
    */
-  kind: 'idle' | 'explore' | 'gather' | 'eat' | 'drink' | 'rest' | 'socialize' | 'converse'
+  kind:
+    | 'idle'
+    | 'explore'
+    | 'gather'
+    | 'gather_wood'
+    | 'eat'
+    | 'drink'
+    | 'rest'
+    | 'socialize'
+    | 'converse'
   target: TilePos | null
   /**
    * The remembered place the activity is aimed at, if any.

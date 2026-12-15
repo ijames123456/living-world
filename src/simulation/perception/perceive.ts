@@ -6,6 +6,8 @@ import { listHumans, listResources, listStructures } from '../selectors'
 export interface Percepts {
   tiles: { index: number; tile: Tile }[]
   food: { id: string; pos: TilePos; amount: number }[]
+  /** Wood trees in view (T-030a). */
+  trees: { id: string; pos: TilePos; amount: number }[]
   shelters: { id: string; pos: TilePos; size: number }[]
   /** Others' activity is visible: what they do and whom they are with. */
   humans: { id: string; pos: TilePos; activity: Activity['kind']; targetId: string | null }[]
@@ -32,7 +34,7 @@ export function perceive(world: WorldState, human: Human, things: Visible = list
   const { x: cx, y: cy } = human.position
   const visible = ({ x, y }: TilePos) => (x - cx) ** 2 + (y - cy) ** 2 <= radius * radius
 
-  const percepts: Percepts = { tiles: [], food: [], shelters: [], humans: [] }
+  const percepts: Percepts = { tiles: [], food: [], trees: [], shelters: [], humans: [] }
   const { map } = world
   for (let y = Math.max(0, cy - radius); y <= Math.min(map.height - 1, cy + radius); y++) {
     for (let x = Math.max(0, cx - radius); x <= Math.min(map.width - 1, cx + radius); x++) {
@@ -42,8 +44,10 @@ export function perceive(world: WorldState, human: Human, things: Visible = list
     }
   }
   for (const resource of things.resources) {
-    if (resource.kind !== 'food' || !visible(resource.pos)) continue
-    percepts.food.push({ id: resource.id, pos: { ...resource.pos }, amount: resource.amount })
+    if (resource.kind === 'water' || !visible(resource.pos)) continue
+    const seen = { id: resource.id, pos: { ...resource.pos }, amount: resource.amount }
+    if (resource.kind === 'food') percepts.food.push(seen)
+    else percepts.trees.push(seen)
   }
   for (const { id, pos, size } of things.structures) {
     const nearest = {

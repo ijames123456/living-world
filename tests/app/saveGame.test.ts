@@ -141,6 +141,41 @@ describe('saveGame', () => {
     expect(await loadWorld(store)).toBeNull()
   })
 
+  it('gives a schema 3 save its trees and empty wood inventories (T-030a)', async () => {
+    const store = fakeStore()
+    const world = createWorld({ seed: 12 })
+    for (let i = 0; i < 100; i++) tick(world)
+    // A save from before wood: no trees, no remembered trees, no inventory.wood, no wood config.
+    const old = structuredClone(world)
+    for (const [id, resource] of Object.entries(old.resources)) {
+      if (resource.kind === 'tree') delete old.resources[id]
+    }
+    for (const human of Object.values(old.humans)) {
+      delete (human.inventory as Partial<Human['inventory']>).wood
+      for (const [id, place] of Object.entries(human.memory.places)) {
+        if (place.kind === 'tree') delete human.memory.places[id]
+      }
+    }
+    const config = old.config as unknown as Record<string, unknown>
+    for (const key of ['treeCount', 'treeNearCount', 'treeNearDistance', 'woodCapacity', 'woodRegrowTicks']) {
+      delete config[key]
+    }
+    store.data.set(SAVE_RECORD, { schema: 3, world: old })
+
+    const loaded = (await loadWorld(store))!
+    expect(loaded).not.toBeNull()
+    expect(loaded.config.treeCount).toBe(DEFAULT_CONFIG.treeCount)
+    expect(loaded.config.woodRegrowTicks).toBe(DEFAULT_CONFIG.woodRegrowTicks)
+    // The same trees a new world with this seed has; nobody has touched them yet.
+    expect(loaded.resources).toEqual(world.resources)
+    for (const human of Object.values(loaded.humans)) expect(human.inventory.wood).toBe(0)
+    for (let i = 0; i < 50; i++) expect(tick(loaded).events).toEqual(tick(world).events)
+    for (const [id, human] of Object.entries(loaded.humans)) {
+      expect(human.position).toEqual(world.humans[id]!.position)
+      expect(human.needs).toEqual(world.humans[id]!.needs)
+    }
+  })
+
   it('keeps heard facts through a save and load', async () => {
     const store = fakeStore()
     const world = createWorld({ seed: 7 })

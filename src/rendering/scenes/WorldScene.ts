@@ -134,13 +134,26 @@ export class WorldScene extends Phaser.Scene {
     this.add.image(0, 0, 'terrain').setOrigin(0, 0).setScale(TILE_PIXELS)
   }
 
-  /** Bushes change, so they have their own layer. An empty bush is dimmed. */
+  /**
+   * Bushes and wood trees change, so they have their own layer. An empty one is dimmed.
+   * A tree is a forest-coloured circle with a trunk-brown ring (T-030a).
+   */
   private drawFood(): void {
     this.foodLayer.clear()
     for (const resource of listResources(this.view.world)) {
-      if (resource.kind !== 'food') continue
-      this.foodLayer.fillStyle(0xd9365e, resource.amount > 0 ? 1 : 0.25)
-      this.foodLayer.fillCircle(centre(resource.pos.x), centre(resource.pos.y), TILE_PIXELS * 0.4)
+      if (resource.kind === 'water') continue
+      const alpha = resource.amount > 0 ? 1 : 0.25
+      const x = centre(resource.pos.x)
+      const y = centre(resource.pos.y)
+      if (resource.kind === 'food') {
+        this.foodLayer.fillStyle(0xd9365e, alpha)
+        this.foodLayer.fillCircle(x, y, TILE_PIXELS * 0.4)
+        continue
+      }
+      this.foodLayer.fillStyle(TILE_COLOURS.tree, alpha)
+      this.foodLayer.fillCircle(x, y, TILE_PIXELS * 0.45)
+      this.foodLayer.lineStyle(2, 0x8b5a2b, alpha)
+      this.foodLayer.strokeCircle(x, y, TILE_PIXELS * 0.45)
     }
   }
 }

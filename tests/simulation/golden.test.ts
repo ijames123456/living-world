@@ -19,12 +19,45 @@ function hash(text: string): string {
  */
 const V2_KEYS = new Set(['heard', 'knowledge'])
 
+/**
+ * Wood (T-030a, D-060) is left out the same way: its config keys, `inventory.wood`, the tree
+ * resources and remembered trees. The hashes were NOT retaken for T-030a, so they prove that
+ * adding wood changed nothing else in a run while no utility score uses it.
+ */
+const WOOD_KEYS = new Set([
+  'treeCount',
+  'treeNearCount',
+  'treeNearDistance',
+  'woodCapacity',
+  'woodRegrowTicks',
+  'gatherWoodTicksPerUnit',
+  'woodInventoryCapacity',
+  'wood',
+])
+
+function isTree(value: unknown): boolean {
+  return typeof value === 'object' && value !== null && (value as { kind?: unknown }).kind === 'tree'
+}
+
 function runHash(seed: number, ticks: number): string {
   const world = createWorld({ seed })
   // The feature is on by default since T5; off, V1 behaviour must come back exactly.
   world.config.social.knowledge.enabled = false
   for (let i = 0; i < ticks; i++) tick(world)
-  return hash(JSON.stringify(world, (key, value: unknown) => (V2_KEYS.has(key) ? undefined : value)))
+  return hash(
+    JSON.stringify(world, (key, value: unknown) =>
+      V2_KEYS.has(key) || WOOD_KEYS.has(key) || isTree(value) ? undefined : value,
+    ),
+  )
+}
+
+/** Default config (knowledge on); only wood is left out. */
+function defaultRunHash(seed: number, ticks: number): string {
+  const world = createWorld({ seed })
+  for (let i = 0; i < ticks; i++) tick(world)
+  return hash(
+    JSON.stringify(world, (key, value: unknown) => (WOOD_KEYS.has(key) || isTree(value) ? undefined : value)),
+  )
 }
 
 describe('golden run', () => {
@@ -33,5 +66,14 @@ describe('golden run', () => {
     [2, '8ee164e3'],
   ])('seed %i gives the same world after 1500 ticks as before V2 (after D-054)', (seed, expected) => {
     expect(runHash(seed, 1500)).toBe(expected)
+  })
+
+  // Taken on main at 94191ea, before wood existed (T-030a): the whole world, knowledge on.
+  it.each([
+    [1, 'fcee35a1'],
+    [2, '47fd0a9e'],
+    [7, '1f45c3b1'],
+  ])('seed %i with the default config gives the same world after 3000 ticks as before wood', (seed, expected) => {
+    expect(defaultRunHash(seed, 3000)).toBe(expected)
   })
 })
