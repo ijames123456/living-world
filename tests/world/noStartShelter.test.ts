@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { distance, toIndex } from '../../src/shared/utils/grid'
+import { distance, neighbors4, toIndex, type TilePos } from '../../src/shared/utils/grid'
 import { DEFAULT_CONFIG, hasStartingShelter, type SimConfig } from '../../src/simulation/engine/config'
 import { createWorld } from '../../src/simulation/engine/createWorld'
 import { tick } from '../../src/simulation/engine/tick'
@@ -65,6 +65,24 @@ describe('startingShelter (T-030c)', () => {
         expect(bushes.has(index), where).toBe(false)
       }
       expect(listHumans(world).map((h) => h.position), where).toEqual(world.spawnPoints)
+    }
+  })
+
+  it('spawns every human where it can see a place to drink (D-066)', () => {
+    for (let seed = 0; seed < 60; seed++) {
+      const world = noShelterWorld(seed, (sim) => (sim.humanCount = 6))
+      const { map, config } = world
+      const radius = config.visionRadius
+      const inView = (a: TilePos, b: TilePos) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2 <= radius * radius
+      const drinking = listResources(world).flatMap((r) => (r.kind === 'water' ? r.accessTiles : []))
+      for (const spawn of world.spawnPoints) {
+        const seen = drinking.some(
+          (tile) =>
+            inView(spawn, tile) &&
+            neighbors4(map, tile).some((n) => map.tiles[toIndex(map, n)] === 'water' && inView(spawn, n)),
+        )
+        expect(seen, `seed ${seed} ${spawn.x},${spawn.y}`).toBe(true)
+      }
     }
   })
 

@@ -119,7 +119,7 @@ A small own PRNG (sfc32 or mulberry32) with explicit state; no dependency. Each 
 1. **Terrain:** seeded value noise (own code, about 40 lines) gives grass, dense forest and rock tiles.
 2. **Major structures:** hand-defined templates placed at fixed or seeded anchors: a lake or stream (water), a shelter, food groves.
 3. **Details:** scatter food bushes and decoration within rules.
-4. **Validation:** flood fill from the shelter, or from the map centre when the world has no starting shelter (`config.startingShelter` false, D-063). Every water source, food node, shelter and spawn point must be reachable. Without a starting shelter, humans spawn on distinct random tiles of that reachable region, from their own random stream. On failure, carve a path. Generation never returns an invalid world; a test runs many seeds to check it.
+4. **Validation:** flood fill from the shelter, or from the map centre when the world has no starting shelter (`config.startingShelter` false, D-063). Every water source, food node, shelter and spawn point must be reachable. Without a starting shelter, humans spawn on distinct random tiles of that reachable region that have a drinking spot in view (D-066), from their own random stream. On failure, carve a path. Generation never returns an invalid world; a test runs many seeds to check it.
 
 ### 4.3 Perception and knowledge boundary (`simulation/perception`)
 

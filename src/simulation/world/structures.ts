@@ -293,6 +293,43 @@ export function worldAnchor(grid: GridSize): TilePos {
 }
 
 /**
+ * Marks the reached tiles from which a drinking spot is in view (D-066): a reached grass tile
+ * and the water beside it, both within `radius` as `perceive` measures it. A human that
+ * spawns on a marked tile knows where to drink from the first tick.
+ */
+export function inSightOfWater(map: TileMap, reached: readonly boolean[], radius: number): boolean[] {
+  const marked = reached.map(() => false)
+  map.tiles.forEach((tile, index) => {
+    if (tile !== 'water') return
+    const water = { x: index % map.width, y: Math.floor(index / map.width) }
+    for (const spot of neighbors4(map, water)) {
+      const at = toIndex(map, spot)
+      if (reached[at] && map.tiles[at] === 'grass') markViewers(map, reached, radius, [water, spot], marked)
+    }
+  })
+  return marked
+}
+
+/** Marks the reached tiles that have every tile of `targets` within `radius`. */
+function markViewers(
+  map: TileMap,
+  reached: readonly boolean[],
+  radius: number,
+  targets: readonly [TilePos, TilePos],
+  marked: boolean[],
+): void {
+  const [first] = targets
+  for (let y = first.y - radius; y <= first.y + radius; y++) {
+    for (let x = first.x - radius; x <= first.x + radius; x++) {
+      if (!inBounds(map, { x, y })) continue
+      const index = toIndex(map, { x, y })
+      const sees = targets.every((t) => (t.x - x) ** 2 + (t.y - y) ** 2 <= radius * radius)
+      if (reached[index] && sees) marked[index] = true
+    }
+  }
+}
+
+/**
  * Picks `count` distinct spawn tiles anywhere on the map (T-030c, owner choice B): grass that
  * `reached` marks (the one region that holds the water and food, see `ensureReachable`) and
  * that is not in `blocked`. Candidates are taken in map order and drawn from `rng`, so the
