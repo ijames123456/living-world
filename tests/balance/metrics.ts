@@ -27,6 +27,8 @@ export interface SeedMetrics {
   confirmed: number
   /** `human.shared_knowledge` events. */
   shared: number
+  /** `human.shared_food` events (D-069). */
+  foodShared: number
   /** Shelters standing at the end, the starting one included (T-030c). */
   shelters: number
 }
@@ -51,6 +53,7 @@ export function measureSeed(seed: number, ticks: number, knowledge = true, start
   let discovered = 0
   let confirmed = 0
   let shared = 0
+  let foodShared = 0
 
   for (let i = 0; i < ticks; i++) {
     const { events } = tick(world)
@@ -61,6 +64,7 @@ export function measureSeed(seed: number, ticks: number, knowledge = true, start
       else if (event.type === 'human.discovered') discovered++
       else if (event.type === 'human.confirmed_knowledge') confirmed++
       else if (event.type === 'human.shared_knowledge') shared++
+      else if (event.type === 'human.shared_food') foodShared++
     }
     for (const human of humans) {
       const { hunger, thirst } = human.needs
@@ -97,6 +101,7 @@ export function measureSeed(seed: number, ticks: number, knowledge = true, start
     discovered,
     confirmed,
     shared,
+    foodShared,
     shelters: Object.keys(world.structures).length,
     socialZeroShare: mean(humans.map((h) => (socialZeroTicks.get(h.id) ?? 0) / ticks)),
     exploredShare: mean(explored),
@@ -119,6 +124,7 @@ export interface BalanceSummary {
   discovered: number
   confirmed: number
   shared: number
+  foodShared: number
   /** M6: confirmed / shared (told facts that later proved true). */
   confirmShare: number
   /** M7: seeds with at least one confirmed fact. */
@@ -145,6 +151,7 @@ export function summarize(results: SeedMetrics[]): BalanceSummary {
     discovered: sum(results.map((r) => r.discovered)),
     confirmed: sum(results.map((r) => r.confirmed)),
     shared: sum(results.map((r) => r.shared)),
+    foodShared: sum(results.map((r) => r.foodShared)),
     confirmShare: sum(results.map((r) => r.confirmed)) / Math.max(1, sum(results.map((r) => r.shared))),
     seedsWithConfirmed: results.filter((r) => r.confirmed > 0).length,
     socialZeroShare: mean(results.map((r) => r.socialZeroShare)),

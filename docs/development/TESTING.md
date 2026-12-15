@@ -27,6 +27,7 @@ Before a milestone: all four, then a browser check (`npm run dev`, speed 32×, s
 | `tests/world/trees.test.ts` | Wood trees: count, free reachable grass, near home, forest edge, own ids, no change to map, humans or RNG, regrowth (D-061). |
 | `tests/human/humans.test.ts` | Humans are reproducible from the seed; one of each archetype. |
 | `tests/human/traits.test.ts` | Six archetypes; the first three stay neutral in `courage`, `generosity`, `patience`; schema 6 saves upgrade (D-064). `BALANCE_PRESET=normal\|hard npm run balance` measures New Game worlds. |
+| `tests/social/sharing.test.ts` | Food sharing: who gets food, relationship changes on both sides, cooldown, off by default (D-069). |
 | `tests/human/exploration.test.ts` | Vision radius, no world access in decisions, walking only on remembered tiles, discovery events. |
 | `tests/human/search.test.ts` | `ai/search` finds the same paths as `grid.ts`. |
 | `tests/human/planning.test.ts` | Leaves for far water early; does not leave while thirst is high. |

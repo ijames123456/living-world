@@ -155,7 +155,26 @@ export interface SimConfig {
     lonelyHomeWeight: number
     /** Knowledge transfer in conversation (V2, D-053). */
     knowledge: KnowledgeConfig
+    /** Giving food to a hungry human (D-069). */
+    sharing: SharingConfig
   }
+}
+
+export interface SharingConfig {
+  /** Off in the default config and in older saves; on in New Game. */
+  enabled: boolean
+  /** A human with hunger below this looks hungry to others. */
+  hungryBelow: number
+  /** Food the giver must carry, so that it keeps some. */
+  minFood: number
+  /** Ticks before the same pair shares again, in either direction. */
+  cooldownTicks: number
+  /** Affinity the receiver gains towards the giver. */
+  receiverAffinity: number
+  /** Affinity the giver gains towards the receiver. */
+  giverAffinity: number
+  /** Familiarity each side gains. */
+  familiarity: number
 }
 
 export interface KnowledgeConfig {
@@ -296,6 +315,15 @@ export const DEFAULT_CONFIG: SimConfig = {
       lurePerStep: 0.5,
       sameWaterRadius: 6,
       affinityPerNewFact: 1,
+    },
+    sharing: {
+      enabled: false,
+      hungryBelow: 40,
+      minFood: 2,
+      cooldownTicks: 240,
+      receiverAffinity: 8,
+      giverAffinity: 3,
+      familiarity: 5,
     },
   },
 }

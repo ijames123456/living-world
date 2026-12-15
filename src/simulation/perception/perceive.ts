@@ -10,7 +10,16 @@ export interface Percepts {
   trees: { id: string; pos: TilePos; amount: number }[]
   shelters: { id: string; pos: TilePos; size: number }[]
   /** Others' activity is visible: what they do and whom they are with. */
-  humans: { id: string; pos: TilePos; activity: Activity['kind']; targetId: string | null }[]
+  humans: SeenHuman[]
+}
+
+export interface SeenHuman {
+  id: string
+  pos: TilePos
+  activity: Activity['kind']
+  targetId: string | null
+  /** Looks hungry: hunger is low and it carries no food. Only set while food sharing is on (D-069). */
+  hungry?: boolean
 }
 
 /** The world's things in id order, listed once for every human that perceives this tick. */
@@ -69,8 +78,17 @@ function seeShelters(structures: Structure[], center: TilePos, visible: IsVisibl
   return shelters
 }
 
-function seeHumans(others: Human[], selfId: string, visible: IsVisible): Percepts['humans'] {
-  const humans: Percepts['humans'] = []
+function looksHungry(human: Human, sharing: WorldState['config']['social']['sharing']): boolean {
+  return sharing.enabled && human.inventory.food === 0 && human.needs.hunger < sharing.hungryBelow
+}
+
+function seeHumans(
+  others: Human[],
+  selfId: string,
+  visible: IsVisible,
+  sharing: WorldState['config']['social']['sharing'],
+): SeenHuman[] {
+  const humans: SeenHuman[] = []
   for (const other of others) {
     if (other.id === selfId || !visible(other.position)) continue
     humans.push({
@@ -78,6 +96,7 @@ function seeHumans(others: Human[], selfId: string, visible: IsVisible): Percept
       pos: { ...other.position },
       activity: other.activity.kind,
       targetId: other.activity.targetId,
+      ...(looksHungry(other, sharing) ? { hungry: true } : {}),
     })
   }
   return humans
@@ -93,6 +112,6 @@ export function perceive(world: WorldState, human: Human, things: Visible = list
     tiles: seeTiles(world.map, human.position, radius, visible),
     ...seeResources(things.resources, visible),
     shelters: seeShelters(things.structures, human.position, visible),
-    humans: seeHumans(things.humans, human.id, visible),
+    humans: seeHumans(things.humans, human.id, visible, world.config.social.sharing),
   }
 }

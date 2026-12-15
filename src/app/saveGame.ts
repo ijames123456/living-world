@@ -14,17 +14,18 @@ export const LEGACY_SAVE_KEY = 'living-world:save:v1'
  * removed or renamed). Older saves are then dropped instead of crashing the page, unless
  * `OLDEST_UPGRADABLE_SCHEMA` covers them and `restoreWorld` upgrades them.
  */
-export const SAVE_SCHEMA = 7
+export const SAVE_SCHEMA = 8
 
 /**
- * Schemas 1 to 6 are upgraded, not dropped: 1 has no `Memory.heard` (V2, D-053); 2 may hold a
+ * Schemas 1 to 7 are upgraded, not dropped: 1 has no `Memory.heard` (V2, D-053); 2 may hold a
  * stale knowledge config; 1 to 3 have no wood trees and no `inventory.wood` (T-030a). Schema 5
  * (T-030b) adds the build config keys, activity `build`, built shelters and
  * `Place.fullSeenTick`; a schema 4 save needs nothing but the config defaults, which
  * `mergeConfig` gives every save. Schema 6 (T-030c) adds the optional `config.startingShelter`;
  * a schema 5 save has none, which means true, so it needs nothing. Older code drops a
  * schema 6 save (one-way, D-062, D-063). Schema 7 (D-064) adds three traits; older humans get
- * the neutral 0.5, which changes nothing in how they behave.
+ * the neutral 0.5, which changes nothing in how they behave. Schema 8 (D-069) adds food sharing:
+ * the config default (off) is all an older save needs.
  */
 const OLDEST_UPGRADABLE_SCHEMA = 1
 

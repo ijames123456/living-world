@@ -34,7 +34,7 @@
 | T-028 | V2.0 step T7: balance run, tuning, docs, tag `v2.0` | YELLOW | Done (D-056, tag `v2.0` at `28f41c7`) |
 | T-029 | New Game screen, IndexedDB save, file export/import (D-055) | YELLOW | Done (reviewed, merged in PRs 2 and 3) |
 | T-030 | Build shelter action: T-030a wood, T-030b build and capacity, T-030c no starting shelter and random spawn (see plan below) | RED | T-030a (D-061, PR 12), T-030b (D-062, PR 15) and T-030c (D-063, PR 18) done and merged into `main`; review fixes merged (PR 19); social contact without a starting shelter addressed by clustered spawn (D-065) and birthplace as home (D-066, PRs 21 and 23), merged |
-| T-031 | Stacked: T-031a traits and 3 archetypes, T-031b share food, T-031c animals, T-031d hunting (see plan below) | RED | Approved by the owner; T-031a on `feat/traits`; T-031b to d not started |
+| T-031 | Stacked: T-031a traits and 3 archetypes, T-031b share food, T-031c animals, T-031d hunting (see plan below) | RED | Approved by the owner; T-031a on `feat/traits` (PR 22), T-031b on `feat/share-food`; T-031c and d not started |
 | T-032 | Stale knowledge config in old saves, `SAVE_SCHEMA` 3 (D-057) | GREEN | Done, merged (PR 4) |
 | T-033 | Dev world log per world id, pruned after 24 h (D-058) | YELLOW | Done, merged (PR 8) |
 | T-034 | Log what each speaker told and the `storeHeard` result (D-059) | GREEN | Done, merged (PR 10) |
@@ -46,7 +46,7 @@ Each branch has its own worktree under `.claude/worktrees/` and is cut from the 
 
 1. **T-031a** `feat/traits` (base `main`): D-064. Traits, `hunter`, `caretaker`, `loner`, save schema 7, New Game 6 humans, 6-human balance numbers.
 2. **T-031b** `feat/share-food`: action `share_food`. The giver sees another human with `hunger` under 40 (config; a `hungry` flag in `Percepts`) and holds at least 2 food. Affinity: receiver +8, giver +3; familiarity +5 both; experiences `gave_food`, `received_food`. Cooldown `lastSharedTick`, separate from `lastInteractionTick`. A receiver who is gathering stops. Count shares in balance; if almost none, stop and ask.
-3. **T-031c** `feat/animals`: one animal (deer) with its own `world.animals` and `world.animalRng`, never `world.rng` or `nextId`; wanders on grass, does not flee or attack; save schema 8; config flag off.
+3. **T-031c** `feat/animals`: one animal (deer) with its own `world.animals` and `world.animalRng`, never `world.rng` or `nextId`; wanders on grass, does not flee or attack; save schema 9; config flag off.
 4. **T-031d** `feat/hunt`: action `hunt` on an animal in view; meat goes into `inventory.food`; no weapons or crafting; flag on in New Game only.
 
 Sharing and animals are off in `DEFAULT_CONFIG` and in older saves. Golden hashes are never retaken: new keys are left out of them.

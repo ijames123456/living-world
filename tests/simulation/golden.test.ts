@@ -48,8 +48,11 @@ const WOOD_KEYS = new Set([
   'blockedSites',
 ])
 
-/** Traits added by D-064: neutral for these humans, so the hashes were not retaken. */
-const TRAIT_KEYS = new Set(['courage', 'generosity', 'patience'])
+/**
+ * Traits added by D-064 are neutral for these humans, and food sharing (D-069) is off by
+ * default, so their keys are left out and the hashes were not retaken.
+ */
+const TRAIT_KEYS = new Set(['courage', 'generosity', 'patience', 'sharing'])
 
 function isTree(value: unknown): boolean {
   return typeof value === 'object' && value !== null && (value as { kind?: unknown }).kind === 'tree'
