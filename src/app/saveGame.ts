@@ -24,7 +24,7 @@ export const SAVE_SCHEMA = 10
  * `mergeConfig` gives every save. Schema 6 (T-030c) adds the optional `config.startingShelter`;
  * a schema 5 save has none, which means true, so it needs nothing. Older code drops a
  * schema 6 save (one-way, D-062, D-063). Schema 7 (D-064) adds three traits; older humans get
- * the neutral 0.5, which changes nothing in how they behave. Schema 8 (D-065) adds food sharing:
+ * the neutral 0.5, which changes nothing in how they behave. Schema 8 (D-069) adds food sharing:
  * the config default (off) is all an older save needs. Schema 9
  * (T-031c) adds animals in the same way: off by default, and `world.animals` stays absent. Schema 10
  * (T-031d) adds hunting: the config defaults are all an older save needs.
@@ -259,7 +259,7 @@ export function indexedDbStore(): SaveStore {
       const request = indexedDB.open(DB_NAME, DB_VERSION)
       request.onupgradeneeded = () => request.result.createObjectStore(OBJECT_STORE)
       request.onsuccess = () => resolve(request.result)
-      request.onerror = () => reject(request.error)
+      request.onerror = () => reject(request.error ?? new Error('IndexedDB could not be opened'))
     })
     opened.catch(() => {
       opened = null
@@ -273,8 +273,8 @@ export function indexedDbStore(): SaveStore {
       const tx = db.transaction(OBJECT_STORE, mode)
       const request = action(tx.objectStore(OBJECT_STORE))
       tx.oncomplete = () => resolve(request.result)
-      tx.onerror = () => reject(tx.error)
-      tx.onabort = () => reject(tx.error)
+      // A failed request also aborts, and `tx.error` is only set by then, not yet at `error`.
+      tx.onabort = () => reject(tx.error ?? new Error('IndexedDB transaction failed'))
     })
   }
   return {

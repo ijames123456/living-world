@@ -12,8 +12,12 @@ function fakeStore(): SaveStore & { data: Map<string, unknown> } {
   return {
     data,
     get: async (k) => data.get(k),
-    put: async (k, v) => void data.set(k, v),
-    delete: async (k) => void data.delete(k),
+    put: async (k, v) => {
+      data.set(k, v)
+    },
+    delete: async (k) => {
+      data.delete(k)
+    },
   }
 }
 

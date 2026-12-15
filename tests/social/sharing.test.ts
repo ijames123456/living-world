@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { DEFAULT_CONFIG } from '../../src/simulation/engine/config'
 import { createWorld } from '../../src/simulation/engine/createWorld'
 import { tick } from '../../src/simulation/engine/tick'
+import { perceive } from '../../src/simulation/perception/perceive'
 import type { SimEvent, WorldState } from '../../src/simulation/engine/types'
 import { listHumans } from '../../src/simulation/selectors'
 import { advanceShare } from '../../src/simulation/social/sharing'
@@ -32,7 +33,7 @@ const offer = (world: WorldState, giver: ReturnType<typeof pair>['giver'], targe
   return events
 }
 
-describe('sharing food (D-065)', () => {
+describe('sharing food (D-069)', () => {
   it('gives one food to a hungry human in view', () => {
     const { world, giver, receiver } = pair()
     expect(sharesIn(world, 3).map((e) => e.actors)).toEqual([[giver.id, receiver.id]])
@@ -52,9 +53,9 @@ describe('sharing food (D-065)', () => {
     expect(receiver.memory.experiences.at(-1)).toMatchObject({ type: 'received_food', withId: giver.id })
   })
 
-  it('stops a receiver that was off to gather', () => {
+  it.each(['gather', 'hunt'] as const)('stops a receiver that was off to %s', (kind) => {
     const { world, giver, receiver } = pair()
-    receiver.activity = { ...receiver.activity, kind: 'gather' }
+    receiver.activity = { ...receiver.activity, kind }
     offer(world, giver, receiver.id)
     expect(receiver.activity.kind).toBe('idle')
   })
@@ -64,6 +65,12 @@ describe('sharing food (D-065)', () => {
     receiver.inventory.food = 1
     expect(offer(world, giver, receiver.id)).toEqual([])
     expect(giver.inventory.food).toBe(3)
+  })
+
+  it('does not walk after a hungry human that already carries food', () => {
+    const { world, giver, receiver } = pair()
+    receiver.inventory.food = 1
+    expect(perceive(world, giver).humans[0]?.hungry).toBeUndefined()
   })
 
   it('keeps the last food', () => {

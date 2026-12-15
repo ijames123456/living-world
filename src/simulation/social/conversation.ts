@@ -43,7 +43,7 @@ function giveUp(world: WorldState, human: Human, partner: Human): void {
   human.activity = idle(world.tick)
 }
 
-/** The same chase limit for a giver walking after a receiver (D-065). */
+/** The same chase limit for a giver walking after a receiver (D-069). */
 function endLongShare(world: WorldState, human: Human): boolean {
   const { activity } = human
   if (world.tick - activity.startedTick <= world.config.social.maxChaseTicks) return false

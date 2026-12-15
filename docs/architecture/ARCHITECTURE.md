@@ -104,7 +104,7 @@ Systems are plain functions `(state, ctx) => void` that run in a fixed order. `c
 | 3 | perception | compute what each human sees within vision radius |
 | 4 | memory | write observations into memory; age old entries |
 | 5 | decision | humans with no activity, or interrupted by a priority rule, choose a new activity |
-| 6 | action | advance each activity one step: move, gather, eat, drink, rest (shelter capacity, D-062), converse, build (D-062), share food (D-065) |
+| 6 | action | advance each activity one step: move, gather, eat, drink, rest (shelter capacity, D-062), converse, build (D-062), share food (D-069) |
 | 7 | resources | regrow food (D-010) and wood (D-061), each at its own rate |
 | 8 | events | flush events for the log |
 
@@ -121,7 +121,7 @@ A small own PRNG (sfc32 or mulberry32) with explicit state; no dependency. Each 
 1. **Terrain:** seeded value noise (own code, about 40 lines) gives grass, dense forest and rock tiles.
 2. **Major structures:** hand-defined templates placed at fixed or seeded anchors: a lake or stream (water), a shelter, food groves.
 3. **Details:** scatter food bushes and decoration within rules.
-4. **Validation:** flood fill from the shelter, or from the map centre when the world has no starting shelter (`config.startingShelter` false, D-063). Every water source, food node, shelter and spawn point must be reachable. Without a starting shelter, humans spawn on distinct random tiles of that reachable region that have a drinking spot in view (D-066), from their own random stream. On failure, carve a path. Generation never returns an invalid world; a test runs many seeds to check it.
+4. **Validation:** flood fill from the shelter, or from the map centre when the world has no starting shelter (`config.startingShelter` false, D-063). Every water source, food node, shelter and spawn point must be reachable. Without a starting shelter, humans spawn on distinct random tiles of that reachable region, from their own random stream. On failure, carve a path. Generation never returns an invalid world; a test runs many seeds to check it.
 
 ### 4.3 Perception and knowledge boundary (`simulation/perception`)
 
@@ -182,8 +182,8 @@ Social event types. `actors[0]` does the verb, `actors[1]` is the other human.
 | `human.shared_knowledge` | speaker, listener | `what` (water, food or shelter); only new facts |
 | `human.confirmed_knowledge` | listener, original speaker | `what`; the listener saw the told fact |
 | `human.conversed` | initiator, partner | `ticks`, `completed` (false when a priority rule interrupted it), `affinityChange` in actor order |
-| `human.shared_food` | giver, receiver | none; one food changed hands (D-065) |
-| `human.hunted` | hunter | `animalId`; a deer became food (D-068) |
+| `human.shared_food` | giver, receiver | none; one food changed hands (D-069) |
+| `human.hunted` | hunter | `animalId`; a deer became food (D-071) |
 
 The store keeps the newest `EVENT_LOG_CAPACITY` (200) events, each with a sequence `id`.
 

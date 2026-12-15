@@ -1,4 +1,4 @@
-/** Food changing hands in the action phase (D-065). World truth decides whether it happens. */
+/** Food changing hands in the action phase (D-069). World truth decides whether it happens. */
 import type { Human, SimEvent, WorldState } from '../engine/types'
 import { idle } from '../human/activity'
 import { knowHuman, remember } from '../memory/memory'
@@ -28,7 +28,7 @@ function give(world: WorldState, giver: Human, receiver: Human, events: SimEvent
   giver.inventory.food -= 1
   receiver.inventory.food += 1
   // It has food now, so a walk to find some is pointless; its next decision eats.
-  if (receiver.activity.kind === 'gather' || receiver.activity.kind === 'explore') receiver.activity = idle(tick)
+  if (['gather', 'hunt', 'explore'].includes(receiver.activity.kind)) receiver.activity = idle(tick)
 
   const sides = [
     { self: giver, other: receiver, affinity: sharing.giverAffinity, type: 'gave_food' },
