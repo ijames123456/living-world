@@ -22,6 +22,8 @@ export function ensureReachable(map: TileMap, origin: TilePos, targets: TilePos[
       target,
       (pos) => reached[toIndex(map, pos)] === true,
       (pos) => map.tiles[toIndex(map, pos)] !== 'water',
+      // A diagonal carve would leave a gap that no walker may cross (D-042).
+      false,
     )
     if (!path) throw new Error(`No route to tile ${target.x},${target.y}`)
     for (const pos of path) map.tiles[toIndex(map, pos)] = 'grass'
