@@ -1,8 +1,12 @@
-import { DEFAULT_CONFIG } from '../simulation/engine/config'
+import { DEFAULT_CONFIG, type SimConfig } from '../simulation/engine/config'
 import type { WorldState } from '../simulation/engine/types'
 import { SimulationStore } from './store'
 
-export const SAVE_KEY = 'living-world:save:v1'
+/** Where the autosave lives inside the store. */
+export const SAVE_RECORD = 'current'
+
+/** Key used by the old localStorage save; read once to migrate, then removed. */
+export const LEGACY_SAVE_KEY = 'living-world:save:v1'
 
 /**
  * Raise this by one whenever the shape of `WorldState` changes (a field added,
@@ -13,38 +17,111 @@ export const SAVE_SCHEMA = 2
 /** Schema 1 saves have no `Memory.heard` (V2, D-053); they are upgraded, not dropped. */
 const OLDEST_UPGRADABLE_SCHEMA = 1
 
-interface SaveFile {
+export interface SaveFile {
   schema: number
   world: WorldState
 }
 
-/** The part of `Storage` the save code needs, so tests can pass a fake. */
-export type SaveStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
+/** The part of IndexedDB the save code needs, so tests can pass an in-memory fake. */
+export interface SaveStore {
+  get(key: string): Promise<unknown>
+  put(key: string, value: unknown): Promise<void>
+  delete(key: string): Promise<void>
+}
 
-/** False when the browser refuses (quota, private mode). */
-export function saveWorld(storage: SaveStorage, world: WorldState): boolean {
+/** The part of `Storage` the one-time migration reads. */
+export type LegacyStorage = Pick<Storage, 'getItem' | 'removeItem'>
+
+/** False when the browser refuses (quota, private mode, no IndexedDB). */
+export async function saveWorld(store: SaveStore, world: WorldState): Promise<boolean> {
   try {
-    storage.setItem(SAVE_KEY, JSON.stringify({ schema: SAVE_SCHEMA, world } satisfies SaveFile))
+    await store.put(SAVE_RECORD, { schema: SAVE_SCHEMA, world } satisfies SaveFile)
     return true
   } catch {
     return false
   }
 }
 
-/**
- * Returns the saved world, or null when there is none or it cannot be used.
- * The current default config replaces the saved one, so balance changes apply to
- * old saves. A save from a different map size is dropped.
- */
-export function loadWorld(storage: SaveStorage): WorldState | null {
+/** Returns the saved world, or null when there is none or it cannot be used. */
+export async function loadWorld(store: SaveStore): Promise<WorldState | null> {
   try {
-    const raw = storage.getItem(SAVE_KEY)
-    if (raw === null) return null
-    const file = JSON.parse(raw) as SaveFile | null
+    return restoreWorld(await store.get(SAVE_RECORD))
+  } catch {
+    return null
+  }
+}
+
+export async function clearSave(store: SaveStore): Promise<void> {
+  try {
+    await store.delete(SAVE_RECORD)
+  } catch {
+    // Nothing to clear.
+  }
+}
+
+/**
+ * Moves an old localStorage save into the store, unless the store already has one.
+ * The old key is removed once the copy is in.
+ */
+export async function migrateLegacySave(legacy: LegacyStorage, store: SaveStore): Promise<void> {
+  try {
+    const raw = legacy.getItem(LEGACY_SAVE_KEY)
+    if (raw === null) return
+    if ((await store.get(SAVE_RECORD)) === undefined) {
+      await store.put(SAVE_RECORD, JSON.parse(raw) as unknown)
+    }
+    legacy.removeItem(LEGACY_SAVE_KEY)
+  } catch {
+    // Keep the old save where it is; the next start tries again.
+  }
+}
+
+/**
+ * Serialises writes so a slow save of the old world can never land after the new one.
+ * Calls run in order; none rejects.
+ */
+export function createSaver(store: SaveStore) {
+  let chain: Promise<unknown> = Promise.resolve()
+  const enqueue = <T>(job: () => Promise<T>): Promise<T> => {
+    const run = chain.then(job)
+    chain = run.catch(() => undefined)
+    return run
+  }
+  return {
+    save: (world: WorldState) => enqueue(() => saveWorld(store, world)),
+    clear: () => enqueue(() => clearSave(store)),
+  }
+}
+
+/** Gzipped JSON of the world, for the user to keep or move. */
+export async function exportWorld(world: WorldState): Promise<Blob> {
+  const json = JSON.stringify({ schema: SAVE_SCHEMA, world } satisfies SaveFile)
+  const stream = new Blob([json]).stream().pipeThrough(new CompressionStream('gzip'))
+  return new Response(stream).blob()
+}
+
+/** Reads a file made by `exportWorld`. Returns null for anything else. */
+export async function importWorld(file: Blob): Promise<WorldState | null> {
+  try {
+    const stream = file.stream().pipeThrough(new DecompressionStream('gzip'))
+    return restoreWorld(JSON.parse(await new Response(stream).text()) as unknown)
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Checks a saved record and makes it ready to run. The saved config is kept, so a world
+ * made with custom options stays that way; keys the save lacks take the current defaults.
+ */
+export function restoreWorld(record: unknown): WorldState | null {
+  try {
+    const file = record as SaveFile | null
     if (file === null || typeof file !== 'object') return null
     if (file.schema !== SAVE_SCHEMA && file.schema !== OLDEST_UPGRADABLE_SCHEMA) return null
     const world = file.world
     if (file.schema === OLDEST_UPGRADABLE_SCHEMA) upgradeFromSchema1(world)
+    const mapSize = world?.config?.mapSize
     const valid =
       world !== null &&
       typeof world === 'object' &&
@@ -53,18 +130,37 @@ export function loadWorld(storage: SaveStorage): WorldState | null {
       Number.isSafeInteger(world.tick) &&
       Array.isArray(world.rng) &&
       world.rng.length === 4 &&
-      world.config?.mapSize === DEFAULT_CONFIG.mapSize &&
-      world.map?.tiles?.length === DEFAULT_CONFIG.mapSize ** 2 &&
+      typeof mapSize === 'number' &&
+      Number.isSafeInteger(mapSize) &&
+      mapSize > 0 &&
+      world.map?.tiles?.length === mapSize ** 2 &&
       world.humans !== null &&
       typeof world.humans === 'object' &&
       world.resources !== null &&
       typeof world.resources === 'object'
-    if (!valid || !runsCleanly(world)) return null
-    world.config = structuredClone(DEFAULT_CONFIG)
-    return world
+    if (!valid) return null
+    world.config = mergeConfig(world.config)
+    return runsCleanly(world) ? world : null
   } catch {
     return null
   }
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+}
+
+/** Defaults first, saved values on top, so a key added after the save was made still has a value. */
+function mergeConfig(saved: SimConfig): SimConfig {
+  const merge = (base: Record<string, unknown>, over: Record<string, unknown>): Record<string, unknown> => {
+    const out: Record<string, unknown> = { ...base }
+    for (const [key, value] of Object.entries(over)) {
+      const current = out[key]
+      out[key] = isPlainObject(current) && isPlainObject(value) ? merge(current, value) : value
+    }
+    return out
+  }
+  return merge(structuredClone(DEFAULT_CONFIG) as unknown as Record<string, unknown>, saved as unknown as Record<string, unknown>) as unknown as SimConfig
 }
 
 /** Adds what schema 2 needs. Leaves a shape it does not recognise alone: `runsCleanly` rejects it. */
@@ -80,7 +176,6 @@ function upgradeFromSchema1(world: WorldState): void {
 function runsCleanly(world: WorldState): boolean {
   try {
     const probe = structuredClone(world)
-    probe.config = structuredClone(DEFAULT_CONFIG)
     const store = new SimulationStore(probe)
     store.runTicks(3)
     store.getSnapshot()
@@ -90,10 +185,43 @@ function runsCleanly(world: WorldState): boolean {
   }
 }
 
-export function clearSave(storage: SaveStorage): void {
-  try {
-    storage.removeItem(SAVE_KEY)
-  } catch {
-    // Nothing to clear.
+const DB_NAME = 'living-world'
+const DB_VERSION = 1
+const OBJECT_STORE = 'saves'
+
+/** The real store. Opens the database on first use; every call rejects when IndexedDB is unavailable. */
+export function indexedDbStore(): SaveStore {
+  let opened: Promise<IDBDatabase> | null = null
+  const open = (): Promise<IDBDatabase> => {
+    opened ??= new Promise((resolve, reject) => {
+      if (typeof indexedDB === 'undefined') {
+        reject(new Error('IndexedDB is not available'))
+        return
+      }
+      const request = indexedDB.open(DB_NAME, DB_VERSION)
+      request.onupgradeneeded = () => request.result.createObjectStore(OBJECT_STORE)
+      request.onsuccess = () => resolve(request.result)
+      request.onerror = () => reject(request.error)
+    })
+    opened.catch(() => {
+      opened = null
+    })
+    return opened
+  }
+  /** Resolves when the transaction has committed, not merely when the request was queued. */
+  const run = async <T>(mode: IDBTransactionMode, action: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> => {
+    const db = await open()
+    return new Promise<T>((resolve, reject) => {
+      const tx = db.transaction(OBJECT_STORE, mode)
+      const request = action(tx.objectStore(OBJECT_STORE))
+      tx.oncomplete = () => resolve(request.result)
+      tx.onerror = () => reject(tx.error)
+      tx.onabort = () => reject(tx.error)
+    })
+  }
+  return {
+    get: (key) => run('readonly', (store) => store.get(key)),
+    put: async (key, value) => void (await run('readwrite', (store) => store.put(value, key))),
+    delete: async (key) => void (await run('readwrite', (store) => store.delete(key))),
   }
 }

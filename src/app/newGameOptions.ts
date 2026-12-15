@@ -1,0 +1,93 @@
+import { DEFAULT_CONFIG, type SimConfig } from '../simulation/engine/config'
+
+/** What the Creator chooses before a world is made. Everything else stays at `DEFAULT_CONFIG`. */
+export interface NewGameOptions {
+  seed: number
+  humanCount: number
+  lakeCount: number
+  groveCount: number
+  foodRegrowTicks: number
+}
+
+export interface OptionRange {
+  min: number
+  max: number
+  step: number
+}
+
+export const OPTION_RANGES: Record<Exclude<keyof NewGameOptions, 'seed'>, OptionRange> = {
+  humanCount: { min: 1, max: 30, step: 1 },
+  lakeCount: { min: 4, max: 16, step: 1 },
+  groveCount: { min: 12, max: 64, step: 1 },
+  foodRegrowTicks: { min: 180, max: 720, step: 60 },
+}
+
+export const MAX_SEED = 999_999
+
+export const DEFAULT_OPTIONS: NewGameOptions = {
+  seed: 1,
+  humanCount: DEFAULT_CONFIG.humanCount,
+  lakeCount: DEFAULT_CONFIG.lake.count,
+  groveCount: DEFAULT_CONFIG.groves.count,
+  foodRegrowTicks: DEFAULT_CONFIG.foodRegrowTicks,
+}
+
+export type PresetId = 'easy' | 'normal' | 'hard'
+
+/** Difficulty presets: how scarce water and food are. They do not change the seed or the humans. */
+export const PRESETS: Record<PresetId, Pick<NewGameOptions, 'lakeCount' | 'groveCount' | 'foodRegrowTicks'>> = {
+  easy: { lakeCount: 16, groveCount: 64, foodRegrowTicks: 180 },
+  normal: {
+    lakeCount: DEFAULT_OPTIONS.lakeCount,
+    groveCount: DEFAULT_OPTIONS.groveCount,
+    foodRegrowTicks: DEFAULT_OPTIONS.foodRegrowTicks,
+  },
+  hard: { lakeCount: 6, groveCount: 24, foodRegrowTicks: 720 },
+}
+
+/** The preset the options match exactly, or null when they have been tuned by hand. */
+export function matchingPreset(options: NewGameOptions): PresetId | null {
+  for (const id of Object.keys(PRESETS) as PresetId[]) {
+    const preset = PRESETS[id]
+    if (
+      preset.lakeCount === options.lakeCount &&
+      preset.groveCount === options.groveCount &&
+      preset.foodRegrowTicks === options.foodRegrowTicks
+    ) {
+      return id
+    }
+  }
+  return null
+}
+
+function clamp(value: unknown, range: OptionRange, fallback: number): number {
+  const n = typeof value === 'number' && Number.isFinite(value) ? value : fallback
+  const stepped = Math.round((n - range.min) / range.step) * range.step + range.min
+  return Math.min(range.max, Math.max(range.min, stepped))
+}
+
+/** Always returns usable options: bad or missing values fall back to the defaults, others are clamped. */
+export function normalizeOptions(input: Partial<Record<keyof NewGameOptions, unknown>>): NewGameOptions {
+  const seed = typeof input.seed === 'number' && Number.isFinite(input.seed) ? Math.trunc(input.seed) : DEFAULT_OPTIONS.seed
+  return {
+    seed: Math.min(MAX_SEED, Math.max(1, seed)),
+    humanCount: clamp(input.humanCount, OPTION_RANGES.humanCount, DEFAULT_OPTIONS.humanCount),
+    lakeCount: clamp(input.lakeCount, OPTION_RANGES.lakeCount, DEFAULT_OPTIONS.lakeCount),
+    groveCount: clamp(input.groveCount, OPTION_RANGES.groveCount, DEFAULT_OPTIONS.groveCount),
+    foodRegrowTicks: clamp(input.foodRegrowTicks, OPTION_RANGES.foodRegrowTicks, DEFAULT_OPTIONS.foodRegrowTicks),
+  }
+}
+
+/** A full config from the options. The result is a fresh copy. */
+export function toSimConfig(options: NewGameOptions): SimConfig {
+  const config = structuredClone(DEFAULT_CONFIG)
+  config.humanCount = options.humanCount
+  config.lake.count = options.lakeCount
+  config.groves.count = options.groveCount
+  config.foodRegrowTicks = options.foodRegrowTicks
+  return config
+}
+
+export function randomSeed(random: () => number = Math.random): number {
+  return 1 + Math.floor(random() * MAX_SEED)
+}

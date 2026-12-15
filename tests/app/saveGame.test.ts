@@ -1,31 +1,54 @@
 import { describe, expect, it } from 'vitest'
-import { SAVE_KEY, SAVE_SCHEMA, clearSave, loadWorld, saveWorld, type SaveStorage } from '../../src/app/saveGame'
+import {
+  LEGACY_SAVE_KEY,
+  SAVE_RECORD,
+  SAVE_SCHEMA,
+  clearSave,
+  createSaver,
+  exportWorld,
+  importWorld,
+  loadWorld,
+  migrateLegacySave,
+  restoreWorld,
+  saveWorld,
+  type LegacyStorage,
+  type SaveStore,
+} from '../../src/app/saveGame'
+import { toSimConfig, normalizeOptions } from '../../src/app/newGameOptions'
+import { DEFAULT_CONFIG } from '../../src/simulation/engine/config'
 import { createWorld } from '../../src/simulation/engine/createWorld'
 import { tick } from '../../src/simulation/engine/tick'
 import type { Human } from '../../src/simulation/engine/types'
 
-function fakeStorage(): SaveStorage & { data: Map<string, string> } {
-  const data = new Map<string, string>()
+/** In-memory store. Like IndexedDB it keeps a structured clone, not the object it was given. */
+function fakeStore(): SaveStore & { data: Map<string, unknown> } {
+  const data = new Map<string, unknown>()
   return {
     data,
-    getItem: (key) => data.get(key) ?? null,
-    setItem: (key, value) => void data.set(key, value),
-    removeItem: (key) => void data.delete(key),
+    get: async (key) => data.get(key),
+    put: async (key, value) => void data.set(key, structuredClone(value)),
+    delete: async (key) => void data.delete(key),
   }
 }
 
+const brokenStore: SaveStore = {
+  get: () => Promise.reject(new Error('denied')),
+  put: () => Promise.reject(new Error('quota')),
+  delete: () => Promise.reject(new Error('denied')),
+}
+
 describe('saveGame', () => {
-  it('returns null when nothing is saved', () => {
-    expect(loadWorld(fakeStorage())).toBeNull()
+  it('returns null when nothing is saved', async () => {
+    expect(await loadWorld(fakeStore())).toBeNull()
   })
 
-  it('restores a world that continues exactly like the original', () => {
-    const storage = fakeStorage()
+  it('restores a world that continues exactly like the original', async () => {
+    const store = fakeStore()
     const original = createWorld({ seed: 5 })
     for (let i = 0; i < 300; i++) tick(original)
-    expect(saveWorld(storage, original)).toBe(true)
+    expect(await saveWorld(store, original)).toBe(true)
 
-    const loaded = loadWorld(storage)!
+    const loaded = (await loadWorld(store))!
     expect(loaded).toEqual(original)
     for (let i = 0; i < 300; i++) {
       expect(tick(loaded).events).toEqual(tick(original).events)
@@ -33,54 +56,78 @@ describe('saveGame', () => {
     expect(loaded).toEqual(original)
   })
 
-  it('ignores corrupt, wrong-version and wrong-size saves', () => {
-    const storage = fakeStorage()
-    storage.setItem(SAVE_KEY, '{not json')
-    expect(loadWorld(storage)).toBeNull()
+  it('keeps the config a world was made with, instead of the defaults', async () => {
+    const store = fakeStore()
+    const options = normalizeOptions({ seed: 3, humanCount: 12, lakeCount: 6, groveCount: 24, foodRegrowTicks: 720 })
+    const world = createWorld({ seed: options.seed, sim: toSimConfig(options) })
+    await saveWorld(store, world)
 
-    const world = createWorld({ seed: 2 })
-    storage.setItem(SAVE_KEY, JSON.stringify({ ...world, version: 2 }))
-    expect(loadWorld(storage)).toBeNull()
-
-    storage.setItem(SAVE_KEY, JSON.stringify({ ...world, map: { ...world.map, tiles: [] } }))
-    expect(loadWorld(storage)).toBeNull()
+    const loaded = (await loadWorld(store))!
+    expect(loaded.config.humanCount).toBe(12)
+    expect(loaded.config.lake.count).toBe(6)
+    expect(loaded.config.foodRegrowTicks).toBe(720)
+    expect(loaded).toEqual(world)
   })
 
-  it('drops a save from another schema or with missing human fields', () => {
-    const storage = fakeStorage()
+  it('fills in config keys a save lacks from the defaults', async () => {
+    const world = createWorld({ seed: 8 })
+    const old = structuredClone(world) as unknown as { config: Record<string, unknown> }
+    delete old.config.foodRegrowTicks
+    delete (old.config.social as Record<string, unknown>).busyPenalty
+    const loaded = restoreWorld({ schema: SAVE_SCHEMA, world: old })!
+    expect(loaded.config.foodRegrowTicks).toBe(DEFAULT_CONFIG.foodRegrowTicks)
+    expect(loaded.config.social.busyPenalty).toBe(DEFAULT_CONFIG.social.busyPenalty)
+    expect(loaded.config.humanCount).toBe(world.config.humanCount)
+  })
+
+  it('ignores corrupt, wrong-version and wrong-size saves', async () => {
+    const store = fakeStore()
+    store.data.set(SAVE_RECORD, 'not a record')
+    expect(await loadWorld(store)).toBeNull()
+
+    const world = createWorld({ seed: 2 })
+    store.data.set(SAVE_RECORD, { schema: SAVE_SCHEMA, world: { ...world, version: 2 } })
+    expect(await loadWorld(store)).toBeNull()
+
+    store.data.set(SAVE_RECORD, { schema: SAVE_SCHEMA, world: { ...world, map: { ...world.map, tiles: [] } } })
+    expect(await loadWorld(store)).toBeNull()
+  })
+
+  it('drops a save from another schema or with missing human fields', async () => {
+    const store = fakeStore()
     const world = createWorld({ seed: 4 })
-    storage.setItem(SAVE_KEY, JSON.stringify({ schema: SAVE_SCHEMA + 1, world }))
-    expect(loadWorld(storage)).toBeNull()
+    store.data.set(SAVE_RECORD, { schema: SAVE_SCHEMA + 1, world })
+    expect(await loadWorld(store)).toBeNull()
 
     const broken = structuredClone(world)
     delete (Object.values(broken.humans)[0] as Partial<Human>).needs
-    storage.setItem(SAVE_KEY, JSON.stringify({ schema: SAVE_SCHEMA, world: broken }))
-    expect(loadWorld(storage)).toBeNull()
+    store.data.set(SAVE_RECORD, { schema: SAVE_SCHEMA, world: broken })
+    expect(await loadWorld(store)).toBeNull()
 
-    saveWorld(storage, world)
-    expect(loadWorld(storage)).not.toBeNull()
+    await saveWorld(store, world)
+    expect(await loadWorld(store)).not.toBeNull()
   })
 
-  it('upgrades a schema 1 save instead of dropping it, and drops schema 0', () => {
-    const storage = fakeStorage()
+  it('upgrades a schema 1 save instead of dropping it, and drops schema 0', async () => {
+    const store = fakeStore()
     const world = createWorld({ seed: 6 })
     for (let i = 0; i < 100; i++) tick(world)
     const old = structuredClone(world)
     for (const human of Object.values(old.humans)) delete (human.memory as Partial<typeof human.memory>).heard
-    storage.setItem(SAVE_KEY, JSON.stringify({ schema: 1, world: old }))
+    store.data.set(SAVE_RECORD, { schema: 1, world: old })
 
-    const loaded = loadWorld(storage)!
+    const loaded = (await loadWorld(store))!
     expect(loaded).not.toBeNull()
     for (const human of Object.values(loaded.humans)) expect(human.memory.heard).toEqual({})
     expect(loaded).toEqual(world)
     for (let i = 0; i < 50; i++) expect(tick(loaded).events).toEqual(tick(world).events)
 
-    storage.setItem(SAVE_KEY, JSON.stringify({ schema: 0, world: old }))
-    expect(loadWorld(storage)).toBeNull()
+    store.data.set(SAVE_RECORD, { schema: 0, world: old })
+    expect(await loadWorld(store)).toBeNull()
   })
 
-  it('keeps heard facts through a save and load', () => {
-    const storage = fakeStorage()
+  it('keeps heard facts through a save and load', async () => {
+    const store = fakeStore()
     const world = createWorld({ seed: 7 })
     const human = Object.values(world.humans)[0]!
     human.memory.heard['water:3,4'] = {
@@ -91,29 +138,76 @@ describe('saveGame', () => {
       seenTick: 5,
       confidence: 0.6,
     }
-    saveWorld(storage, world)
-    expect(loadWorld(storage)!.humans[human.id]!.memory.heard).toEqual(human.memory.heard)
+    await saveWorld(store, world)
+    expect((await loadWorld(store))!.humans[human.id]!.memory.heard).toEqual(human.memory.heard)
   })
 
-  it('clears the save, and survives a storage that throws', () => {
-    const storage = fakeStorage()
-    saveWorld(storage, createWorld({ seed: 1 }))
-    clearSave(storage)
-    expect(loadWorld(storage)).toBeNull()
+  it('clears the save, and survives a store that rejects', async () => {
+    const store = fakeStore()
+    await saveWorld(store, createWorld({ seed: 1 }))
+    await clearSave(store)
+    expect(await loadWorld(store)).toBeNull()
 
-    const broken: SaveStorage = {
-      getItem: () => {
-        throw new Error('denied')
-      },
-      setItem: () => {
-        throw new Error('quota')
-      },
-      removeItem: () => {
-        throw new Error('denied')
+    expect(await saveWorld(brokenStore, createWorld({ seed: 1 }))).toBe(false)
+    expect(await loadWorld(brokenStore)).toBeNull()
+    await expect(clearSave(brokenStore)).resolves.toBeUndefined()
+  })
+
+  it('writes in order, so the last world saved is the one kept', async () => {
+    const store = fakeStore()
+    const slow: SaveStore = {
+      ...store,
+      put: async (key, value) => {
+        await new Promise((resolve) => setTimeout(resolve, 20))
+        await store.put(key, value)
       },
     }
-    expect(saveWorld(broken, createWorld({ seed: 1 }))).toBe(false)
-    expect(loadWorld(broken)).toBeNull()
-    expect(() => clearSave(broken)).not.toThrow()
+    const saver = createSaver(slow)
+    void saver.save(createWorld({ seed: 11 }))
+    await saver.save(createWorld({ seed: 12 }))
+    expect((await loadWorld(store))!.seed).toBe(12)
+  })
+
+  it('round-trips a world through an exported file', async () => {
+    const world = createWorld({ seed: 9 })
+    for (let i = 0; i < 100; i++) tick(world)
+    const file = await exportWorld(world)
+    expect(await importWorld(file)).toEqual(world)
+    expect(await importWorld(new Blob(['plain text']))).toBeNull()
+  })
+
+  describe('migrating the old localStorage save', () => {
+    function legacyStorage(initial: string | null): LegacyStorage & { value: string | null } {
+      const storage = {
+        value: initial,
+        getItem: () => storage.value,
+        removeItem: () => void (storage.value = null),
+      }
+      return storage
+    }
+
+    it('copies it into the store and removes the old key', async () => {
+      const world = createWorld({ seed: 13 })
+      const legacy = legacyStorage(JSON.stringify({ schema: SAVE_SCHEMA, world }))
+      const store = fakeStore()
+      await migrateLegacySave(legacy, store)
+      expect(legacy.value).toBeNull()
+      expect(await loadWorld(store)).toEqual(world)
+      expect(LEGACY_SAVE_KEY).toBe('living-world:save:v1')
+    })
+
+    it('never overwrites a save the store already has', async () => {
+      const store = fakeStore()
+      await saveWorld(store, createWorld({ seed: 14 }))
+      const legacy = legacyStorage(JSON.stringify({ schema: SAVE_SCHEMA, world: createWorld({ seed: 15 }) }))
+      await migrateLegacySave(legacy, store)
+      expect((await loadWorld(store))!.seed).toBe(14)
+    })
+
+    it('leaves the old save in place when the store refuses', async () => {
+      const legacy = legacyStorage(JSON.stringify({ schema: SAVE_SCHEMA, world: createWorld({ seed: 16 }) }))
+      await migrateLegacySave(legacy, brokenStore)
+      expect(legacy.value).not.toBeNull()
+    })
   })
 })

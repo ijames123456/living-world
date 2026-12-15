@@ -3,18 +3,18 @@ import { Activity, ScrollText, User } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { WorldScene } from '../rendering/scenes/WorldScene'
 import { createWorld } from '../simulation/engine/createWorld'
+import type { WorldState } from '../simulation/engine/types'
 import { EventLog } from '../ui/EventLog'
 import { HumanInspector } from '../ui/HumanInspector'
 import { Panel } from '../ui/Panel'
 import { TimeControls } from '../ui/TimeControls'
 import { WorldStatus } from '../ui/WorldStatus'
-import { clearSave, loadWorld, saveWorld } from './saveGame'
+import { NewGameDialog } from './NewGameDialog'
+import { toSimConfig, type NewGameOptions } from './newGameOptions'
+import { createSaver, exportWorld, importWorld, indexedDbStore, loadWorld, migrateLegacySave } from './saveGame'
 import { SimulationStore, useSimulation } from './store'
 
 const AUTOSAVE_MS = 5000
-
-/** Set while the page reloads for a new world, so no handler re-saves the old one. */
-let resetting = false
 
 const seedParam = new URLSearchParams(window.location.search).get('seed')
 
@@ -24,29 +24,77 @@ const seedParam = new URLSearchParams(window.location.search).get('seed')
  */
 const autosaveEnabled = seedParam === null
 
-/** Without `?seed=`, the saved world loads. */
-function initialWorld() {
-  const param = seedParam
-  if (param === null) {
-    const saved = loadWorld(window.localStorage)
-    if (saved) return saved
-  }
-  const seed = Number(param ?? 1)
-  return createWorld({ seed: Number.isSafeInteger(seed) ? seed : 1 })
-}
+const db = indexedDbStore()
+const saver = createSaver(db)
 
-/** Drops the save and reloads without `?seed=`, so the default world starts. */
-function newWorld() {
-  resetting = true
-  clearSave(window.localStorage)
-  window.location.replace(window.location.pathname)
+/** `?seed=` makes a default world from that seed; without it, the saved world loads. */
+async function bootWorld() {
+  if (seedParam !== null) {
+    const seed = Number(seedParam)
+    return createWorld({ seed: Number.isSafeInteger(seed) ? seed : 1 })
+  }
+  await migrateLegacySave(window.localStorage, db)
+  return loadWorld(db)
 }
 
 type PanelId = 'inspector' | 'status' | 'log'
 
 export function App() {
+  const [store, setStore] = useState<SimulationStore | null>(null)
+  const [booted, setBooted] = useState(false)
+  const [dialogOpen, setDialogOpen] = useState(false)
+
+  useEffect(() => {
+    let alive = true
+    void bootWorld().then((world) => {
+      if (!alive) return
+      if (world) setStore(new SimulationStore(world))
+      else setDialogOpen(true)
+      setBooted(true)
+    })
+    return () => {
+      alive = false
+    }
+  }, [])
+
+  const replaceWorld = (world: WorldState) => {
+    if (autosaveEnabled) void saver.save(world)
+    setStore(new SimulationStore(world))
+    setDialogOpen(false)
+  }
+
+  const startGame = (options: NewGameOptions) =>
+    replaceWorld(createWorld({ seed: options.seed, sim: toSimConfig(options) }))
+
+  const importFile = async (file: Blob) => {
+    const world = await importWorld(file)
+    if (world) replaceWorld(world)
+    return world !== null
+  }
+
+  return (
+    <div className="relative h-full w-full bg-slate-950">
+      {store && <Game store={store} onNewGame={() => setDialogOpen(true)} onImport={importFile} />}
+      {!booted && <p className="absolute inset-0 m-0 flex items-center justify-center text-slate-400">กำลังโหลด…</p>}
+      {dialogOpen && (
+        <NewGameDialog
+          replacesWorld={store !== null}
+          onCancel={store ? () => setDialogOpen(false) : null}
+          onStart={startGame}
+        />
+      )}
+    </div>
+  )
+}
+
+interface GameProps {
+  store: SimulationStore
+  onNewGame: () => void
+  onImport: (file: Blob) => Promise<boolean>
+}
+
+function Game({ store, onNewGame, onImport }: GameProps) {
   const container = useRef<HTMLDivElement>(null)
-  const [store] = useState(() => new SimulationStore(initialWorld()))
   const snapshot = useSimulation(store)
   const [open, setOpen] = useState<Record<PanelId, boolean>>({
     inspector: true,
@@ -55,10 +103,26 @@ export function App() {
   })
   const toggle = (id: PanelId) => setOpen((current) => ({ ...current, [id]: !current[id] }))
 
-  const [saveNote, setSaveNote] = useState<'saved' | 'failed' | null>(null)
-  const manualSave = () => {
-    setSaveNote(saveWorld(window.localStorage, store.world) ? 'saved' : 'failed')
+  const [saveNote, setSaveNote] = useState<'saved' | 'failed' | 'badFile' | null>(null)
+  const flash = (note: 'saved' | 'failed' | 'badFile') => {
+    setSaveNote(note)
     window.setTimeout(() => setSaveNote(null), 2000)
+  }
+  const manualSave = () => void saver.save(store.world).then((ok) => flash(ok ? 'saved' : 'failed'))
+  const exportFile = async () => {
+    try {
+      const url = URL.createObjectURL(await exportWorld(store.world))
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `living-world-seed${store.world.seed}-tick${store.world.tick}.json.gz`
+      link.click()
+      URL.revokeObjectURL(url)
+    } catch {
+      flash('failed')
+    }
+  }
+  const importFile = async (file: File | undefined) => {
+    if (file && !(await onImport(file))) flash('badFile')
   }
 
   useEffect(() => store.start(), [store])
@@ -66,7 +130,7 @@ export function App() {
   useEffect(() => {
     if (!autosaveEnabled) return
     const save = () => {
-      if (!resetting) saveWorld(window.localStorage, store.world)
+      void saver.save(store.world)
     }
     const onHide = () => {
       if (document.visibilityState === 'hidden') save()
@@ -113,9 +177,26 @@ export function App() {
             </button>
             <button
               type="button"
-              onClick={() => {
-                if (window.confirm('เริ่มโลกใหม่? ข้อมูลที่บันทึกไว้จะหาย')) newWorld()
-              }}
+              onClick={() => void exportFile()}
+              className="whitespace-nowrap rounded border border-slate-600 px-2 py-1 text-sm text-slate-200 hover:bg-slate-700"
+            >
+              ส่งออก
+            </button>
+            <label className="cursor-pointer whitespace-nowrap rounded border border-slate-600 px-2 py-1 text-sm text-slate-200 hover:bg-slate-700">
+              {saveNote === 'badFile' ? 'ไฟล์ใช้ไม่ได้' : 'นำเข้า'}
+              <input
+                type="file"
+                accept=".gz,application/gzip"
+                className="hidden"
+                onChange={(event) => {
+                  void importFile(event.target.files?.[0])
+                  event.target.value = ''
+                }}
+              />
+            </label>
+            <button
+              type="button"
+              onClick={onNewGame}
               className="whitespace-nowrap rounded border border-slate-600 px-2 py-1 text-sm text-slate-200 hover:bg-slate-700"
             >
               โลกใหม่

@@ -180,13 +180,26 @@ export function placeGroves(
 }
 
 /** Picks distinct tiles in the cleared ring just outside the shelter. */
+/** Tiles within `reach` of the shelter centre that are outside the shelter and on the map. */
+function spawnTiles(config: SimConfig, shelter: TilePos, inner: number, reach: number): TilePos[] {
+  const tiles: TilePos[] = []
+  for (let y = shelter.y - reach; y <= shelter.y + reach; y++) {
+    for (let x = shelter.x - reach; x <= shelter.x + reach; x++) {
+      if (x < 0 || y < 0 || x >= config.mapSize || y >= config.mapSize) continue
+      if (distance({ x, y }, shelter) > inner) tiles.push({ x, y })
+    }
+  }
+  return tiles
+}
+
 export function placeSpawns(rng: RngState, config: SimConfig, shelter: TilePos): TilePos[] {
   const inner = Math.floor(config.shelterSize / 2)
-  const free: TilePos[] = []
-  for (let y = shelter.y - inner - 2; y <= shelter.y + inner + 2; y++) {
-    for (let x = shelter.x - inner - 2; x <= shelter.x + inner + 2; x++) {
-      if (distance({ x, y }, shelter) > inner) free.push({ x, y })
-    }
+  // The ring grows only when it holds too few tiles, so small groups spawn as before.
+  let reach = inner + 2
+  let free = spawnTiles(config, shelter, inner, reach)
+  while (free.length < config.humanCount && reach < config.mapSize) {
+    reach++
+    free = spawnTiles(config, shelter, inner, reach)
   }
   const spawns: TilePos[] = []
   while (spawns.length < config.humanCount && free.length > 0) {

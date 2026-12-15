@@ -15,12 +15,21 @@ const BASE_TRAITS: Record<Archetype, Traits> = {
 
 const TRAIT_VARIATION = 0.15
 
-const NAMES = ['Aren', 'Bryn', 'Cael', 'Dara', 'Eira', 'Finn', 'Galen', 'Hale', 'Ilse', 'Juno']
-const COLOURS = [0xffd166, 0xffffff, 0xc77dff, 0x4cf0e0, 0xff9f1c]
+/** Hue step that keeps neighbouring humans apart however many there are. */
+const GOLDEN_ANGLE = 137.508
 
-/** Removes and returns a random element. */
-function take<T>(rng: RngState, pool: T[]): T {
-  return pool.splice(nextInt(rng, 0, pool.length - 1), 1)[0]!
+/** Colour of the i-th human, as 0xRRGGBB. Distinct for every i in practice. */
+export function humanColour(index: number): number {
+  const hue = ((index * GOLDEN_ANGLE) % 360) / 360
+  const saturation = 0.75
+  const lightness = 0.6
+  const a = saturation * Math.min(lightness, 1 - lightness)
+  const channel = (n: number) => {
+    const k = (n + hue * 12) % 12
+    const value = lightness - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))
+    return Math.round(value * 255)
+  }
+  return (channel(0) << 16) | (channel(8) << 8) | channel(4)
 }
 
 function rollTraits(rng: RngState, base: Traits): Traits {
@@ -41,16 +50,14 @@ export function createHumans(
   newId: () => string,
 ): Human[] {
   const rng = createRng(deriveSeed(seed, 'humans'))
-  const names = [...NAMES]
-  const colours = [...COLOURS]
   return spawnPoints.slice(0, config.humanCount).map((spawn, i) => {
     const archetype = ARCHETYPES[i % ARCHETYPES.length]!
     return {
       id: newId(),
       identity: {
-        name: take(rng, names),
+        name: String(i + 1),
         archetype,
-        appearance: { colour: take(rng, colours) },
+        appearance: { colour: humanColour(i) },
       },
       personality: rollTraits(rng, BASE_TRAITS[archetype]),
       needs: {
