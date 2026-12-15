@@ -80,6 +80,19 @@ describe('saveGame', () => {
     expect(loaded.config.humanCount).toBe(world.config.humanCount)
   })
 
+  it('resets knowledge config in a save older than schema 3, and keeps it from schema 3 on', () => {
+    const off = () => {
+      const old = structuredClone(createWorld({ seed: 9 }))
+      old.config.social.knowledge = { ...old.config.social.knowledge, enabled: false, heardCapacity: 1 }
+      return old
+    }
+    expect(restoreWorld({ schema: 2, world: off() })!.config.social.knowledge).toEqual(DEFAULT_CONFIG.social.knowledge)
+    expect(restoreWorld({ schema: 1, world: off() })!.config.social.knowledge).toEqual(DEFAULT_CONFIG.social.knowledge)
+    const kept = restoreWorld({ schema: SAVE_SCHEMA, world: off() })!
+    expect(kept.config.social.knowledge.enabled).toBe(false)
+    expect(kept.config.social.knowledge.heardCapacity).toBe(1)
+  })
+
   it('ignores corrupt, wrong-version and wrong-size saves', async () => {
     const store = fakeStore()
     store.data.set(SAVE_RECORD, 'not a record')
