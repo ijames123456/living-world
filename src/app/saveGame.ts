@@ -10,12 +10,20 @@ export const LEGACY_SAVE_KEY = 'living-world:save:v1'
 
 /**
  * Raise this by one whenever the shape of `WorldState` changes (a field added,
- * removed or renamed). Older saves are then dropped instead of crashing the page.
+ * removed or renamed). Older saves are then dropped instead of crashing the page, unless
+ * `OLDEST_UPGRADABLE_SCHEMA` covers them and `restoreWorld` upgrades them.
  */
-export const SAVE_SCHEMA = 2
+export const SAVE_SCHEMA = 3
 
-/** Schema 1 saves have no `Memory.heard` (V2, D-053); they are upgraded, not dropped. */
+/** Schemas 1 and 2 are upgraded, not dropped: 1 has no `Memory.heard` (V2, D-053); 2 may hold a stale knowledge config. */
 const OLDEST_UPGRADABLE_SCHEMA = 1
+
+/**
+ * Saves made before schema 3 may hold `social.knowledge` from when transfer was still off (T-023
+ * to T-025: `enabled: false` and first-guess numbers). They get the current block once. From
+ * schema 3 on the saved block is kept, so a deliberate `enabled: false` survives a reload.
+ */
+const KNOWLEDGE_REFRESH_SCHEMA = 3
 
 export interface SaveFile {
   schema: number
@@ -118,7 +126,7 @@ export function restoreWorld(record: unknown): WorldState | null {
   try {
     const file = record as SaveFile | null
     if (file === null || typeof file !== 'object') return null
-    if (file.schema !== SAVE_SCHEMA && file.schema !== OLDEST_UPGRADABLE_SCHEMA) return null
+    if (!Number.isInteger(file.schema) || file.schema < OLDEST_UPGRADABLE_SCHEMA || file.schema > SAVE_SCHEMA) return null
     const world = file.world
     if (file.schema === OLDEST_UPGRADABLE_SCHEMA) upgradeFromSchema1(world)
     const mapSize = world?.config?.mapSize
@@ -140,6 +148,7 @@ export function restoreWorld(record: unknown): WorldState | null {
       typeof world.resources === 'object'
     if (!valid) return null
     world.config = mergeConfig(world.config)
+    if (file.schema < KNOWLEDGE_REFRESH_SCHEMA) world.config.social.knowledge = structuredClone(DEFAULT_CONFIG.social.knowledge)
     return runsCleanly(world) ? world : null
   } catch {
     return null
