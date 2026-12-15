@@ -34,9 +34,9 @@ None of the T-031 work is in TASKS or PROGRESS as done. `feat/traits` uses `SAVE
 
 ## 2. Proposed order
 
-**Proposal:** three milestones after `v2.2` is tagged. D-051 orders the V2 themes only; making V3 wait for `v2.2` is part of this proposal (question G1).
+V3 starts only after all of V2 is verified and tagged (owner decision, D-068).
 
-- G1. Must all of V2 be tagged before V3 starts?
+**Proposal:** three milestones, in this order.
 
 | Milestone | Theme | Reason for this place |
 |---|---|---|
@@ -56,7 +56,7 @@ Trade-off: with C before B, exchange has only food and wood (and perhaps meat fr
 
 **Builds on.** Pair relationships and conversation (`social/`), hearsay (`memory/heard.ts`), home shelter and birthplace (`homeShelter`, `Memory.origin`), shelter capacity and building (D-062), clustered spawn (D-065).
 
-**Must exist first.** Proposed: v2.1 and v2.2 verified and tagged (G1). `humanCount` is 1 to 30 and fixed, so groups can form today but cannot gain or lose members through births and deaths. A measured population limit (V2_POPULATION_GENERATIONS Q2).
+**Must exist first.** v2.1 and v2.2 verified and tagged (D-068). `humanCount` is 1 to 30 and fixed, so groups can form today but cannot gain or lose members through births and deaths. A measured population limit (V2_POPULATION_GENERATIONS Q2).
 
 **Main architecture risks.**
 - Where a group lives in state. A `WorldState.groups` record is easy to show but is a global truth no inhabitant perceives. Membership in each member's `Memory` keeps the knowledge boundary but can disagree between members. The design must choose and say why.
@@ -137,7 +137,7 @@ V2 constraints X1 to X7 (`V2_SPEC.md`) stay in force. In addition:
 
 A V3 theme is accepted when:
 
-1. The previous V3 theme is tagged. `v2.2` is tagged, unless G1 decides otherwise.
+1. All of V2 is tagged (D-068) and so is the previous V3 theme.
 2. Its design is approved by the owner, with answers to its open questions and a list of any major architecture change.
 3. Typecheck, lint, unit tests, build and the balance run pass; constraints Y1 to Y8 hold.
 4. Its own metrics, defined in its design, pass on a clean tree.
