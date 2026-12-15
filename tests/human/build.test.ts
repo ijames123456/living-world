@@ -325,6 +325,18 @@ describe('planning to rest and build (T-030b)', () => {
     expect(buildAnchors(input(memory, 50))).toEqual([{ x: 30, y: 45 }])
   })
 
+  it('builds where it stands when no site near its birthplace works (D-066)', () => {
+    const memory = field()
+    delete memory.places['shelter-1']
+    // Never seen, so there is no site to plan there.
+    memory.origin = { x: 200, y: 200 }
+    const plan = buildPlan(input(memory, 50, 3), buildAnchors(input(memory, 50, 3))!)!
+    expect(plan.kind).toBe('build')
+    expect(Math.max(Math.abs(plan.target!.x - 5), Math.abs(plan.target!.y - 50))).toBeLessThanOrEqual(
+      DEFAULT_CONFIG.ai.buildSiteRadius + 1,
+    )
+  })
+
   it('does not want to build once it knows maxShelters shelters', () => {
     const memory = field()
     for (let i = 2; i <= DEFAULT_CONFIG.maxShelters; i++) {
