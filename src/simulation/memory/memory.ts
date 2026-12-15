@@ -67,6 +67,11 @@ export interface Memory {
   buildFailedTick?: number
   /** Sites where a build failed, oldest first, never planned again. Absent in old saves. */
   blockedSites?: TilePos[]
+  /**
+   * Where the human was born, in a world with no starting shelter (D-066): it counts as home
+   * until a shelter is known. Absent with a starting shelter and in old saves.
+   */
+  origin?: TilePos
 }
 
 /** Most failed sites remembered. */
@@ -104,7 +109,7 @@ export function createMemory(tileCount: number): Memory {
 }
 
 /** Centre tile of a remembered shelter. */
-export function shelterCentre({ pos, size }: Place): TilePos {
+export function shelterCentre({ pos, size }: Pick<Place, 'pos' | 'size'>): TilePos {
   const half = Math.floor((size ?? 1) / 2)
   return { x: pos.x + half, y: pos.y + half }
 }
@@ -122,6 +127,16 @@ export function homeShelter(memory: Memory, from: TilePos): Place | null {
     if (!best || d < best.d || (d === best.d && compareStrings(id, best.id) < 0)) best = { id, place, d }
   }
   return best?.place ?? null
+}
+
+/**
+ * The area a human calls home: the home shelter, or the place it was born while it knows no
+ * shelter (D-066). Null with neither.
+ */
+export function homeArea(memory: Memory, from: TilePos): { pos: TilePos; size: number } | null {
+  const shelter = homeShelter(memory, from)
+  if (shelter) return { pos: shelter.pos, size: shelter.size ?? 1 }
+  return memory.origin ? { pos: memory.origin, size: 1 } : null
 }
 
 /** The memory of another human, created neutral and unfamiliar if it is new. */

@@ -1,7 +1,7 @@
 import { nextFloat, nextInt, type RngState } from '../../shared/rng/rng'
 import { neighbors4, toIndex, type GridSize, type TilePos } from '../../shared/utils/grid'
 import type { Traits } from '../engine/types'
-import { homeShelter, type Memory } from '../memory/memory'
+import { homeArea, type Memory } from '../memory/memory'
 import { pathTo, searchMatching, type Search } from './search'
 
 const NOISE_STEPS = 3
@@ -105,9 +105,9 @@ function homeLimits(
   return { homePull, homeRange }
 }
 
-/** The home shelter's position, or `from` if no shelter is known (the start state without one). */
+/** The position of `homeArea`, or `from` with no home at all. */
 function homeOf(memory: Memory, from: TilePos): TilePos {
-  return homeShelter(memory, from)?.pos ?? from
+  return homeArea(memory, from)?.pos ?? from
 }
 
 /** A random tile among `reachable` to roam to, or -1 if there is none. */

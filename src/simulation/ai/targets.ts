@@ -214,7 +214,7 @@ const centreOf = ({ pos, size }: Place): TilePos => {
 
 /**
  * The tiles to build beside, or null when the human does not want to build (T-030b): it is
- * tired and either knows no shelter at all (T-030c: it builds beside where it stands) or knows
+ * tired and either knows no shelter at all (T-030c: it builds beside its birthplace, D-066) or knows
  * fewer than `maxShelters` shelters and every remembered shelter near enough to rest in turned
  * it away recently (it builds beside those). Only memory is read: the human cannot know how
  * full a shelter is until it tries to get in, nor whether a shelter exists that it never saw.
@@ -226,8 +226,9 @@ export function buildAnchors(input: DecisionInput): TilePos[] | null {
   const failed = input.memory.buildFailedTick
   if (failed !== undefined && input.tick - failed < config.ai.buildRetryTicks) return null
   const shelters = knownShelters(input)
-  // No shelter known (the start state without a starting shelter): the site is near here.
-  if (shelters.length === 0) return [{ ...self.position }]
+  // No shelter known (the start state without a starting shelter): the site is near the
+  // birthplace, so the shelters of those born together end up together (D-066).
+  if (shelters.length === 0) return [{ ...(input.memory.origin ?? self.position) }]
   // Cheap check first: with no shelter believed full there is always room or nothing near.
   if (shelters.length >= config.maxShelters || !shelters.some(([, place]) => believedFull(place, input))) {
     return null
@@ -254,20 +255,27 @@ export function buildPlan(input: DecisionInput, anchors: readonly TilePos[]): Ac
     if (place.kind === 'shelter') blockArea(blocked, size, { pos: place.pos, size: place.size! }, 1)
     else blocked.add(toIndex(size, place.pos))
   }
-  const sites = buildSites(size, {
-    tiles: memory.tiles,
-    blocked,
-    anchors,
-    size: config.shelterSize,
-    radius: config.ai.buildSiteRadius,
-  })
   const failed = memory.blockedSites ?? []
-  const open = sites.filter((s) => !failed.some((f) => f.x === s.x && f.y === s.y))
   // One complete search knows every reachable tile, so a site that cannot be reached is
   // skipped by a lookup. No cap on candidates: a cap would let unreachable sites hide
   // reachable ones. Inside a decision this is the shared search (T-030c).
   const search = sharedSearch(input) ?? searchMatching(size, self.position, memory.tiles, 'grass')
-  const site = open.find((pos) => areaReached(size.width, search, { pos, size: config.shelterSize }))
+  const siteNear = (near: readonly TilePos[]) =>
+    buildSites(size, {
+      tiles: memory.tiles,
+      blocked,
+      anchors: near,
+      size: config.shelterSize,
+      radius: config.ai.buildSiteRadius,
+    }).find(
+      (pos) =>
+        !failed.some((f) => f.x === pos.x && f.y === pos.y) &&
+        areaReached(size.width, search, { pos, size: config.shelterSize }),
+    )
+  // A human that knows no shelter is anchored at its birthplace; with no site there that it
+  // can use, it builds where it stands (D-066).
+  const fromBirthplace = memory.origin !== undefined && !knowsShelter(input)
+  const site = siteNear(anchors) ?? (fromBirthplace ? siteNear([self.position]) : undefined)
   if (!site) return null
   const path = areaRoute(input, { pos: site, size: config.shelterSize })
   return path && { ...begin(input, 'build', path), target: site }

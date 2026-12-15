@@ -131,6 +131,8 @@ export function createWorld({ seed, sim = DEFAULT_CONFIG }: WorldConfig): WorldS
     }
   }
   for (const human of createHumans(seed, config, spawnPoints, () => newId('human'))) {
+    // With no shelter to gather at, the birthplace is home for everyone (D-066).
+    if (!hasStartingShelter(config)) human.memory.origin = { ...human.position }
     world.humans[human.id] = human
   }
   addTrees(world)
