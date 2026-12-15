@@ -155,7 +155,7 @@ Under `config.social.knowledge`:
 | Field | Default | Meaning |
 |---|---|---|
 | `enabled` | `true` | Off gives V1 behaviour exactly; used for A/B balance runs. |
-| `minConversationFraction` | `1` | Share of `conversationTicks` needed before facts are told. 1 = completed conversations only. |
+| `minConversationFraction` | `1` | Share of that conversation's planned length (D-054, `Activity.conversationTicks`) needed before facts are told. 1 = completed conversations only. |
 | `kindWeights` | `{ water: 3, food: 2, shelter: 1 }` | Speaker's choice weights. |
 | `foodCandidates` | `3` | Freshest bushes the speaker considers. |
 | `maxFactAgeTicks` | `1440` | A bush seen longer ago than this (1 day) is not told. |
@@ -249,8 +249,8 @@ Run 20 seeds x 10 000 ticks (seeds 0 to 19 [unverified: D-049 seed list not reco
 |---|---|---|---|
 | M1 | Worst hunger or thirst critical share (any human, any seed) | 0.82% | <= 0.82% |
 | M2 | Humans who reach 0 hunger or 0 thirst | none | none |
-| M3 | Conversations per seed | 93 to 430 | min >= 80 and max <= 480 |
-| M4 | Mean explored share of the map per human at tick 10 000 | not in D-049; measure in T1 | <= baseline x 1.15 |
+| M3 | `human.conversed` events, total over the 20 seeds | 395 measured in T-022 (the 93 to 430 in D-049 are totals, not per seed) | 316 to 474 (baseline -20% to +20%) |
+| M4 | Mean explored share of the map per human at tick 10 000 | 40.8% measured in T-022 | <= baseline x 1.15 |
 | M5 | Explore-seek share explorer / settler | 38% / 7% | explorer >= 30%; settler not below half its measured baseline |
 | M6 | Share of first-hand discoveries that confirm hearsay (`confirmed_knowledge` / `discovered`) | 0 | between 5% and 35% |
 | M7 | Seeds with at least one confirmed fact | 0 | >= 15 of 20 |
