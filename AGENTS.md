@@ -44,6 +44,7 @@ docs/{vision,architecture,specifications,decisions,development}/
 ## Code rules
 
 - No nested ternaries (SonarQube typescript:S3358): use a lookup object, `if`/`else` or a helper function.
+- React component props: type as `Readonly<Props>` (SonarQube typescript:S6759). Example: `function Foo({ a }: Readonly<FooProps>)`.
 
 ## Worktrees
 

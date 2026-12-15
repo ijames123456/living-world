@@ -12,7 +12,7 @@ interface Props {
 }
 
 /** An information panel whose body the Creator can open and close. */
-export function Panel({ title, icon: Icon, open, onToggle, fixed = false, children }: Props) {
+export function Panel({ title, icon: Icon, open, onToggle, fixed = false, children }: Readonly<Props>) {
   // A closed panel is only its header. An open one that may shrink keeps a little body.
   const bodyId = useId()
   const size = fixed || !open ? 'shrink-0' : 'min-h-20'

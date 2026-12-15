@@ -111,7 +111,7 @@ interface GameProps {
   onImport: (file: Blob) => Promise<boolean>
 }
 
-function Game({ store, onNewGame, onImport }: GameProps) {
+function Game({ store, onNewGame, onImport }: Readonly<GameProps>) {
   const container = useRef<HTMLDivElement>(null)
   const snapshot = useSimulation(store)
   const [open, setOpen] = useState<Record<PanelId, boolean>>({
