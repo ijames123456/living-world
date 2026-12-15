@@ -78,6 +78,7 @@ export function createWorld({ seed, sim = DEFAULT_CONFIG }: WorldConfig): WorldS
       pos,
       amount: config.foodCapacity,
       capacity: config.foodCapacity,
+      regrowProgress: 0,
     }
   }
   for (const human of createHumans(seed, config, spawnPoints, () => newId('human'))) {

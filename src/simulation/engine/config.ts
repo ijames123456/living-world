@@ -31,6 +31,27 @@ export interface SimConfig {
     starvingEnergyDrain: number
     starvingSpeed: number
   }
+  actions: {
+    drinkPerTick: number
+    drinkUntil: number
+    gatherTicksPerUnit: number
+    inventoryCapacity: number
+    foodValue: number
+    eatTicksPerUnit: number
+    eatUntil: number
+    restInShelterPerTick: number
+    restOutsidePerTick: number
+    restUntil: number
+  }
+  foodRegrowTicks: number
+  ai: {
+    /** How long after seeing a bush empty it is worth checking again. */
+    emptyBushRecheckTicks: number
+    /** Further than this, a tired human rests where it stands. */
+    maxShelterSteps: number
+    /** Once nothing is left to discover, humans roam this close to home. */
+    roamRadius: number
+  }
 }
 
 export const DEFAULT_CONFIG: SimConfig = {
@@ -50,7 +71,7 @@ export const DEFAULT_CONFIG: SimConfig = {
   shelterSize: 3,
   humanCount: 3,
   visionRadius: 6,
-  tilesPerTick: 1,
+  tilesPerTick: 2,
   exploreGain: 1,
   experienceCapacity: 20,
   needs: {
@@ -64,5 +85,23 @@ export const DEFAULT_CONFIG: SimConfig = {
     criticalBelow: 20,
     starvingEnergyDrain: 1.5,
     starvingSpeed: 0.5,
+  },
+  actions: {
+    drinkPerTick: 10,
+    drinkUntil: 98,
+    gatherTicksPerUnit: 3,
+    inventoryCapacity: 5,
+    foodValue: 30,
+    eatTicksPerUnit: 2,
+    eatUntil: 90,
+    restInShelterPerTick: 0.25,
+    restOutsidePerTick: 0.15,
+    restUntil: 95,
+  },
+  foodRegrowTicks: 360,
+  ai: {
+    emptyBushRecheckTicks: 720,
+    maxShelterSteps: 25,
+    roamRadius: 15,
   },
 }

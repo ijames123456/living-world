@@ -15,7 +15,17 @@ export interface Memory {
   tiles: (Tile | null)[]
   places: Record<string, Place>
   humans: Record<string, { lastSeenTick: number; lastSeenPos: TilePos }>
-  experiences: { tick: number; type: 'discovered'; what: Discovery }[]
+  experiences: Experience[]
+}
+
+export type Experience = { tick: number } & (
+  | { type: 'discovered'; what: Discovery }
+  | { type: 'ate' | 'drank' | 'found_empty'; placeId?: string }
+)
+
+export function remember(memory: Memory, experience: Experience, capacity: number): void {
+  memory.experiences.push(experience)
+  memory.experiences.splice(0, memory.experiences.length - capacity)
 }
 
 export function createMemory(tileCount: number): Memory {
@@ -51,7 +61,8 @@ export function observe(
     memory.humans[id] = { lastSeenTick: tick, lastSeenPos: pos }
   }
 
-  for (const what of discoveries) memory.experiences.push({ tick, type: 'discovered', what })
-  memory.experiences.splice(0, memory.experiences.length - experienceCapacity)
+  for (const what of discoveries) {
+    remember(memory, { tick, type: 'discovered', what }, experienceCapacity)
+  }
   return discoveries
 }

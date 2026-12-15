@@ -26,6 +26,7 @@ const centre = (tile: number) => (tile + 0.5) * TILE_PIXELS
 
 export class WorldScene extends Phaser.Scene {
   private readonly view: WorldView
+  private foodLayer!: Phaser.GameObjects.Graphics
   private humanLayer!: Phaser.GameObjects.Graphics
 
   constructor(view: WorldView) {
@@ -35,6 +36,7 @@ export class WorldScene extends Phaser.Scene {
 
   create(): void {
     this.drawTerrain()
+    this.foodLayer = this.add.graphics()
     this.humanLayer = this.add.graphics()
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
       // Hit areas of neighbours overlap, so take the nearest human.
@@ -48,6 +50,7 @@ export class WorldScene extends Phaser.Scene {
   }
 
   update(): void {
+    this.drawFood()
     this.humanLayer.clear()
     for (const human of listHumans(this.view.world)) {
       const { x, y } = this.drawnPosition(human)
@@ -86,10 +89,15 @@ export class WorldScene extends Phaser.Scene {
       graphics.fillStyle(0x8b5a2b)
       graphics.fillRect(structure.pos.x * TILE_PIXELS, structure.pos.y * TILE_PIXELS, size, size)
     }
+  }
+
+  /** Bushes change, so they have their own layer. An empty bush is dimmed. */
+  private drawFood(): void {
+    this.foodLayer.clear()
     for (const resource of listResources(this.view.world)) {
       if (resource.kind !== 'food') continue
-      graphics.fillStyle(0xd9365e)
-      graphics.fillCircle(centre(resource.pos.x), centre(resource.pos.y), TILE_PIXELS * 0.4)
+      this.foodLayer.fillStyle(0xd9365e, resource.amount > 0 ? 1 : 0.25)
+      this.foodLayer.fillCircle(centre(resource.pos.x), centre(resource.pos.y), TILE_PIXELS * 0.4)
     }
   }
 }

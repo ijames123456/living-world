@@ -38,7 +38,7 @@ function unseenAround(size: GridSize, memory: Memory, pos: TilePos, radius: numb
 /**
  * Picks where to explore next, using only remembered tiles. Frontiers that are
  * close and would reveal much are preferred. Curious humans lean away from home and cautious ones stay near it. With nothing left to discover,
- * returns a random known tile to roam to.
+ * returns a random known tile near home to roam to.
  */
 export function chooseExplorePath(
   size: GridSize,
@@ -46,7 +46,11 @@ export function chooseExplorePath(
   from: TilePos,
   personality: Traits,
   rng: RngState,
-  { visionRadius, exploreGain }: { visionRadius: number; exploreGain: number },
+  {
+    visionRadius,
+    exploreGain,
+    ai: { roamRadius },
+  }: { visionRadius: number; exploreGain: number; ai: { roamRadius: number } },
 ): TilePos[] | null {
   const walkable = (pos: TilePos) => memory.tiles[toIndex(size, pos)] === 'grass'
   const steps = stepsFrom(size, from, walkable)
@@ -62,7 +66,7 @@ export function chooseExplorePath(
       const pos = { x, y }
       const walked = steps[toIndex(size, pos)]!
       if (walked <= 0) continue
-      reachable.push(pos)
+      if (distance(home, pos) <= roamRadius) reachable.push(pos)
       if (!isFrontier(size, memory, pos)) continue
       const cost =
         walked +

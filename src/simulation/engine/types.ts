@@ -18,6 +18,8 @@ export interface FoodNode {
   pos: TilePos
   amount: number
   capacity: number
+  /** Ticks counted towards the next regrown unit. */
+  regrowProgress: number
 }
 
 /** A lake. It never runs out (D-010). */
@@ -73,6 +75,10 @@ export type Discovery = 'water' | 'food' | 'shelter'
 export type SimEvent = { tick: number; actors: string[] } & (
   | { type: 'human.need_critical'; data: { need: NeedKind } }
   | { type: 'human.discovered'; data: { what: Discovery } }
+  | { type: 'human.ate'; data: { hunger: number } }
+  | { type: 'human.drank'; data: { thirst: number } }
+  | { type: 'human.rested'; data: { sheltered: boolean } }
+  | { type: 'human.found_empty'; data: { placeId: string } }
 )
 
 /** Outside influence on the world. V1 has none: the Creator only observes. */

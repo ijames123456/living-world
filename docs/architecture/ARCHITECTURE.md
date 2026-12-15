@@ -85,8 +85,8 @@ interface Human {
   needs: { hunger: number; thirst: number; energy: number; social: number }  // 0..100, 100 = satisfied
   position: TilePos
   inventory: { food: number }         // capped by config
-  memory: Memory                      // not yet in code
-  activity: Activity                  // current multi-tick action, not yet in code
+  memory: Memory
+  activity: Activity                  // current multi-tick action
   status: { critical: NeedKind[]; speedMultiplier: number }
 }
 ```

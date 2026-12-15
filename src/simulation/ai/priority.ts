@@ -1,0 +1,59 @@
+import type { NeedKind } from '../engine/types'
+import type { Activity } from '../human/activity'
+import type { DecisionInput } from './decide'
+import { begin, bushRoute, explorePlan, restPlan, stillExploring, waterRoute } from './targets'
+
+/** Social has no rule until Socialize exists (D-032). */
+export type SurvivalNeed = Exclude<NeedKind, 'social'>
+
+const SERVES: Record<SurvivalNeed, Activity['kind'][]> = {
+  thirst: ['drink'],
+  hunger: ['eat', 'gather'],
+  energy: ['rest'],
+}
+
+/** The critical survival needs, lowest first. */
+export function urgentNeeds({ self }: DecisionInput): SurvivalNeed[] {
+  return self.status.critical
+    .filter((need): need is SurvivalNeed => need !== 'social')
+    .sort((a, b) => self.needs[a] - self.needs[b])
+}
+
+/** Returns a new activity, or null to carry on with the current one. */
+export function decideUrgent(input: DecisionInput, urgent: SurvivalNeed[]): Activity | null {
+  const { activity, inventory, position } = input.self
+  const need = urgent[0]!
+  if (SERVES[need].includes(activity.kind)) return null
+  // Drinking and eating take a few ticks, so once started they are finished. Otherwise the
+  // first sip ends the emergency and another need drags the human away again.
+  const consuming = activity.kind === 'drink' || activity.kind === 'eat'
+  if (consuming && activity.path.length === 0) return null
+  // Without this, two critical needs that keep overtaking each other cause dithering.
+  if (activity.reason === 'priority' && urgent.some((n) => SERVES[n].includes(activity.kind))) {
+    return null
+  }
+
+  let next: Activity | null = null
+  if (need === 'thirst') {
+    const path = waterRoute(input)
+    if (path) next = begin(input, 'drink', path)
+  } else if (need === 'hunger') {
+    if (inventory.food > 0) {
+      next = begin(input, 'eat', [position])
+    } else {
+      const bush = bushRoute(input)
+      if (bush) next = begin(input, 'gather', bush.path, bush.id)
+    }
+  } else {
+    const rest = restPlan(input)
+    next = begin(input, 'rest', rest.path, rest.id)
+  }
+
+  if (!next) {
+    if (stillExploring(input)) {
+      return activity.reason === 'priority' ? null : { ...activity, reason: 'priority' }
+    }
+    next = explorePlan(input)
+  }
+  return next && { ...next, reason: 'priority' }
+}

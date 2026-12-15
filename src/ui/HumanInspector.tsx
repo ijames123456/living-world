@@ -24,6 +24,10 @@ const TRAIT_LABELS: Record<keyof Traits, string> = {
 const ACTIVITY_LABELS: Record<Activity['kind'], string> = {
   idle: 'ว่าง',
   explore: 'กำลังสำรวจ',
+  gather: 'กำลังเก็บอาหาร',
+  eat: 'กำลังกินอาหาร',
+  drink: 'กำลังดื่มน้ำ',
+  rest: 'กำลังพักผ่อน',
 }
 
 interface Props {
@@ -61,7 +65,12 @@ function Details({ human }: { human: HumanView }) {
     <>
       <h2>{human.identity.name}</h2>
       <p>{ARCHETYPE_LABELS[human.identity.archetype]}</p>
-      <p>{ACTIVITY_LABELS[human.activity.kind]}</p>
+      <p>
+        {ACTIVITY_LABELS[human.activity.kind]}
+        {human.activity.path.length > 0 && human.activity.kind !== 'explore' && ' (กำลังเดินไป)'}
+        {human.activity.reason === 'priority' && ' · เร่งด่วน'}
+      </p>
+      <p>อาหารในกระเป๋า: {human.inventory.food}</p>
       <h3>ความรู้</h3>
       <table>
         <tbody>

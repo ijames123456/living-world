@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createWorld } from '../../src/simulation/engine/createWorld'
+import { needsSystem } from '../../src/simulation/engine/systems/needs'
 import { tick } from '../../src/simulation/engine/tick'
 import type { SimEvent, WorldState } from '../../src/simulation/engine/types'
 import { listHumans } from '../../src/simulation/selectors'
@@ -8,6 +9,11 @@ function run(world: WorldState, ticks: number): SimEvent[] {
   const events: SimEvent[] = []
   for (let i = 0; i < ticks; i++) events.push(...tick(world).events)
   return events
+}
+
+/** Needs only, so that nobody acts to satisfy them. */
+function drain(world: WorldState, ticks: number): void {
+  for (let i = 0; i < ticks; i++) needsSystem(world, [])
 }
 
 const firstHuman = (world: WorldState) => listHumans(world)[0]!
@@ -28,9 +34,9 @@ describe('tick', () => {
   it('drains needs at the configured rate and never below zero', () => {
     const world = createWorld({ seed: 1 })
     const before = firstHuman(world).needs.thirst
-    run(world, 96)
+    drain(world, 96)
     expect(firstHuman(world).needs.thirst).toBeCloseTo(before - 10)
-    run(world, 5000)
+    drain(world, 5000)
     expect(Object.values(firstHuman(world).needs)).toEqual([0, 0, 0, 0])
   })
 

@@ -1,10 +1,14 @@
 import { nextFloat, nextInt, type RngState } from '../../shared/rng/rng'
 import { distance, inBounds, neighbors4, toIndex, type TilePos } from '../../shared/utils/grid'
 import type { SimConfig } from '../engine/config'
-import type { TileMap } from '../engine/types'
+import type { Structure, TileMap } from '../engine/types'
 import { clearArea } from './terrain'
 
 const ATTEMPTS = 500
+
+export function contains({ pos, size }: Pick<Structure, 'pos' | 'size'>, tile: TilePos): boolean {
+  return tile.x >= pos.x && tile.y >= pos.y && tile.x < pos.x + size && tile.y < pos.y + size
+}
 
 /**
  * Picks a random tile at least `edge` tiles from the border. Returns the first

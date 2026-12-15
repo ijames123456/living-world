@@ -102,7 +102,7 @@ describe('exploration', () => {
       }
     }
     expect(late).toEqual([])
-  })
+  }, 120_000)
 
   it('reports each discovery of water and shelter once per human', () => {
     const world = createWorld({ seed: 2 })

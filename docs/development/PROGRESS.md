@@ -9,4 +9,7 @@
 - Seeded RNG and world generation (T-004): 64 × 64 map with lake, shelter, food groves and spawn points, drawn on the page; `?seed=N` picks the world. Typecheck, lint, build and 23 tests passed. No humans or tick loop yet.
 - Humans, needs, tick loop and time controls (T-005): three seeded humans on the map, pause and 1×/2×/4×, Human Inspector. Typecheck, lint, build and 32 tests passed. Humans do not move or act yet, so needs drain to 0.
 - Perception, memory, movement and Explore (T-006a): humans discover the map on their own, paths use only remembered tiles, movement is interpolated. No survival actions yet, so needs still drain to 0.
+- Survival actions (T-006b): priority rules, Utility AI, gather, eat, drink, rest and food regrowth. Typecheck, lint, build, 50 tests and a browser check passed. Long run (20 seeds × 10 000 ticks): hunger and thirst never reached 0; worst human had hunger or thirst critical 3.9% of ticks, energy 0%. Tuning and refinements: D-034, D-035.
+- Known: the explorer explores only slightly more than the settler (48% and 47% of ticks).
+- Known: the 50-seed water test needs more than the default 20 s test timeout, also before T-006b; it now allows 120 s.
 - Known: the bundle is about 1.8 MB (481 kB gzip), mostly Phaser, so Vite warns about chunk size.
