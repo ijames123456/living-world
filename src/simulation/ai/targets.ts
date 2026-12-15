@@ -18,14 +18,17 @@ let scope: { input: DecisionInput; search: Search | null } | null = null
 // Its own arrays: other searches in the same decision must not overwrite it.
 const scopeBuffers = createSearchBuffers()
 
-/** Runs `decide` with routes for `input` sharing one search. */
+/**
+ * Runs `decide` with routes for `input` sharing one search. Not re-entrant: a nested scope
+ * would overwrite the shared arrays of the outer one, so it throws.
+ */
 export function withSharedSearch<T>(input: DecisionInput, decide: () => T): T {
-  const outer = scope
+  if (scope) throw new Error('withSharedSearch is not re-entrant')
   scope = { input, search: null }
   try {
     return decide()
   } finally {
-    scope = outer
+    scope = null
   }
 }
 

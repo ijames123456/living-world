@@ -86,7 +86,8 @@ export class SimulationStore {
       const ticks = this.clock.advance(elapsed)
       last = now
       const ran = this.runTicks(ticks, FRAME_BUDGET_MS)
-      if (!this.clock.paused) this.runRatio.record(ticks, ran, elapsed)
+      // A frame with no tick does not publish, so publish here when the ratio changed.
+      if (!this.clock.paused && this.runRatio.record(ticks, ran, elapsed) && ran === 0) this.publish()
       frame = requestAnimationFrame(loop)
     }
     frame = requestAnimationFrame(loop)

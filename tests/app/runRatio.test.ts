@@ -35,6 +35,22 @@ describe('RunRatio', () => {
     expect(meter.ratio).toBe(1)
   })
 
+  it('drops the old ratio after a gap frame', () => {
+    const meter = new RunRatio()
+    for (let i = 0; i < 5; i++) meter.record(10, 3, 100)
+    expect(meter.ratio).toBeCloseTo(0.3)
+    expect(meter.record(256, 3, 60_000)).toBe(true)
+    expect(meter.ratio).toBeNull()
+  })
+
+  it('reports whether the ratio changed', () => {
+    const meter = new RunRatio()
+    for (let i = 0; i < 4; i++) expect(meter.record(10, 5, 100)).toBe(false)
+    expect(meter.record(10, 5, 100)).toBe(true)
+    for (let i = 0; i < 5; i++) meter.record(10, 5, 100)
+    expect(meter.record(10, 5, 1)).toBe(false)
+  })
+
   it('forgets everything on reset', () => {
     const meter = new RunRatio()
     for (let i = 0; i < 5; i++) meter.record(10, 5, 100)
