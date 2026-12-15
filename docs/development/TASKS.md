@@ -35,8 +35,9 @@
 | T-029 | New Game screen, IndexedDB save, file export/import (D-055) | YELLOW | Done (reviewed, merged in PRs 2 and 3) |
 | T-030 | Build shelter action (planned, not started; see plan below) | RED | Plan recorded, awaiting owner approval of scope |
 | T-031 | New archetype dimensions and 3 new archetypes (planned, not started; see plan below) | RED | Plan recorded, awaiting owner approval of scope |
-| T-032 | Stale knowledge config in old saves, `SAVE_SCHEMA` 3 (D-057) | GREEN | Done, not committed |
-| T-033 | Dev world log per world id, pruned after 24 h (D-058) | YELLOW | Done, not committed |
+| T-032 | Stale knowledge config in old saves, `SAVE_SCHEMA` 3 (D-057) | GREEN | Done, merged (PR 4) |
+| T-033 | Dev world log per world id, pruned after 24 h (D-058) | YELLOW | Done, merged (PR 8) |
+| T-034 | Log what each speaker told and the `storeHeard` result (D-059) | GREEN | Done, merged (PR 10) |
 
 ### T-031 plan: archetype dimensions and new archetypes
 
@@ -71,4 +72,3 @@ Steps:
 Risks: `Structure = Shelter` is the only kind; `listStructures().some(contains)` runs on every rest tick, so check performance with many structures; existing seeds give different results; balance (D-047, D-049) needs a re-run.
 
 `MODULES.md` is in `docs/architecture/`, `TESTING.md` in `docs/development/`.
-| T-034 | Log what each speaker told and the `storeHeard` result (D-059) | GREEN | Done, not committed |
