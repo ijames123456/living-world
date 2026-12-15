@@ -21,7 +21,7 @@ export const SAVE_SCHEMA = 5
  * stale knowledge config; 1 to 3 have no wood trees and no `inventory.wood` (T-030a). Schema 5
  * (T-030b) adds the build config keys, activity `build`, built shelters and
  * `Place.fullSeenTick`; a schema 4 save needs nothing but the config defaults, which
- * `mergeConfig` gives every save. Older code drops a schema 5 save (one-way, D-061).
+ * `mergeConfig` gives every save. Older code drops a schema 5 save (one-way, D-062).
  */
 const OLDEST_UPGRADABLE_SCHEMA = 1
 

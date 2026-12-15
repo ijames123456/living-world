@@ -20,7 +20,7 @@ function hash(text: string): string {
 const V2_KEYS = new Set(['heard', 'knowledge'])
 
 /*
- * T-030b (D-061) retook all five hashes. Behaviour did not change for these seeds: positions,
+ * T-030b (D-062) retook all five hashes. Behaviour did not change for these seeds: positions,
  * needs, activity kinds, inventories, events and the RNG state matched tick by tick over 4000
  * ticks before and after (seeds 1, 2 and 7, default config). The saved state did change: the
  * config has the build keys, and a resting human's activity now counts `workTicks` and names
@@ -29,7 +29,7 @@ const V2_KEYS = new Set(['heard', 'knowledge'])
  */
 
 /**
- * Wood (T-030a, D-060) is left out the same way: its config keys, `inventory.wood`, the tree
+ * Wood (T-030a, D-061) is left out the same way: its config keys, `inventory.wood`, the tree
  * resources and remembered trees. The hashes were NOT retaken for T-030a, so they prove that
  * adding wood changed nothing else in a run while no utility score uses it.
  */
