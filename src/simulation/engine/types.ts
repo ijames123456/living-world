@@ -140,6 +140,13 @@ export interface TickResult {
   events: SimEvent[]
 }
 
+/** A wild animal (T-031c). It wanders; nothing decides for it and it does not react to humans. */
+export interface Animal {
+  id: string
+  kind: 'deer'
+  pos: TilePos
+}
+
 export interface WorldState {
   version: 1
   seed: number
@@ -152,6 +159,10 @@ export interface WorldState {
   spawnPoints: TilePos[]
   humans: Record<string, Human>
   nextId: number
+  /** Absent when animals are off (`config.animals.enabled`). */
+  animals?: Record<string, Animal>
+  /** The animals' own random stream, so they never move `rng`. Present with `animals`. */
+  animalRng?: RngState
 }
 
 export type { Activity } from '../human/activity'

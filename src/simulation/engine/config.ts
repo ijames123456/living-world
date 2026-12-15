@@ -1,5 +1,14 @@
 import type { NeedKind } from './types'
 
+export interface AnimalConfig {
+  /** False in `DEFAULT_CONFIG` and older saves: no animals exist. */
+  enabled: boolean
+  /** Deer placed when the world is made. */
+  count: number
+  /** Animals take at most one step every this many ticks. */
+  moveEveryTicks: number
+}
+
 export interface SimConfig {
   mapSize: number
   /** Noise feature size in tiles, and the value above which the feature appears. */
@@ -48,6 +57,7 @@ export interface SimConfig {
   maxShelters: number
   /** Most humans resting inside one shelter at a time (T-030b). */
   shelterCapacity: number
+  animals: AnimalConfig
   humanCount: number
   visionRadius: number
   tilesPerTick: number
@@ -236,6 +246,7 @@ export const DEFAULT_CONFIG: SimConfig = {
   shelterSize: 3,
   maxShelters: 5,
   shelterCapacity: 3,
+  animals: { enabled: false, count: 40, moveEveryTicks: 4 },
   humanCount: 3,
   visionRadius: 6,
   tilesPerTick: 2,
@@ -344,5 +355,14 @@ export function validateConfig(config: SimConfig): void {
     throw new Error(
       `actions.woodInventoryCapacity (${woodInventoryCapacity}) must be at least actions.buildWoodCost (${buildWoodCost}), or no human can ever build`,
     )
+  }
+  const { count, moveEveryTicks } = config.animals
+  requireInteger('animals.count', count, 0)
+  requireInteger('animals.moveEveryTicks', moveEveryTicks, 1)
+}
+
+function requireInteger(key: string, value: number, min: number): void {
+  if (!Number.isInteger(value) || value < min) {
+    throw new Error(`${key} must be an integer of at least ${min}, got ${value}`)
   }
 }

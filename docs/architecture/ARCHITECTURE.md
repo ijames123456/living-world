@@ -66,6 +66,8 @@ interface WorldState {
   resources: Record<ResourceId, ResourceNode>
   structures: Record<StructureId, Structure>
   spawnPoints: TilePos[]        // chosen at generation
+  animals?: Record<string, Animal>  // deer, absent when off (D-067)
+  animalRng?: RngState          // their own stream
   humans: Record<HumanId, Human>
   nextId: number                // id generator, ready for future births
 }

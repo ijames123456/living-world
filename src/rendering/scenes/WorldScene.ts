@@ -1,6 +1,6 @@
 import * as Phaser from 'phaser'
 import type { Human, Tile, WorldState } from '../../simulation/engine/types'
-import { getTile, listHumans, listResources, listStructures } from '../../simulation/selectors'
+import { getTile, listAnimals, listHumans, listResources, listStructures } from '../../simulation/selectors'
 import { DragTracker } from './DragTracker'
 
 /** Placeholder art (D-012). */
@@ -31,12 +31,16 @@ const centre = (tile: number) => (tile + 0.5) * TILE_PIXELS
 /** Shelter colour (placeholder art). */
 const SHELTER_COLOUR = 0x8b5a2b
 
+/** Deer colour (placeholder art). */
+const DEER_COLOUR = 0xc8954f
+
 export class WorldScene extends Phaser.Scene {
   private readonly view: WorldView
   private structureLayer!: Phaser.GameObjects.Graphics
   /** Structures drawn last time; the layer is redrawn only when this changes. */
   private drawnStructures = -1
   private foodLayer!: Phaser.GameObjects.Graphics
+  private animalLayer!: Phaser.GameObjects.Graphics
   private humanLayer!: Phaser.GameObjects.Graphics
   private readonly drag = new DragTracker()
 
@@ -49,6 +53,7 @@ export class WorldScene extends Phaser.Scene {
     this.drawTerrain()
     this.structureLayer = this.add.graphics()
     this.foodLayer = this.add.graphics()
+    this.animalLayer = this.add.graphics()
     this.humanLayer = this.add.graphics()
     this.setUpCamera()
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => this.drag.start(pointer.x, pointer.y))
@@ -90,6 +95,7 @@ export class WorldScene extends Phaser.Scene {
   update(): void {
     this.drawStructures()
     this.drawFood()
+    this.drawAnimals()
     this.humanLayer.clear()
     for (const human of listHumans(this.view.world)) {
       const { x, y } = this.drawnPosition(human)
@@ -104,6 +110,19 @@ export class WorldScene extends Phaser.Scene {
         this.humanLayer.lineStyle(2, 0xffffff)
         this.humanLayer.strokeCircle(x, y, TILE_PIXELS)
       }
+    }
+  }
+
+  /** Deer are squares, so they are not mistaken for humans, bushes or trees. */
+  private drawAnimals(): void {
+    this.animalLayer.clear()
+    this.animalLayer.fillStyle(DEER_COLOUR)
+    this.animalLayer.lineStyle(1, 0x000000)
+    for (const { pos } of listAnimals(this.view.world)) {
+      const x = pos.x * TILE_PIXELS + 2
+      const y = pos.y * TILE_PIXELS + 2
+      this.animalLayer.fillRect(x, y, TILE_PIXELS - 4, TILE_PIXELS - 4)
+      this.animalLayer.strokeRect(x, y, TILE_PIXELS - 4, TILE_PIXELS - 4)
     }
   }
 

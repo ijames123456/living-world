@@ -34,7 +34,7 @@
 | T-028 | V2.0 step T7: balance run, tuning, docs, tag `v2.0` | YELLOW | Done (D-056, tag `v2.0` at `28f41c7`) |
 | T-029 | New Game screen, IndexedDB save, file export/import (D-055) | YELLOW | Done (reviewed, merged in PRs 2 and 3) |
 | T-030 | Build shelter action: T-030a wood, T-030b build and capacity, T-030c no starting shelter and random spawn (see plan below) | RED | T-030a (D-061, PR 12), T-030b (D-062, PR 15) and T-030c (D-063, PR 18) done and merged into `main`; review fixes merged (PR 19); social contact without a starting shelter addressed by clustered spawn (D-065) and birthplace as home (D-066, PRs 21 and 23), merged |
-| T-031 | Stacked: T-031a traits and 3 archetypes, T-031b share food, T-031c animals, T-031d hunting (see plan below) | RED | Approved by the owner; T-031a on `feat/traits` (PR 22), T-031b on `feat/share-food`; T-031c and d not started |
+| T-031 | Stacked: T-031a traits and 3 archetypes, T-031b share food, T-031c animals, T-031d hunting (see plan below) | RED | Approved by the owner; T-031a on `feat/traits` (PR 22), T-031b on `feat/share-food`, T-031c on `feat/animals`; T-031d not started |
 | T-032 | Stale knowledge config in old saves, `SAVE_SCHEMA` 3 (D-057) | GREEN | Done, merged (PR 4) |
 | T-033 | Dev world log per world id, pruned after 24 h (D-058) | YELLOW | Done, merged (PR 8) |
 | T-034 | Log what each speaker told and the `storeHeard` result (D-059) | GREEN | Done, merged (PR 10) |
