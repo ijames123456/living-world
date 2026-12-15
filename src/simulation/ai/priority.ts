@@ -52,13 +52,16 @@ function serve(input: DecisionInput, need: SurvivalNeed): Activity | null {
 export function decideUrgent(input: DecisionInput, urgent: SurvivalNeed[]): Activity | null {
   const { activity } = input.self
   const need = urgent[0]!
-  if (SERVES[need].includes(activity.kind)) return null
+  // A hunt that started empty-handed serves nothing once there is food to eat.
+  const pointless = activity.kind === 'hunt' && input.self.inventory.food > 0
+  const serves = (n: SurvivalNeed) => SERVES[n].includes(activity.kind) && !(n === 'hunger' && pointless)
+  if (serves(need)) return null
   // Drinking and eating take a few ticks, so once started they are finished. Otherwise the
   // first sip ends the emergency and another need drags the human away again.
   const consuming = activity.kind === 'drink' || activity.kind === 'eat'
   if (consuming && activity.path.length === 0) return null
   // Without this, two critical needs that keep overtaking each other cause dithering.
-  if (activity.reason === 'priority' && urgent.some((n) => SERVES[n].includes(activity.kind))) {
+  if (activity.reason === 'priority' && urgent.some(serves)) {
     return null
   }
 

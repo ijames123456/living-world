@@ -360,9 +360,11 @@ export function validateConfig(config: SimConfig): void {
       `actions.woodInventoryCapacity (${woodInventoryCapacity}) must be at least actions.buildWoodCost (${buildWoodCost}), or no human can ever build`,
     )
   }
-  const { count, moveEveryTicks } = config.animals
+  const { count, moveEveryTicks, huntTicks, meatPerDeer } = config.animals
   requireInteger('animals.count', count, 0)
   requireInteger('animals.moveEveryTicks', moveEveryTicks, 1)
+  requireInteger('animals.huntTicks', huntTicks, 1)
+  requireInteger('animals.meatPerDeer', meatPerDeer, 1)
 }
 
 function requireInteger(key: string, value: number, min: number): void {

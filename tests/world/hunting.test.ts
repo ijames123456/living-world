@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { manhattan } from '../../src/simulation/social/pairs'
 import { advanceHunt } from '../../src/simulation/world/hunting'
-import { DEFAULT_CONFIG } from '../../src/simulation/engine/config'
+import { DEFAULT_CONFIG, validateConfig } from '../../src/simulation/engine/config'
 import { createWorld } from '../../src/simulation/engine/createWorld'
 import { tick } from '../../src/simulation/engine/tick'
 import type { SimEvent } from '../../src/simulation/engine/types'
@@ -66,6 +66,32 @@ describe('hunting (T-031d)', () => {
     advanceHunt(world, human, events)
     expect(events).toEqual([])
     expect(human.activity.kind).toBe('idle')
+  })
+
+  it('stops hunting to eat the carried food when hunger is critical', () => {
+    const { world, human, deer } = scene()
+    human.needs.hunger = 10
+    human.inventory.food = 1
+    human.activity = { ...human.activity, kind: 'hunt', targetId: deer.id, path: [], reason: 'priority' }
+    tick(world)
+    expect(human.activity.kind).toBe('eat')
+  })
+
+  it('does not count the ticks beside the deer against the chase limit', () => {
+    const { world, human, deer } = scene()
+    deer.pos = { x: human.position.x + 1, y: human.position.y }
+    world.tick = 100
+    const startedTick = world.tick - world.config.social.maxChaseTicks
+    human.activity = { ...human.activity, kind: 'hunt', targetId: deer.id, path: [], startedTick, workTicks: 2 }
+    expect(run(world, 1)).toHaveLength(1)
+  })
+
+  it('rejects a hunting config the simulation cannot run', () => {
+    for (const key of ['huntTicks', 'meatPerDeer'] as const) {
+      const config = structuredClone(DEFAULT_CONFIG)
+      config.animals[key] = 0
+      expect(() => validateConfig(config), key).toThrow(new RegExp(`animals.${key}`))
+    }
   })
 
   it('is the same for the same seed', () => {

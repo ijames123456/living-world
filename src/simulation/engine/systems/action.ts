@@ -27,8 +27,9 @@ export function actionSystem(world: WorldState, events: SimEvent[]): void {
 
 /** A chase that never catches up is dropped, like a social one. */
 function endLongHunt(world: WorldState, human: Human): boolean {
-  const { kind, startedTick } = human.activity
-  if (kind !== 'hunt' || world.tick - startedTick <= world.config.social.maxChaseTicks) return false
+  const { kind, startedTick, workTicks } = human.activity
+  // Ticks spent beside the deer are not part of the chase.
+  if (kind !== 'hunt' || world.tick - startedTick - workTicks <= world.config.social.maxChaseTicks) return false
   human.activity = idle(world.tick)
   return true
 }
