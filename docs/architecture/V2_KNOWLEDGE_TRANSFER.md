@@ -290,9 +290,9 @@ Note: the working tree has an uncommitted change moving `BUSY_PENALTY` into `con
 | `tests/simulation/tick.test.ts` (extend) | Determinism with transfer on: two runs, same seed, 2 000 ticks, identical JSON. `enabled: false` gives the same state as before the change (golden hash taken in T2 before the feature lands). Save round trip mid-run continues identically. |
 | `tests/human/survival.test.ts` | Existing knowledge-boundary and 10 000-tick tests must still pass unchanged. |
 | `tests/app/saveGame.test.ts` (extend) | Schema 1 save is upgraded and loads; schema 2 round trip; broken save still dropped. |
-| `tests/balance/knowledge.test.ts` (new, opt-in) | Computes M1 to M7 for 20 seeds, on and off. Skipped unless `BALANCE=1`, so `npm test` stays fast. [unverified] runtime estimate: about 1 ms per tick for the whole world (comment in `survival.test.ts`), so about 200 s per mode. |
+| `tests/balance/knowledge.balance.ts` (new, opt-in) | Computes M1 to M7 for 20 seeds, on and off. Run by `npm run balance`, not by `npm test`, so `npm test` stays fast. [unverified] runtime estimate: about 1 ms per tick for the whole world (comment in `survival.test.ts`), so about 200 s per mode. |
 
-Commands per step: `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`; T1 and T7 also `BALANCE=1 npx vitest run tests/balance`.
+Commands per step: `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`; T1 and T7 also `npm run balance`.
 
 ## 14. Proposed task breakdown
 
