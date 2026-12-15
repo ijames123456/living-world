@@ -42,17 +42,25 @@ describe('animals (T-031c)', () => {
     expect(listAnimals(animalWorld(3))).toEqual(listAnimals(world))
   })
 
-  it('change nothing else in a run', () => {
-    const withAnimals = run(animalWorld(2), 500)
-    const without = run(createWorld({ seed: 2 }), 500)
-    const { animals, animalRng, config, ...rest } = withAnimals
+  it('change nothing else, at creation or in the shared random stream', () => {
+    const { animals, animalRng, config, ...rest } = animalWorld(2)
+    const without = createWorld({ seed: 2 })
     expect(animals).toBeDefined()
     expect(animalRng).toBeDefined()
     expect({ ...rest, config: { ...config, animals: without.config.animals } }).toEqual(without)
+
+    const empty = animalWorld(2)
+    empty.humans = {}
+    const state = [...empty.rng]
+    run(empty, 100)
+    expect(empty.rng).toEqual(state)
+    expect(empty.nextId).toBe(without.nextId)
   })
 
   it('wander one tile at a time, on grass and outside shelters', () => {
     const world = animalWorld(4)
+    // No one to hunt them: a taken deer jumps to another place (D-071).
+    world.humans = {}
     const start = listAnimals(world).map((animal) => ({ ...animal.pos }))
     let before = start
     for (let i = 0; i < 400; i++) {

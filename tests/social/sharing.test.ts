@@ -53,9 +53,9 @@ describe('sharing food (D-069)', () => {
     expect(receiver.memory.experiences.at(-1)).toMatchObject({ type: 'received_food', withId: giver.id })
   })
 
-  it('stops a receiver that was off to gather', () => {
+  it.each(['gather', 'hunt'] as const)('stops a receiver that was off to %s', (kind) => {
     const { world, giver, receiver } = pair()
-    receiver.activity = { ...receiver.activity, kind: 'gather' }
+    receiver.activity = { ...receiver.activity, kind }
     offer(world, giver, receiver.id)
     expect(receiver.activity.kind).toBe('idle')
   })

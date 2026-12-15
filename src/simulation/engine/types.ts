@@ -123,6 +123,8 @@ export type SimEvent = { tick: number; actors: string[] } & (
         told?: [ToldOutcome, ToldOutcome]
       }
     }
+  /** [hunter]. A deer became food (D-071). */
+  | { type: 'human.hunted'; data: { animalId: string } }
   /** [speaker, listener]. A new fact told in a conversation (V2, D-053). */
   | { type: 'human.shared_knowledge'; data: { what: Discovery } }
   /** [listener, original speaker]. The listener saw a place it was told about. */

@@ -5,6 +5,7 @@ import { remember, rememberBuildFailure } from '../../memory/memory'
 import { listHumans } from '../../selectors'
 import { advanceConversation, advanceSocialize, endLongChase } from '../../social/conversation'
 import { advanceShare } from '../../social/sharing'
+import { advanceHunt } from '../../world/hunting'
 import { blockArea, contains, siteFits } from '../../world/structures'
 import { wasDeclined } from './answers'
 import type { Human, SimEvent, Structure, WorldState } from '../types'
@@ -14,7 +15,7 @@ export function actionSystem(world: WorldState, events: SimEvent[]): void {
   for (const human of listHumans(world)) {
     if (gathering(human) && seenEmpty(human)) {
       giveUp(world, human, events)
-    } else if (endLongChase(world, human)) {
+    } else if (endLongChase(world, human) || endLongHunt(world, human)) {
       continue
     } else if (human.activity.path.length > 0) {
       move(human, world.config.tilesPerTick)
@@ -22,6 +23,15 @@ export function actionSystem(world: WorldState, events: SimEvent[]): void {
       work(world, human, events)
     }
   }
+}
+
+/** A chase that never catches up is dropped, like a social one. */
+function endLongHunt(world: WorldState, human: Human): boolean {
+  const { kind, startedTick, workTicks } = human.activity
+  // Ticks spent beside the deer are not part of the chase.
+  if (kind !== 'hunt' || world.tick - startedTick - workTicks <= world.config.social.maxChaseTicks) return false
+  human.activity = idle(world.tick)
+  return true
 }
 
 function gathering({ activity }: Human): boolean {
@@ -75,6 +85,9 @@ function work(world: WorldState, human: Human, events: SimEvent[]): void {
       return
     case 'share_food':
       advanceShare(world, human, events)
+      return
+    case 'hunt':
+      advanceHunt(world, human, events)
       return
     case 'rest':
       workRest(world, human, events)

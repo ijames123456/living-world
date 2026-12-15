@@ -183,6 +183,7 @@ Social event types. `actors[0]` does the verb, `actors[1]` is the other human.
 | `human.confirmed_knowledge` | listener, original speaker | `what`; the listener saw the told fact |
 | `human.conversed` | initiator, partner | `ticks`, `completed` (false when a priority rule interrupted it), `affinityChange` in actor order |
 | `human.shared_food` | giver, receiver | none; one food changed hands (D-069) |
+| `human.hunted` | hunter | `animalId`; a deer became food (D-071) |
 
 The store keeps the newest `EVENT_LOG_CAPACITY` (200) events, each with a sequence `id`.
 

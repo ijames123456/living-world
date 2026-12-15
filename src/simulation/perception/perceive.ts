@@ -1,6 +1,6 @@
 import { toIndex, type TilePos } from '../../shared/utils/grid'
-import type { Activity, Human, ResourceNode, Structure, Tile, WorldState } from '../engine/types'
-import { listHumans, listResources, listStructures } from '../selectors'
+import type { Activity, Animal, Human, ResourceNode, Structure, Tile, WorldState } from '../engine/types'
+import { listAnimals, listHumans, listResources, listStructures } from '../selectors'
 
 /** What one human sees this tick. */
 export interface Percepts {
@@ -11,6 +11,8 @@ export interface Percepts {
   shelters: { id: string; pos: TilePos; size: number }[]
   /** Others' activity is visible: what they do and whom they are with. */
   humans: SeenHuman[]
+  /** Deer in view (T-031d); absent in a world without animals. */
+  animals?: { id: string; pos: TilePos }[]
 }
 
 export interface SeenHuman {
@@ -27,6 +29,8 @@ export interface Visible {
   resources: ResourceNode[]
   structures: Structure[]
   humans: Human[]
+  /** Absent in a world without animals. */
+  animals?: Animal[]
 }
 
 export function listVisible(world: WorldState): Visible {
@@ -34,6 +38,7 @@ export function listVisible(world: WorldState): Visible {
     resources: listResources(world),
     structures: listStructures(world),
     humans: listHumans(world),
+    ...(world.animals ? { animals: listAnimals(world) } : {}),
   }
 }
 
@@ -102,6 +107,10 @@ function seeHumans(
   return humans
 }
 
+function seeAnimals(animals: Animal[], visible: IsVisible): NonNullable<Percepts['animals']> {
+  return animals.filter((animal) => visible(animal.pos)).map(({ id, pos }) => ({ id, pos: { ...pos } }))
+}
+
 /** Vision is a circle around the human. There is no line of sight in V1. */
 export function perceive(world: WorldState, human: Human, things: Visible = listVisible(world)): Percepts {
   const radius = world.config.visionRadius
@@ -113,5 +122,6 @@ export function perceive(world: WorldState, human: Human, things: Visible = list
     ...seeResources(things.resources, visible),
     shelters: seeShelters(things.structures, human.position, visible),
     humans: seeHumans(things.humans, human.id, visible, world.config.social.sharing),
+    ...(things.animals ? { animals: seeAnimals(things.animals, visible) } : {}),
   }
 }

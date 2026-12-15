@@ -17,6 +17,7 @@ What each module does in V1. The design and the reasons are in `ARCHITECTURE.md`
 | `engine/types.ts` | `WorldState`, `Human`, `SimEvent`, `Command` and the other shared types. |
 | `engine/config.ts` | `DEFAULT_CONFIG`: map size, rates, thresholds, radii, social and AI tuning. |
 | `engine/systems/animals.ts`, `world/animals.ts` | Deer: placement and wandering, own random stream; off unless `config.animals.enabled` (D-067). |
+| `ai/hunt.ts`, `world/hunting.ts` | Deciding to hunt, and taking a deer in the action phase (D-071). |
 | `engine/createWorld.ts` | Builds a world from a seed: map, resources, structures, humans; `addTrees` adds wood trees last (also to old saves, D-061). With `startingShelter` false there is no shelter, the map centre is the base and humans spawn anywhere (D-063). |
 | `engine/tick.ts` | `tick(state)` runs the systems below in a fixed order and returns events. |
 | `engine/systems/needs.ts` | Drains needs; sets critical status and the starving penalty (D-008). |
