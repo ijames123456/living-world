@@ -14,16 +14,17 @@ export const LEGACY_SAVE_KEY = 'living-world:save:v1'
  * removed or renamed). Older saves are then dropped instead of crashing the page, unless
  * `OLDEST_UPGRADABLE_SCHEMA` covers them and `restoreWorld` upgrades them.
  */
-export const SAVE_SCHEMA = 6
+export const SAVE_SCHEMA = 7
 
 /**
- * Schemas 1 to 5 are upgraded, not dropped: 1 has no `Memory.heard` (V2, D-053); 2 may hold a
+ * Schemas 1 to 6 are upgraded, not dropped: 1 has no `Memory.heard` (V2, D-053); 2 may hold a
  * stale knowledge config; 1 to 3 have no wood trees and no `inventory.wood` (T-030a). Schema 5
  * (T-030b) adds the build config keys, activity `build`, built shelters and
  * `Place.fullSeenTick`; a schema 4 save needs nothing but the config defaults, which
  * `mergeConfig` gives every save. Schema 6 (T-030c) adds the optional `config.startingShelter`;
  * a schema 5 save has none, which means true, so it needs nothing. Older code drops a
- * schema 6 save (one-way, D-062, D-063).
+ * schema 6 save (one-way, D-062, D-063). Schema 7 (D-064) adds three traits; older humans get
+ * the neutral 0.5, which changes nothing in how they behave.
  */
 const OLDEST_UPGRADABLE_SCHEMA = 1
 
@@ -36,6 +37,9 @@ const KNOWLEDGE_REFRESH_SCHEMA = 3
 
 /** Saves before schema 4 have no wood (T-030a): trees are placed and `inventory.wood` starts at 0. */
 const WOOD_SCHEMA = 4
+
+/** Saves before schema 7 lack `courage`, `generosity` and `patience` (D-064). */
+const EXTRA_TRAITS_SCHEMA = 7
 
 export interface SaveFile {
   schema: number
@@ -162,6 +166,7 @@ export function restoreWorld(record: unknown): WorldState | null {
     world.config = mergeConfig(world.config)
     if (file.schema < KNOWLEDGE_REFRESH_SCHEMA) world.config.social.knowledge = structuredClone(DEFAULT_CONFIG.social.knowledge)
     if (file.schema < WOOD_SCHEMA) upgradeToWood(world)
+    if (file.schema < EXTRA_TRAITS_SCHEMA) upgradeToExtraTraits(world)
     return runsCleanly(world) ? world : null
   } catch {
     return null
@@ -208,6 +213,17 @@ function upgradeToWood(world: WorldState): void {
   }
   if (world.structures !== null && typeof world.structures === 'object' && Array.isArray(world.spawnPoints)) {
     addTrees(world)
+  }
+}
+
+/** A missing trait would not throw, only turn scores into NaN, so `runsCleanly` cannot catch it. */
+function upgradeToExtraTraits(world: WorldState): void {
+  for (const human of Object.values(world.humans)) {
+    const traits = human?.personality
+    if (!traits || typeof traits !== 'object') continue
+    traits.courage ??= 0.5
+    traits.generosity ??= 0.5
+    traits.patience ??= 0.5
   }
 }
 

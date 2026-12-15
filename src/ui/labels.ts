@@ -5,6 +5,9 @@ export const ARCHETYPE_LABELS: Record<Archetype, string> = {
   explorer: 'นักสำรวจ',
   settler: 'ผู้ตั้งถิ่นฐาน',
   social: 'นักเข้าสังคม',
+  hunter: 'นักล่า',
+  caretaker: 'ผู้ดูแล',
+  loner: 'ผู้รักสันโดษ',
 }
 
 export const NEED_LABELS: Record<NeedKind, string> = {
@@ -19,6 +22,9 @@ export const TRAIT_LABELS: Record<keyof Traits, string> = {
   sociability: 'ชอบเข้าสังคม',
   diligence: 'ความขยัน',
   caution: 'ความระวัง',
+  courage: 'ความกล้า',
+  generosity: 'ความเอื้อเฟื้อ',
+  patience: 'ความอดทน',
 }
 
 export const ACTIVITY_LABELS: Record<Activity['kind'], string> = {

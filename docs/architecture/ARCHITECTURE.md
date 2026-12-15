@@ -80,7 +80,7 @@ interface WorldState {
 ```ts
 interface Human {
   id: HumanId
-  identity: { name: string; archetype: 'explorer' | 'settler' | 'social'; appearance: Appearance }
+  identity: { name: string; archetype: Archetype; appearance: Appearance }
   personality: Traits                 // archetype base + seeded secondary traits, 0..1 each
   needs: { hunger: number; thirst: number; energy: number; social: number }  // 0..100, 100 = satisfied
   position: TilePos

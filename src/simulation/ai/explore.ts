@@ -100,7 +100,7 @@ function homeLimits(
     : Math.max(personality.caution - personality.curiosity, SEARCH_HOME_PULL)
   // The search for water is not limited, so the range applies only once water is known (D-047).
   const homeRange = knowsWater
-    ? roamRadius + homeRangePerCuriosity * personality.curiosity ** 2
+    ? roamRadius + homeRangePerCuriosity * personality.curiosity ** 2 * (0.5 + personality.courage)
     : Infinity
   return { homePull, homeRange }
 }

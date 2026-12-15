@@ -26,7 +26,8 @@ export const MAX_SEED = 999_999
 
 export const DEFAULT_OPTIONS: NewGameOptions = {
   seed: 1,
-  humanCount: DEFAULT_CONFIG.humanCount,
+  // One of each archetype (D-064). `DEFAULT_CONFIG` keeps 3 so seeded test worlds do not change.
+  humanCount: 6,
   lakeCount: DEFAULT_CONFIG.lake.count,
   groveCount: DEFAULT_CONFIG.groves.count,
   foodRegrowTicks: DEFAULT_CONFIG.foodRegrowTicks,

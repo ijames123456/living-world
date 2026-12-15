@@ -1,3 +1,4 @@
+import { decideByUtility } from '../../src/simulation/ai/utility'
 import { describe, expect, it } from 'vitest'
 import { createRng } from '../../src/shared/rng/rng'
 import { toIndex, type TilePos } from '../../src/shared/utils/grid'
@@ -278,7 +279,7 @@ function input(memory: Memory, energy: number, wood = 0, tick = 100): DecisionIn
   return {
     self: {
       id: 'human-1',
-      personality: { curiosity: 0.5, sociability: 0.5, diligence: 0.5, caution: 0.5 },
+      personality: { curiosity: 0.5, sociability: 0.5, diligence: 0.5, caution: 0.5, courage: 0.5, generosity: 0.5, patience: 0.5 },
       needs: { ...FULL, energy },
       position: { x: 5, y: 50 },
       inventory: { food: 0, wood },
@@ -294,6 +295,18 @@ function input(memory: Memory, energy: number, wood = 0, tick = 100): DecisionIn
 }
 
 describe('planning to rest and build (T-030b)', () => {
+  it('builds rather than explores only when patient enough (D-064)', () => {
+    const choose = (patience: number) => {
+      const memory = field()
+      delete memory.places['shelter-1']
+      const base = input(memory, 65, DEFAULT_CONFIG.actions.buildWoodCost)
+      const personality = { ...base.self.personality, curiosity: 0, patience }
+      return decideByUtility({ ...base, self: { ...base.self, personality } })?.kind
+    }
+    expect(choose(1)).toBe('build')
+    expect(choose(0)).toBe('explore')
+  })
+
   it('rests in the nearest shelter not believed full, else outside', () => {
     const memory = field()
     memory.places['shelter-2'] = { kind: 'shelter', pos: { x: 20, y: 48 }, size: 3, lastSeenTick: 0 }

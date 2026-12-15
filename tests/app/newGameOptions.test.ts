@@ -17,7 +17,7 @@ import { listHumans } from '../../src/simulation/selectors'
 
 describe('newGameOptions', () => {
   it('default options give the default config with no starting shelter (D-063)', () => {
-    expect(toSimConfig(DEFAULT_OPTIONS)).toEqual({ ...DEFAULT_CONFIG, startingShelter: false })
+    expect(toSimConfig(DEFAULT_OPTIONS)).toEqual({ ...DEFAULT_CONFIG, humanCount: 6, startingShelter: false })
     expect(toSimConfig(DEFAULT_OPTIONS)).not.toBe(DEFAULT_CONFIG)
   })
 
