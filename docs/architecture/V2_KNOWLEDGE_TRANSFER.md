@@ -187,6 +187,8 @@ Expected consequence: with `enabled: true`, the extra RNG draws shift every late
 
 ### 8.2 SAVE_SCHEMA and old saves
 
+> Update (T-032, D-057): `SAVE_SCHEMA` is now 3. Schemas 1 and 2 load; a save older than 3 gets the current `social.knowledge` block once.
+
 `Memory` gains a field, so per D-050 `SAVE_SCHEMA` goes from 1 to 2.
 
 | Option | Effect on an old save |
