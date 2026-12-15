@@ -17,7 +17,7 @@ const key = (initiatorId: string, partnerId: string) => `${initiatorId}>${partne
 
 export function noteDecline(world: WorldState, initiatorId: string, partnerId: string): void {
   let record = declines.get(world)
-  if (!record || record.tick !== world.tick) {
+  if (record?.tick !== world.tick) {
     record = { tick: world.tick, pairs: new Set() }
     declines.set(world, record)
   }

@@ -32,9 +32,9 @@ export function Panel({ title, icon: Icon, open, onToggle, fixed = false, childr
         </button>
       </h2>
       {open && (
-        <div id={bodyId} role="region" aria-label={title} className="min-h-0 overflow-y-auto px-3 pb-3 text-sm">
+        <section id={bodyId} aria-label={title} className="min-h-0 overflow-y-auto px-3 pb-3 text-sm">
           {children}
-        </div>
+        </section>
       )}
     </section>
   )

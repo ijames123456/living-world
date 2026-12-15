@@ -12,7 +12,7 @@ export function tick(world: WorldState, commands: readonly Command[] = []): Tick
   const events: SimEvent[] = []
   world.tick += 1
   // Systems run in a fixed order (D-018), starting with commands.
-  for (const command of commands) throw new Error(`Unknown command: ${String(command)}`)
+  if (commands.length > 0) throw new Error(`Unknown command: ${String(commands[0])}`)
   needsSystem(world, events)
   const percepts: Map<string, Percepts> = perceptionSystem(world)
   memorySystem(world, percepts, events)

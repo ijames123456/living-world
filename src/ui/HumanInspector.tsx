@@ -32,7 +32,7 @@ const TABS: { id: TabId; label: string }[] = [
 ]
 
 /** Arrow keys, Home and End move between tabs (WAI-ARIA tabs, automatic activation). */
-function onTabKeyDown(event: KeyboardEvent<HTMLDivElement>, tab: TabId, onTab: (tab: TabId) => void) {
+function onTabKeyDown(event: KeyboardEvent<HTMLButtonElement>, tab: TabId, onTab: (tab: TabId) => void) {
   const index = TABS.findIndex(({ id }) => id === tab)
   let next: number
   switch (event.key) {
@@ -55,10 +55,18 @@ function onTabKeyDown(event: KeyboardEvent<HTMLDivElement>, tab: TabId, onTab: (
   const id = TABS[next]?.id
   if (!id) return
   onTab(id)
-  event.currentTarget.querySelector<HTMLElement>(`#human-tab-${id}`)?.focus()
+  event.currentTarget.closest('[role="tablist"]')?.querySelector<HTMLElement>(`#human-tab-${id}`)?.focus()
 }
 
 const row = 'flex items-center justify-between gap-3'
+
+// A native <meter> (S6819); the fill colour is set through its vendor pseudo-elements.
+const METER_BASE =
+  'h-2 flex-1 appearance-none overflow-hidden rounded bg-slate-700 [&::-webkit-meter-bar]:h-2 [&::-webkit-meter-bar]:border-0 [&::-webkit-meter-bar]:bg-slate-700'
+const METER_OK =
+  '[&::-webkit-meter-optimum-value]:bg-emerald-500 [&::-webkit-meter-suboptimum-value]:bg-emerald-500 [&::-webkit-meter-even-less-good-value]:bg-emerald-500 [&::-moz-meter-bar]:bg-emerald-500'
+const METER_CRITICAL =
+  '[&::-webkit-meter-optimum-value]:bg-rose-500 [&::-webkit-meter-suboptimum-value]:bg-rose-500 [&::-webkit-meter-even-less-good-value]:bg-rose-500 [&::-moz-meter-bar]:bg-rose-500'
 
 /** Body of the Human Inspector panel. */
 export function HumanInspector({ humans, selectedId, onSelect, following, onFollow }: Readonly<Props>) {
@@ -103,12 +111,12 @@ function Details({
   humans,
   tab,
   onTab,
-}: {
+}: Readonly<{
   human: HumanView
   humans: HumanView[]
   tab: TabId
   onTab: (tab: TabId) => void
-}) {
+}>) {
   return (
     <>
       <h3 className="mb-0 mt-3 text-base font-semibold">{human.identity.name}</h3>
@@ -122,7 +130,6 @@ function Details({
       <div
         role="tablist"
         aria-label="ข้อมูลตัวละคร"
-        onKeyDown={(event) => onTabKeyDown(event, tab, onTab)}
         className="sticky top-0 z-10 -mx-3 mt-3 flex flex-nowrap gap-1 overflow-x-auto border-b border-slate-700 bg-slate-900 px-3 pb-2 pt-1"
       >
         {TABS.map(({ id, label }) => (
@@ -135,6 +142,7 @@ function Details({
             tabIndex={tab === id ? 0 : -1}
             aria-controls="human-tabpanel"
             onClick={() => onTab(id)}
+            onKeyDown={(event) => onTabKeyDown(event, tab, onTab)}
             className="shrink-0 cursor-pointer whitespace-nowrap rounded-md bg-slate-700 px-1.5 py-1 text-xs hover:bg-slate-600 aria-selected:bg-emerald-700 aria-selected:font-semibold"
           >
             {label}
@@ -171,10 +179,10 @@ function tabContent(tab: TabId, human: HumanView, humans: HumanView[]): ReactNod
 function Knowledge({
   knowledge,
   heard,
-}: {
+}: Readonly<{
   knowledge: HumanView['knowledge']
   heard: HumanView['heard']
-}) {
+}>) {
   const knows = (value: boolean) => (value ? 'รู้แล้ว' : 'ยังไม่รู้')
   return (
     <div className="space-y-0.5">
@@ -212,7 +220,7 @@ function Knowledge({
   )
 }
 
-function Needs({ human }: { human: HumanView }) {
+function Needs({ human }: Readonly<{ human: HumanView }>) {
   return (
     <div className="space-y-1">
       {(Object.keys(NEED_LABELS) as NeedKind[]).map((need) => {
@@ -220,19 +228,13 @@ function Needs({ human }: { human: HumanView }) {
         return (
           <div key={need} className={`${row} ${critical ? 'font-semibold text-rose-400' : ''}`}>
             <span className="w-28 shrink-0">{NEED_LABELS[need]}</span>
-            <div
-              role="meter"
+            <meter
               aria-label={NEED_LABELS[need]}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={Math.floor(human.needs[need])}
-              className="h-2 flex-1 overflow-hidden rounded bg-slate-700"
-            >
-              <div
-                className={`h-full ${critical ? 'bg-rose-500' : 'bg-emerald-500'}`}
-                style={{ width: `${Math.max(0, Math.min(100, human.needs[need]))}%` }}
-              />
-            </div>
+              min={0}
+              max={100}
+              value={Math.floor(human.needs[need])}
+              className={`${METER_BASE} ${critical ? METER_CRITICAL : METER_OK}`}
+            />
             <span className="w-8 text-right tabular-nums">{Math.floor(human.needs[need])}</span>
           </div>
         )
@@ -241,7 +243,7 @@ function Needs({ human }: { human: HumanView }) {
   )
 }
 
-function Personality({ personality }: { personality: HumanView['personality'] }) {
+function Personality({ personality }: Readonly<{ personality: HumanView['personality'] }>) {
   return (
     <div className="space-y-0.5">
       {(Object.keys(TRAIT_LABELS) as (keyof Traits)[]).map((trait) => (
@@ -254,7 +256,7 @@ function Personality({ personality }: { personality: HumanView['personality'] })
   )
 }
 
-function Relationships({ relationships }: { relationships: HumanView['relationships'] }) {
+function Relationships({ relationships }: Readonly<{ relationships: HumanView['relationships'] }>) {
   return (
     <>
       {relationships.length === 0 ? (
@@ -286,7 +288,10 @@ function Relationships({ relationships }: { relationships: HumanView['relationsh
   )
 }
 
-function Experiences({ experiences, humans }: { experiences: Experience[]; humans: HumanView[] }) {
+function Experiences({
+  experiences,
+  humans,
+}: Readonly<{ experiences: Experience[]; humans: HumanView[] }>) {
   const recent = experiences.slice(-RECENT_EXPERIENCES).reverse()
   const nameOf = (id: string) => humans.find((human) => human.id === id)?.identity.name ?? id
   return (

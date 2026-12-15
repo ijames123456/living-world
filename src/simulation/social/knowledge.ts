@@ -49,7 +49,7 @@ export function factCandidates(
   config: KnowledgeConfig,
 ): Candidate[] {
   const out: Candidate[] = []
-  const placeIds = Object.keys(memory.places).sort()
+  const placeIds = Object.keys(memory.places).sort(compareStrings)
 
   const shelters = placeIds.filter((id) => memory.places[id]!.kind === 'shelter')
   for (const id of shelters) {
@@ -126,7 +126,7 @@ export function chooseFact(
     roll -= weightOf(c)
     if (roll < 0) return c
   }
-  return candidates[candidates.length - 1]!
+  return candidates.at(-1)!
 }
 
 /**

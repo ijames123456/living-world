@@ -106,7 +106,7 @@ export type SimEvent = { tick: number; actors: string[] } & (
 )
 
 /** Outside influence on the world. V1 has none: the Creator only observes. */
-export type Command = never
+export type Command = never // NOSONAR S6564: named extension point that docs and V2 commands build on
 
 export interface TickResult {
   events: SimEvent[]
