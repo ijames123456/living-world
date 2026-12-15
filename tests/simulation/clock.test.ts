@@ -34,7 +34,9 @@ describe('SimulationClock', () => {
     clock.speed = 256
     let total = 0
     for (let i = 0; i < 30; i++) total += clock.advance(1000 / 30)
-    expect(total).toBe(256)
+    // 1000 / 30 is inexact in floating point, so allow one tick of rounding.
+    expect(total).toBeGreaterThanOrEqual(255)
+    expect(total).toBeLessThanOrEqual(256)
   })
 
   it('does not tick while paused and keeps its partial progress', () => {
