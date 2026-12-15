@@ -137,7 +137,7 @@ describe('knowledge boundary', () => {
       }
     }
     expect(violations).toEqual([])
-  }, 120_000)
+  }, process.env.CI_COVERAGE ? 600_000 : 120_000)
 })
 
 describe('long run', () => {
