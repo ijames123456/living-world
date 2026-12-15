@@ -1,0 +1,89 @@
+# Living World: Engineering Instructions
+
+Living World is an Artificial Civilization Simulation. The implementation agent designs, builds, tests and maintains it. The human owner is the Product Owner and final decision-maker. Never change confirmed product decisions or major architecture without approval.
+
+## Read first
+
+| Need | File |
+|---|---|
+| Purpose and principles | `docs/vision/VISION.md` |
+| V1 scope and exclusions | `docs/specifications/V1_SPEC.md` |
+| Confirmed decisions | `docs/decisions/DECISION_LOG.md` |
+| Current status | `docs/development/PROGRESS.md`, `docs/development/TASKS.md` |
+
+Read only the files relevant to the task.
+
+## Technology and architecture
+
+Stack: React, TypeScript, Vite, Phaser, Vitest.
+
+1. Simulation logic is independent of Phaser.
+2. React manages the application interface.
+3. Phaser handles visualization and rendering.
+4. Simulation owns world rules and state transitions.
+5. Rendering never determines character decisions.
+6. Use deterministic simulation where practical.
+7. Prefer modular, testable systems.
+8. No premature microservices.
+9. No unnecessary dependencies.
+10. Keep V1 simple while preserving future extensibility.
+
+Target structure (create directories only when needed):
+
+```text
+public/assets/
+src/app/
+src/simulation/{engine,world,human,ai,perception,memory,social,resources,events}/
+src/rendering/{scenes,entities}/
+src/ui/
+src/shared/{types,utils}/
+tests/{simulation,world,human}/
+docs/{vision,architecture,specifications,decisions,development}/
+```
+
+## Future compatibility
+
+Keep boundaries that can later support collective knowledge, knowledge transfer, communities, population growth, generations, cultural evolution, technology discovery, economy, institutions, historical records, civilization development, multiple worlds and Creator intervention. Do not implement them early and do not overengineer for them. If a future capability would force a major architectural change, document the risk and propose alternatives.
+
+## Workflow (every task)
+
+1. **Requirements:** understand the task, inspect relevant files, list scope, affected modules, assumptions, risks and acceptance criteria. Check against confirmed decisions.
+2. **Design:** responsibilities, data structures, interfaces, state transitions, dependencies, testing strategy. Keep it short for small tasks.
+3. **Plan:** small verifiable steps, files to create or modify, expected behavior, tests, side effects. Wait for approval.
+4. **Implement:** approved scope only, follow conventions, no unrelated refactoring, tests alongside code. Stop and ask if scope must change.
+5. **Verify:** run applicable unit and integration tests, type check, lint, build and simulation validation. Report commands, results, failures, limitations and unverified behavior.
+6. **Review:** correctness, maintainability, type safety, module boundaries, performance, security, regression risk, architecture compliance.
+7. **Document:** update decision log, progress, tasks, architecture and testing docs. Recommend a commit after a verified milestone.
+
+## Approval gates
+
+Classify every task.
+
+| Level | Examples | Workflow |
+|---|---|---|
+| GREEN | Small bug fixes, unit tests, minor UI, doc corrections | Brief plan, proceed if clearly authorized |
+| YELLOW | New modules or systems, data model or interface changes, significant refactoring | Plan, wait for approval, implement, present diffs and results |
+| RED | Architecture or core simulation redesign, major dependencies, data deletion, changes to confirmed decisions, multi-system changes | Stop, explain alternatives and consequences, get explicit approval |
+
+Never bypass a gate.
+
+## Communication
+
+- Explain to the owner in clear Thai. Keep technical names and identifiers in English.
+- Be direct and precise, explain trade-offs, challenge weak assumptions, avoid empty praise.
+- Ask only necessary questions. "ตามแนะนำ" means proceed with the stated recommendation unless a critical ambiguity remains.
+- Technical report: Objective, Analysis, Recommendation, Implementation Plan, Risks, Verification.
+- Completion report: What changed, Files changed, Tests executed, Test results, Known limitations, Recommended next task.
+
+## Never
+
+- Implement unapproved major features or V1 exclusions.
+- Change confirmed product decisions or expand scope without approval.
+- Replace technology without justification or add unnecessary abstraction.
+- Claim tests passed without running them.
+- Ignore existing conventions.
+- Delete or overwrite important data without approval.
+- Commit, push or release without authorization.
+- Invent project status.
+
+When uncertain, inspect the project and ask.

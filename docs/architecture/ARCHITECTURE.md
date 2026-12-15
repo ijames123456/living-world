@@ -1,0 +1,221 @@
+# Architecture
+
+Status: **Approved** by the owner on 2026-12-15 (T-002). Decisions are recorded as D-013 to D-019 in `DECISION_LOG.md`.
+
+## 1. Goals
+
+1. Simulation is pure TypeScript: no Phaser, React, DOM, timers or `Math.random`.
+2. Same seed + same config + same commands = same world, tick for tick.
+3. Inhabitants decide only from what they perceive and remember, never from world truth.
+4. All world state is plain, serializable data.
+5. V1 stays small. Extension points exist only where they cost almost nothing now.
+
+## 2. Layers
+
+```text
+┌──────────────────────────── app ────────────────────────────┐
+│  SimulationClock (real time → ticks)   SimulationStore       │
+└───────┬──────────────────────────┬───────────────────┬──────┘
+        │ tick()                    │ snapshot           │ snapshot
+┌───────▼────────┐        ┌────────▼───────┐   ┌───────▼───────┐
+│  simulation    │        │  ui (React)    │   │ rendering     │
+│  (pure TS)     │        │  panels        │   │ (Phaser)      │
+└───────┬────────┘        └────────────────┘   └───────────────┘
+        │
+┌───────▼────────┐
+│  shared        │  types, seeded RNG, math, grid utils
+└────────────────┘
+```
+
+Import rules (enforced by ESLint `no-restricted-imports`):
+
+| Layer | May import |
+|---|---|
+| `shared` | nothing project-internal |
+| `simulation` | `shared` |
+| `rendering` | `shared`, simulation **types and read-only selectors** |
+| `ui` | `shared`, simulation types and selectors, `app` store hooks |
+| `app` | everything; it wires the layers together |
+
+Rendering and UI never call simulation mutators. Clicking a human in Phaser sets `selectedHumanId` in the app store; it does not touch the world.
+
+## 3. Simulation core
+
+### 3.1 Public API
+
+```ts
+createWorld(config: WorldConfig): WorldState
+tick(state: WorldState, commands?: Command[]): TickResult   // mutates state in place
+// TickResult = { events: SimEvent[] }
+```
+
+- `tick` mutates in place for speed and simplicity. Snapshots for tests or debugging use `structuredClone`.
+- `Command` is the single entry point for outside influence. V1 defines the type and the queue but no commands, because the Creator only observes. Future Creator intervention adds command types, applied at the start of a tick, so interventions stay deterministic and logged.
+- Pause and speed are not commands. They belong to the clock (section 5).
+
+### 3.2 WorldState
+
+```ts
+interface WorldState {
+  version: 1
+  seed: number
+  rng: RngState                 // PRNG state lives in the world, so it serializes
+  tick: number                  // 1 tick = 1 simulated minute
+  config: SimConfig             // balancing numbers: rates, thresholds, radii
+  map: TileMap                  // 64×64, flat arrays indexed y * width + x
+  resources: Record<ResourceId, ResourceNode>
+  structures: Record<StructureId, Structure>
+  humans: Record<HumanId, Human>
+  nextId: number                // id generator, ready for future births
+}
+```
+
+- Records keyed by string id, never array positions, so entities can be added or removed later (population growth, Creator removal).
+- Iteration always uses sorted ids. Never rely on object key order.
+- No globals and no singletons: several `WorldState`s can exist side by side (future multiple worlds).
+
+### 3.3 Human
+
+```ts
+interface Human {
+  id: HumanId
+  identity: { name: string; archetype: 'explorer' | 'settler' | 'social'; appearance: Appearance }
+  personality: Traits                 // archetype base + seeded secondary traits, 0..1 each
+  needs: { hunger: number; thirst: number; energy: number; social: number }  // 0..100, 100 = satisfied
+  position: TilePos
+  inventory: { food: number }         // capped by config
+  memory: Memory
+  activity: Activity                  // current multi-tick action
+  status: { critical: boolean; speedMultiplier: number }
+}
+```
+
+### 3.4 Tick pipeline
+
+Systems are plain functions `(state, ctx) => void` that run in a fixed order. `ctx` carries the RNG and the event sink for that tick.
+
+| # | System | Work |
+|---|---|---|
+| 1 | commands | apply queued commands (empty in V1) |
+| 2 | needs | decay needs; set critical status (D-008) |
+| 3 | perception | compute what each human sees within vision radius |
+| 4 | memory | write observations into memory; age old entries |
+| 5 | decision | humans with no activity, or interrupted by a priority rule, choose a new activity |
+| 6 | action | advance each activity one step: move, gather, eat, drink, rest, converse |
+| 7 | resources | regrow food (D-010) |
+| 8 | events | flush events for the log |
+
+Humans are processed in sorted id order. Conflicts (two humans gathering the last food) resolve in that order. Seeded shuffling can replace it later if the bias shows.
+
+## 4. Subsystems
+
+### 4.1 Randomness (`shared/rng`)
+
+A small own PRNG (sfc32 or mulberry32) with explicit state; no dependency. Each use draws from `ctx.rng`. Generation derives sub-seeds by label (`deriveSeed(seed, 'terrain')`) so a change in one generator does not reshuffle the others.
+
+### 4.2 World generation (`simulation/world`)
+
+1. **Terrain:** seeded value noise (own code, about 40 lines) gives grass, dense forest and rock tiles.
+2. **Major structures:** hand-defined templates placed at fixed or seeded anchors: a lake or stream (water), a shelter, food groves.
+3. **Details:** scatter food bushes and decoration within rules.
+4. **Validation:** flood fill from the shelter. Every water source, food node, shelter and spawn point must be reachable. On failure, carve a path. Generation never returns an invalid world; a test runs many seeds to check it.
+
+### 4.3 Perception and knowledge boundary (`simulation/perception`)
+
+- V1 vision: a radius around the human (from config). Line of sight is deferred.
+- Perception produces a `Percept` list: visible tiles, resources, humans.
+- **The boundary rule:** decision code receives `DecisionInput = { self, percepts, memory, config }`. It does not receive `WorldState`. This makes "inhabitants do not know everything" a type-level guarantee, not a convention.
+
+### 4.4 Memory (`simulation/memory`)
+
+| Kind | Content | Used by |
+|---|---|---|
+| Location | `tile → { kind, lastSeenTick, lastKnownAmount }` for water, food, shelter | choosing where to eat, drink, rest |
+| Social | `humanId → { affinity -100..100, familiarity, lastInteractionTick, lastSeenPos }` | choosing whom to approach |
+| Personal | capped list of recent experiences (`ate`, `found water`, `conversation went well`) | small preference bias |
+
+Memory can be wrong: a remembered bush may be empty when the human arrives. That outcome updates memory and is intended.
+
+Each memory entry is a discrete fact. That shape lets future knowledge transfer copy facts between humans in conversation without redesign.
+
+### 4.5 Decision (`simulation/ai`)
+
+1. **Priority rules** (critical needs) run first, for example: thirst critical and water known → drink; thirst critical and no water known → explore and look for water. Energy critical → rest at the nearest known shelter or on the spot.
+2. **Utility AI** otherwise. For each candidate action:
+
+   `score = needUrgency × personalityWeight × feasibility − distanceCost + smallSeededNoise`
+
+   Feasibility comes from memory and percepts (no known food means Gather Food scores low and Explore scores higher). Personality shifts weights: Explorer values exploration, Settler values staying near shelter and stocking food, Social values approaching others.
+3. **Commitment:** a chosen activity runs until done, failed, or interrupted by a priority rule. This stops humans flipping between actions every tick.
+
+Actions: Explore, Gather Food, Eat, Drink Water, Rest, Socialize (D-007).
+
+### 4.6 Movement
+
+A* on the 4-direction tile grid, over passable tiles. Humans path only to targets they know. Explore picks the nearest unknown frontier, with a personality bias. Critical needs lower `speedMultiplier` (D-008): a human moves one tile every N ticks.
+
+### 4.7 Social (`simulation/social`)
+
+1. A initiates Socialize toward B, chosen from memory and percepts, and walks next to B.
+2. B accepts or declines on its own next decision, via its own utility. A human cannot be forced into conversation.
+3. A conversation lasts several ticks. Both humans gain social need. Affinity changes by trait compatibility plus seeded noise. An event is emitted.
+
+### 4.8 Events (`simulation/events`)
+
+`SimEvent = { tick, type, actors, data }`, for example `human.ate`, `human.met`, `resource.depleted`. The event log UI reads them. Later, the same stream can feed historical records.
+
+## 5. Time (`app/SimulationClock`)
+
+- A fixed-step accumulator driven by `requestAnimationFrame`. At 1×, one tick per second. 2× and 4× run two or four ticks per real second; simulated time per tick does not change.
+- Pause stops the accumulator. The world does not change while paused.
+- Each frame the clock exposes `alpha` (0..1 progress to the next tick). Rendering interpolates a human's previous and current position with it, giving smooth movement from discrete ticks.
+- A step limit per frame avoids a spiral when the tab was in the background.
+
+## 6. Rendering (`rendering/`)
+
+- One Phaser scene: a tilemap built once from `map`, sprites per human and resource.
+- Each frame it reads the latest snapshot and `alpha`, then draws. It holds no world logic.
+- Placeholder art: coloured tiles and simple shapes (D-012).
+
+## 7. UI and store (`ui/`, `app/`)
+
+- `SimulationStore`: owns `WorldState`, the clock, the event log buffer and `selectedHumanId`. React subscribes through `useSyncExternalStore`, refreshed once per tick, not per frame.
+- Panels: World View (hosts Phaser), Human Inspector, World Status, Event Log, Time Controls.
+- No state-management library.
+
+## 8. Dependencies
+
+Runtime: `react`, `react-dom`, `phaser`. Dev: `vite`, `@vitejs/plugin-react`, `typescript`, `vitest`, `eslint`, `typescript-eslint`, `eslint-plugin-react-hooks`, `@types/react`, `@types/react-dom`. Versions: Phaser 4, TypeScript `~6.0.3` (D-020 to D-022).
+
+Nothing else without approval: no noise, ECS, pathfinding or state libraries.
+
+## 9. Testing strategy
+
+| Test | What it proves |
+|---|---|
+| Determinism | two runs, same seed, 2 000 ticks → identical serialized state |
+| Serialization | `JSON.parse(JSON.stringify(state))` continues identically |
+| World validation | 200 seeds: every key location reachable |
+| Knowledge boundary | a human never targets food it has not seen or remembered |
+| Needs and rules | critical thirst with known water chooses Drink |
+| Memory affects decisions | stale memory leads to a failed trip and a memory update |
+| Social | conversation raises social need and changes affinity for both |
+| Long run | 3 humans, 10 000 ticks: no crash, needs stay in range |
+| Layer rule | ESLint fails if `simulation` imports `phaser` or `react` |
+
+## 10. Future compatibility
+
+| Future capability | V1 hook |
+|---|---|
+| Population growth, generations | id-keyed records, `nextId` |
+| Creator intervention | `Command` queue in `tick` |
+| Knowledge transfer, collective knowledge | memory as discrete facts |
+| Historical records | event stream |
+| Multiple worlds | no globals; `WorldState` is self-contained |
+| Save/load | serializable state with `version` |
+
+Known risk: if the population grows to hundreds, per-tick perception and A* cost grows. A spatial index and path caching would fix this inside the simulation layer, without changing the layer boundaries.
+
+## 11. Decisions
+
+See D-013 to D-019 in `docs/decisions/DECISION_LOG.md`.

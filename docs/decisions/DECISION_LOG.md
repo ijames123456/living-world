@@ -1,0 +1,28 @@
+# Decision Log
+
+Only the Product Owner can change a confirmed decision. Add new entries; do not rewrite old ones.
+
+| ID | Date | Decision |
+|---|---|---|
+| D-001 | 2026-12-15 | Civilization model: Artificial Civilization Simulation, focused on civilizations emerging from autonomous inhabitants. |
+| D-002 | 2026-12-15 | Hybrid Evolution: the world gives systems, conditions and constraints; inhabitants decide their own development. No mandatory progression or timeline; civilizations may diverge, discover, stagnate, regress or collapse. |
+| D-003 | 2026-12-15 | Unrestricted Origins: the Creator can start with one individual, independent groups, existing societies or civilizations, or custom conditions. Worlds need not share origins. |
+| D-004 | 2026-12-15 | God-like Creator: may observe, inspect internal states, change rules, create, modify or remove inhabitants, change the environment and intervene. Inhabitants are not necessarily aware of the Creator. Long-term capability; V1 only observes. |
+| D-005 | 2026-12-15 | Supervised Development: Claude Code engineers, the owner approves important plans first. ChatGPT may act as independent architecture and product advisor. AI plans are not automatically approved. |
+| D-006 | 2026-12-15 | Stack: React, TypeScript, Vite, Phaser, Vitest. |
+| D-007 | 2026-12-15 | Gathered food goes into a small inventory. Adds an `Eat` action to the V1 action list. |
+| D-008 | 2026-12-15 | No death in V1. Critical Hunger or Thirst drains Energy faster and slows movement. |
+| D-009 | 2026-12-15 | Shelter is a pre-placed structure; `Rest` inside it restores Energy faster. |
+| D-010 | 2026-12-15 | Food depletes and regrows over time; water does not run out. |
+| D-011 | 2026-12-15 | No save/load in V1. Worlds are recreated from a seed; state stays serializable. |
+| D-012 | 2026-12-15 | Use placeholder art in early V1. |
+| D-013 | 2026-12-15 | Layers `shared`, `simulation`, `rendering`, `ui`, `app` with the import rules of `ARCHITECTURE.md` section 2, enforced by ESLint. |
+| D-014 | 2026-12-15 | `tick` mutates `WorldState` in place; state stays serializable. |
+| D-015 | 2026-12-15 | Own seeded PRNG with its state in `WorldState`; no `Math.random` in simulation. |
+| D-016 | 2026-12-15 | Decision code receives `DecisionInput`, never `WorldState`. |
+| D-017 | 2026-12-15 | 2× and 4× run more ticks per real second; 1 tick is always 1 simulated minute. |
+| D-018 | 2026-12-15 | Fixed system order per tick; humans processed in sorted id order. |
+| D-019 | 2026-12-15 | Dependencies limited to the list in `ARCHITECTURE.md` section 8; anything else needs approval. |
+| D-020 | 2026-12-15 | TypeScript pinned to `~6.0.3` until `typescript-eslint` supports 7. |
+| D-021 | 2026-12-15 | Use Phaser 4. |
+| D-022 | 2026-12-15 | Add `@types/react` and `@types/react-dom` to the D-019 dependency list. |
