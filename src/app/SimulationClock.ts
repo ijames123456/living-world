@@ -1,10 +1,10 @@
-export type Speed = 1 | 2 | 4 | 8 | 16 | 32
+export type Speed = 1 | 2 | 4 | 8 | 16 | 32 | 64 | 128 | 256
 
-export const SPEEDS: readonly Speed[] = [1, 2, 4, 8, 16, 32]
+export const SPEEDS: readonly Speed[] = [1, 2, 4, 8, 16, 32, 64, 128, 256]
 
 const MS_PER_TICK = 1000
 /** Stops a long background pause from turning into a burst of ticks. */
-const MAX_TICKS_PER_ADVANCE = 8
+const MAX_TICKS_PER_ADVANCE = 32
 
 /** Turns elapsed real time into a number of simulation ticks (D-017). */
 export class SimulationClock {

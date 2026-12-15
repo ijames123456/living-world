@@ -26,7 +26,7 @@ export function TimeControls({ tick, paused, speed, onPause, onSpeed }: Props) {
       >
         {paused ? <Play size={16} aria-hidden /> : <Pause size={16} aria-hidden />}
       </button>
-      <div role="group" aria-label="ความเร็วเวลา" className="flex gap-1">
+      <div role="group" aria-label="ความเร็วเวลา" className="flex flex-wrap gap-1">
         {SPEEDS.map((value) => (
           <button
             type="button"
