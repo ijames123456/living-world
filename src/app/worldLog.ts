@@ -1,0 +1,117 @@
+import type { SimEvent, WorldState } from '../simulation/engine/types'
+import { getHeard, getKnowledge } from '../simulation/selectors'
+import type { SaveStore } from './saveGame'
+
+/** Dev-only world log (T-033, D-058). The server side is `tools/worldLog.ts`. */
+
+const TICKS_PER_DAY = 1440
+/** Browsers cap a keepalive body near 64 KiB, so a batch stays below it. */
+const MAX_BATCH_CHARS = 60_000
+
+export const WORLD_ID_RECORD = 'worldId'
+
+export type LogSender = (worldId: string, text: string) => void
+
+/** `crypto.randomUUID` exists only in secure contexts (https, localhost); `getRandomValues` works everywhere. */
+export function newWorldId(): string {
+  if (typeof crypto.randomUUID === 'function') return crypto.randomUUID()
+  const bytes = crypto.getRandomValues(new Uint8Array(16))
+  bytes[6] = (bytes[6]! & 0x0f) | 0x40
+  bytes[8] = (bytes[8]! & 0x3f) | 0x80
+  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
+}
+
+const loading = new WeakMap<SaveStore, Promise<string>>()
+
+async function readOrCreateWorldId(store: SaveStore): Promise<string> {
+  try {
+    const saved = await store.get(WORLD_ID_RECORD)
+    if (typeof saved === 'string') return saved
+    const id = newWorldId()
+    await store.put(WORLD_ID_RECORD, id)
+    return id
+  } catch {
+    return newWorldId()
+  }
+}
+
+/**
+ * The id saved beside the world, or a new one when there is none. Calls that overlap (React's
+ * StrictMode runs the boot effect twice) share one lookup, so they cannot make two ids.
+ */
+export function loadOrCreateWorldId(store: SaveStore): Promise<string> {
+  let pending = loading.get(store)
+  if (!pending) {
+    pending = readOrCreateWorldId(store)
+    loading.set(store, pending)
+    void pending.finally(() => loading.delete(store))
+  }
+  return pending
+}
+
+/** Never throws: a failed post only loses log lines. */
+export const postToDevServer: LogSender = (worldId, text) => {
+  void fetch(`/__worldlog/${worldId}`, { method: 'POST', body: text, keepalive: text.length < MAX_BATCH_CHARS }).catch(
+    () => undefined,
+  )
+}
+
+/**
+ * Collects a world's events and a daily summary as JSON lines and hands them to `send` in
+ * batches. The first line says how the world was made, so a reader can tell, for example,
+ * whether knowledge transfer was on.
+ */
+export function createWorldLog(worldId: string, world: WorldState, send: LogSender) {
+  let pending: string[] = []
+  let lastDay = Math.floor(world.tick / TICKS_PER_DAY)
+  const line = (value: object) => pending.push(JSON.stringify(value))
+
+  line({
+    type: 'world.header',
+    worldId,
+    loggedAt: new Date().toISOString(),
+    seed: world.seed,
+    tick: world.tick,
+    humans: Object.keys(world.humans).length,
+    knowledge: world.config.social.knowledge,
+  })
+
+  const summary = () => ({
+    type: 'world.daily',
+    day: Math.floor(world.tick / TICKS_PER_DAY) + 1,
+    tick: world.tick,
+    humans: Object.values(world.humans).map((human) => ({
+      id: human.id,
+      heard: getHeard(world, human).map(({ kind, fromId, heardTick, confidence }) => ({ kind, fromId, heardTick, confidence })),
+      explored: Number(getKnowledge(human).explored.toFixed(3)),
+    })),
+  })
+
+  const flush = () => {
+    if (pending.length === 0) return
+    let batch = ''
+    for (const text of pending) {
+      if (batch.length > 0 && batch.length + text.length > MAX_BATCH_CHARS) {
+        send(worldId, batch)
+        batch = ''
+      }
+      batch += `${text}\n`
+    }
+    send(worldId, batch)
+    pending = []
+  }
+
+  return {
+    /** Call after each run of ticks with the events it produced. */
+    record(events: readonly SimEvent[]) {
+      for (const event of events) line(event)
+      const day = Math.floor(world.tick / TICKS_PER_DAY)
+      if (day > lastDay) {
+        lastDay = day
+        line(summary())
+      }
+    },
+    flush,
+  }
+}

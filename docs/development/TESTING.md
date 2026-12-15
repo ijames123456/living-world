@@ -11,7 +11,7 @@ Vitest, Node environment. 18 files, 173 tests, about 90 s for the full run (2026
 | `npm test` | all tests (`vitest run`) |
 | `npm run build` | typecheck, then the Vite build |
 
-Before a milestone: all four, then a browser check (`npm run dev`, speed 32×, select a human, drag the map, Save and New world).
+Before a milestone: all four, then a browser check (`npm run dev`, speed 32×, select a human, drag the map, Save and New world). While `npm run dev` runs, each world writes `.logs/worlds/<worldId>.jsonl` (D-058): events, a daily summary, and a header with the knowledge config. The agent can read these instead of simulating. Logs unchanged for 24 h are deleted.
 
 ## Test files
 

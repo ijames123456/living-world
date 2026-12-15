@@ -4,3 +4,6 @@ coverage/
 *.log
 .env*
 .claude/worktrees/
+
+.logs/
+tsconfig.tsbuildinfo

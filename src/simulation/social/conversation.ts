@@ -1,6 +1,6 @@
 /** Invitations and conversations as they play out in the world (action phase). */
 import type { SimConfig } from '../engine/config'
-import type { Human, SimEvent, WorldState } from '../engine/types'
+import type { Human, SimEvent, ToldOutcome, WorldState } from '../engine/types'
 import { idle } from '../human/activity'
 import { knowHuman, remember } from '../memory/memory'
 import { affinityDelta, clampAffinity, compatibility } from './affinity'
@@ -205,7 +205,8 @@ function endConversation(
 
   const knowledge = social.knowledge
   const told = knowledge.enabled && fraction >= knowledge.minConversationFraction
-  const bonus: [number, number] = told ? shareKnowledge(world, initiator, partner, events) : [0, 0]
+  const outcomes: ToldOutcome[] = []
+  const bonus: [number, number] = told ? shareKnowledge(world, initiator, partner, events, outcomes) : [0, 0]
   pairs.forEach(([self, other], side) => {
     const known = knowHuman(self.memory, other.id, tick, other.position)
     const before = known.affinity
@@ -222,7 +223,7 @@ function endConversation(
     tick,
     type: 'human.conversed',
     actors: [initiator.id, partner.id],
-    data: { ticks, completed, affinityChange },
+    data: { ticks, completed, affinityChange, ...(told ? { told: outcomes as [ToldOutcome, ToldOutcome] } : {}) },
   })
   for (const [self, other] of pairs) {
     if (aimedAt(self, 'converse', other.id)) self.activity = idle(tick)
