@@ -32,7 +32,7 @@
 | T-026 | V2.0 step T5: Explore lure, enable the feature | YELLOW | Done |
 | T-027 | V2.0 step T6: UI (Inspector, Event Log) | YELLOW | Done |
 | T-028 | V2.0 step T7: balance run, tuning, docs, tag `v2.0` | YELLOW | Done (D-056, tag `v2.0` at `28f41c7`) |
-| T-029 | New Game screen, IndexedDB save, file export/import (D-055) | YELLOW | Implemented, awaiting owner review |
+| T-029 | New Game screen, IndexedDB save, file export/import (D-055) | YELLOW | Done (reviewed, merged in PRs 2 and 3) |
 | T-030 | Build shelter action (planned, not started; see plan below) | RED | Plan recorded, awaiting owner approval of scope |
 | T-031 | New archetype dimensions and 3 new archetypes (planned, not started; see plan below) | RED | Plan recorded, awaiting owner approval of scope |
 
