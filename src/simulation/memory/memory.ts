@@ -22,11 +22,34 @@ export interface HumanMemory {
   lastInteractionTick: number | null
 }
 
+/**
+ * A place another human told about (V2, D-053). Kept apart from `tiles` and `places`:
+ * hearsay never overwrites what the human saw itself.
+ */
+export interface HeardFact {
+  kind: Discovery
+  /** Drinking spot, bush tile, or shelter top-left. */
+  pos: TilePos
+  /** Food and shelter. */
+  placeId?: string
+  /** Shelter. */
+  size?: number
+  /** Provenance: heard from this human. */
+  fromId: string
+  heardTick: number
+  /** The speaker's last-seen tick for the fact (water: the tick of the conversation). */
+  seenTick: number
+  /** 0..1 at the time it was heard. */
+  confidence: number
+}
+
 export interface Memory {
   /** Same indexing as the map; null means never seen. */
   tiles: (Tile | null)[]
   places: Record<string, Place>
   humans: Record<string, HumanMemory>
+  /** Keyed by `factKey`. */
+  heard: Record<string, HeardFact>
   experiences: Experience[]
 }
 
@@ -35,6 +58,7 @@ export type Experience = { tick: number } & (
   | { type: 'ate' | 'drank' | 'found_empty'; placeId?: string }
   | { type: 'conversed'; withId: string; affinityChange: number }
   | { type: 'declined' | 'was_declined'; withId: string }
+  | { type: 'heard' | 'heard_confirmed' | 'heard_wrong'; fromId: string; what: Discovery }
 )
 
 export function remember(memory: Memory, experience: Experience, capacity: number): void {
@@ -47,6 +71,7 @@ export function createMemory(tileCount: number): Memory {
     tiles: new Array<Tile | null>(tileCount).fill(null),
     places: {},
     humans: {},
+    heard: {},
     experiences: [],
   }
 }

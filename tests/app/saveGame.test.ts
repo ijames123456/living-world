@@ -61,6 +61,40 @@ describe('saveGame', () => {
     expect(loadWorld(storage)).not.toBeNull()
   })
 
+  it('upgrades a schema 1 save instead of dropping it, and drops schema 0', () => {
+    const storage = fakeStorage()
+    const world = createWorld({ seed: 6 })
+    for (let i = 0; i < 100; i++) tick(world)
+    const old = structuredClone(world)
+    for (const human of Object.values(old.humans)) delete (human.memory as Partial<typeof human.memory>).heard
+    storage.setItem(SAVE_KEY, JSON.stringify({ schema: 1, world: old }))
+
+    const loaded = loadWorld(storage)!
+    expect(loaded).not.toBeNull()
+    for (const human of Object.values(loaded.humans)) expect(human.memory.heard).toEqual({})
+    expect(loaded).toEqual(world)
+    for (let i = 0; i < 50; i++) expect(tick(loaded).events).toEqual(tick(world).events)
+
+    storage.setItem(SAVE_KEY, JSON.stringify({ schema: 0, world: old }))
+    expect(loadWorld(storage)).toBeNull()
+  })
+
+  it('keeps heard facts through a save and load', () => {
+    const storage = fakeStorage()
+    const world = createWorld({ seed: 7 })
+    const human = Object.values(world.humans)[0]!
+    human.memory.heard['water:3,4'] = {
+      kind: 'water',
+      pos: { x: 3, y: 4 },
+      fromId: 'someone',
+      heardTick: 5,
+      seenTick: 5,
+      confidence: 0.6,
+    }
+    saveWorld(storage, world)
+    expect(loadWorld(storage)!.humans[human.id]!.memory.heard).toEqual(human.memory.heard)
+  })
+
   it('clears the save, and survives a storage that throws', () => {
     const storage = fakeStorage()
     saveWorld(storage, createWorld({ seed: 1 }))

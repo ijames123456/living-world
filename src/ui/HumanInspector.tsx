@@ -304,6 +304,12 @@ function describeExperience(experience: Experience, nameOf: (id: string) => stri
       return `ปฏิเสธการคุยกับ ${nameOf(experience.withId)}`
     case 'was_declined':
       return `ถูก ${nameOf(experience.withId)} ปฏิเสธการคุย`
+    case 'heard':
+      return `ได้ยินจาก ${nameOf(experience.fromId)} ว่ามี${DISCOVERY_LABELS[experience.what]}`
+    case 'heard_confirmed':
+      return `พบ${DISCOVERY_LABELS[experience.what]}ตามที่ ${nameOf(experience.fromId)} บอก`
+    case 'heard_wrong':
+      return `ไม่พบ${DISCOVERY_LABELS[experience.what]}ตามที่ ${nameOf(experience.fromId)} บอก`
   }
 }
 

@@ -8,7 +8,10 @@ export const SAVE_KEY = 'living-world:save:v1'
  * Raise this by one whenever the shape of `WorldState` changes (a field added,
  * removed or renamed). Older saves are then dropped instead of crashing the page.
  */
-export const SAVE_SCHEMA = 1
+export const SAVE_SCHEMA = 2
+
+/** Schema 1 saves have no `Memory.heard` (V2, D-053); they are upgraded, not dropped. */
+const OLDEST_UPGRADABLE_SCHEMA = 1
 
 interface SaveFile {
   schema: number
@@ -38,8 +41,10 @@ export function loadWorld(storage: SaveStorage): WorldState | null {
     const raw = storage.getItem(SAVE_KEY)
     if (raw === null) return null
     const file = JSON.parse(raw) as SaveFile | null
-    if (file === null || typeof file !== 'object' || file.schema !== SAVE_SCHEMA) return null
+    if (file === null || typeof file !== 'object') return null
+    if (file.schema !== SAVE_SCHEMA && file.schema !== OLDEST_UPGRADABLE_SCHEMA) return null
     const world = file.world
+    if (file.schema === OLDEST_UPGRADABLE_SCHEMA) upgradeFromSchema1(world)
     const valid =
       world !== null &&
       typeof world === 'object' &&
@@ -59,6 +64,15 @@ export function loadWorld(storage: SaveStorage): WorldState | null {
     return world
   } catch {
     return null
+  }
+}
+
+/** Adds what schema 2 needs. Leaves a shape it does not recognise alone: `runsCleanly` rejects it. */
+function upgradeFromSchema1(world: WorldState): void {
+  if (world === null || typeof world !== 'object') return
+  if (world.humans === null || typeof world.humans !== 'object') return
+  for (const human of Object.values(world.humans)) {
+    if (human?.memory && typeof human.memory === 'object') human.memory.heard ??= {}
   }
 }
 

@@ -110,7 +110,38 @@ export interface SimConfig {
      * `ai.roamRadius` (D-049).
      */
     lonelyHomeWeight: number
+    /** Knowledge transfer in conversation (V2, D-053). */
+    knowledge: KnowledgeConfig
   }
+}
+
+export interface KnowledgeConfig {
+  /** Off gives V1 behaviour exactly; used for A/B balance runs. */
+  enabled: boolean
+  /** Share of a conversation that must take place before facts are told. 1 = completed only. */
+  minConversationFraction: number
+  /** The speaker's choice weights per kind of fact. */
+  kindWeights: { water: number; food: number; shelter: number }
+  /** Freshest bushes the speaker considers. */
+  foodCandidates: number
+  /** A bush last seen longer ago than this is not told. */
+  maxFactAgeTicks: number
+  /** Hearsay entries kept per human. */
+  heardCapacity: number
+  /** Confidence at affinity 0. */
+  baseConfidence: number
+  /** Confidence added per affinity point. */
+  trustPerAffinity: number
+  /** Hearsay fades to 0 over this many ticks. */
+  forgetAfterTicks: number
+  /** Below this effective confidence Explore ignores the hearsay. */
+  minConfidence: number
+  /** Explore cost per tile of distance to the lure, times confidence. */
+  lurePerStep: number
+  /** Water hearsay within this many tiles of remembered water is redundant. */
+  sameWaterRadius: number
+  /** Listener affinity gained per new fact. */
+  affinityPerNewFact: number
 }
 
 export const DEFAULT_CONFIG: SimConfig = {
@@ -190,5 +221,21 @@ export const DEFAULT_CONFIG: SimConfig = {
     answerNoise: 0.1,
     busyPenalty: 0.1,
     lonelyHomeWeight: 1.2,
+    // First guesses, tuned in T-028 (V2 design, section 7). `enabled` stays false until T-026.
+    knowledge: {
+      enabled: false,
+      minConversationFraction: 1,
+      kindWeights: { water: 3, food: 2, shelter: 1 },
+      foodCandidates: 3,
+      maxFactAgeTicks: 1440,
+      heardCapacity: 8,
+      baseConfidence: 0.5,
+      trustPerAffinity: 0.004,
+      forgetAfterTicks: 2880,
+      minConfidence: 0.2,
+      lurePerStep: 0.5,
+      sameWaterRadius: 6,
+      affinityPerNewFact: 1,
+    },
   },
 }
