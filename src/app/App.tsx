@@ -8,19 +8,33 @@ import { HumanInspector } from '../ui/HumanInspector'
 import { Panel } from '../ui/Panel'
 import { TimeControls } from '../ui/TimeControls'
 import { WorldStatus } from '../ui/WorldStatus'
+import { clearSave, loadWorld, saveWorld } from './saveGame'
 import { SimulationStore, useSimulation } from './store'
 
-/** `?seed=123` in the URL picks the world. */
-function seedFromUrl(): number {
-  const seed = Number(new URLSearchParams(window.location.search).get('seed') ?? 1)
-  return Number.isSafeInteger(seed) ? seed : 1
+const AUTOSAVE_MS = 5000
+
+/** `?seed=123` in the URL picks a new world. Without it, the saved world loads. */
+function initialWorld() {
+  const param = new URLSearchParams(window.location.search).get('seed')
+  if (param === null) {
+    const saved = loadWorld(window.localStorage)
+    if (saved) return saved
+  }
+  const seed = Number(param ?? 1)
+  return createWorld({ seed: Number.isSafeInteger(seed) ? seed : 1 })
+}
+
+/** Drops the save and reloads without `?seed=`, so the default world starts. */
+function newWorld() {
+  clearSave(window.localStorage)
+  window.location.replace(window.location.pathname)
 }
 
 type PanelId = 'inspector' | 'status' | 'log'
 
 export function App() {
   const container = useRef<HTMLDivElement>(null)
-  const [store] = useState(() => new SimulationStore(createWorld({ seed: seedFromUrl() })))
+  const [store] = useState(() => new SimulationStore(initialWorld()))
   const snapshot = useSimulation(store)
   const [open, setOpen] = useState<Record<PanelId, boolean>>({
     inspector: true,
@@ -30,6 +44,21 @@ export function App() {
   const toggle = (id: PanelId) => setOpen((current) => ({ ...current, [id]: !current[id] }))
 
   useEffect(() => store.start(), [store])
+
+  useEffect(() => {
+    const save = () => saveWorld(window.localStorage, store.world)
+    const onHide = () => {
+      if (document.visibilityState === 'hidden') save()
+    }
+    const timer = window.setInterval(save, AUTOSAVE_MS)
+    document.addEventListener('visibilitychange', onHide)
+    window.addEventListener('pagehide', save)
+    return () => {
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', onHide)
+      window.removeEventListener('pagehide', save)
+    }
+  }, [store])
 
   useEffect(() => {
     const game = new Phaser.Game({
@@ -51,6 +80,15 @@ export function App() {
           <div className="pointer-events-auto flex max-w-full flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-slate-700 bg-slate-900/90 px-3 py-2 shadow-lg backdrop-blur">
             <h1 className="m-0 whitespace-nowrap text-base font-semibold">Living World</h1>
             <span className="whitespace-nowrap text-sm text-slate-400">Seed: {snapshot.seed}</span>
+            <button
+              type="button"
+              onClick={() => {
+                if (window.confirm('เริ่มโลกใหม่? ข้อมูลที่บันทึกไว้จะหาย')) newWorld()
+              }}
+              className="whitespace-nowrap rounded border border-slate-600 px-2 py-1 text-sm text-slate-200 hover:bg-slate-700"
+            >
+              โลกใหม่
+            </button>
             <TimeControls
               tick={snapshot.tick}
               paused={snapshot.paused}
