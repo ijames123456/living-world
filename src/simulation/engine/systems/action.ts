@@ -119,6 +119,10 @@ function workGatherWood(world: WorldState, human: Human, events: SimEvent[]): vo
     giveUp(world, human, events)
     return
   }
+  if (inventory.wood >= actions.woodInventoryCapacity) {
+    human.activity = idle(world.tick)
+    return
+  }
   activity.workTicks += 1
   if (activity.workTicks % actions.gatherWoodTicksPerUnit !== 0) return
   tree.amount -= 1

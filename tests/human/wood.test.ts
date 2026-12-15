@@ -52,6 +52,16 @@ describe('gathering wood (T-030a)', () => {
     expect(human.activity.kind).not.toBe('gather_wood')
   })
 
+  it('takes nothing when already at woodInventoryCapacity', () => {
+    const { world, human, tree } = choppingWorld(6)
+    human.inventory.wood = world.config.actions.woodInventoryCapacity
+    const before = tree.amount
+    for (let i = 0; i < DEFAULT_CONFIG.actions.gatherWoodTicksPerUnit * 3; i++) tick(world)
+    expect(human.inventory.wood).toBe(world.config.actions.woodInventoryCapacity)
+    expect(tree.amount).toBe(before)
+    expect(human.activity.kind).not.toBe('gather_wood')
+  })
+
   it('gives up at an empty tree and remembers it empty', () => {
     const { world, human, tree } = choppingWorld(5)
     tree.amount = 0
