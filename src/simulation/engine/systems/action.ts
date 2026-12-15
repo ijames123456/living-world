@@ -1,12 +1,12 @@
-import { neighbors4, toIndex } from '../../../shared/utils/grid'
+import { neighbors4, toIndex, type TilePos } from '../../../shared/utils/grid'
 import { idle } from '../../human/activity'
 import { move } from '../../human/movement'
 import { remember } from '../../memory/memory'
-import { listHumans, listStructures } from '../../selectors'
+import { listHumans } from '../../selectors'
 import { advanceConversation, advanceSocialize, endLongChase } from '../../social/conversation'
-import { contains } from '../../world/structures'
+import { blockArea, contains, siteFits } from '../../world/structures'
 import { wasDeclined } from './answers'
-import type { Human, SimEvent, WorldState } from '../types'
+import type { Human, SimEvent, Structure, WorldState } from '../types'
 
 /** Advances each activity one tick. This is where world truth decides what works. */
 export function actionSystem(world: WorldState, events: SimEvent[]): void {
@@ -74,6 +74,9 @@ function work(world: WorldState, human: Human, events: SimEvent[]): void {
       return
     case 'rest':
       workRest(world, human, events)
+      return
+    case 'build':
+      workBuild(world, human, events)
       return
   }
 }
@@ -146,13 +149,103 @@ function workEat(world: WorldState, human: Human, events: SimEvent[]): void {
 }
 
 function workRest(world: WorldState, human: Human, events: SimEvent[]): void {
-  const { needs, position } = human
+  const { activity, needs } = human
   const { actions } = world.config
   const { tick } = world
-  const sheltered = listStructures(world).some((s) => contains(s, position))
+  if (activity.workTicks === 0 && !enterShelter(world, human)) return
+  activity.workTicks += 1
+  const sheltered = activity.targetId !== null
   const gain = sheltered ? actions.restInShelterPerTick : actions.restOutsidePerTick
   needs.energy = Math.min(100, needs.energy + gain)
   if (needs.energy < actions.restUntil) return
   events.push({ tick, type: 'human.rested', actors: [human.id], data: { sheltered } })
+  human.activity = idle(tick)
+}
+
+/** The structure covering `tile`, if any. Structures never overlap. */
+function structureAt(world: WorldState, tile: TilePos): Structure | null {
+  for (const structure of Object.values(world.structures)) {
+    if (contains(structure, tile)) return structure
+  }
+  return null
+}
+
+/** Humans resting inside `shelterId` now. Only those past their first rest tick count. */
+function occupants(world: WorldState, shelterId: string, self: Human): number {
+  let count = 0
+  for (const other of Object.values(world.humans)) {
+    const { kind, workTicks, targetId } = other.activity
+    if (other !== self && kind === 'rest' && workTicks > 0 && targetId === shelterId) count++
+  }
+  return count
+}
+
+/**
+ * On the first tick of a rest (T-030b): a human standing in a shelter with room gets in and
+ * rests at the shelter rate; `targetId` then names the shelter, otherwise it is null and the
+ * human rests outside. Humans act in id order, so of two arriving at once the smaller id gets
+ * in first. A human turned away remembers the shelter as full. If that shelter was the one it
+ * came for, it stops, so that its next decision picks another shelter or rests outside, and
+ * false is returned.
+ */
+function enterShelter(world: WorldState, human: Human): boolean {
+  const { activity, memory } = human
+  const shelter = structureAt(world, human.position)
+  if (shelter && occupants(world, shelter.id, human) < world.config.shelterCapacity) {
+    activity.targetId = shelter.id
+    return true
+  }
+  if (shelter) {
+    const place = memory.places[shelter.id]
+    if (place) place.fullSeenTick = world.tick
+    if (activity.targetId === shelter.id) {
+      human.activity = idle(world.tick)
+      return false
+    }
+  }
+  activity.targetId = null
+  return true
+}
+
+/**
+ * Whether a shelter can be built on `site` now (T-030b): the world has fewer than
+ * `maxShelters`, the builder carries the wood and stands on the site, and every site tile is
+ * grass clear of other structures (with a one-tile gap), bushes and trees.
+ */
+function canBuild(world: WorldState, human: Human, site: TilePos): boolean {
+  const { config, map } = world
+  const area = { pos: site, size: config.shelterSize }
+  const structures = Object.values(world.structures)
+  if (structures.length >= config.maxShelters) return false
+  if (human.inventory.wood < config.actions.buildWoodCost || !contains(area, human.position)) return false
+  const blocked = new Set<number>()
+  for (const structure of structures) blockArea(blocked, map, structure, 1)
+  for (const resource of Object.values(world.resources)) {
+    if (resource.kind !== 'water' && contains(area, resource.pos)) return false
+  }
+  return siteFits(map, map.tiles, blocked, area)
+}
+
+/**
+ * Works on the site; after `buildWorkTicks` spends the wood and adds the shelter (T-030b).
+ * The builder knows the new shelter at once; others learn it by seeing it. A site that no
+ * longer fits, or a world already at `maxShelters`, ends the activity with nothing built.
+ */
+function workBuild(world: WorldState, human: Human, events: SimEvent[]): void {
+  const { activity, inventory, memory } = human
+  const { config, tick } = world
+  const site = activity.target!
+  if (!canBuild(world, human, site)) {
+    human.activity = idle(tick)
+    return
+  }
+  activity.workTicks += 1
+  if (activity.workTicks < config.actions.buildWorkTicks) return
+  inventory.wood -= config.actions.buildWoodCost
+  const id = `shelter-${world.nextId++}`
+  const pos = { ...site }
+  world.structures[id] = { id, kind: 'shelter', pos, size: config.shelterSize }
+  memory.places[id] = { kind: 'shelter', pos: { ...pos }, size: config.shelterSize, lastSeenTick: tick }
+  events.push({ tick, type: 'structure.built', actors: [human.id], data: { structureId: id, pos: { ...pos } } })
   human.activity = idle(tick)
 }

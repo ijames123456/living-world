@@ -2,7 +2,10 @@ import type { TilePos } from '../../shared/utils/grid'
 
 export interface Activity {
   /**
-   * `gather_wood`: walking to a tree and taking wood (T-030a). No utility score picks it yet.
+   * `gather_wood`: walking to a tree and taking wood (T-030a); picked only to build (T-030b).
+   * `build`: walking to a site and building a shelter there (T-030b); `target` is the site's top-left.
+   * `rest`: `targetId` is the shelter planned, and once resting the shelter the human got into,
+   * or null when resting outside (T-030b).
    * `socialize`: walking to the partner, or waiting for the partner's answer.
    * `converse`: the conversation is running.
    */
@@ -16,6 +19,7 @@ export interface Activity {
     | 'rest'
     | 'socialize'
     | 'converse'
+    | 'build'
   target: TilePos | null
   /**
    * The remembered place the activity is aimed at, if any.

@@ -34,6 +34,10 @@ export interface SimConfig {
   /** Wood a full tree holds. */
   woodCapacity: number
   shelterSize: number
+  /** Most shelters a world may hold, the first one included (T-030b). Building stops there. */
+  maxShelters: number
+  /** Most humans resting inside one shelter at a time (T-030b). */
+  shelterCapacity: number
   humanCount: number
   visionRadius: number
   tilesPerTick: number
@@ -64,6 +68,10 @@ export interface SimConfig {
     restInShelterPerTick: number
     restOutsidePerTick: number
     restUntil: number
+    /** Wood spent on one shelter (T-030b). */
+    buildWoodCost: number
+    /** Ticks of work on the site to finish one shelter. */
+    buildWorkTicks: number
   }
   foodRegrowTicks: number
   /** Ticks for a tree below capacity to regrow one unit of wood. */
@@ -80,6 +88,12 @@ export interface SimConfig {
      * `roamRadius + homeRangePerCuriosity * curiosity^2` are not explored (D-049).
      */
     homeRangePerCuriosity: number
+    /** Below this energy a human turned away from every near shelter plans to build one (T-030b). */
+    buildBelowEnergy: number
+    /** A new shelter's centre lies at most this far from a known shelter's centre. */
+    buildSiteRadius: number
+    /** How long a shelter the human was turned away from counts as full. */
+    fullShelterRecheckTicks: number
   }
   social: {
     /** No Socialize while the social need is above this. */
@@ -189,6 +203,8 @@ export const DEFAULT_CONFIG: SimConfig = {
   treeNearDistance: 28,
   woodCapacity: 3,
   shelterSize: 3,
+  maxShelters: 5,
+  shelterCapacity: 3,
   humanCount: 3,
   visionRadius: 6,
   tilesPerTick: 2,
@@ -219,6 +235,8 @@ export const DEFAULT_CONFIG: SimConfig = {
     restInShelterPerTick: 0.25,
     restOutsidePerTick: 0.2,
     restUntil: 95,
+    buildWoodCost: 3,
+    buildWorkTicks: 30,
   },
   foodRegrowTicks: 360,
   // One unit a simulated day: wood regrows much slower than food (T-030a, owner choice B).
@@ -228,6 +246,9 @@ export const DEFAULT_CONFIG: SimConfig = {
     maxShelterSteps: 25,
     roamRadius: 15,
     homeRangePerCuriosity: 250,
+    buildBelowEnergy: 70,
+    buildSiteRadius: 8,
+    fullShelterRecheckTicks: 720,
   },
   social: {
     seekBelow: 80,

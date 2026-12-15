@@ -14,11 +14,14 @@ export const LEGACY_SAVE_KEY = 'living-world:save:v1'
  * removed or renamed). Older saves are then dropped instead of crashing the page, unless
  * `OLDEST_UPGRADABLE_SCHEMA` covers them and `restoreWorld` upgrades them.
  */
-export const SAVE_SCHEMA = 4
+export const SAVE_SCHEMA = 5
 
 /**
- * Schemas 1 to 3 are upgraded, not dropped: 1 has no `Memory.heard` (V2, D-053); 2 may hold a
- * stale knowledge config; 1 to 3 have no wood trees and no `inventory.wood` (T-030a).
+ * Schemas 1 to 4 are upgraded, not dropped: 1 has no `Memory.heard` (V2, D-053); 2 may hold a
+ * stale knowledge config; 1 to 3 have no wood trees and no `inventory.wood` (T-030a). Schema 5
+ * (T-030b) adds the build config keys, activity `build`, built shelters and
+ * `Place.fullSeenTick`; a schema 4 save needs nothing but the config defaults, which
+ * `mergeConfig` gives every save. Older code drops a schema 5 save (one-way, D-061).
  */
 const OLDEST_UPGRADABLE_SCHEMA = 1
 

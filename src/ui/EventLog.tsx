@@ -45,6 +45,8 @@ function describe(event: SimEvent, nameOf: (id: string | undefined) => string): 
       const ending = completed ? '' : ' ก่อนถูกขัดจังหวะ'
       return `${self} สนทนากับ ${other} ${ticks} นาที${ending}`
     }
+    case 'structure.built':
+      return `${self} สร้างที่พักใหม่เสร็จแล้ว`
   }
 }
 

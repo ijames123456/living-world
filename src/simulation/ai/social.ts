@@ -140,6 +140,7 @@ export function answerInvitation(
   const busy =
     activity.kind === 'gather' ||
     activity.kind === 'gather_wood' ||
+    activity.kind === 'build' ||
     activity.kind === 'rest' ||
     (activity.kind === 'explore' && activity.seeking)
   const score =

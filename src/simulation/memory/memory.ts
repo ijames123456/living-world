@@ -4,7 +4,8 @@ import type { Percepts } from '../perception/perceive'
 
 /**
  * A remembered place. `tree` (T-030a) is stored but is not a `Discovery`: seeing one adds no
- * experience or event, and it is never told in conversation, until wood has a use (T-030b).
+ * experience or event, and it is never told in conversation. Telling trees is deferred
+ * (T-030b): it would add events and random draws.
  */
 export interface Place {
   kind: 'food' | 'shelter' | 'tree'
@@ -12,6 +13,11 @@ export interface Place {
   size?: number
   lastSeenTick: number
   lastKnownAmount?: number
+  /**
+   * Shelter: the last tick this human was turned away because it was full (T-030b). Seeing the
+   * shelter does not clear it: who rests inside cannot be seen from outside.
+   */
+  fullSeenTick?: number
 }
 
 /** What one human knows about another. */
@@ -111,8 +117,10 @@ export function observe(
   if (seesWater && !knewWater) discoveries.push('water')
 
   for (const { id, pos, size } of percepts.shelters) {
-    if (!memory.places[id]) discoveries.push('shelter')
+    const known = memory.places[id]
+    if (!known) discoveries.push('shelter')
     memory.places[id] = { kind: 'shelter', pos, size, lastSeenTick: tick }
+    if (known?.fullSeenTick !== undefined) memory.places[id].fullSeenTick = known.fullSeenTick
   }
   for (const { id, pos, amount } of percepts.food) {
     if (!memory.places[id]) discoveries.push('food')

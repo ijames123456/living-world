@@ -28,8 +28,14 @@ export interface WorldView {
 
 const centre = (tile: number) => (tile + 0.5) * TILE_PIXELS
 
+/** Shelter colour (placeholder art). */
+const SHELTER_COLOUR = 0x8b5a2b
+
 export class WorldScene extends Phaser.Scene {
   private readonly view: WorldView
+  private structureLayer!: Phaser.GameObjects.Graphics
+  /** Structures drawn last time; the layer is redrawn only when this changes. */
+  private drawnStructures = -1
   private foodLayer!: Phaser.GameObjects.Graphics
   private humanLayer!: Phaser.GameObjects.Graphics
   private readonly drag = new DragTracker()
@@ -41,6 +47,7 @@ export class WorldScene extends Phaser.Scene {
 
   create(): void {
     this.drawTerrain()
+    this.structureLayer = this.add.graphics()
     this.foodLayer = this.add.graphics()
     this.humanLayer = this.add.graphics()
     this.setUpCamera()
@@ -83,6 +90,7 @@ export class WorldScene extends Phaser.Scene {
   }
 
   update(): void {
+    this.drawStructures()
     this.drawFood()
     this.humanLayer.clear()
     for (const human of listHumans(this.view.world)) {
@@ -114,7 +122,7 @@ export class WorldScene extends Phaser.Scene {
   /**
    * Terrain never changes, so it is drawn once into a texture with one pixel per
    * tile and scaled up. A graphics object with every tile would be redrawn each
-   * frame, which is too slow on a large map.
+   * frame, which is too slow on a large map. Structures have their own layer.
    */
   private drawTerrain(): void {
     const { map } = this.view.world
@@ -127,11 +135,23 @@ export class WorldScene extends Phaser.Scene {
     for (let y = 0; y < map.height; y++) {
       for (let x = 0; x < map.width; x++) fill(TILE_COLOURS[getTile(map, x, y)], x, y, 1)
     }
-    for (const structure of listStructures(this.view.world)) {
-      fill(0x8b5a2b, structure.pos.x, structure.pos.y, structure.size)
-    }
     texture.refresh()
     this.add.image(0, 0, 'terrain').setOrigin(0, 0).setScale(TILE_PIXELS)
+  }
+
+  /**
+   * Humans build shelters (T-030b), so structures have their own layer. Structures are only
+   * added, never moved or removed, so it is redrawn only when their number changes.
+   */
+  private drawStructures(): void {
+    const structures = listStructures(this.view.world)
+    if (structures.length === this.drawnStructures) return
+    this.drawnStructures = structures.length
+    this.structureLayer.clear()
+    this.structureLayer.fillStyle(SHELTER_COLOUR)
+    for (const { pos, size } of structures) {
+      this.structureLayer.fillRect(pos.x * TILE_PIXELS, pos.y * TILE_PIXELS, size * TILE_PIXELS, size * TILE_PIXELS)
+    }
   }
 
   /**

@@ -176,6 +176,44 @@ describe('saveGame', () => {
     }
   })
 
+  it('keeps built shelters, full-shelter memory and a build in progress (T-030b)', async () => {
+    const store = fakeStore()
+    const sim = structuredClone(DEFAULT_CONFIG)
+    sim.humanCount = 30
+    const world = createWorld({ seed: 2, sim })
+    // Seed 2 with 30 humans finishes a new shelter at tick 338.
+    for (let i = 0; i < 400; i++) tick(world)
+    expect(Object.keys(world.structures).length).toBeGreaterThan(1)
+    const remembersFull = Object.values(world.humans).some((human) =>
+      Object.values(human.memory.places).some((place) => place.fullSeenTick !== undefined),
+    )
+    expect(remembersFull).toBe(true)
+    expect(await saveWorld(store, world)).toBe(true)
+    const loaded = (await loadWorld(store))!
+    expect(loaded).toEqual(world)
+    for (let i = 0; i < 100; i++) expect(tick(loaded).events).toEqual(tick(world).events)
+    expect(loaded).toEqual(world)
+  })
+
+  it('upgrades a schema 4 save: build config keys take the defaults (T-030b)', async () => {
+    const store = fakeStore()
+    const world = createWorld({ seed: 9 })
+    for (let i = 0; i < 100; i++) tick(world)
+    const old = structuredClone(world)
+    const config = old.config as unknown as Record<string, Record<string, unknown>>
+    delete config.maxShelters
+    delete config.shelterCapacity
+    delete config.actions!.buildWoodCost
+    delete config.actions!.buildWorkTicks
+    delete config.ai!.buildBelowEnergy
+    delete config.ai!.buildSiteRadius
+    delete config.ai!.fullShelterRecheckTicks
+    store.data.set(SAVE_RECORD, { schema: 4, world: old })
+    const loaded = (await loadWorld(store))!
+    expect(loaded).toEqual(world)
+    for (let i = 0; i < 50; i++) expect(tick(loaded).events).toEqual(tick(world).events)
+  })
+
   it('keeps heard facts through a save and load', async () => {
     const store = fakeStore()
     const world = createWorld({ seed: 7 })

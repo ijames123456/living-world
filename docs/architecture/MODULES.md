@@ -22,10 +22,10 @@ What each module does in V1. The design and the reasons are in `ARCHITECTURE.md`
 | `engine/systems/perception.ts` | Runs `perceive` for each human. |
 | `engine/systems/memory.ts` | Writes percepts into memory. |
 | `engine/systems/decision.ts` | Chooses a new activity for humans that need one. |
-| `engine/systems/action.ts` | Advances each activity one step: move, gather, gather wood, eat, drink, rest, converse. |
+| `engine/systems/action.ts` | Advances each activity one step: move, gather, gather wood, eat, drink, rest (shelter capacity), converse, build (D-061). |
 | `engine/systems/answers.ts` | Holds a decline for one tick and writes it in the action phase (D-046). |
 | `engine/systems/resources.ts` | Regrows food (D-010) and wood (D-060). |
-| `world/terrain.ts`, `structures.ts`, `validate.ts` | Terrain, lakes, shelter and groves; reachability check and path carving. |
+| `world/terrain.ts`, `structures.ts`, `validate.ts` | Terrain, lakes, shelter and groves; build sites (`buildSites`, `siteFits`, `blockArea`, D-061); reachability check and path carving. |
 | `world/trees.ts` | Picks wood tree tiles with its own random stream (D-060). |
 | `human/createHumans.ts` | Explorer, Settler and Social with seeded secondary traits. |
 | `human/activity.ts`, `movement.ts` | Activity kinds and interpolated tile movement. |
@@ -36,7 +36,7 @@ What each module does in V1. The design and the reasons are in `ARCHITECTURE.md`
 | `ai/priority.ts` | Priority rules for critical needs. |
 | `ai/utility.ts` | Utility AI for ordinary activities, including walking home when lonely (D-049). |
 | `ai/explore.ts` | Frontier choice with the home range by curiosity (D-049) and roaming (D-035). |
-| `ai/search.ts`, `targets.ts` | Path search over remembered tiles; choice of food, water and shelter targets; `treeRoute` and `gatherWoodPlan` (not used by any score yet, D-060). |
+| `ai/search.ts`, `targets.ts` | Path search over remembered tiles; choice of food, water and shelter targets (skipping shelters believed full); `treeRoute`, `gatherWoodPlan` (D-060); `buildAnchors` and `buildPlan` (D-061). |
 | `ai/social.ts` | Partner choice and the answer to an invitation (D-045, D-046). |
 | `social/knowledge.ts` | Which fact each side tells, and storing it in the listener. |
 | `social/conversation.ts`, `affinity.ts`, `pairs.ts` | Invitation, chase, conversation and affinity changes. |

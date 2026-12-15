@@ -19,6 +19,15 @@ function hash(text: string): string {
  */
 const V2_KEYS = new Set(['heard', 'knowledge'])
 
+/*
+ * T-030b (D-061) retook all five hashes. Behaviour did not change for these seeds: positions,
+ * needs, activity kinds, inventories, events and the RNG state matched tick by tick over 4000
+ * ticks before and after (seeds 1, 2 and 7, default config). The saved state did change: the
+ * config has the build keys, and a resting human's activity now counts `workTicks` and names
+ * the shelter it got into in `targetId`. Before T-030b: 3965484 and 8ee164e3 (V1 run),
+ * fcee35a1, 47fd0a9e and 1f45c3b1 (default run).
+ */
+
 /**
  * Wood (T-030a, D-060) is left out the same way: its config keys, `inventory.wood`, the tree
  * resources and remembered trees. The hashes were NOT retaken for T-030a, so they prove that
@@ -62,17 +71,17 @@ function defaultRunHash(seed: number, ticks: number): string {
 
 describe('golden run', () => {
   it.each([
-    [1, '3965484'],
-    [2, '8ee164e3'],
+    [1, '69f52e1f'],
+    [2, 'a1c5ec75'],
   ])('seed %i gives the same world after 1500 ticks as before V2 (after D-054)', (seed, expected) => {
     expect(runHash(seed, 1500)).toBe(expected)
   })
 
-  // Taken on main at 94191ea, before wood existed (T-030a): the whole world, knowledge on.
+  // Taken on main at 94191ea, before wood existed (T-030a), retaken for T-030b: the whole world, knowledge on.
   it.each([
-    [1, 'fcee35a1'],
-    [2, '47fd0a9e'],
-    [7, '1f45c3b1'],
+    [1, '359e3bdc'],
+    [2, 'a02a1539'],
+    [7, '8aff2c29'],
   ])('seed %i with the default config gives the same world after 3000 ticks as before wood', (seed, expected) => {
     expect(defaultRunHash(seed, 3000)).toBe(expected)
   })
