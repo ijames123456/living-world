@@ -7,6 +7,7 @@ import {
   EMPTY_BUSH,
   WOOD_TREE,
   facingOf,
+  notDrawn,
   shelterTile,
   terrainTile,
 } from '../art/sprites'
@@ -40,8 +41,7 @@ interface HumanSprite {
 
 export class WorldScene extends Phaser.Scene {
   private readonly view: WorldView
-  /** Structures drawn last time; new ones are added only when this changes. */
-  private drawnStructures = 0
+  private readonly drawnStructures = new Set<string>()
   private readonly resourceImages = new Map<string, Phaser.GameObjects.Image>()
   private readonly humanSprites = new Map<string, HumanSprite>()
   private selectionRing!: Phaser.GameObjects.Graphics
@@ -161,13 +161,10 @@ export class WorldScene extends Phaser.Scene {
     tilemap.createLayer(0, tileset, 0, 0)
   }
 
-  /**
-   * Humans build shelters (T-030b). Structures are only added, never moved or removed,
-   * so only the ones past the last drawn count are new.
-   */
+  /** Humans build shelters (T-030b). Structures are only added, never moved or removed. */
   private drawStructures(): void {
-    const structures = listStructures(this.view.world)
-    for (const { pos, size } of structures.slice(this.drawnStructures)) {
+    for (const { id, pos, size } of notDrawn(listStructures(this.view.world), this.drawnStructures)) {
+      this.drawnStructures.add(id)
       for (let dy = 0; dy < size; dy++) {
         for (let dx = 0; dx < size; dx++) {
           const x = centre(pos.x + dx)
@@ -176,7 +173,6 @@ export class WorldScene extends Phaser.Scene {
         }
       }
     }
-    this.drawnStructures = structures.length
   }
 
   /** Bushes and wood trees change: an emptied bush loses its berries, a tree leaves a stump. */

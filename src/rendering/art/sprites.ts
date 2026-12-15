@@ -46,6 +46,14 @@ export function shelterTile(dx: number, dy: number, size: number): number {
   return SHELTER[part(dy, size)]![part(dx, size)]!
 }
 
+/**
+ * The items not drawn yet, by id: a new id can sort before an old one (`shelter-100`
+ * before `shelter-99`), so a count of drawn items would not find it.
+ */
+export function notDrawn<T extends { id: string }>(items: readonly T[], drawn: ReadonlySet<string>): T[] {
+  return items.filter((item) => !drawn.has(item.id))
+}
+
 /** Ground picture of a map tile. Grass varies by position only, so it never flickers. */
 export function terrainTile(tile: Tile, x: number, y: number): number {
   if (tile === 'water') return COMPOSED.water

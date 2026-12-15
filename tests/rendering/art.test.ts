@@ -11,7 +11,7 @@ import {
   humanGrid,
   type PixelGrid,
 } from '../../src/rendering/art/pixels'
-import { COMPOSED, facingOf, shelterTile, terrainTile } from '../../src/rendering/art/sprites'
+import { COMPOSED, facingOf, notDrawn, shelterTile, terrainTile } from '../../src/rendering/art/sprites'
 
 const humans = FACINGS.flatMap((facing) =>
   Array.from({ length: WALK_FRAMES }, (_, step): [string, PixelGrid] => [`${facing} ${step}`, humanGrid(facing, step)]),
@@ -38,6 +38,11 @@ describe('picture choice', () => {
 
   it('uses the corners and the door of the shelter', () => {
     expect([shelterTile(0, 0, 3), shelterTile(2, 0, 3), shelterTile(1, 2, 3)]).toEqual([52, 54, 85])
+  })
+
+  it('finds a new structure whose id sorts before a drawn one', () => {
+    const structures = [{ id: 'shelter-100' }, { id: 'shelter-99' }]
+    expect(notDrawn(structures, new Set(['shelter-99']))).toEqual([{ id: 'shelter-100' }])
   })
 
   it('faces the way of the step and keeps it when still', () => {
