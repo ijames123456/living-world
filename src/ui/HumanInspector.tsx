@@ -1,4 +1,5 @@
 import { Crosshair } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
 import type { HumanView } from '../app/store'
 import type { Experience, NeedKind, Traits } from '../simulation/engine/types'
 import {
@@ -20,11 +21,21 @@ interface Props {
   onFollow: (following: boolean) => void
 }
 
-const heading = 'mb-1 mt-3 text-xs font-semibold uppercase tracking-wide text-slate-400'
+type TabId = 'needs' | 'knowledge' | 'personality' | 'relationships' | 'experiences'
+
+const TABS: { id: TabId; label: string }[] = [
+  { id: 'needs', label: 'ความต้องการ' },
+  { id: 'knowledge', label: 'ความรู้' },
+  { id: 'personality', label: 'บุคลิก' },
+  { id: 'relationships', label: 'ความสัมพันธ์' },
+  { id: 'experiences', label: 'ประสบการณ์' },
+]
+
 const row = 'flex items-center justify-between gap-3'
 
 /** Body of the Human Inspector panel. */
 export function HumanInspector({ humans, selectedId, onSelect, following, onFollow }: Props) {
+  const [tab, setTab] = useState<TabId>('needs')
   const selected = humans.find((human) => human.id === selectedId)
   return (
     <div>
@@ -52,7 +63,7 @@ export function HumanInspector({ humans, selectedId, onSelect, following, onFoll
         </button>
       </div>
       {selected ? (
-        <Details human={selected} humans={humans} />
+        <Details human={selected} humans={humans} tab={tab} onTab={setTab} />
       ) : (
         <p className="mb-0 mt-3 text-slate-400">เลือกตัวละครจากปุ่มด้านบนหรือคลิกบนแผนที่</p>
       )}
@@ -60,8 +71,17 @@ export function HumanInspector({ humans, selectedId, onSelect, following, onFoll
   )
 }
 
-function Details({ human, humans }: { human: HumanView; humans: HumanView[] }) {
-  const knows = (value: boolean) => (value ? 'รู้แล้ว' : 'ยังไม่รู้')
+function Details({
+  human,
+  humans,
+  tab,
+  onTab,
+}: {
+  human: HumanView
+  humans: HumanView[]
+  tab: TabId
+  onTab: (tab: TabId) => void
+}) {
   return (
     <>
       <h3 className="mb-0 mt-3 text-base font-semibold">{human.identity.name}</h3>
@@ -72,69 +92,118 @@ function Details({ human, humans }: { human: HumanView; humans: HumanView[] }) {
         {human.activity.reason === 'priority' && ' · เร่งด่วน'}
       </p>
       <p className="m-0">อาหารในกระเป๋า: {human.inventory.food}</p>
-      <h4 className={heading}>ความรู้</h4>
-      <div className="space-y-0.5">
-        <div className={row}>
-          <span>สำรวจแผนที่แล้ว</span>
-          <span className="tabular-nums">{Math.floor(human.knowledge.explored * 100)}%</span>
-        </div>
-        <div className={row}>
-          <span>แหล่งน้ำ</span>
-          <span>{knows(human.knowledge.water)}</span>
-        </div>
-        <div className={row}>
-          <span>ที่พัก</span>
-          <span>{knows(human.knowledge.shelter)}</span>
-        </div>
-        <div className={row}>
-          <span>พุ่มอาหารที่รู้จัก</span>
-          <span className="tabular-nums">{human.knowledge.food}</span>
-        </div>
-      </div>
-      <h4 className={heading}>ความต้องการ</h4>
-      <div className="space-y-1">
-        {(Object.keys(NEED_LABELS) as NeedKind[]).map((need) => {
-          const critical = human.status.critical.includes(need)
-          return (
-            <div key={need} className={`${row} ${critical ? 'font-semibold text-rose-400' : ''}`}>
-              <span className="w-28 shrink-0">{NEED_LABELS[need]}</span>
-              <div
-                role="meter"
-                aria-label={NEED_LABELS[need]}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={Math.floor(human.needs[need])}
-                className="h-2 flex-1 overflow-hidden rounded bg-slate-700"
-              >
-                <div
-                  className={`h-full ${critical ? 'bg-rose-500' : 'bg-emerald-500'}`}
-                  style={{ width: `${Math.max(0, Math.min(100, human.needs[need]))}%` }}
-                />
-              </div>
-              <span className="w-8 text-right tabular-nums">{Math.floor(human.needs[need])}</span>
-            </div>
-          )
-        })}
-      </div>
-      <h4 className={heading}>บุคลิก</h4>
-      <div className="space-y-0.5">
-        {(Object.keys(TRAIT_LABELS) as (keyof Traits)[]).map((trait) => (
-          <div key={trait} className={row}>
-            <span>{TRAIT_LABELS[trait]}</span>
-            <span className="tabular-nums">{Math.round(human.personality[trait] * 100)}%</span>
-          </div>
+      <div role="tablist" aria-label="ข้อมูลตัวละคร" className="mt-3 flex flex-wrap gap-1">
+        {TABS.map(({ id, label }) => (
+          <button
+            type="button"
+            role="tab"
+            key={id}
+            id={`human-tab-${id}`}
+            aria-selected={tab === id}
+            aria-controls="human-tabpanel"
+            onClick={() => onTab(id)}
+            className="cursor-pointer rounded-md bg-slate-700 px-2 py-1 text-xs hover:bg-slate-600 aria-selected:bg-emerald-600 aria-selected:font-semibold"
+          >
+            {label}
+          </button>
         ))}
       </div>
-      <Relationships relationships={human.relationships} />
-      <Experiences experiences={human.experiences} humans={humans} />
+      <div
+        role="tabpanel"
+        id="human-tabpanel"
+        aria-labelledby={`human-tab-${tab}`}
+        className="mt-2"
+      >
+        {tabContent(tab, human, humans)}
+      </div>
     </>
+  )
+}
+
+function tabContent(tab: TabId, human: HumanView, humans: HumanView[]): ReactNode {
+  switch (tab) {
+    case 'needs':
+      return <Needs human={human} />
+    case 'knowledge':
+      return <Knowledge knowledge={human.knowledge} />
+    case 'personality':
+      return <Personality personality={human.personality} />
+    case 'relationships':
+      return <Relationships relationships={human.relationships} />
+    case 'experiences':
+      return <Experiences experiences={human.experiences} humans={humans} />
+  }
+}
+
+function Knowledge({ knowledge }: { knowledge: HumanView['knowledge'] }) {
+  const knows = (value: boolean) => (value ? 'รู้แล้ว' : 'ยังไม่รู้')
+  return (
+    <div className="space-y-0.5">
+      <div className={row}>
+        <span>สำรวจแผนที่แล้ว</span>
+        <span className="tabular-nums">{Math.floor(knowledge.explored * 100)}%</span>
+      </div>
+      <div className={row}>
+        <span>แหล่งน้ำ</span>
+        <span>{knows(knowledge.water)}</span>
+      </div>
+      <div className={row}>
+        <span>ที่พัก</span>
+        <span>{knows(knowledge.shelter)}</span>
+      </div>
+      <div className={row}>
+        <span>พุ่มอาหารที่รู้จัก</span>
+        <span className="tabular-nums">{knowledge.food}</span>
+      </div>
+    </div>
+  )
+}
+
+function Needs({ human }: { human: HumanView }) {
+  return (
+    <div className="space-y-1">
+      {(Object.keys(NEED_LABELS) as NeedKind[]).map((need) => {
+        const critical = human.status.critical.includes(need)
+        return (
+          <div key={need} className={`${row} ${critical ? 'font-semibold text-rose-400' : ''}`}>
+            <span className="w-28 shrink-0">{NEED_LABELS[need]}</span>
+            <div
+              role="meter"
+              aria-label={NEED_LABELS[need]}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.floor(human.needs[need])}
+              className="h-2 flex-1 overflow-hidden rounded bg-slate-700"
+            >
+              <div
+                className={`h-full ${critical ? 'bg-rose-500' : 'bg-emerald-500'}`}
+                style={{ width: `${Math.max(0, Math.min(100, human.needs[need]))}%` }}
+              />
+            </div>
+            <span className="w-8 text-right tabular-nums">{Math.floor(human.needs[need])}</span>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+function Personality({ personality }: { personality: HumanView['personality'] }) {
+  return (
+    <div className="space-y-0.5">
+      {(Object.keys(TRAIT_LABELS) as (keyof Traits)[]).map((trait) => (
+        <div key={trait} className={row}>
+          <span>{TRAIT_LABELS[trait]}</span>
+          <span className="tabular-nums">{Math.round(personality[trait] * 100)}%</span>
+        </div>
+      ))}
+    </div>
   )
 }
 
 function Relationships({ relationships }: { relationships: HumanView['relationships'] }) {
   return (
     <>
-      <h4 className={heading}>ความสัมพันธ์</h4>
       {relationships.length === 0 ? (
         <p className="m-0 text-slate-400">ยังไม่เคยพบใคร</p>
       ) : (
@@ -169,7 +238,6 @@ function Experiences({ experiences, humans }: { experiences: Experience[]; human
   const nameOf = (id: string) => humans.find((human) => human.id === id)?.identity.name ?? id
   return (
     <>
-      <h4 className={heading}>ประสบการณ์ล่าสุด</h4>
       {recent.length === 0 ? (
         <p className="m-0 text-slate-400">ยังไม่มีประสบการณ์</p>
       ) : (
