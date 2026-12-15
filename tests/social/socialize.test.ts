@@ -466,7 +466,10 @@ describe('knowledge boundary', () => {
   it('keeps looking past unreachable nearer humans for a reachable one', () => {
     const memory = grassMemory()
     // A wall of water at x = 12 cuts off everyone to the east.
-    for (let y = 0; y < 64; y++) memory.tiles[toIndex({ width: 64, height: 64 }, { x: 12, y })] = 'water'
+    const { mapSize } = DEFAULT_CONFIG
+    for (let y = 0; y < mapSize; y++) {
+      memory.tiles[toIndex({ width: mapSize, height: mapSize }, { x: 12, y })] = 'water'
+    }
     const input = handInput(
       [
         seenHuman('human-1', { x: 13, y: 10 }),
