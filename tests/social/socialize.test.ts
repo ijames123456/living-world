@@ -139,6 +139,40 @@ describe('conversation', () => {
     expect(a.memory.humans[b.id]!.lastInteractionTick).toBe(done.tick)
   })
 
+  it('ends the conversation once when both humans leave for critical needs in the same tick', () => {
+    const { world, a, b } = pairWorld()
+    resting(world, b)
+    run(world, 200, has('human.conversation_started'))
+    run(world, 3)
+    const before = [a.needs.social, b.needs.social]
+    a.needs.thirst = 10
+    b.needs.thirst = 10
+    const events = run(world, 30)
+
+    const ended = events.filter((e) => e.type === 'human.conversed')
+    expect(ended).toHaveLength(1)
+    const done = ended[0]!
+    if (done.type !== 'human.conversed') throw new Error('unreachable')
+    expect(done.actors).toEqual([a.id, b.id])
+    expect(done.data.completed).toBe(false)
+    expect(done.data.ticks).toBeGreaterThan(0)
+    expect(done.data.ticks).toBeLessThan(world.config.social.conversationTicks)
+    const [ab, ba] = [a.memory.humans[b.id]!, b.memory.humans[a.id]!]
+    expect(ab.affinity).toBeCloseTo(done.data.affinityChange[0])
+    expect(ba.affinity).toBeCloseTo(done.data.affinityChange[1])
+    expect(ab.familiarity).toBeGreaterThan(0)
+    expect(ab.familiarity).toBeLessThan(5)
+    expect(ba.familiarity).toBe(ab.familiarity)
+    expect(ab.lastInteractionTick).toBe(done.tick)
+    expect(ba.lastInteractionTick).toBe(done.tick)
+    expect(before[0]).toBeGreaterThan(30)
+    expect(before[1]).toBeGreaterThan(30)
+    for (const human of [a, b]) {
+      expect(human.activity.kind).not.toBe('converse')
+      expect(human.memory.experiences.filter((x) => x.type === 'conversed')).toHaveLength(1)
+    }
+  })
+
   it('turns a mutual invitation into one conversation led by the lower id', () => {
     const { world, a, b } = pairWorld()
     const events = run(world, 200, has('human.conversed'))

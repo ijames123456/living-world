@@ -125,10 +125,13 @@ describe('knowledge boundary', () => {
       for (let t = 0; t < 3000; t++) {
         tick(world)
         for (const human of listHumans(world)) {
-          const { target, targetId } = human.activity
+          const { kind, target, targetId } = human.activity
           const unknownTile = target && human.memory.tiles[toIndex(world.map, target)] === null
-          const unknownPlace = targetId && !human.memory.places[targetId]
-          if (unknownTile || unknownPlace) violations.push(`seed ${seed} tick ${t} ${human.id}`)
+          // Socialize and converse aim at a remembered human, everything else at a place.
+          const aimsAtHuman = kind === 'socialize' || kind === 'converse'
+          const known = aimsAtHuman ? human.memory.humans : human.memory.places
+          const unknownTarget = targetId && !known[targetId]
+          if (unknownTile || unknownTarget) violations.push(`seed ${seed} tick ${t} ${human.id}`)
         }
       }
     }

@@ -52,6 +52,8 @@ export function advanceSocialize(world: WorldState, human: Human, events: SimEve
       startedTick: tick,
     }
     events.push({ tick, type: 'human.conversation_started', actors, data: {} })
+    // The first conversation tick is this one, so a started conversation always has ticks.
+    advanceConversation(world, human, events)
     return
   }
   if (declined) {
