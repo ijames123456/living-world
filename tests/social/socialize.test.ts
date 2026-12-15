@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { HEAVY_TEST_TIMEOUT } from '../heavyTimeout'
 import { createRng } from '../../src/shared/rng/rng'
 import { floodFill, toIndex, type TilePos } from '../../src/shared/utils/grid'
 import type { DecisionInput } from '../../src/simulation/ai/decide'
@@ -598,7 +597,7 @@ describe('whole simulation', () => {
     }
     expect(violations).toEqual([])
     expect(conversations).toBeGreaterThan(0)
-  }, HEAVY_TEST_TIMEOUT)
+  }, 120_000)
 
   // On a 64 x 64 map the humans meet often enough to talk within the run.
   it('is deterministic with social behavior active, including after serialization', () => {

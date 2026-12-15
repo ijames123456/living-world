@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { HEAVY_TEST_TIMEOUT } from '../heavyTimeout'
 import { distance, toIndex } from '../../src/shared/utils/grid'
 import { createWorld } from '../../src/simulation/engine/createWorld'
 import { resourceSystem } from '../../src/simulation/engine/systems/resources'
@@ -138,7 +137,7 @@ describe('knowledge boundary', () => {
       }
     }
     expect(violations).toEqual([])
-  }, HEAVY_TEST_TIMEOUT)
+  }, 120_000)
 })
 
 describe('long run', () => {

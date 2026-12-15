@@ -15,10 +15,5 @@ export default defineConfig({
   test: {
     include: ['tests/**/*.test.ts'],
     testTimeout: 60_000,
-    coverage: {
-      provider: 'v8',
-      include: ['src/simulation/**/*.ts', 'src/shared/**/*.ts'],
-      reporter: ['text-summary', 'lcov'],
-    },
   },
 })

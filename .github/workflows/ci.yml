@@ -35,40 +35,6 @@ jobs:
       - run: npm ci
       - run: npm test
 
-  coverage:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      # On PRs the slow coverage run happens only when coverage-related files change.
-      - id: changes
-        run: |
-          if [ "$GITHUB_EVENT_NAME" = "push" ]; then
-            echo "run=true" >> "$GITHUB_OUTPUT"
-          elif git diff --name-only "origin/$GITHUB_BASE_REF...HEAD" | grep -Eq '^(vite\.config\.ts|package(-lock)?\.json|tests/)'; then
-            echo "run=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "run=false" >> "$GITHUB_OUTPUT"
-          fi
-      - if: steps.changes.outputs.run == 'true'
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - if: steps.changes.outputs.run == 'true'
-        run: npm ci
-      - if: steps.changes.outputs.run == 'true'
-        run: npm run test:coverage
-        env:
-          VITE_CI_COVERAGE: "1"
-      - if: steps.changes.outputs.run == 'true'
-        uses: actions/upload-artifact@v4
-        with:
-          name: coverage
-          path: coverage/lcov.info
-
   build:
     runs-on: ubuntu-latest
     steps:
