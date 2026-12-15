@@ -13,8 +13,10 @@ import { NewGameDialog } from './NewGameDialog'
 import { toSimConfig, type NewGameOptions } from './newGameOptions'
 import { createSaver, exportWorld, importWorld, indexedDbStore, loadWorld, migrateLegacySave } from './saveGame'
 import { SimulationStore, useSimulation } from './store'
+import { createWorldLog, loadOrCreateWorldId, newWorldId, postToDevServer, WORLD_ID_RECORD } from './worldLog'
 
 const AUTOSAVE_MS = 5000
+const WORLD_LOG_FLUSH_MS = 2000
 const REVOKE_DELAY_MS = 10_000
 
 const seedParam = new URLSearchParams(window.location.search).get('seed')
@@ -48,16 +50,20 @@ type PanelId = 'inspector' | 'status' | 'log'
 
 export function App() {
   const [store, setStore] = useState<SimulationStore | null>(null)
+  const [worldId, setWorldId] = useState<string | null>(null)
   const [booted, setBooted] = useState(false)
   const [dialogOpen, setDialogOpen] = useState(false)
 
   useEffect(() => {
     let alive = true
-    void bootWorld().then((world) => {
+    void bootWorld().then(async (world) => {
+      // A `?seed=` world is a test world: it gets a fresh id and never touches the saved one.
+      const id = world && autosaveEnabled ? await loadOrCreateWorldId(db) : newWorldId()
       if (!alive) return
       if (world) {
         activeStore = new SimulationStore(world)
         setStore(activeStore)
+        setWorldId(id)
       } else setDialogOpen(true)
       setBooted(true)
     })
@@ -66,11 +72,31 @@ export function App() {
     }
   }, [])
 
+  // Dev only: copy every event of this world to `.logs/worlds/<id>.jsonl` (T-033).
+  useEffect(() => {
+    if (!import.meta.env.DEV || !store || !worldId) return
+    const log = createWorldLog(worldId, store.world, postToDevServer)
+    const removeSink = store.addEventSink(log.record)
+    const timer = window.setInterval(log.flush, WORLD_LOG_FLUSH_MS)
+    window.addEventListener('pagehide', log.flush)
+    return () => {
+      removeSink()
+      window.clearInterval(timer)
+      window.removeEventListener('pagehide', log.flush)
+      log.flush()
+    }
+  }, [store, worldId])
+
   const replaceWorld = (world: WorldState) => {
     const next = new SimulationStore(world)
     activeStore = next
-    if (autosaveEnabled) void saver.save(world)
+    const id = newWorldId()
+    if (autosaveEnabled) {
+      void saver.save(world)
+      void db.put(WORLD_ID_RECORD, id).catch(() => undefined)
+    }
     setStore(next)
+    setWorldId(id)
     setDialogOpen(false)
   }
 
