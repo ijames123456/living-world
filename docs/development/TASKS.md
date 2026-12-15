@@ -33,7 +33,7 @@
 | T-027 | V2.0 step T6: UI (Inspector, Event Log) | YELLOW | Done |
 | T-028 | V2.0 step T7: balance run, tuning, docs, tag `v2.0` | YELLOW | Done (D-056, tag `v2.0` at `28f41c7`) |
 | T-029 | New Game screen, IndexedDB save, file export/import (D-055) | YELLOW | Done (reviewed, merged in PRs 2 and 3) |
-| T-030 | Build shelter action: T-030a wood, T-030b build and capacity, T-030c no starting shelter and random spawn (see plan below) | RED | T-030a (D-061, PR 12), T-030b (D-062, PR 15) and T-030c (D-063, PR 18) done and merged into `main`; review fixes on `fix/t030-review`; social contact without a starting shelter needs an owner decision |
+| T-030 | Build shelter action: T-030a wood, T-030b build and capacity, T-030c no starting shelter and random spawn (see plan below) | RED | T-030a (D-061, PR 12), T-030b (D-062, PR 15) and T-030c (D-063, PR 18) done and merged into `main`; review fixes on `fix/t030-review`; social contact without a starting shelter partly improved by clustered spawn (D-065, `feat/spawn-cluster`, not merged) |
 | T-031 | New archetype dimensions and 3 new archetypes (planned, not started; see plan below) | RED | Plan recorded, awaiting owner approval of scope |
 | T-032 | Stale knowledge config in old saves, `SAVE_SCHEMA` 3 (D-057) | GREEN | Done, merged (PR 4) |
 | T-033 | Dev world log per world id, pruned after 24 h (D-058) | YELLOW | Done, merged (PR 8) |
