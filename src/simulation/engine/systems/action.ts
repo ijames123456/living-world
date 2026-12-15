@@ -3,7 +3,7 @@ import { idle } from '../../human/activity'
 import { move } from '../../human/movement'
 import { remember } from '../../memory/memory'
 import { listHumans, listStructures } from '../../selectors'
-import { advanceConversation, advanceSocialize } from '../../social/conversation'
+import { advanceConversation, advanceSocialize, endLongChase } from '../../social/conversation'
 import { contains } from '../../world/structures'
 import type { Human, SimEvent, WorldState } from '../types'
 
@@ -12,6 +12,8 @@ export function actionSystem(world: WorldState, events: SimEvent[]): void {
   for (const human of listHumans(world)) {
     if (human.activity.kind === 'gather' && seenEmpty(human)) {
       giveUp(world, human, events)
+    } else if (endLongChase(world, human)) {
+      continue
     } else if (human.activity.path.length > 0) {
       move(human, world.config.tilesPerTick)
     } else {

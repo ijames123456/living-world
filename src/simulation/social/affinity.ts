@@ -12,7 +12,8 @@ export function compatibility(a: Traits, b: Traits): number {
 
 /**
  * Affinity change for one side of a conversation. Compatible pairs grow closer and
- * incompatible ones apart, in proportion to how much of the conversation took place.
+ * incompatible ones apart. Both that change and the seeded noise scale with how much
+ * of the conversation took place, so a short interrupted one changes little either way.
  */
 export function affinityDelta(
   compat: number,
@@ -22,7 +23,7 @@ export function affinityDelta(
 ): number {
   const fraction = Math.min(1, ticks / conversationTicks)
   const noise = (nextFloat(rng) * 2 - 1) * affinityNoise
-  return affinityPerConversation * (2 * compat - 1) * fraction + noise
+  return (affinityPerConversation * (2 * compat - 1) + noise) * fraction
 }
 
 export const clampAffinity = (value: number) => Math.min(100, Math.max(-100, value))

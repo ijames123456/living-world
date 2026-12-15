@@ -1,19 +1,42 @@
 /** Invitations and conversations as they play out in the world (action phase). */
-import type { TilePos } from '../../shared/utils/grid'
 import type { Human, SimEvent, WorldState } from '../engine/types'
 import { idle } from '../human/activity'
 import { knowHuman, remember } from '../memory/memory'
 import { affinityDelta, clampAffinity, compatibility } from './affinity'
-
-/** Orders ids like `human-2` before `human-10`. */
-export function compareIds(a: string, b: string): number {
-  return a.length - b.length || (a < b ? -1 : a > b ? 1 : 0)
-}
-
-export const manhattan = (a: TilePos, b: TilePos) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y)
+import { compareIds, manhattan } from './pairs'
 
 const aimedAt = (human: Human, kind: Human['activity']['kind'], id: string) =>
   human.activity.kind === kind && human.activity.targetId === id
+
+/** The partner recorded declining this initiator during this tick's decision phase. */
+function declinedThisTick(partner: Human, initiatorId: string, tick: number): boolean {
+  const { experiences } = partner.memory
+  for (let i = experiences.length - 1; i >= 0 && experiences[i]!.tick === tick; i--) {
+    const experience = experiences[i]!
+    if (experience.type === 'declined' && experience.withId === initiatorId) return true
+  }
+  return false
+}
+
+/** Ends the initiator's Socialize without an answer and leaves the partner alone for a while. */
+function giveUp(world: WorldState, human: Human, partner: Human): void {
+  knowHuman(human.memory, partner.id, world.tick, partner.position).lastInteractionTick = world.tick
+  human.activity = idle(world.tick)
+}
+
+/**
+ * Ends a Socialize whose initiator is still walking after `maxChaseTicks`, so that a
+ * partner who keeps moving away is not chased forever. Returns whether it ended.
+ */
+export function endLongChase(world: WorldState, human: Human): boolean {
+  const { activity } = human
+  if (activity.kind !== 'socialize' || activity.path.length === 0) return false
+  if (world.tick - activity.startedTick <= world.config.social.maxChaseTicks) return false
+  const partner = world.humans[activity.targetId!]
+  if (partner) giveUp(world, human, partner)
+  else human.activity = idle(world.tick)
+  return true
+}
 
 /**
  * The initiator has stopped next to the partner: invite once, then wait for the answer.
@@ -30,8 +53,7 @@ export function advanceSocialize(world: WorldState, human: Human, events: SimEve
   const actors = [human.id, partner.id]
   const adjacent = manhattan(human.position, partner.position) === 1
   const accepted = aimedAt(partner, 'converse', human.id)
-  const declined =
-    !accepted && partner.memory.humans[human.id]?.lastInteractionTick === tick
+  const declined = !accepted && declinedThisTick(partner, human.id, tick)
 
   if (activity.workTicks === 0) {
     // In a mutual invitation the lower id walks over and invites; the higher id waits.
@@ -68,9 +90,8 @@ export function advanceSocialize(world: WorldState, human: Human, events: SimEve
     return
   }
   if (activity.workTicks > world.config.social.answerTimeoutTicks) {
-    // No answer: give up quietly and leave the partner alone for a while.
-    knowHuman(human.memory, partner.id, tick, partner.position).lastInteractionTick = tick
-    human.activity = idle(tick)
+    // No answer: give up quietly.
+    giveUp(world, human, partner)
   }
 }
 

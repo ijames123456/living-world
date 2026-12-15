@@ -5,13 +5,15 @@ import type { DecisionInput } from '../../src/simulation/ai/decide'
 import { answerInvitation, socializeTargets } from '../../src/simulation/ai/social'
 import { DEFAULT_CONFIG } from '../../src/simulation/engine/config'
 import { createWorld } from '../../src/simulation/engine/createWorld'
+import { actionSystem } from '../../src/simulation/engine/systems/action'
 import { tick } from '../../src/simulation/engine/tick'
 import type { Human, SimEvent, WorldState } from '../../src/simulation/engine/types'
 import { idle, type Activity } from '../../src/simulation/human/activity'
 import { createMemory, type Memory } from '../../src/simulation/memory/memory'
 import type { Percepts } from '../../src/simulation/perception/perceive'
 import { listHumans } from '../../src/simulation/selectors'
-import { compatibility } from '../../src/simulation/social/affinity'
+import { affinityDelta, compatibility } from '../../src/simulation/social/affinity'
+import { manhattan } from '../../src/simulation/social/pairs'
 
 const SOCIAL_TYPES = [
   'human.invited',
@@ -188,7 +190,109 @@ describe('conversation', () => {
   })
 })
 
+/** `human` already on its way to `partner` as initiator, starting this tick. */
+function socializing(world: WorldState, human: Human, partner: Human, workTicks = 0): void {
+  human.activity = {
+    ...idle(world.tick),
+    kind: 'socialize',
+    target: { ...human.position },
+    targetId: partner.id,
+    seeking: true,
+    workTicks,
+  }
+}
+
+describe('socialize hardening', () => {
+  it('does not invite again after following a partner who stepped away', () => {
+    const { world, a, b } = pairWorld()
+    resting(world, b)
+    // a has already invited b (workTicks > 0); b is now four tiles away.
+    socializing(world, a, b, 2)
+    const events = run(world, 50, has('human.conversation_started'))
+
+    expect(social(events).map((e) => e.type)).toEqual(['human.conversation_started'])
+  })
+
+  it('gives up chasing a partner who keeps moving away', () => {
+    const { world, a, b } = pairWorld()
+    resting(world, b)
+    const reached = floodFill(world.map, a.position, (p) => {
+      return world.map.tiles[toIndex(world.map, p)] === 'grass'
+    })
+    const grass: TilePos[] = []
+    for (let y = 0; y < world.map.height; y++) {
+      for (let x = 0; x < world.map.width; x++) {
+        if (reached[toIndex(world.map, { x, y })]) grass.push({ x, y })
+      }
+    }
+    socializing(world, a, b)
+    const startedTick = world.tick
+    const { maxChaseTicks } = world.config.social
+    const events: SimEvent[] = []
+    for (let i = 0; i < maxChaseTicks + 10 && a.activity.kind === 'socialize'; i++) {
+      events.push(...tick(world).events)
+      // b steps to another tile three steps from a, never letting a arrive beside it.
+      b.position = {
+        ...grass.find(
+          (p) => manhattan(p, a.position) === 3 && (p.x !== b.position.x || p.y !== b.position.y),
+        )!,
+      }
+    }
+
+    expect(a.activity.kind).not.toBe('socialize')
+    expect(world.tick - startedTick).toBe(maxChaseTicks + 1)
+    expect(a.memory.humans[b.id]!.lastInteractionTick).toBe(world.tick)
+    expect(social(events)).toEqual([])
+  })
+
+  it('records no decline for an invitation whose initiator turned away this tick', () => {
+    const { world, a, b } = pairWorld()
+    resting(world, b)
+    b.position = { x: a.position.x + 1, y: a.position.y }
+    b.needs.social = 100
+    b.personality.sociability = 0.1
+    socializing(world, a, b)
+    // a (lower id, decides first) leaves for water before b answers.
+    a.needs.thirst = 10
+    const events = run(world, 1)
+
+    expect(a.activity).toMatchObject({ kind: 'drink', reason: 'priority' })
+    expect(social(events)).toEqual([])
+    expect(b.memory.experiences.filter((x) => x.type === 'declined')).toEqual([])
+    expect(b.memory.humans[a.id]?.lastInteractionTick ?? null).toBeNull()
+  })
+
+  it('does not read a timeout in a mutual invitation as a decline', () => {
+    const { world, a, b } = pairWorld()
+    b.position = { x: a.position.x + 1, y: a.position.y }
+    // Both invite each other; a, acting first, runs out of patience in this action phase.
+    socializing(world, a, b, world.config.social.answerTimeoutTicks)
+    socializing(world, b, a)
+    world.tick += 1
+    const events: SimEvent[] = []
+    actionSystem(world, events)
+
+    expect(a.activity.kind).toBe('idle')
+    expect(a.memory.humans[b.id]!.lastInteractionTick).toBe(world.tick)
+    expect(events.filter((e) => e.type === 'human.declined')).toEqual([])
+    expect(b.memory.experiences.filter((x) => x.type === 'was_declined')).toEqual([])
+  })
+})
+
 describe('affinity', () => {
+  it('scales the noise with the share of the conversation that took place', () => {
+    const { social } = DEFAULT_CONFIG
+    const rng = createRng(3)
+    // Compatibility 0.5 leaves only the noise.
+    const short = Array.from({ length: 200 }, () => Math.abs(affinityDelta(0.5, 1, social, rng)))
+    const full = Array.from({ length: 200 }, () =>
+      Math.abs(affinityDelta(0.5, social.conversationTicks, social, rng)),
+    )
+    const bound = social.affinityNoise / social.conversationTicks
+    expect(Math.max(...short)).toBeLessThanOrEqual(bound)
+    expect(Math.max(...full)).toBeGreaterThan(bound)
+  })
+
   it('rates identical traits as fully compatible and opposite ones as not', () => {
     const t = { curiosity: 0.2, sociability: 0.8, diligence: 0.5, caution: 1 }
     const opposite = { curiosity: 1, sociability: 0, diligence: 0.5, caution: 0 }
@@ -263,6 +367,18 @@ describe('knowledge boundary', () => {
       { memory },
     )
     expect(socializeTargets(input).map((t) => t.id)).toEqual(['human-3', 'human-10'])
+  })
+
+  it('searches routes only to the nearest few free humans, ties by id', () => {
+    const input = handInput([
+      seenHuman('human-9', { x: 15, y: 10 }),
+      seenHuman('human-2', { x: 10, y: 14 }),
+      seenHuman('human-7', { x: 12, y: 10 }),
+      seenHuman('human-12', { x: 10, y: 13 }),
+      seenHuman('human-3', { x: 10, y: 7 }),
+    ])
+    expect(DEFAULT_CONFIG.social.maxCandidates).toBe(3)
+    expect(socializeTargets(input).map((t) => t.id)).toEqual(['human-3', 'human-7', 'human-12'])
   })
 
   it('cannot reach a partner across unknown tiles', () => {
