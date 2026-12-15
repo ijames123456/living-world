@@ -57,15 +57,27 @@ export interface SimConfig {
     seekBelow: number
     /** Further than this, a partner is not worth walking to. */
     maxApproachSteps: number
+    /** Most reachable partners weighed when choosing whom to approach, nearest first. */
+    maxCandidates: number
+    /** Most route searches spent finding those partners in one decision. */
+    maxRouteSearches: number
     /** How long an initiator waits next to the partner for an answer. */
     answerTimeoutTicks: number
+    /**
+     * Longest an initiator keeps walking after a partner: ticks since the Socialize began,
+     * less ticks spent waiting for an answer. A partner who keeps moving away is then
+     * left alone for a while. The check runs in the action phase while walking, so the
+     * initiator gives up on the first walking tick past the limit, which can be a tick or
+     * so later than the limit itself.
+     */
+    maxChaseTicks: number
     /** Length of a completed conversation. */
     conversationTicks: number
     /** Social need gained per conversation tick, for each side. */
     gainPerTick: number
     /** Affinity change per conversation at full trait compatibility. */
     affinityPerConversation: number
-    /** Largest seeded random change added to the affinity change, either way. */
+    /** Largest seeded random change added to the affinity change of a full conversation, either way. */
     affinityNoise: number
     /** Familiarity gained per conversation. */
     familiarityPerConversation: number
@@ -131,7 +143,10 @@ export const DEFAULT_CONFIG: SimConfig = {
   social: {
     seekBelow: 80,
     maxApproachSteps: 20,
+    maxCandidates: 3,
+    maxRouteSearches: 6,
     answerTimeoutTicks: 5,
+    maxChaseTicks: 30,
     conversationTicks: 15,
     gainPerTick: 2,
     affinityPerConversation: 5,

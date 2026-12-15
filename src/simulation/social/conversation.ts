@@ -1,25 +1,47 @@
 /** Invitations and conversations as they play out in the world (action phase). */
-import type { TilePos } from '../../shared/utils/grid'
 import type { Human, SimEvent, WorldState } from '../engine/types'
 import { idle } from '../human/activity'
 import { knowHuman, remember } from '../memory/memory'
 import { affinityDelta, clampAffinity, compatibility } from './affinity'
-
-/** Orders ids like `human-2` before `human-10`. */
-export function compareIds(a: string, b: string): number {
-  return a.length - b.length || (a < b ? -1 : a > b ? 1 : 0)
-}
-
-export const manhattan = (a: TilePos, b: TilePos) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y)
+import { compareIds, manhattan } from './pairs'
 
 const aimedAt = (human: Human, kind: Human['activity']['kind'], id: string) =>
   human.activity.kind === kind && human.activity.targetId === id
 
+/** Ends the initiator's Socialize without an answer and leaves the partner alone for a while. */
+function giveUp(world: WorldState, human: Human, partner: Human): void {
+  knowHuman(human.memory, partner.id, world.tick, partner.position).lastInteractionTick = world.tick
+  human.activity = idle(world.tick)
+}
+
+/**
+ * Ends a Socialize whose initiator is still walking after `maxChaseTicks`, so that a
+ * partner who keeps moving away is not chased forever. Ticks spent waiting next to the
+ * partner for an answer (`workTicks`) do not count. Returns whether it ended.
+ */
+export function endLongChase(world: WorldState, human: Human): boolean {
+  const { activity } = human
+  if (activity.kind !== 'socialize' || activity.path.length === 0) return false
+  const chasing = world.tick - activity.startedTick - activity.workTicks
+  if (chasing <= world.config.social.maxChaseTicks) return false
+  const partner = world.humans[activity.targetId!]
+  if (partner) giveUp(world, human, partner)
+  else human.activity = idle(world.tick)
+  return true
+}
+
 /**
  * The initiator has stopped next to the partner: invite once, then wait for the answer.
- * The partner answers on its own decision; this only reads the outcome.
+ * The partner answers on its own decision; this only reads the outcome. `partnerDeclined`
+ * is the partner's answer from this tick's decision phase, which is recorded here, on
+ * both sides, only because the initiator is confirmed to be still inviting.
  */
-export function advanceSocialize(world: WorldState, human: Human, events: SimEvent[]): void {
+export function advanceSocialize(
+  world: WorldState,
+  human: Human,
+  events: SimEvent[],
+  partnerDeclined: boolean,
+): void {
   const { activity } = human
   const { tick } = world
   const partner = world.humans[activity.targetId!]
@@ -30,8 +52,7 @@ export function advanceSocialize(world: WorldState, human: Human, events: SimEve
   const actors = [human.id, partner.id]
   const adjacent = manhattan(human.position, partner.position) === 1
   const accepted = aimedAt(partner, 'converse', human.id)
-  const declined =
-    !accepted && partner.memory.humans[human.id]?.lastInteractionTick === tick
+  const declined = !accepted && partnerDeclined
 
   if (activity.workTicks === 0) {
     // In a mutual invitation the lower id walks over and invites; the higher id waits.
@@ -57,6 +78,12 @@ export function advanceSocialize(world: WorldState, human: Human, events: SimEve
     return
   }
   if (declined) {
+    knowHuman(partner.memory, human.id, tick, human.position).lastInteractionTick = tick
+    remember(
+      partner.memory,
+      { tick, type: 'declined', withId: human.id },
+      world.config.experienceCapacity,
+    )
     knowHuman(human.memory, partner.id, tick, partner.position).lastInteractionTick = tick
     remember(
       human.memory,
@@ -68,9 +95,8 @@ export function advanceSocialize(world: WorldState, human: Human, events: SimEve
     return
   }
   if (activity.workTicks > world.config.social.answerTimeoutTicks) {
-    // No answer: give up quietly and leave the partner alone for a while.
-    knowHuman(human.memory, partner.id, tick, partner.position).lastInteractionTick = tick
-    human.activity = idle(tick)
+    // No answer: give up quietly.
+    giveUp(world, human, partner)
   }
 }
 

@@ -3,7 +3,7 @@ import { nextFloat } from '../../shared/rng/rng'
 import type { TilePos } from '../../shared/utils/grid'
 import { idle, type Activity } from '../human/activity'
 import type { Percepts } from '../perception/perceive'
-import { compareIds, manhattan } from '../social/conversation'
+import { compareIds, manhattan } from '../social/pairs'
 import type { DecisionInput } from './decide'
 import { urgentNeeds } from './priority'
 import { begin, route } from './targets'
@@ -19,10 +19,21 @@ function occupied(seen: SeenHuman, selfId: string): boolean {
   return activity === 'socialize' && targetId !== selfId
 }
 
-/** Route over remembered grass to a tile beside `pos`, if it is short enough. */
+/**
+ * Route over remembered grass to a tile beside `pos`, if it is short enough.
+ * The search never leaves the area such a route could cover, so a far or cut-off
+ * partner costs a small search instead of one over the whole remembered map.
+ */
 export function approachRoute(input: DecisionInput, pos: TilePos): TilePos[] | null {
-  const path = route(input, (p) => manhattan(p, pos) === 1)
-  return path && path.length - 1 <= input.config.social.maxApproachSteps ? path : null
+  const { maxApproachSteps } = input.config.social
+  const from = input.self.position
+  if (manhattan(from, pos) - 1 > maxApproachSteps) return null
+  const path = route(
+    input,
+    (p) => manhattan(p, pos) === 1,
+    (p) => manhattan(p, from) <= maxApproachSteps,
+  )
+  return path && path.length - 1 <= maxApproachSteps ? path : null
 }
 
 function cooledDown({ memory, tick, config }: DecisionInput, id: string): boolean {
@@ -30,19 +41,39 @@ function cooledDown({ memory, tick, config }: DecisionInput, id: string): boolea
   return last === null || tick - last >= config.social.retryAfterTicks
 }
 
-/** Humans in view that are free to talk and can be walked to, lowest id first. */
+/**
+ * Partners worth approaching: humans in view who are free to talk, not recently met,
+ * not just declined by this human (`declinedId`), and reachable within
+ * `maxApproachSteps`. The result is ordered by id.
+ *
+ * Cost is bounded by distance, not affinity: free humans are tried nearest first (ties
+ * by id) until `maxCandidates` have a route or `maxRouteSearches` searches are spent.
+ * Unreachable humans do not use up a candidate slot, but nearer reachable strangers
+ * can leave a farther friend out.
+ */
 export function socializeTargets(
   input: DecisionInput,
 ): { id: string; path: TilePos[]; affinity: number }[] {
+  const { self, config } = input
+  const near = (pos: TilePos) => manhattan(self.position, pos)
+  const candidates = input.percepts.humans
+    .filter(
+      (other) =>
+        !occupied(other, self.id) &&
+        other.id !== input.declinedId &&
+        cooledDown(input, other.id) &&
+        near(other.pos) - 1 <= config.social.maxApproachSteps,
+    )
+    .sort((a, b) => near(a.pos) - near(b.pos) || compareIds(a.id, b.id))
+    .slice(0, config.social.maxRouteSearches)
   const targets: { id: string; path: TilePos[]; affinity: number }[] = []
-  const seen = [...input.percepts.humans].sort((a, b) => compareIds(a.id, b.id))
-  for (const other of seen) {
-    if (occupied(other, input.self.id) || !cooledDown(input, other.id)) continue
+  for (const other of candidates) {
+    if (targets.length >= config.social.maxCandidates) break
     const path = approachRoute(input, other.pos)
     if (!path) continue
     targets.push({ id: other.id, path, affinity: input.memory.humans[other.id]?.affinity ?? 0 })
   }
-  return targets
+  return targets.sort((a, b) => compareIds(a.id, b.id))
 }
 
 /**
@@ -67,7 +98,13 @@ export function continueSocialize(input: DecisionInput): Activity | null {
 
   const path = approachRoute(input, seen.pos)
   if (!path) return idle(tick)
-  return { ...begin(input, 'socialize', path, seen.id, true), startedTick: activity.startedTick }
+  // Same Socialize, new route: keep when it began (for the chase limit) and whether the
+  // invitation was already made (workTicks > 0), so it is not made again on arrival.
+  return {
+    ...begin(input, 'socialize', path, seen.id, true),
+    startedTick: activity.startedTick,
+    workTicks: activity.workTicks,
+  }
 }
 
 /**

@@ -3,8 +3,9 @@ import { idle } from '../../human/activity'
 import { move } from '../../human/movement'
 import { remember } from '../../memory/memory'
 import { listHumans, listStructures } from '../../selectors'
-import { advanceConversation, advanceSocialize } from '../../social/conversation'
+import { advanceConversation, advanceSocialize, endLongChase } from '../../social/conversation'
 import { contains } from '../../world/structures'
+import { wasDeclined } from './answers'
 import type { Human, SimEvent, WorldState } from '../types'
 
 /** Advances each activity one tick. This is where world truth decides what works. */
@@ -12,6 +13,8 @@ export function actionSystem(world: WorldState, events: SimEvent[]): void {
   for (const human of listHumans(world)) {
     if (human.activity.kind === 'gather' && seenEmpty(human)) {
       giveUp(world, human, events)
+    } else if (endLongChase(world, human)) {
+      continue
     } else if (human.activity.path.length > 0) {
       move(human, world.config.tilesPerTick)
     } else {
@@ -91,7 +94,7 @@ function work(world: WorldState, human: Human, events: SimEvent[]): void {
       return
     }
     case 'socialize':
-      advanceSocialize(world, human, events)
+      advanceSocialize(world, human, events, wasDeclined(world, human.id, activity.targetId!))
       return
     case 'converse':
       advanceConversation(world, human, events)

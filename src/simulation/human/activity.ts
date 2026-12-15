@@ -20,7 +20,10 @@ export interface Activity {
   /** Remaining tiles to walk, not including the current one. */
   path: TilePos[]
   moveProgress: number
-  /** Ticks spent working since arrival. */
+  /**
+   * Ticks spent working since arrival.
+   * `socialize`: ticks waited for an answer; above 0 once the invitation has been made.
+   */
   workTicks: number
   /** Whether a critical need or the utility scores chose it. */
   reason: 'priority' | 'utility'
