@@ -16,7 +16,7 @@
 | T-010 | C4: Inspector relationships and experiences | GREEN | Done |
 | T-011 | C5: slow seed test and Phaser chunk | GREEN | Done |
 | T-012 | C6: integration and balance | YELLOW | Done |
-| T-013 | C7: V1 release | YELLOW | In progress: spec walkthrough, `MODULES.md` and `TESTING.md` done; browser check and `v1.0` tag pending |
+| T-013 | C7: V1 release | YELLOW | Done, tagged `v1.0` |
 | T-014 | C8: 8×, 16×, 32× speeds | YELLOW | Done |
 | T-015 | C9: 256 × 256 map | RED | Done |
 | T-016 | C10: draggable camera | YELLOW | Done |
