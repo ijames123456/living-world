@@ -47,6 +47,7 @@ docs/{vision,architecture,specifications,decisions,development}/
 - React component props: type as `Readonly<Props>` (SonarQube typescript:S6759). Example: `function Foo({ a }: Readonly<FooProps>)`.
 - Dialogs: use native `<dialog>`, not `role="dialog"` (SonarQube typescript:S6819).
 - Every SonarQube issue fixed adds a rule here: rule key, what to do instead. Fix all occurrences, not only the flagged line.
+- Tailwind: use the canonical utility the editor suggests (`suggestCanonicalClasses`), e.g. `wrap-anywhere` not `[overflow-wrap:anywhere]`.
 
 ## Worktrees
 

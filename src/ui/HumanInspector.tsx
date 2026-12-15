@@ -260,7 +260,7 @@ function Relationships({ relationships }: { relationships: HumanView['relationsh
       {relationships.length === 0 ? (
         <p className="m-0 text-slate-400">ยังไม่เคยพบใคร</p>
       ) : (
-        <ul className="m-0 list-none p-0 [overflow-wrap:anywhere]">
+        <ul className="m-0 list-none p-0 wrap-anywhere">
           {relationships.map((relationship) => (
             <li key={relationship.humanId} className="border-t border-slate-700 py-1.5">
               <strong>{relationship.name}</strong>
@@ -294,7 +294,7 @@ function Experiences({ experiences, humans }: { experiences: Experience[]; human
       {recent.length === 0 ? (
         <p className="m-0 text-slate-400">ยังไม่มีประสบการณ์</p>
       ) : (
-        <ol className="m-0 list-none p-0 [overflow-wrap:anywhere]">
+        <ol className="m-0 list-none p-0 wrap-anywhere">
           {recent.map((experience, index) => (
             <li key={index} className="border-t border-slate-700 py-1.5">
               <time className="text-xs text-slate-400">{formatTime(experience.tick)}</time>
