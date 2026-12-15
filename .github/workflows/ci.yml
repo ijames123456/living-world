@@ -48,7 +48,7 @@ jobs:
       - run: npm ci
       - run: npm run test:coverage
         env:
-          CI_COVERAGE: "1"
+          VITE_CI_COVERAGE: "1"
       - uses: actions/upload-artifact@v4
         with:
           name: coverage

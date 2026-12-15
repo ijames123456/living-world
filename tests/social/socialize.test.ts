@@ -597,7 +597,7 @@ describe('whole simulation', () => {
     }
     expect(violations).toEqual([])
     expect(conversations).toBeGreaterThan(0)
-  }, process.env.CI_COVERAGE ? 600_000 : 120_000)
+  }, import.meta.env.VITE_CI_COVERAGE ? 600_000 : 120_000)
 
   // On a 64 x 64 map the humans meet often enough to talk within the run.
   it('is deterministic with social behavior active, including after serialization', () => {
