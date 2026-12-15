@@ -13,6 +13,9 @@ import { SimulationStore, useSimulation } from './store'
 
 const AUTOSAVE_MS = 5000
 
+/** Set while the page reloads for a new world, so no handler re-saves the old one. */
+let resetting = false
+
 /** `?seed=123` in the URL picks a new world. Without it, the saved world loads. */
 function initialWorld() {
   const param = new URLSearchParams(window.location.search).get('seed')
@@ -26,6 +29,7 @@ function initialWorld() {
 
 /** Drops the save and reloads without `?seed=`, so the default world starts. */
 function newWorld() {
+  resetting = true
   clearSave(window.localStorage)
   window.location.replace(window.location.pathname)
 }
@@ -43,10 +47,18 @@ export function App() {
   })
   const toggle = (id: PanelId) => setOpen((current) => ({ ...current, [id]: !current[id] }))
 
+  const [saveNote, setSaveNote] = useState<'saved' | 'failed' | null>(null)
+  const manualSave = () => {
+    setSaveNote(saveWorld(window.localStorage, store.world) ? 'saved' : 'failed')
+    window.setTimeout(() => setSaveNote(null), 2000)
+  }
+
   useEffect(() => store.start(), [store])
 
   useEffect(() => {
-    const save = () => saveWorld(window.localStorage, store.world)
+    const save = () => {
+      if (!resetting) saveWorld(window.localStorage, store.world)
+    }
     const onHide = () => {
       if (document.visibilityState === 'hidden') save()
     }
@@ -80,6 +92,13 @@ export function App() {
           <div className="pointer-events-auto flex max-w-full flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-slate-700 bg-slate-900/90 px-3 py-2 shadow-lg backdrop-blur">
             <h1 className="m-0 whitespace-nowrap text-base font-semibold">Living World</h1>
             <span className="whitespace-nowrap text-sm text-slate-400">Seed: {snapshot.seed}</span>
+            <button
+              type="button"
+              onClick={manualSave}
+              className="whitespace-nowrap rounded border border-slate-600 px-2 py-1 text-sm text-slate-200 hover:bg-slate-700"
+            >
+              {saveNote === 'saved' ? 'บันทึกแล้ว' : saveNote === 'failed' ? 'บันทึกไม่สำเร็จ' : 'บันทึก'}
+            </button>
             <button
               type="button"
               onClick={() => {
