@@ -59,8 +59,8 @@ export class SimulationStore {
   private readonly listeners = new Set<() => void>()
   private selected: string | null = null
   private follow = false
-  private previous = new Map<string, TilePos>()
-  private events: LoggedEvent[] = []
+  private readonly previous = new Map<string, TilePos>()
+  private readonly events: LoggedEvent[] = []
   private nextEventId = 1
   private readonly eventCapacity: number
   private readonly now: () => number

@@ -230,7 +230,11 @@ export function indexedDbStore(): SaveStore {
   }
   return {
     get: (key) => run('readonly', (store) => store.get(key)),
-    put: async (key, value) => void (await run('readwrite', (store) => store.put(value, key))),
-    delete: async (key) => void (await run('readwrite', (store) => store.delete(key))),
+    put: async (key, value) => {
+      await run('readwrite', (store) => store.put(value, key))
+    },
+    delete: async (key) => {
+      await run('readwrite', (store) => store.delete(key))
+    },
   }
 }

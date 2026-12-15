@@ -76,8 +76,8 @@ export function findPath(
 ): TilePos[] | null {
   const queue: TilePos[] = [start]
   const parent = new Map<number, TilePos | null>([[toIndex(size, start), null]])
-  for (let head = 0; head < queue.length; head++) {
-    const current = queue[head]!
+  // for...of visits items pushed during the loop, so the array works as a queue.
+  for (const current of queue) {
     if (isGoal(current)) {
       const path: TilePos[] = []
       for (let step: TilePos | null = current; step; step = parent.get(toIndex(size, step))!) {
@@ -108,8 +108,8 @@ export function floodFill(
   if (!isPassable(start)) return reached
   const queue: TilePos[] = [start]
   reached[toIndex(size, start)] = true
-  for (let head = 0; head < queue.length; head++) {
-    for (const next of neighbors4(size, queue[head]!)) {
+  for (const current of queue) {
+    for (const next of neighbors4(size, current)) {
       const index = toIndex(size, next)
       if (reached[index] || !isPassable(next)) continue
       reached[index] = true
@@ -128,8 +128,7 @@ export function stepsFrom(
   const steps = new Array<number>(size.width * size.height).fill(-1)
   const queue: TilePos[] = [start]
   steps[toIndex(size, start)] = 0
-  for (let head = 0; head < queue.length; head++) {
-    const current = queue[head]!
+  for (const current of queue) {
     for (const next of moveTargets(size, current, isPassable, true)) {
       const index = toIndex(size, next)
       if (steps[index] !== -1) continue

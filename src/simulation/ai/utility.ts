@@ -56,11 +56,10 @@ export function decideByUtility(input: DecisionInput): Activity | null {
   const travel = (path: unknown[]) => DISTANCE_COST * (path.length - 1)
   // A rest is not interrupted before an emergency, so its length counts as time spent.
   const rest = needs.energy < actions.restUntil ? restPlan(input) : null
+  const restGain = rest?.id ? actions.restInShelterPerTick : actions.restOutsidePerTick
   const restTicks = rest
     ? (rest.path.length - 1) / config.tilesPerTick +
-      (actions.restUntil - needs.energy) /
-        ((rest.id ? actions.restInShelterPerTick : actions.restOutsidePerTick) -
-          config.needs.drainPerTick.energy)
+      (actions.restUntil - needs.energy) / (restGain - config.needs.drainPerTick.energy)
     : 0
   // True once the walk to the nearest known source, after any rest, would use up the time
   // left before the need turns critical. On a large map, waiting for the emergency is too late.
