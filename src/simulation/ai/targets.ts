@@ -2,13 +2,45 @@
 import { toIndex, type TilePos } from '../../shared/utils/grid'
 import type { Activity } from '../human/activity'
 import type { HeardFact, Place } from '../memory/memory'
-import { contains } from '../world/structures'
 import type { DecisionInput } from './decide'
 import { effectiveConfidence } from '../memory/heard'
 import { besideWater, chooseExplorePath, isFrontier, type Lure } from './explore'
-import { findRoute } from './search'
+import { createSearchBuffers, findRoute, firstGoal, pathTo, searchMatching, type Search } from './search'
 
 const mapSize = ({ config }: DecisionInput) => ({ width: config.mapSize, height: config.mapSize })
+
+/**
+ * While a decision runs, its routes over remembered grass share one complete search from
+ * the human's tile instead of searching again for each goal. Memory and position do not
+ * change during a decision, so the results are the same.
+ */
+let scope: { input: DecisionInput; search: Search | null } | null = null
+// Its own arrays: other searches in the same decision must not overwrite it.
+const scopeBuffers = createSearchBuffers()
+
+/** Runs `decide` with routes for `input` sharing one search. */
+export function withSharedSearch<T>(input: DecisionInput, decide: () => T): T {
+  const outer = scope
+  scope = { input, search: null }
+  try {
+    return decide()
+  } finally {
+    scope = outer
+  }
+}
+
+/** The shared complete search for `input`, or null outside its decision. */
+export function sharedSearch(input: DecisionInput): Search | null {
+  if (scope?.input !== input) return null
+  scope.search ??= searchMatching(
+    mapSize(input),
+    input.self.position,
+    input.memory.tiles,
+    'grass',
+    scopeBuffers,
+  )
+  return scope.search
+}
 
 /** Shortest route over remembered grass to a goal tile index, starting with the current tile. */
 function routeTo(
@@ -17,6 +49,11 @@ function routeTo(
   within?: (index: number) => boolean,
 ): TilePos[] | null {
   const { tiles } = input.memory
+  const search = within ? null : sharedSearch(input)
+  if (search) {
+    const goal = firstGoal(search, isGoal)
+    return goal < 0 ? null : pathTo(mapSize(input), search, goal)
+  }
   return findRoute(
     mapSize(input),
     input.self.position,
@@ -41,6 +78,22 @@ export function route(
     (index) => isGoal(at(index)),
     within && ((index) => within(at(index))),
   )
+}
+
+/**
+ * Shortest route over remembered grass into a square area such as a shelter, starting with
+ * the current tile. Same as `route` with `contains`, without a position per tile.
+ */
+export function areaRoute(
+  input: DecisionInput,
+  { pos, size }: { pos: TilePos; size: number },
+): TilePos[] | null {
+  const { width } = mapSize(input)
+  return routeTo(input, (index) => {
+    const x = index % width
+    const y = (index - x) / width
+    return x >= pos.x && y >= pos.y && x < pos.x + size && y < pos.y + size
+  })
 }
 
 export function begin(
@@ -95,7 +148,7 @@ export function restPlan(input: DecisionInput): { path: TilePos[]; id: string | 
   for (const [id, place] of Object.entries(input.memory.places)) {
     if (place.kind !== 'shelter') continue
     const shelter = { pos: place.pos, size: place.size! }
-    const path = route(input, (pos) => contains(shelter, pos))
+    const path = areaRoute(input, shelter)
     if (path && path.length - 1 <= input.config.ai.maxShelterSteps) return { path, id }
   }
   return { path: [input.self.position], id: null }
@@ -150,7 +203,7 @@ function lureFor(input: DecisionInput): Lure | null {
 export function explorePlan(input: DecisionInput): Activity | null {
   const { self, memory, config, rng } = input
   const size = mapSize(input)
-  const path = chooseExplorePath(size, memory, self.position, self.personality, rng, config, lureFor(input))
+  const path = chooseExplorePath(size, memory, self.position, self.personality, rng, config, lureFor(input), sharedSearch(input))
   if (!path) return null
   const seeking = isFrontier(size, memory, path[path.length - 1]!)
   return begin(input, 'explore', path, null, seeking)

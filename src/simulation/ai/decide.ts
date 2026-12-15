@@ -6,7 +6,7 @@ import type { Memory } from '../memory/memory'
 import type { Percepts } from '../perception/perceive'
 import { decideUrgent, urgentNeeds } from './priority'
 import { continueSocialize } from './social'
-import { stillExploring } from './targets'
+import { stillExploring, withSharedSearch } from './targets'
 import { decideByUtility } from './utility'
 
 /** Everything a decision may use. The world itself is deliberately absent (D-016). */
@@ -28,6 +28,10 @@ export interface DecisionInput {
 
 /** Returns a new activity, or null to carry on with the current one. */
 export function decide(input: DecisionInput): Activity | null {
+  return withSharedSearch(input, () => decideWith(input))
+}
+
+function decideWith(input: DecisionInput): Activity | null {
   const urgent = urgentNeeds(input)
   if (urgent.length > 0) return decideUrgent(input, urgent)
 

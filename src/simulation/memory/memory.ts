@@ -100,9 +100,11 @@ export function observe(
 ): { discoveries: Discovery[]; met: string[] } {
   const discoveries: Discovery[] = []
   const met: string[] = []
-  const knewWater = memory.tiles.includes('water')
+  // Checked before the tiles are written; the whole memory is scanned only if water is in view.
+  const seesWater = percepts.tiles.some(({ tile }) => tile === 'water')
+  const knewWater = seesWater && memory.tiles.includes('water')
   for (const { index, tile } of percepts.tiles) memory.tiles[index] = tile
-  if (!knewWater && percepts.tiles.some(({ tile }) => tile === 'water')) discoveries.push('water')
+  if (seesWater && !knewWater) discoveries.push('water')
 
   for (const { id, pos, size } of percepts.shelters) {
     if (!memory.places[id]) discoveries.push('shelter')

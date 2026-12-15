@@ -1,5 +1,5 @@
 import { toIndex, type TilePos } from '../../shared/utils/grid'
-import type { Activity, Human, Tile, WorldState } from '../engine/types'
+import type { Activity, Human, ResourceNode, Structure, Tile, WorldState } from '../engine/types'
 import { listHumans, listResources, listStructures } from '../selectors'
 
 /** What one human sees this tick. */
@@ -11,8 +11,23 @@ export interface Percepts {
   humans: { id: string; pos: TilePos; activity: Activity['kind']; targetId: string | null }[]
 }
 
+/** The world's things in id order, listed once for every human that perceives this tick. */
+export interface Visible {
+  resources: ResourceNode[]
+  structures: Structure[]
+  humans: Human[]
+}
+
+export function listVisible(world: WorldState): Visible {
+  return {
+    resources: listResources(world),
+    structures: listStructures(world),
+    humans: listHumans(world),
+  }
+}
+
 /** Vision is a circle around the human. There is no line of sight in V1. */
-export function perceive(world: WorldState, human: Human): Percepts {
+export function perceive(world: WorldState, human: Human, things: Visible = listVisible(world)): Percepts {
   const radius = world.config.visionRadius
   const { x: cx, y: cy } = human.position
   const visible = ({ x, y }: TilePos) => (x - cx) ** 2 + (y - cy) ** 2 <= radius * radius
@@ -26,18 +41,18 @@ export function perceive(world: WorldState, human: Human): Percepts {
       percepts.tiles.push({ index, tile: map.tiles[index]! })
     }
   }
-  for (const resource of listResources(world)) {
+  for (const resource of things.resources) {
     if (resource.kind !== 'food' || !visible(resource.pos)) continue
     percepts.food.push({ id: resource.id, pos: { ...resource.pos }, amount: resource.amount })
   }
-  for (const { id, pos, size } of listStructures(world)) {
+  for (const { id, pos, size } of things.structures) {
     const nearest = {
       x: Math.min(Math.max(cx, pos.x), pos.x + size - 1),
       y: Math.min(Math.max(cy, pos.y), pos.y + size - 1),
     }
     if (visible(nearest)) percepts.shelters.push({ id, pos: { ...pos }, size })
   }
-  for (const other of listHumans(world)) {
+  for (const other of things.humans) {
     if (other.id === human.id || !visible(other.position)) continue
     percepts.humans.push({
       id: other.id,
