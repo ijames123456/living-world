@@ -1,4 +1,4 @@
-import { type GridSize, type TilePos } from '../../shared/utils/grid'
+import { toPos, type GridSize, type TilePos } from '../../shared/utils/grid'
 
 /**
  * Whether searches here step diagonally. Must match `findPath` in
@@ -60,27 +60,40 @@ function startSearch({ width, height }: GridSize, start: TilePos, buffers: Searc
   return buffers
 }
 
-/** The tile one move `m` away from (`x`, `y`), or -1 if that is off the map. */
-function stepTo({ width, height }: GridSize, x: number, y: number, m: number): number {
-  const nx = x + STEP_X[m]!
-  const ny = y + STEP_Y[m]!
-  if (nx < 0 || ny < 0 || nx >= width || ny >= height) return -1
+/**
+ * The tile one move `m` away from (`x`, `y`): across a joined edge (D-075), or -1 if that is
+ * off a map with hard edges.
+ */
+function stepTo({ width, height, wrap }: GridSize, x: number, y: number, m: number): number {
+  let nx = x + STEP_X[m]!
+  let ny = y + STEP_Y[m]!
+  if (nx < 0 || ny < 0 || nx >= width || ny >= height) {
+    if (!wrap) return -1
+    // A move is one tile, so one fold is enough.
+    if (nx < 0) nx = width - 1
+    else if (nx >= width) nx = 0
+    if (ny < 0) ny = height - 1
+    else if (ny >= height) ny = 0
+  }
   return ny * width + nx
 }
 
-/** Whether move `m` from (`x`, `y`) is diagonal and one of the two tiles it passes is blocked. */
+/**
+ * Whether move `m` from (`x`, `y`) to tile `next` is diagonal and one of the two tiles it
+ * passes is blocked. Those tiles are found from `next`, so a step across a joined edge is
+ * checked the same way.
+ */
 function cutsCorner(
   width: number,
   x: number,
   y: number,
   m: number,
+  next: number,
   isPassable: (index: number) => boolean,
 ): boolean {
-  const dx = STEP_X[m]!
-  const dy = STEP_Y[m]!
-  if (dx === 0 || dy === 0) return false
-  const nx = x + dx
-  const ny = y + dy
+  if (STEP_X[m] === 0 || STEP_Y[m] === 0) return false
+  const nx = next % width
+  const ny = (next - nx) / width
   return !(isPassable(y * width + nx) && isPassable(ny * width + x))
 }
 
@@ -90,14 +103,13 @@ function cutsCornerIn<T>(
   x: number,
   y: number,
   m: number,
+  next: number,
   tiles: readonly T[],
   passable: T,
 ): boolean {
-  const dx = STEP_X[m]!
-  const dy = STEP_Y[m]!
-  if (dx === 0 || dy === 0) return false
-  const nx = x + dx
-  const ny = y + dy
+  if (STEP_X[m] === 0 || STEP_Y[m] === 0) return false
+  const nx = next % width
+  const ny = (next - nx) / width
   return !(tiles[y * width + nx] === passable && tiles[ny * width + x] === passable)
 }
 
@@ -126,7 +138,7 @@ export function searchFrom(
       const next = stepTo(size, x, y, m)
       if (next < 0 || steps[next] !== -1 || !isPassable(next)) continue
       // A diagonal step never cuts a corner (D-042).
-      if (cutsCorner(width, x, y, m, isPassable)) continue
+      if (cutsCorner(width, x, y, m, next, isPassable)) continue
       steps[next] = walked
       parent[next] = current
       queue[tail++] = next
@@ -158,7 +170,7 @@ export function searchMatching<T>(
       const next = stepTo(size, x, y, m)
       if (next < 0 || steps[next] !== -1 || tiles[next] !== passable) continue
       // A diagonal step never cuts a corner (D-042).
-      if (cutsCornerIn(width, x, y, m, tiles, passable)) continue
+      if (cutsCornerIn(width, x, y, m, next, tiles, passable)) continue
       steps[next] = walked
       parent[next] = current
       queue[tail++] = next
@@ -183,7 +195,7 @@ export function firstGoal({ order, reached }: Search, isGoal: (index: number) =>
 export function pathTo(size: GridSize, { parent }: Search, index: number): TilePos[] {
   const path: TilePos[] = []
   for (let at = index; at !== -1; at = parent[at]!) {
-    path.push({ x: at % size.width, y: Math.floor(at / size.width) })
+    path.push(toPos(size, at))
   }
   return path.reverse()
 }

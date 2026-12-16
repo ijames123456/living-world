@@ -5,8 +5,8 @@ import { WorldScene } from '../rendering/scenes/WorldScene'
 import { createWorld } from '../simulation/engine/createWorld'
 import type { WorldState } from '../simulation/engine/types'
 import { EventLog } from '../ui/EventLog'
-import { HumanInspector } from '../ui/HumanInspector'
-import { Panel } from '../ui/Panel'
+import { HumanInspector, type TabId } from '../ui/HumanInspector'
+import { SideRail } from '../ui/SideRail'
 import { TimeControls } from '../ui/TimeControls'
 import { WorldStatus } from '../ui/WorldStatus'
 import { NewGameDialog } from './NewGameDialog'
@@ -46,8 +46,6 @@ async function bootWorld() {
  * tears them down; they check this and skip, so the old world never overwrites the new one.
  */
 let activeStore: SimulationStore | null = null
-
-type PanelId = 'inspector' | 'status' | 'log'
 
 export function App() {
   const [store, setStore] = useState<SimulationStore | null>(null)
@@ -141,13 +139,7 @@ interface GameProps {
 function Game({ store, onNewGame, onImport }: Readonly<GameProps>) {
   const container = useRef<HTMLDivElement>(null)
   const snapshot = useSimulation(store)
-  const [open, setOpen] = useState<Record<PanelId, boolean>>({
-    inspector: true,
-    status: true,
-    log: true,
-  })
-  const toggle = (id: PanelId) => setOpen((current) => ({ ...current, [id]: !current[id] }))
-
+  const [inspectorTab, setInspectorTab] = useState<TabId>('needs')
   const [saveNote, setSaveNote] = useState<'saved' | 'failed' | 'badFile' | null>(null)
   const saveLabel = SAVE_LABELS[saveNote ?? 'idle']
   const flash = (note: 'saved' | 'failed' | 'badFile') => {
@@ -269,29 +261,38 @@ function Game({ store, onNewGame, onImport }: Readonly<GameProps>) {
           </div>
         </header>
         <div className="flex min-h-0 flex-1 justify-end">
-          <div className="pointer-events-auto flex min-h-0 w-80 max-w-full flex-col gap-2 overflow-y-auto">
-            <Panel title="ตัวละคร" icon={User} open={open.inspector} onToggle={() => toggle('inspector')}>
-              <HumanInspector
-                humans={snapshot.humans}
-                selectedId={snapshot.selectedHumanId}
-                onSelect={store.selectHuman}
-                following={snapshot.following}
-                onFollow={store.setFollowing}
-              />
-            </Panel>
-            <Panel
-              title="สถานะโลก"
-              icon={Activity}
-              open={open.status}
-              onToggle={() => toggle('status')}
-              fixed
-            >
-              <WorldStatus tick={snapshot.tick} status={snapshot.worldStatus} />
-            </Panel>
-            <Panel title="บันทึกเหตุการณ์" icon={ScrollText} open={open.log} onToggle={() => toggle('log')}>
-              <EventLog events={snapshot.events} humans={snapshot.humans} />
-            </Panel>
-          </div>
+          <SideRail
+            items={[
+              {
+                id: 'inspector',
+                title: 'ตัวละคร',
+                icon: User,
+                content: (
+                  <HumanInspector
+                    humans={snapshot.humans}
+                    selectedId={snapshot.selectedHumanId}
+                    onSelect={store.selectHuman}
+                    following={snapshot.following}
+                    onFollow={store.setFollowing}
+                    tab={inspectorTab}
+                    onTab={setInspectorTab}
+                  />
+                ),
+              },
+              {
+                id: 'status',
+                title: 'สถานะโลก',
+                icon: Activity,
+                content: <WorldStatus tick={snapshot.tick} status={snapshot.worldStatus} />,
+              },
+              {
+                id: 'log',
+                title: 'บันทึกเหตุการณ์',
+                icon: ScrollText,
+                content: <EventLog events={snapshot.events} humans={snapshot.humans} />,
+              },
+            ]}
+          />
         </div>
       </div>
     </main>
