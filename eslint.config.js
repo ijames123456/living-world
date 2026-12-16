@@ -47,10 +47,27 @@ const pureCode = {
   ],
 }
 
+/** Remembered tiles have cached counts, so writes go through `writeTile` (D-075). */
+const rememberedTiles = ':matches([object.name="memory"], [object.property.name="memory"])[property.name="tiles"]'
+const tileWrite = 'Write remembered tiles with writeTile (simulation/memory/tileStats).'
+
 export default defineConfig(
   globalIgnores(['dist', 'coverage', '.claude']),
   tseslint.configs.recommended,
   { files: ['src/**/*.{ts,tsx}'], ...reactHooks.configs.flat.recommended },
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        { selector: `AssignmentExpression > MemberExpression.left > ${rememberedTiles}.object`, message: tileWrite },
+        {
+          selector: `CallExpression > MemberExpression.callee[property.name=/^(fill|splice|push|copyWithin)$/] > ${rememberedTiles}.object`,
+          message: tileWrite,
+        },
+      ],
+    },
+  },
   {
     files: ['src/shared/**/*.{ts,tsx}'],
     rules: {

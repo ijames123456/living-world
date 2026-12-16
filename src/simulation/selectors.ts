@@ -1,7 +1,7 @@
 /** Read-only access for rendering and UI (D-013). */
-import { tileStats } from './memory/tileStats'
 import { toIndex } from '../shared/utils/grid'
 import { effectiveConfidence } from './memory/heard'
+import { tileStats } from './memory/tileStats'
 import type { Animal, Discovery, Human, ResourceNode,Structure, Tile, TileMap, WorldState } from './engine/types'
 
 export function getTile(map: TileMap, x: number, y: number): Tile {

@@ -1,8 +1,8 @@
-import { writeTile } from './tileStats'
 import { compareStrings } from '../../shared/utils/compare'
 import { distance, type TilePos } from '../../shared/utils/grid'
 import type { Discovery, Tile } from '../engine/types'
 import type { Percepts } from '../perception/perceive'
+import { writeTile } from './tileStats'
 
 /**
  * A remembered place. Trees are not places: they are `tree` tiles in `tiles` (D-073).
