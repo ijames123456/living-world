@@ -2,6 +2,7 @@ import { DEFAULT_CONFIG, validateConfig, type SimConfig } from '../simulation/en
 import type { WorldState } from '../simulation/engine/types'
 import { idle } from '../simulation/human/activity'
 import { SimulationStore } from './store'
+import { packWorld, unpackWorld } from './tileCodec'
 
 /** Where the autosave lives inside the store. */
 export const SAVE_RECORD = 'current'
@@ -14,7 +15,7 @@ export const LEGACY_SAVE_KEY = 'living-world:save:v1'
  * removed or renamed). Older saves are then dropped instead of crashing the page, unless
  * `OLDEST_UPGRADABLE_SCHEMA` covers them and `restoreWorld` upgrades them.
  */
-export const SAVE_SCHEMA = 15
+export const SAVE_SCHEMA = 16
 
 /**
  * Schemas 1 to 12 are upgraded, not dropped: 1 has no `Memory.heard` (V2, D-053); 2 may hold a
@@ -38,7 +39,9 @@ export const SAVE_SCHEMA = 15
  * neither, which means shelters are not solid, so it needs nothing. Older code drops a schema 14
  * save (one-way). Schema 15 (D-080, T-042 P5) adds the optional `config.exclusiveSpots`: an older
  * save has none, which means work tiles are not exclusive, so it needs nothing. Older code drops
- * a schema 15 save (one-way).
+ * a schema 15 save (one-way). Schema 16 (T-043 C0) writes `Memory.tiles` as run-length text
+ * (`tileCodec.ts`): older saves hold arrays, which still load. Older code drops a schema 16 save
+ * (one-way).
  */
 const OLDEST_UPGRADABLE_SCHEMA = 1
 
@@ -66,7 +69,12 @@ const EXTRA_TRAITS_SCHEMA = 7
 
 export interface SaveFile {
   schema: number
+  /** As written by `packWorld`; a `WorldState` once `restoreWorld` has unpacked it. */
   world: WorldState
+}
+
+function saveFile(world: WorldState) {
+  return { schema: SAVE_SCHEMA, world: packWorld(world) }
 }
 
 /** The part of IndexedDB the save code needs, so tests can pass an in-memory fake. */
@@ -82,7 +90,7 @@ export type LegacyStorage = Pick<Storage, 'getItem' | 'removeItem'>
 /** False when the browser refuses (quota, private mode, no IndexedDB). */
 export async function saveWorld(store: SaveStore, world: WorldState): Promise<boolean> {
   try {
-    await store.put(SAVE_RECORD, { schema: SAVE_SCHEMA, world } satisfies SaveFile)
+    await store.put(SAVE_RECORD, saveFile(world))
     return true
   } catch {
     return false
@@ -142,7 +150,7 @@ export function createSaver(store: SaveStore) {
 
 /** Gzipped JSON of the world, for the user to keep or move. */
 export async function exportWorld(world: WorldState): Promise<Blob> {
-  const json = JSON.stringify({ schema: SAVE_SCHEMA, world } satisfies SaveFile)
+  const json = JSON.stringify(saveFile(world))
   const stream = new Blob([json]).stream().pipeThrough(new CompressionStream('gzip'))
   return new Response(stream).blob()
 }
@@ -187,6 +195,7 @@ export function restoreWorld(record: unknown): WorldState | null {
       typeof world.resources === 'object'
     if (!valid) return null
     world.config = mergeConfig(world.config)
+    unpackWorld(world)
     if (file.schema < KNOWLEDGE_REFRESH_SCHEMA) world.config.social.knowledge = structuredClone(DEFAULT_CONFIG.social.knowledge)
     if (file.schema < WOOD_SCHEMA) upgradeToWood(world)
     if (file.schema < EXTRA_TRAITS_SCHEMA) upgradeToExtraTraits(world)
