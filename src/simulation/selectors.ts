@@ -1,6 +1,7 @@
 /** Read-only access for rendering and UI (D-013). */
 import { toIndex } from '../shared/utils/grid'
 import { effectiveConfidence } from './memory/heard'
+import { tileStats } from './memory/tileStats'
 import type { Animal, Discovery, Human, ResourceNode,Structure, Tile, TileMap, WorldState } from './engine/types'
 
 export function getTile(map: TileMap, x: number, y: number): Tile {
@@ -37,9 +38,10 @@ export interface Knowledge {
 
 export function getKnowledge({ memory }: Human): Knowledge {
   const places = Object.values(memory.places)
+  const { known, water } = tileStats(memory.tiles)
   return {
-    explored: memory.tiles.filter((tile) => tile !== null).length / memory.tiles.length,
-    water: memory.tiles.includes('water'),
+    explored: known / memory.tiles.length,
+    water: water > 0,
     shelter: places.some((place) => place.kind === 'shelter'),
     shelters: places.filter((place) => place.kind === 'shelter').length,
     food: places.filter((place) => place.kind === 'food').length,

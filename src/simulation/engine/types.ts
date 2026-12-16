@@ -13,6 +13,8 @@ export type Tile = 'grass' | 'tree' | 'rock' | 'water'
 export interface TileMap extends GridSize {
   /** Row-major: index = y * width + x. */
   tiles: Tile[]
+  /** Copied from `config.wrap` when the world is made or loaded (D-075). */
+  wrap: boolean
 }
 
 export interface FoodNode {

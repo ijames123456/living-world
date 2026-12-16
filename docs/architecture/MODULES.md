@@ -7,8 +7,8 @@ What each module does in V1. The design and the reasons are in `ARCHITECTURE.md`
 | File | Role |
 |---|---|
 | `rng/rng.ts` | Seeded PRNG with serializable state; `deriveSeed` makes sub-seeds by label. |
-| `utils/grid.ts` | Tile positions, neighbours, 8-direction steps without corner cutting (D-042). |
-| `utils/noise.ts` | Seeded value noise for terrain. |
+| `utils/grid.ts` | Tile positions, neighbours (`neighbors4`, `besideValue`), 8-direction steps without corner cutting (D-042), distances (`distance`, `manhattan`, `distanceSquared`, `axisDelta`). The one place for neighbour and distance maths; on a joined map (`GridSize.wrap`, D-075) everything goes across the seam. |
+| `utils/noise.ts` | Seeded value noise for terrain; `periodicNoise` repeats every map width for a joined map (D-075). |
 
 ## `src/simulation`
 
@@ -34,6 +34,7 @@ What each module does in V1. The design and the reasons are in `ARCHITECTURE.md`
 | `perception/perceive.ts` | Percepts inside the vision radius. |
 | `memory/memory.ts` | Location, social and experience memory; `HeardFact` and `Memory.heard`. |
 | `memory/heard.ts` | Pure hearsay functions: key, confidence, store, confirm, refute, forget. |
+| `memory/tileStats.ts` | Cached counts of known and water tiles in memory; every memory tile write goes through `writeTile`. Not serialized. |
 | `ai/decide.ts` | Entry point; gets `DecisionInput`, never the world (knowledge boundary). |
 | `ai/priority.ts` | Priority rules for critical needs. |
 | `ai/utility.ts` | Utility AI for ordinary activities, including walking home when lonely (D-049). |
@@ -48,7 +49,8 @@ What each module does in V1. The design and the reasons are in `ARCHITECTURE.md`
 
 | File | Role |
 |---|---|
-| `scenes/WorldScene.ts` | One Phaser scene: terrain as a tilemap layer built once, with felled trees redrawn as grass once per tick (`changedTreeTiles`, D-073), bush, shelter and human sprites, draggable camera, click to select, camera follow. Reads snapshots only. |
+| `scenes/WorldScene.ts` | One Phaser scene: terrain as a tilemap layer built once, with felled trees redrawn as grass once per tick (`changedTreeTiles`, D-073), bush, shelter and human sprites, draggable camera, click to select, camera follow. With hard edges the camera stays inside the map. On a joined map (D-075) it has no bounds: its scroll is folded back onto the map every frame and extra cameras draw the copies beside it (terrain cameras first, then object cameras, so no copy's terrain covers a sprite). Reads snapshots only. |
+| `scenes/wrapView.ts` | Pure maths for a joined map (D-075): folding, the short way round for interpolation and facing, how many copies a view needs, click distance. |
 | `scenes/DragTracker.ts` | Tells a drag from a click. |
 | `art/pixels.ts` | Pixel grids drawn in code: water, rock, berries, stump and humans. |
 | `art/sprites.ts` | Which tile or frame to show; `changedTreeTiles` finds tree tiles felled since the last call (D-073). |
@@ -56,7 +58,7 @@ What each module does in V1. The design and the reasons are in `ARCHITECTURE.md`
 
 ## `src/ui`
 
-React panels: `HumanInspector`, `WorldStatus`, `EventLog`, `TimeControls`, shared `Panel`, plus `labels.ts` (names for display) and `time.ts` (tick to clock text). They read snapshots and call store setters; they never change the world.
+React panels: `HumanInspector`, `WorldStatus`, `EventLog`, `TimeControls`, `SideRail` (icon buttons that open one panel at a time), plus `labels.ts` (names for display) and `time.ts` (tick to clock text). They read snapshots and call store setters; they never change the world.
 
 ## `src/app`
 

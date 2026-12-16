@@ -1,7 +1,7 @@
 /** Telling facts in a conversation (V2, D-053). Reads only the speaker's own memory. */
 import { nextFloat } from '../../shared/rng/rng'
 import { compareStrings } from '../../shared/utils/compare'
-import type { GridSize, TilePos } from '../../shared/utils/grid'
+import { besideValue, distance, toPos, type GridSize, type TilePos } from '../../shared/utils/grid'
 import type { KnowledgeConfig } from '../engine/config'
 import type { Discovery, Human, SimEvent, ToldOutcome, WorldState } from '../engine/types'
 import { confidenceFor, factKey, storeHeard } from '../memory/heard'
@@ -19,19 +19,9 @@ export interface Candidate {
 
 /** Remembered grass with remembered water directly beside it: a drinking spot. */
 function drinkingSpots(size: GridSize, tiles: Memory['tiles']): number[] {
-  const { width, height } = size
   const spots: number[] = []
   for (let index = 0; index < tiles.length; index++) {
-    if (tiles[index] !== 'grass') continue
-    const x = index % width
-    if (
-      (index >= width && tiles[index - width] === 'water') ||
-      (x < width - 1 && tiles[index + 1] === 'water') ||
-      (index < width * (height - 1) && tiles[index + width] === 'water') ||
-      (x > 0 && tiles[index - 1] === 'water')
-    ) {
-      spots.push(index)
-    }
+    if (tiles[index] === 'grass' && besideValue(size, tiles, index, 'water')) spots.push(index)
   }
   return spots
 }
@@ -88,19 +78,17 @@ export function factCandidates(
 
   const spots = drinkingSpots(size, memory.tiles)
   if (spots.length > 0) {
-    const home = homeShelter(memory, from)?.pos ?? from
+    const home = homeShelter(memory, size, from)?.pos ?? from
     let best = spots[0]!
     let bestDistance = Infinity
     for (const index of spots) {
-      const dx = Math.abs((index % size.width) - home.x)
-      const dy = Math.abs(Math.floor(index / size.width) - home.y)
-      const d = Math.max(dx, dy)
+      const d = distance(size, home, toPos(size, index))
       if (d < bestDistance) {
         best = index
         bestDistance = d
       }
     }
-    const pos = { x: best % size.width, y: Math.floor(best / size.width) }
+    const pos = toPos(size, best)
     out.push({ key: factKey('water', pos), kind: 'water', pos, seenTick: tick })
   }
 
