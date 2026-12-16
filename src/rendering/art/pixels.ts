@@ -260,7 +260,7 @@ export const ICONS = {
   ask: ['.ooooo.', 'oeedeeo', 'oeedeeo', 'oeeeeeo', 'oeedeeo', '.ooooo.', '..o....'],
   talk: ['.ooooo.', 'oeeeeeo', 'oeeeeeo', 'odedede', 'oeeeeeo', '.ooooo.', '..o....'],
   talkQuiet: ['.ooooo.', 'oeeeeeo', 'oeeeeeo', 'oeeeeeo', 'oeeeeeo', '.ooooo.', '..o....'],
-  heart: ['.oo.oo.', 'orrorro', 'orrrrro', 'orrrrro', '.orrro.', '..oro..', '...o...'],
+  give: ['..ooo..', '.oyyyo.', '.oyyyo.', '..ooo..', 'o.....o', 'ossssso', '.ooooo.'],
 } as const satisfies Readonly<Record<string, PixelGrid>>
 
 export type IconName = keyof typeof ICONS

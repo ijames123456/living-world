@@ -56,7 +56,7 @@ export const ANIMATIONS: Readonly<Record<Human['activity']['kind'], AnimationDef
     frameMs: 500,
     face: 'partner',
   },
-  share_food: { frames: work('heart', 'reach'), frameMs: 450, face: 'partner' },
+  share_food: { frames: work('give', 'reach'), frameMs: 450, face: 'partner' },
   hunt: { frames: work('spear', 'reach'), frameMs: 300, face: 'prey' },
   build: { frames: work('hammer', 'reach'), frameMs: 300, face: 'target', progress: true },
 }
