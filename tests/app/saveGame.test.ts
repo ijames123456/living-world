@@ -421,7 +421,7 @@ describe('saveGame', () => {
   })
 })
 
-describe('joined map in saves (D-074)', () => {
+describe('joined map in saves (D-075)', () => {
   it('loads a schema 11 save with hard edges: no wrap key in the config or on the map', async () => {
     const store = fakeStore()
     const world = createWorld({ seed: 9 })

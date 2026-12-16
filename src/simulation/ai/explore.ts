@@ -46,7 +46,7 @@ function unseenAround(size: GridSize, memory: Memory, index: number, radius: num
   return unseen
 }
 
-/** `unseenAround` where the view goes on across the joined edges (D-074). */
+/** `unseenAround` where the view goes on across the joined edges (D-075). */
 function unseenAroundWrapped(size: GridSize, memory: Memory, index: number, radius: number): number {
   const { width, height } = size
   const x = index % width

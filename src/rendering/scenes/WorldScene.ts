@@ -43,7 +43,7 @@ interface HumanSprite {
   facing: Facing
 }
 
-/** A camera that draws one copy of a joined map (D-074), `dx` and `dy` world lengths along. */
+/** A camera that draws one copy of a joined map (D-075), `dx` and `dy` world lengths along. */
 interface CopyCamera {
   readonly camera: Phaser.Cameras.Scene2D.Camera
   readonly dx: number
@@ -67,7 +67,7 @@ export class WorldScene extends Phaser.Scene {
   private selectionRing!: Phaser.GameObjects.Graphics
   private readonly drag = new DragTracker()
   /**
-   * On a joined map (D-074) the main camera draws the terrain at the folded scroll and these
+   * On a joined map (D-075) the main camera draws the terrain at the folded scroll and these
    * draw the copies beside it: further terrain cameras first, then one camera per copy for
    * everything else, so that no copy's terrain covers a sprite of another. Empty otherwise.
    */
@@ -120,7 +120,7 @@ export class WorldScene extends Phaser.Scene {
 
   /**
    * The view shows part of the map and starts on the first human. With hard edges it stays
-   * inside the map; on a joined map (D-074) it has no bounds and scrolls on for ever.
+   * inside the map; on a joined map (D-075) it has no bounds and scrolls on for ever.
    */
   private setUpCamera(): void {
     const camera = this.cameras.main

@@ -16,7 +16,7 @@ import { clearArea } from './terrain'
 
 const ATTEMPTS = 500
 
-/** Whether `tile` lies in the square. Squares never straddle the seam of a joined map (D-074). */
+/** Whether `tile` lies in the square. Squares never straddle the seam of a joined map (D-075). */
 export function contains({ pos, size }: Pick<Structure, 'pos' | 'size'>, tile: TilePos): boolean {
   return tile.x >= pos.x && tile.y >= pos.y && tile.x < pos.x + size && tile.y < pos.y + size
 }
@@ -36,7 +36,7 @@ export function blockArea(blocked: Set<number>, grid: GridSize, area: Area, marg
 
 /**
  * True when every tile of `area` is on the map, `grass` in `tiles` and not in `blocked`. A site
- * never straddles the seam of a joined map (D-074): its tiles must lie within the raw coordinates.
+ * never straddles the seam of a joined map (D-075): its tiles must lie within the raw coordinates.
  */
 export function siteFits(
   grid: GridSize,
@@ -110,7 +110,7 @@ interface SampleArea {
 /**
  * Picks a random tile at least `edge` tiles from the border, inside `area` if
  * given. Returns the first candidate with a non-negative score, otherwise the
- * best one seen. A joined map (D-074) has no border: `edge` is ignored and `area` may run
+ * best one seen. A joined map (D-075) has no border: `edge` is ignored and `area` may run
  * across the seam.
  */
 function sampleTile(
@@ -316,7 +316,7 @@ function spawnTiles(
   bushes: ReadonlySet<number>,
 ): TilePos[] {
   const tiles: TilePos[] = []
-  // A ring wider than a joined map (D-074) meets itself; each tile counts once.
+  // A ring wider than a joined map (D-075) meets itself; each tile counts once.
   const seen = new Set<number>()
   for (let y = shelter.y - reach; y <= shelter.y + reach; y++) {
     for (let x = shelter.x - reach; x <= shelter.x + reach; x++) {

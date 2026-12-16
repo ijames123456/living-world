@@ -7,7 +7,7 @@ import type { TileMap } from '../engine/types'
 type Noise = (seed: number, x: number, y: number, scale: number) => number
 
 /**
- * The noise for a feature `scale` tiles wide. On a joined map (D-074) it repeats every
+ * The noise for a feature `scale` tiles wide. On a joined map (D-075) it repeats every
  * `mapSize` tiles, so forest and rock run on across the seam with no hard line; its feature
  * size is then the nearest that fits a whole number of times.
  */

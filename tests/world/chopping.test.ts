@@ -19,7 +19,7 @@ function felled(start: readonly string[], world: WorldState): number[] {
   return out
 }
 
-// New Game worlds join their edges (D-074): humans range further, so these long runs take longer.
+// New Game worlds join their edges (D-075): humans range further, so these long runs take longer.
 describe('chopping in a New Game world (D-073)', { timeout: 180_000 }, () => {
   it('gives the same world, felled trees included, for the same seed', () => {
     const run = () => {

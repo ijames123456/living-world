@@ -1,5 +1,5 @@
 /**
- * Pure maths for drawing a map whose edges join (D-074). No Phaser here, so it can be tested on
+ * Pure maths for drawing a map whose edges join (D-075). No Phaser here, so it can be tested on
  * its own. Lengths are in any one unit (tiles or pixels); `wrap` false gives the plain answers,
  * so a map with hard edges is drawn as before.
  */

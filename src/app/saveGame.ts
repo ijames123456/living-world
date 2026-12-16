@@ -29,7 +29,7 @@ export const SAVE_SCHEMA = 12
  * (T-031c) adds animals in the same way: off by default, and `world.animals` stays absent. Schema 10
  * (T-031d) adds hunting: the config defaults are all an older save needs. Schema 11 (D-073)
  * replaces the wood trees with choppable `tree` tiles: see `upgradeToChoppableTrees`. Older
- * code drops a schema 11 save (one-way). Schema 12 (D-074) adds `config.wrap` and `map.wrap`:
+ * code drops a schema 11 save (one-way). Schema 12 (D-075) adds `config.wrap` and `map.wrap`:
  * an older save gets the config default (false), and the map always takes the config's value,
  * so an older world keeps its hard edges. Older code drops a schema 12 save (one-way).
  */
@@ -181,7 +181,7 @@ export function restoreWorld(record: unknown): WorldState | null {
     if (file.schema < WOOD_SCHEMA) upgradeToWood(world)
     if (file.schema < EXTRA_TRAITS_SCHEMA) upgradeToExtraTraits(world)
     if (file.schema < CHOPPABLE_TREES_SCHEMA) upgradeToChoppableTrees(world)
-    // The map follows the config, the one place a New Game sets it (D-074).
+    // The map follows the config, the one place a New Game sets it (D-075).
     world.map.wrap = world.config.wrap
     return runsCleanly(world) ? world : null
   } catch {

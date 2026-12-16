@@ -9,7 +9,7 @@ import { blockArea, buildSites } from '../world/structures'
 import { besideTile, chooseExplorePath, isFrontier, type Lure } from './explore'
 import { createSearchBuffers, findRoute, firstGoal, pathTo, searchMatching, type Search } from './search'
 
-/** The map's size as the human knows it: memory is indexed like the map, edges joined or not (D-074). */
+/** The map's size as the human knows it: memory is indexed like the map, edges joined or not (D-075). */
 export const mapSize = ({ config }: DecisionInput): GridSize => ({
   width: config.mapSize,
   height: config.mapSize,

@@ -11,7 +11,7 @@ import {
 
 const size = { width: 256, height: 256 }
 
-describe('drawing a joined map (D-074)', () => {
+describe('drawing a joined map (D-075)', () => {
   it('folds coordinates and takes the short way round', () => {
     expect(wrapCoord(-0.25, 256)).toBe(255.75)
     expect(wrapCoord(4096, 4096)).toBe(0)

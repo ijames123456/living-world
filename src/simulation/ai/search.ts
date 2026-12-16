@@ -61,7 +61,7 @@ function startSearch({ width, height }: GridSize, start: TilePos, buffers: Searc
 }
 
 /**
- * The tile one move `m` away from (`x`, `y`): across a joined edge (D-074), or -1 if that is
+ * The tile one move `m` away from (`x`, `y`): across a joined edge (D-075), or -1 if that is
  * off a map with hard edges.
  */
 function stepTo({ width, height, wrap }: GridSize, x: number, y: number, m: number): number {

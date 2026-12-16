@@ -10,7 +10,7 @@ const lerp = (a: number, b: number, t: number) => a + (b - a) * t
 
 /**
  * Value noise that repeats every `size` tiles in both directions, for a map whose edges join
- * (D-074): the lattice has `cells` cells across, so a feature is `size / cells` tiles wide, and
+ * (D-075): the lattice has `cells` cells across, so a feature is `size / cells` tiles wide, and
  * the last cell blends back into the first. `size` and `cells` are positive integers.
  */
 export function periodicNoise(seed: number, x: number, y: number, size: number, cells: number): number {

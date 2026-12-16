@@ -119,7 +119,7 @@ A small own PRNG (sfc32 or mulberry32) with explicit state; no dependency. Each 
 
 ### 4.2 World generation (`simulation/world`)
 
-1. **Terrain:** seeded value noise (own code, about 40 lines) gives grass, dense forest and rock tiles. On a joined map (`config.wrap`, D-074) the noise repeats every map width (`periodicNoise`, a whole number of lattice cells), so forest and rock run on across the seam; lakes, groves and the spawn cluster may cross it, shelters may not.
+1. **Terrain:** seeded value noise (own code, about 40 lines) gives grass, dense forest and rock tiles. On a joined map (`config.wrap`, D-075) the noise repeats every map width (`periodicNoise`, a whole number of lattice cells), so forest and rock run on across the seam; lakes, groves and the spawn cluster may cross it, shelters may not.
 2. **Major structures:** hand-defined templates placed at fixed or seeded anchors: a lake or stream (water), a shelter, food groves.
 3. **Details:** scatter food bushes and decoration within rules.
 4. **Validation:** flood fill from the shelter, or from the map centre when the world has no starting shelter (`config.startingShelter` false, D-063). Every water source, food node, shelter and spawn point must be reachable. Without a starting shelter, humans spawn on distinct random tiles of that reachable region, from their own random stream. On failure, carve a path. Generation never returns an invalid world; a test runs many seeds to check it.
@@ -157,7 +157,7 @@ Actions: Explore, Gather Food, Eat, Drink Water, Rest, Socialize (D-007).
 
 ### 4.6 Movement
 
-Breadth-first search on the 8-direction tile grid without corner cutting (D-042), over remembered passable tiles. When the map's edges join (D-074) every step, neighbour, distance and view goes on across the seam; all of it goes through `shared/utils/grid.ts` with the map's `GridSize` (`wrap` included), never raw coordinate differences. Humans path only to targets they know. Explore picks the nearest unknown frontier, with a personality bias. Critical needs lower `speedMultiplier` (D-008): a human moves one tile every N ticks.
+Breadth-first search on the 8-direction tile grid without corner cutting (D-042), over remembered passable tiles. When the map's edges join (D-075) every step, neighbour, distance and view goes on across the seam; all of it goes through `shared/utils/grid.ts` with the map's `GridSize` (`wrap` included), never raw coordinate differences. Humans path only to targets they know. Explore picks the nearest unknown frontier, with a personality bias. Critical needs lower `speedMultiplier` (D-008): a human moves one tile every N ticks.
 
 ### 4.7 Social (`simulation/social`)
 

@@ -41,7 +41,7 @@ const JOINED: GridSize = { width: 10, height: 8, wrap: true }
 const EDGED: GridSize = { width: 10, height: 8 }
 const open = () => true
 
-describe('grid maths on a joined map (D-074)', () => {
+describe('grid maths on a joined map (D-075)', () => {
   it('takes the short way round, and the plain difference with hard edges', () => {
     expect(axisDelta(9, 0, 10, true)).toBe(1)
     expect(axisDelta(0, 9, 10, true)).toBe(-1)
@@ -120,7 +120,7 @@ describe('grid maths on a joined map (D-074)', () => {
   })
 })
 
-describe('terrain on a joined map (D-074)', () => {
+describe('terrain on a joined map (D-075)', () => {
   it('uses noise that repeats every map width, with no jump at the seam', () => {
     const size = 256
     const cells = periodicCells(size, 7)
@@ -210,7 +210,7 @@ function pair(world: WorldState): [Human, Human] {
   return [a!, b!]
 }
 
-describe('humans and animals across the seam (D-074)', () => {
+describe('humans and animals across the seam (D-075)', () => {
   it('walk across the seam on a route that goes the short way', () => {
     const world = seamWorld()
     const [a] = pair(world)
@@ -307,7 +307,7 @@ describe('humans and animals across the seam (D-074)', () => {
   })
 })
 
-describe('memory and exploring across the seam (D-074)', () => {
+describe('memory and exploring across the seam (D-075)', () => {
   const size: GridSize = { width: 20, height: 20, wrap: true }
   const edged: GridSize = { width: 20, height: 20 }
 

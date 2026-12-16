@@ -56,7 +56,7 @@ function seeTiles(map: WorldState['map'], center: TilePos, radius: number, visib
   return tiles
 }
 
-/** `seeTiles` where the view goes on across the joined edges (D-074), row by row from the top. */
+/** `seeTiles` where the view goes on across the joined edges (D-075), row by row from the top. */
 function seeTilesWrapped(map: WorldState['map'], center: TilePos, radius: number): Percepts['tiles'] {
   const tiles: Percepts['tiles'] = []
   for (let dy = -radius; dy <= radius; dy++) {

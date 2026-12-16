@@ -16,7 +16,7 @@ export interface AnimalConfig {
 export interface SimConfig {
   mapSize: number
   /**
-   * The map's edges join (D-074): walking off one side comes back on the opposite side. False
+   * The map's edges join (D-075): walking off one side comes back on the opposite side. False
    * in `DEFAULT_CONFIG` and in older saves; New Game sets true. The map carries it as
    * `TileMap.wrap`.
    */
@@ -366,7 +366,7 @@ export function validateConfig(config: SimConfig): void {
 
 /**
  * A joined map must be wider than a full view, so that no human sees the same tile twice or
- * itself from behind (D-074).
+ * itself from behind (D-075).
  */
 function validateWrap({ wrap, mapSize, visionRadius }: SimConfig): void {
   if (typeof wrap !== 'boolean') throw new TypeError(`wrap must be a boolean, got ${JSON.stringify(wrap)}`)
