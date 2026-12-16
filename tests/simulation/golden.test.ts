@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { normalizeOptions, PRESETS, toSimConfig } from '../../src/app/newGameOptions'
 import { createWorld } from '../../src/simulation/engine/createWorld'
 import { tick } from '../../src/simulation/engine/tick'
 
@@ -99,5 +100,22 @@ describe('golden run', () => {
     [7, '8aff2c29'],
   ])('seed %i with the default config gives the same world after 3000 ticks as before wood', (seed, expected) => {
     expect(defaultRunHash(seed, 3000)).toBe(expected)
+  })
+})
+
+/** New Game config (`normal` preset): no starting shelter, sharing and deer on. */
+function newGameRunHash(seed: number, ticks: number): string {
+  const world = createWorld({ seed, sim: toSimConfig(normalizeOptions({ ...PRESETS.normal })) })
+  for (let i = 0; i < ticks; i++) tick(world)
+  return hash(JSON.stringify(world))
+}
+
+describe('golden New Game run', () => {
+  // Taken before V2.1 (D-073): commands must not change a run that has none.
+  it.each([
+    [1, 'c9e1e7ca'],
+    [2, 'e063dfb'],
+  ])('seed %i gives the same New Game world after 3000 ticks as before V2.1', (seed, expected) => {
+    expect(newGameRunHash(seed, 3000)).toBe(expected)
   })
 })
