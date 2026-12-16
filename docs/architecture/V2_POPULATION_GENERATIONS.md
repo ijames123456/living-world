@@ -372,6 +372,8 @@ Both are recorded and replayed like the D-078 commands. Events `creator.human_ad
 
 ## 11. UI and events
 
+Sprites (C1): a female has long hair and a dress in her own shirt colour, over bare legs; a male and a human with no `life` keep the earlier picture. Rendering only.
+
 | Event | Actors | Thai text |
 |---|---|---|
 | `human.born` | [child, mother, father] | `{C} เกิดแล้ว (แม่ {M}, พ่อ {F})` |

@@ -2,6 +2,8 @@
  * Pixel art drawn in code, for what the Tiny Town pack lacks (D-072).
  * A grid is a list of rows; each character is a key of the palette, `.` is transparent.
  */
+import type { Sex } from '../../simulation/engine/types'
+
 export type PixelGrid = readonly string[]
 
 export const ART_SIZE = 16
@@ -104,6 +106,8 @@ export type Facing = 'down' | 'left' | 'right' | 'up'
 
 export const FACINGS: readonly Facing[] = ['down', 'left', 'right', 'up']
 
+const mirror = (grid: PixelGrid): PixelGrid => grid.map((row) => [...row].reverse().join(''))
+
 const FRONT: PixelGrid = [
   '................',
   '.....oooooo.....',
@@ -149,6 +153,32 @@ const SIDE: PixelGrid = [
   '.....occccco....',
 ]
 
+/** A female is told apart by long hair and a dress (T-043). The hair is laid over the body rows. */
+const LOCKS = '   oh      ho   '
+const HAIR_FRONT = { 3: LOCKS, 4: LOCKS, 5: LOCKS, 6: LOCKS, 7: LOCKS, 8: LOCKS, 9: '    h      h    ' }
+const HAIR_BACK = {
+  3: LOCKS,
+  4: LOCKS,
+  5: LOCKS,
+  6: LOCKS,
+  7: '   ohhhhhhhho   ',
+  8: '   ohhhhhhhho   ',
+  9: '    ohhhhhho    ',
+}
+const TAIL = '   oh           '
+const HAIR_SIDE = { 3: TAIL, 4: TAIL, 5: TAIL, 6: TAIL, 7: '   ohhh         ', 8: '   ohho         ', 9: '    oho         ' }
+
+/** The flared skirt of the dress, in the shirt colour, at the waist and one row below. */
+const SKIRT_FRONT = ['   occcccccco   ', '  occcccccccco  ']
+const SKIRT_SIDE = ['    occcccco    ', '   occcccccco   ']
+const SKIRTS: Readonly<Record<Facing, PixelGrid>> = {
+  down: SKIRT_FRONT,
+  up: SKIRT_FRONT,
+  right: SKIRT_SIDE,
+  left: mirror(SKIRT_SIDE),
+}
+const WAIST_ROW = 11
+
 /** Legs for the two walking frames; frame 0 is also the standing pose. */
 const LEGS: readonly PixelGrid[] = [
   [
@@ -165,8 +195,6 @@ const LEGS: readonly PixelGrid[] = [
   ],
 ]
 
-const mirror = (grid: PixelGrid): PixelGrid => grid.map((row) => [...row].reverse().join(''))
-
 /** The body rows of each facing. */
 const BODIES: Readonly<Record<Facing, PixelGrid>> = {
   down: FRONT,
@@ -175,10 +203,30 @@ const BODIES: Readonly<Record<Facing, PixelGrid>> = {
   left: mirror(SIDE),
 }
 
+const FEMALE_SIDE = overlay(SIDE, HAIR_SIDE)
+
+const FEMALE_BODIES: Readonly<Record<Facing, PixelGrid>> = {
+  down: overlay(FRONT, HAIR_FRONT),
+  up: overlay(BACK, HAIR_BACK),
+  right: FEMALE_SIDE,
+  left: mirror(FEMALE_SIDE),
+}
+
+/** A human with no sex (population off) is drawn as before. */
+const bodiesOf = (sex?: Sex) => (sex === 'female' ? FEMALE_BODIES : BODIES)
+
 export const WALK_FRAMES = LEGS.length
 
-export function humanGrid(facing: Facing, step: number): PixelGrid {
-  return [...BODIES[facing], ...LEGS[step]!]
+/** A female wears the skirt over bare legs; `drop` is how far a pose has lowered the waist. */
+function dressed(grid: PixelGrid, facing: Facing, sex: Sex | undefined, drop: number): PixelGrid {
+  if (sex !== 'female') return grid
+  const [waist, hem] = SKIRTS[facing]
+  const bare = grid.map((row) => row.replaceAll('p', 's'))
+  return overlay(bare, { [WAIST_ROW + drop]: waist!, [WAIST_ROW + drop + 1]: hem! })
+}
+
+export function humanGrid(facing: Facing, step: number, sex?: Sex): PixelGrid {
+  return dressed([...bodiesOf(sex)[facing], ...LEGS[step]!], facing, sex, 0)
 }
 
 /** Characters of the shelter counter, 3 x 5 pixels each. */
@@ -233,18 +281,22 @@ const ARM_OUT = {
   10: '           ooo  ',
 }
 
-const REACH: Readonly<Record<Facing, PixelGrid>> = {
-  down: overlay(humanGrid('down', 0), ARMS_UP),
-  up: overlay(humanGrid('up', 0), ARMS_UP),
-  right: overlay(humanGrid('right', 0), ARM_OUT),
-  left: mirror(overlay(humanGrid('right', 0), ARM_OUT)),
+/** The inner lock of long hair, put back where the raised arms cross it. */
+const LOCK_INNER = '    h      h    '
+const HAIR_BESIDE_ARMS = { 5: LOCK_INNER, 6: LOCK_INNER, 7: LOCK_INNER, 8: LOCK_INNER }
+
+function reachGrid(facing: Facing, sex?: Sex): PixelGrid {
+  if (facing === 'left') return mirror(reachGrid('right', sex))
+  if (facing === 'right') return overlay(humanGrid('right', 0, sex), ARM_OUT)
+  const raised = overlay(humanGrid(facing, 0, sex), ARMS_UP)
+  return sex === 'female' ? overlay(raised, HAIR_BESIDE_ARMS) : raised
 }
 
-export function poseGrid(facing: Facing, pose: Pose): PixelGrid {
-  if (pose === 'reach') return REACH[facing]
+export function poseGrid(facing: Facing, pose: Pose, sex?: Sex): PixelGrid {
+  if (pose === 'reach') return reachGrid(facing, sex)
   // Bent: the body one pixel lower on shorter legs; the feet stay where they stand.
   const [, shin, foot, gap] = LEGS[0]!
-  return ['................', ...BODIES[facing], shin!, foot!, gap!]
+  return dressed(['................', ...bodiesOf(sex)[facing], shin!, foot!, gap!], facing, sex, 1)
 }
 
 /** Small pictures over a human's head that say what it is doing. */

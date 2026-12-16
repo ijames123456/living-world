@@ -392,10 +392,10 @@ export class WorldScene extends Phaser.Scene {
     return facingOf(start, to, previous)
   }
 
-  private humanSprite({ id, identity }: Human): HumanSprite {
+  private humanSprite({ id, identity, life }: Human): HumanSprite {
     const existing = this.humanSprites.get(id)
     if (existing) return existing
-    const key = humanTexture(this.textures, identity.appearance.colour)
+    const key = humanTexture(this.textures, identity.appearance.colour, life?.sex)
     const image = this.track(this.add.image(0, 0, key, 0).setDepth(DEPTH.human))
     const overlay = () =>
       this.track(this.add.image(0, 0, ATLAS_KEY, 0).setDepth(DEPTH.label).setVisible(false))

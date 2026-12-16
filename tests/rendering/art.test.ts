@@ -10,13 +10,22 @@ import {
   WATER,
   countGrid,
   humanGrid,
+  poseGrid,
+  POSES,
   type PixelGrid,
 } from '../../src/rendering/art/pixels'
 import { COMPOSED, changedTreeTiles, facingOf, notDrawn, shelterTile, terrainTile } from '../../src/rendering/art/sprites'
 
-const humans = FACINGS.flatMap((facing) =>
-  Array.from({ length: WALK_FRAMES }, (_, step): [string, PixelGrid] => [`${facing} ${step}`, humanGrid(facing, step)]),
-)
+const framesOf = (sex?: 'female' | 'male'): [string, PixelGrid][] =>
+  FACINGS.flatMap((facing) => [
+    ...Array.from({ length: WALK_FRAMES }, (_, step): [string, PixelGrid] => [
+      `${sex ?? 'no sex'} ${facing} ${step}`,
+      humanGrid(facing, step, sex),
+    ]),
+    ...POSES.map((pose): [string, PixelGrid] => [`${sex ?? 'no sex'} ${facing} ${pose}`, poseGrid(facing, pose, sex)]),
+  ])
+
+const humans = [...framesOf(), ...framesOf('female')]
 
 describe('pixel grids', () => {
   it.each<[string, PixelGrid]>([['water', WATER], ['rock', ROCK], ['berries', BERRIES], ['deer', DEER], ...humans])(
@@ -29,6 +38,21 @@ describe('pixel grids', () => {
       }
     },
   )
+})
+
+describe('human sexes', () => {
+  it('draws every female frame and pose unlike the male one', () => {
+    const male = framesOf('male')
+    framesOf('female').forEach(([, grid], i) => expect(grid).not.toEqual(male[i]![1]))
+  })
+
+  it('dresses a female in a skirt, with no trousers', () => {
+    for (const [, grid] of framesOf('female')) expect(grid.join('')).not.toContain('p')
+  })
+
+  it('draws a human with no sex as a male', () => {
+    expect(framesOf().map(([, grid]) => grid)).toEqual(framesOf('male').map(([, grid]) => grid))
+  })
 })
 
 describe('shelter counter', () => {
