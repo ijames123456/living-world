@@ -13,12 +13,13 @@ import {
 } from '../art/sprites'
 import { ATLAS_KEY, SHEET_KEY, buildAtlas, humanFrame, humanTexture } from '../art/textures'
 import { DragTracker } from './DragTracker'
-import { copyOffsets, interpolate, shortestDelta, unwrapNear, wrapCoord, wrappedDistance } from './wrapView'
+import { axisDelta, wrapAxis } from '../../shared/utils/grid'
+import { copyOffsets, interpolate, unwrapNear, wrappedDistance } from './wrapView'
 
 export const TILE_PIXELS = ART_SIZE
 
 /** `value` folded into -1 tile (included) to `length` less 1 tile (excluded). */
-const foldBefore = (value: number, length: number) => wrapCoord(value + TILE_PIXELS, length) - TILE_PIXELS
+const foldBefore = (value: number, length: number) => wrapAxis(value + TILE_PIXELS, length) - TILE_PIXELS
 
 /** What the scene needs from the application. */
 export interface WorldView {
@@ -73,6 +74,8 @@ export class WorldScene extends Phaser.Scene {
    */
   private readonly terrainCopies: CopyCamera[] = []
   private readonly objectCopies: CopyCamera[] = []
+  /** Both lists together, joined once so that the per-frame alignment allocates nothing. */
+  private copies: CopyCamera[] = []
 
   constructor(view: WorldView) {
     super('world')
@@ -157,6 +160,7 @@ export class WorldScene extends Phaser.Scene {
       camera.ignore(terrain)
       this.objectCopies.push({ camera, dx, dy })
     }
+    this.copies = [...this.terrainCopies, ...this.objectCopies]
   }
 
   /** Keeps a game object other than the terrain out of the terrain cameras. */
@@ -176,9 +180,9 @@ export class WorldScene extends Phaser.Scene {
     if (this.objectCopies.length === 0) return
     const main = this.cameras.main
     const world = this.worldPixels
-    main.scrollX = wrapCoord(main.scrollX, world.width)
-    main.scrollY = wrapCoord(main.scrollY, world.height)
-    for (const { camera, dx, dy } of [...this.terrainCopies, ...this.objectCopies]) {
+    main.scrollX = wrapAxis(main.scrollX, world.width)
+    main.scrollY = wrapAxis(main.scrollY, world.height)
+    for (const { camera, dx, dy } of this.copies) {
       camera.setScroll(main.scrollX - dx * world.width, main.scrollY - dy * world.height)
       camera.setZoom(main.zoom)
     }
@@ -259,7 +263,7 @@ export class WorldScene extends Phaser.Scene {
       const image = this.animalImage(id, pos)
       const x = centre(pos.x)
       // The short way round: a deer stepping across the seam does not turn about.
-      const step = shortestDelta(image.x, x, this.worldPixels.width, this.wrap)
+      const step = axisDelta(image.x, x, this.worldPixels.width, this.wrap)
       if (step !== 0) image.setFlipX(step < 0)
       image.setPosition(x, centre(pos.y))
     }

@@ -1,21 +1,10 @@
 /**
  * Pure maths for drawing a map whose edges join (D-075). No Phaser here, so it can be tested on
  * its own. Lengths are in any one unit (tiles or pixels); `wrap` false gives the plain answers,
- * so a map with hard edges is drawn as before.
+ * so a map with hard edges is drawn as before. Folding and the short way round are
+ * `wrapAxis` and `axisDelta` of `shared/utils/grid.ts`, which take fractions too.
  */
-
-/** `value` folded into 0 (included) to `length` (excluded). */
-export function wrapCoord(value: number, length: number): number {
-  return ((value % length) + length) % length
-}
-
-/** Signed offset from `from` to `to`, the shorter way round when `wrap` (half way: forward). */
-export function shortestDelta(from: number, to: number, length: number, wrap: boolean): number {
-  const d = to - from
-  if (!wrap) return d
-  const folded = wrapCoord(d, length)
-  return folded > length / 2 ? folded - length : folded
-}
+import { axisDelta, wrapAxis } from '../../shared/utils/grid'
 
 /**
  * The point `alpha` (0..1) of the way from `from` to `to` along one axis: the short way round
@@ -23,8 +12,8 @@ export function shortestDelta(from: number, to: number, length: number, wrap: bo
  * instead of sliding across the whole map.
  */
 export function interpolate(from: number, to: number, alpha: number, length: number, wrap: boolean): number {
-  const at = from + shortestDelta(from, to, length, wrap) * alpha
-  return wrap ? wrapCoord(at, length) : at
+  const at = from + axisDelta(from, to, length, wrap) * alpha
+  return wrap ? wrapAxis(at, length) : at
 }
 
 /** `to` moved next to `from`: the same place, reached by the short way round. For facing. */
@@ -35,8 +24,8 @@ export function unwrapNear(
   wrap: boolean,
 ): { x: number; y: number } {
   return {
-    x: from.x + shortestDelta(from.x, to.x, size.width, wrap),
-    y: from.y + shortestDelta(from.y, to.y, size.height, wrap),
+    x: from.x + axisDelta(from.x, to.x, size.width, wrap),
+    y: from.y + axisDelta(from.y, to.y, size.height, wrap),
   }
 }
 
@@ -57,5 +46,5 @@ export function wrappedDistance(
   size: { width: number; height: number },
   wrap: boolean,
 ): number {
-  return Math.hypot(shortestDelta(a.x, b.x, size.width, wrap), shortestDelta(a.y, b.y, size.height, wrap))
+  return Math.hypot(axisDelta(a.x, b.x, size.width, wrap), axisDelta(a.y, b.y, size.height, wrap))
 }

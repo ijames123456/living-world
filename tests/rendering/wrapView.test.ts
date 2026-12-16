@@ -3,21 +3,20 @@ import { facingOf } from '../../src/rendering/art/sprites'
 import {
   copyOffsets,
   interpolate,
-  shortestDelta,
   unwrapNear,
-  wrapCoord,
   wrappedDistance,
 } from '../../src/rendering/scenes/wrapView'
+import { axisDelta, wrapAxis } from '../../src/shared/utils/grid'
 
 const size = { width: 256, height: 256 }
 
 describe('drawing a joined map (D-075)', () => {
   it('folds coordinates and takes the short way round', () => {
-    expect(wrapCoord(-0.25, 256)).toBe(255.75)
-    expect(wrapCoord(4096, 4096)).toBe(0)
-    expect(shortestDelta(255, 0, 256, true)).toBe(1)
-    expect(shortestDelta(0, 255, 256, true)).toBe(-1)
-    expect(shortestDelta(0, 255, 256, false)).toBe(255)
+    expect(wrapAxis(-0.25, 256)).toBe(255.75)
+    expect(wrapAxis(4096, 4096)).toBe(0)
+    expect(axisDelta(255, 0, 256, true)).toBe(1)
+    expect(axisDelta(0, 255, 256, true)).toBe(-1)
+    expect(axisDelta(0, 255, 256, false)).toBe(255)
   })
 
   it('moves a walker one tile across the seam instead of across the map', () => {
