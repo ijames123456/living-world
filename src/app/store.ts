@@ -23,7 +23,7 @@ export const EVENT_LOG_CAPACITY = 200
 /** How long one frame may spend on simulation ticks, leaving the rest for React and Phaser. */
 export const FRAME_BUDGET_MS = 12
 
-/** While the clock runs, React gets at most one snapshot per this many milliseconds (D-075). */
+/** While the clock runs, React gets at most one snapshot per this many milliseconds (D-076). */
 export const PUBLISH_INTERVAL_MS = 100
 
 /** A simulation event with the store's sequence number, for React keys. */

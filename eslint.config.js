@@ -47,7 +47,7 @@ const pureCode = {
   ],
 }
 
-/** Remembered tiles have cached counts, so writes go through `writeTile` (D-075). */
+/** Remembered tiles have cached counts, so writes go through `writeTile` (D-076). */
 const rememberedTiles = ':matches([object.name="memory"], [object.property.name="memory"])[property.name="tiles"]'
 const tileWrite = 'Write remembered tiles with writeTile (simulation/memory/tileStats).'
 

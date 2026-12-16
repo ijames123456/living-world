@@ -13,6 +13,9 @@ import { createMemory, homeShelter, type Memory } from '../../src/simulation/mem
 import { listHumans, listStructures } from '../../src/simulation/selectors'
 import { blockArea, buildSites, contains, siteFits } from '../../src/simulation/world/structures'
 
+/** A map with hard edges, large enough for every position used here. */
+const PLAIN = { width: 256, height: 256 }
+
 const FULL = { hunger: 100, thirst: 100, energy: 100, social: 100 }
 
 function worldWith(seed: number, change: (sim: SimConfig) => void = () => {}): WorldState {
@@ -562,12 +565,12 @@ describe('home shelter (T-030c)', () => {
     memory.places['shelter-9'] = { kind: 'shelter', pos: { x: 40, y: 40 }, size: 3, lastSeenTick: 0 }
     memory.places['shelter-12'] = { kind: 'shelter', pos: { x: 10, y: 10 }, size: 3, lastSeenTick: 0 }
     memory.places['shelter-3'] = { kind: 'shelter', pos: { x: 10, y: 30 }, size: 3, lastSeenTick: 0 }
-    expect(homeShelter(memory, { x: 11, y: 12 })).toBe(memory.places['shelter-12'])
+    expect(homeShelter(memory, PLAIN, { x: 11, y: 12 })).toBe(memory.places['shelter-12'])
     // (11, 21) is 10 tiles from both centres (11, 11) and (11, 31): the smaller id wins.
-    expect(homeShelter(memory, { x: 11, y: 21 })).toBe(memory.places['shelter-12'])
+    expect(homeShelter(memory, PLAIN, { x: 11, y: 21 })).toBe(memory.places['shelter-12'])
     const reversed = createMemory(16)
     for (const id of ['shelter-3', 'shelter-12', 'shelter-9']) reversed.places[id] = memory.places[id]!
-    expect(homeShelter(reversed, { x: 11, y: 21 })).toBe(memory.places['shelter-12'])
-    expect(homeShelter(createMemory(16), { x: 0, y: 0 })).toBeNull()
+    expect(homeShelter(reversed, PLAIN, { x: 11, y: 21 })).toBe(memory.places['shelter-12'])
+    expect(homeShelter(createMemory(16), PLAIN, { x: 0, y: 0 })).toBeNull()
   })
 })

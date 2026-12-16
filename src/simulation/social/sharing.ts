@@ -3,7 +3,7 @@ import type { Human, SimEvent, WorldState } from '../engine/types'
 import { idle } from '../human/activity'
 import { knowHuman, remember } from '../memory/memory'
 import { clampAffinity } from './affinity'
-import { manhattan } from './pairs'
+import { manhattan } from '../../shared/utils/grid'
 
 /**
  * A giver standing where its walk ended. Not beside the receiver yet: it waits for the next
@@ -17,7 +17,7 @@ export function advanceShare(world: WorldState, human: Human, events: SimEvent[]
     human.activity = idle(tick)
     return
   }
-  if (manhattan(human.position, other.position) !== 1) return
+  if (manhattan(world.map, human.position, other.position) !== 1) return
   if (other.needs.hunger < sharing.hungryBelow && other.inventory.food === 0) give(world, human, other, events)
   human.activity = idle(tick)
 }
