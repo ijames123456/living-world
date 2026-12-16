@@ -14,7 +14,8 @@ import {
 import { ATLAS_KEY, SHEET_KEY, buildAtlas, humanFrame, humanTexture } from '../art/textures'
 import { DragTracker } from './DragTracker'
 import { axisDelta, wrapAxis } from '../../shared/utils/grid'
-import { copyOffsets, interpolate, unwrapNear, wrappedDistance } from './wrapView'
+import { WheelSteps } from './WheelSteps'
+import { copyInView, copyOffsets, interpolate, unwrapNear, wrappedDistance } from './wrapView'
 
 export const TILE_PIXELS = ART_SIZE
 
@@ -29,10 +30,17 @@ export interface WorldView {
   /** True while the camera should stay on the selected human. */
   isFollowing(): boolean
   setFollowing(following: boolean): void
+  /** Camera zoom level. */
+  zoom(): number
+  zoomIn(): void
+  zoomOut(): void
   previousPosition(id: string): { x: number; y: number } | undefined
   /** Progress towards the next tick, 0..1. */
   alpha(): number
 }
+
+/** How far a sprite may reach past the copy that draws it, in pixels. */
+const COPY_MARGIN = 2 * TILE_PIXELS
 
 const centre = (tile: number) => (tile + 0.5) * TILE_PIXELS
 
@@ -67,6 +75,7 @@ export class WorldScene extends Phaser.Scene {
   private terrainTick = -1
   private selectionRing!: Phaser.GameObjects.Graphics
   private readonly drag = new DragTracker()
+  private readonly wheel = new WheelSteps()
   /**
    * On a joined map (D-075) the main camera draws the terrain at the folded scroll and these
    * draw the copies beside it: further terrain cameras first, then one camera per copy for
@@ -109,6 +118,11 @@ export class WorldScene extends Phaser.Scene {
       if (this.drag.end()) this.selectNear(x, y)
     })
     this.input.on('pointerupoutside', () => this.drag.end())
+    this.input.on('wheel', (_pointer: unknown, _over: unknown, _deltaX: number, deltaY: number) => {
+      const step = this.wheel.step(deltaY, this.time.now)
+      if (step > 0) this.view.zoomIn()
+      if (step < 0) this.view.zoomOut()
+    })
   }
 
   private get wrap(): boolean {
@@ -128,6 +142,8 @@ export class WorldScene extends Phaser.Scene {
   private setUpCamera(): void {
     const camera = this.cameras.main
     const world = this.worldPixels
+    // Before `centerOn`: the bounds below depend on the zoom.
+    camera.setZoom(this.view.zoom())
     if (!this.wrap) camera.setBounds(0, 0, world.width, world.height)
     // Not the mean of all positions: with humans spread over the map that point can show nobody.
     const first = listHumans(this.view.world)[0]
@@ -174,7 +190,8 @@ export class WorldScene extends Phaser.Scene {
   /**
    * Folds the main camera's scroll back onto the map and lines every copy camera up beside it,
    * so the view scrolls on for ever and the seam never shows. A fold moves the scroll by a whole
-   * world length, which draws exactly the same picture.
+   * world length, which draws exactly the same picture. A copy the view does not reach is hidden:
+   * Phaser draws every sprite for every visible camera, seen or not.
    */
   private alignCopies(): void {
     if (this.objectCopies.length === 0) return
@@ -185,6 +202,10 @@ export class WorldScene extends Phaser.Scene {
     for (const { camera, dx, dy } of this.copies) {
       camera.setScroll(main.scrollX - dx * world.width, main.scrollY - dy * world.height)
       camera.setZoom(main.zoom)
+      camera.setVisible(
+        copyInView(dx, { scroll: main.scrollX, view: main.width, zoom: main.zoom }, world.width, COPY_MARGIN) &&
+          copyInView(dy, { scroll: main.scrollY, view: main.height, zoom: main.zoom }, world.height, COPY_MARGIN),
+      )
     }
   }
 
@@ -210,6 +231,7 @@ export class WorldScene extends Phaser.Scene {
   }
 
   update(): void {
+    this.cameras.main.setZoom(this.view.zoom())
     this.updateTerrain()
     this.drawStructures()
     this.drawResources()
