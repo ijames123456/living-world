@@ -1,5 +1,6 @@
 /** Shelter geometry and who is inside (D-077). All derived; nothing here is saved. */
 import { toIndex, wrapPos, type GridSize, type TilePos } from '../../shared/utils/grid'
+import { hasSolidShelters } from '../engine/config'
 import type { Human, Structure, Tile, TileMap, WorldState } from '../engine/types'
 import { blockArea } from './structures'
 
@@ -19,14 +20,28 @@ export function entryOf(grid: GridSize, area: Area): TilePos | null {
   return wrapPos(grid, { x: door.x, y: door.y + 1 })
 }
 
+/** The shelter `human` rests in now, or null. Only a human past its first rest tick is in. */
+function restingIn({ activity }: Pick<Human, 'activity'>): string | null {
+  const { kind, workTicks, targetId } = activity
+  return kind === 'rest' && workTicks > 0 ? targetId : null
+}
+
 /** Humans resting inside `shelterId` now, `self` left out. Only those past their first rest tick count. */
 export function occupantsOf(world: WorldState, shelterId: string, self?: Human): number {
   let count = 0
   for (const other of Object.values(world.humans)) {
-    const { kind, workTicks, targetId } = other.activity
-    if (other !== self && kind === 'rest' && workTicks > 0 && targetId === shelterId) count++
+    if (other !== self && restingIn(other) === shelterId) count++
   }
   return count
+}
+
+/**
+ * Inside a solid shelter (D-077): hidden from others' percepts and out of their reach, so it
+ * cannot be invited, talked to or given food. Always false while `solidShelters` is off, where a
+ * human resting in a shelter stays in view as before. Choosing any other activity takes it out.
+ */
+export function isInside(world: Pick<WorldState, 'config'>, human: Pick<Human, 'activity'>): boolean {
+  return hasSolidShelters(world.config) && restingIn(human) !== null
 }
 
 /**

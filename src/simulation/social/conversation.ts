@@ -6,6 +6,7 @@ import { knowHuman, remember } from '../memory/memory'
 import { affinityDelta, clampAffinity, compatibility } from './affinity'
 import { shareKnowledge } from './knowledge'
 import { manhattan } from '../../shared/utils/grid'
+import { isInside } from '../world/shelters'
 import { compareIds } from './pairs'
 
 /**
@@ -86,6 +87,12 @@ export function advanceSocialize(
   const partner = world.humans[activity.targetId!]
   if (!partner) {
     human.activity = idle(tick)
+    return
+  }
+  if (isInside(world, partner)) {
+    // The partner went into a solid shelter (D-077): nobody answers through the wall, so the
+    // initiator gives up quietly, as when no answer comes.
+    giveUp(world, human, partner)
     return
   }
   const actors = [human.id, partner.id]

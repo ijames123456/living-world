@@ -1,6 +1,7 @@
 import { axisDelta, distanceSquared, indexAt, toIndex, type GridSize, type TilePos } from '../../shared/utils/grid'
 import type { Activity, Animal, Human, ResourceNode, Structure, Tile, WorldState } from '../engine/types'
 import { listAnimals, listHumans, listResources, listStructures } from '../selectors'
+import { isInside } from '../world/shelters'
 
 /** What one human sees this tick. */
 export interface Percepts {
@@ -110,15 +111,12 @@ function looksHungry(human: Human, sharing: WorldState['config']['social']['shar
   return sharing.enabled && human.inventory.food === 0 && human.needs.hunger < sharing.hungryBelow
 }
 
-function seeHumans(
-  others: Human[],
-  selfId: string,
-  visible: IsVisible,
-  sharing: WorldState['config']['social']['sharing'],
-): SeenHuman[] {
+/** Others in view. A human inside a solid shelter is not seen (D-077). */
+function seeHumans(others: Human[], selfId: string, visible: IsVisible, world: WorldState): SeenHuman[] {
+  const { sharing } = world.config.social
   const humans: SeenHuman[] = []
   for (const other of others) {
-    if (other.id === selfId || !visible(other.position)) continue
+    if (other.id === selfId || !visible(other.position) || isInside(world, other)) continue
     humans.push({
       id: other.id,
       pos: { ...other.position },
@@ -145,7 +143,7 @@ export function perceive(world: WorldState, human: Human, things: Visible = list
     tiles: seeTiles(map, center, radius, visible),
     food: seeFood(things.resources, visible),
     shelters: seeShelters(map, things.structures, center, visible),
-    humans: seeHumans(things.humans, human.id, visible, world.config.social.sharing),
+    humans: seeHumans(things.humans, human.id, visible, world),
     ...(things.animals ? { animals: seeAnimals(things.animals, visible) } : {}),
   }
 }

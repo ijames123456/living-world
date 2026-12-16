@@ -2,6 +2,7 @@ import { decide, type DecisionInput } from '../../ai/decide'
 import { acceptInvitation, answerInvitation } from '../../ai/social'
 import type { Percepts } from '../../perception/perceive'
 import { listHumans } from '../../selectors'
+import { isInside } from '../../world/shelters'
 import type { Human, WorldState } from '../types'
 import { clearDeclines, noteDecline } from './answers'
 
@@ -17,7 +18,8 @@ export function decisionSystem(world: WorldState, percepts: Map<string, Percepts
       tick: world.tick,
       rng: world.rng,
     }
-    const answer = answerInvitation(input)
+    // Nobody can invite a human inside a solid shelter (D-077), so it has nothing to answer.
+    const answer = isInside(world, human) ? null : answerInvitation(input)
     if (answer?.accept) {
       human.activity = acceptInvitation(input, answer.initiatorId)
       continue

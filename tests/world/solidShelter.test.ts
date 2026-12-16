@@ -363,7 +363,8 @@ describe('a birthplace under a shelter (D-066, D-077)', () => {
 
 describe('a long run with solid shelters (D-077)', () => {
   function crowdedRun(seed: number): { world: WorldState; events: SimEvent[] } {
-    // Seed 2 with 30 humans and no deer finishes its first new shelter at tick 911.
+    // Seed 9 with 30 humans and no deer finishes its first new shelter at tick 555 (seed 2 did
+    // at tick 911 until humans inside were hidden, P2b; most seeds build none by tick 1000).
     const world = solidWorld(seed, (sim) => {
       sim.humanCount = 30
     })
@@ -375,10 +376,10 @@ describe('a long run with solid shelters (D-077)', () => {
   }
 
   it('never puts a human or deer on a shelter and the same seed gives the same result', { timeout: 180_000 }, () => {
-    const a = crowdedRun(2)
+    const a = crowdedRun(9)
     expect(listStructures(a.world).length).toBeGreaterThan(1)
     expect(a.events.some((e) => e.type === 'human.rested' && e.data.sheltered)).toBe(true)
-    const b = crowdedRun(2)
+    const b = crowdedRun(9)
     expect(b.world).toEqual(a.world)
     expect(b.events).toEqual(a.events)
   })
