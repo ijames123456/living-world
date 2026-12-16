@@ -1,6 +1,6 @@
 # V2 Design: Creator Intervention
 
-Status: **Approved by the owner (D-077)**, with all recommendations in section 15. The theme is milestone `v2.1` (D-051). No code has changed.
+Status: **Approved by the owner (D-078)**, with all recommendations in section 15. The theme is milestone `v2.1` (D-051). No code has changed.
 
 Markers: **[verified]** = checked in code at commit `e6c3bd7` (clean tree). **[unverified]** = assumption or estimate, not checked in code or by a run.
 
@@ -363,7 +363,7 @@ Each step ends green on typecheck, lint, tests and build.
 
 The design as a whole is **RED**: it ends "V1 only observes" (D-004, `V1_SPEC.md:57`), changes the save format and touches simulation, app, UI and rendering. It needs explicit approval of this document before T0.
 
-## 15. Questions for the owner (answered: all recommendations accepted, D-077)
+## 15. Questions for the owner (answered: all recommendations accepted, D-078)
 
 | # | Question | Recommendation |
 |---|---|---|

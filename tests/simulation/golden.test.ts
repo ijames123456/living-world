@@ -87,7 +87,7 @@ function defaultRunHash(seed: number, ticks: number): string {
 }
 
 /**
- * A New Game world, whose edges join (D-075). Only the Creator log (D-077) is left out, so the
+ * A New Game world, whose edges join (D-075). Only the Creator log (D-078) is left out, so the
  * hash also proves that commands change nothing in a run that has none.
  */
 function joinedRunHash(seed: number, ticks: number): string {

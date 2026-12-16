@@ -383,7 +383,7 @@ describe('saveGame', () => {
     expect(await importWorld(new Blob(['plain text']))).toBeNull()
   })
 
-  it.each([1, 3, 6, 10, 11, 12])('gives a schema %i save an empty Creator log that starts at the load tick (D-077)', (schema) => {
+  it.each([1, 3, 6, 10, 11, 12])('gives a schema %i save an empty Creator log that starts at the load tick (D-078)', (schema) => {
     const world = createWorld({ seed: 6 })
     for (let i = 0; i < 100; i++) tick(world)
     const old = structuredClone(world) as Partial<WorldState>
@@ -394,7 +394,7 @@ describe('saveGame', () => {
     for (let i = 0; i < 3; i++) expect(tick(loaded).events).toEqual(tick(world).events)
   })
 
-  it('loads a schema 12 save of a joined New Game world with an empty Creator log (D-075, D-077)', async () => {
+  it('loads a schema 12 save of a joined New Game world with an empty Creator log (D-075, D-078)', async () => {
     const store = fakeStore()
     const world = createWorld({ seed: 4, sim: toSimConfig(normalizeOptions({ seed: 4 })) })
     for (let i = 0; i < 50; i++) tick(world)
@@ -410,7 +410,7 @@ describe('saveGame', () => {
     for (let i = 0; i < 50; i++) expect(tick(loaded).events).toEqual(tick(world).events)
   })
 
-  it('keeps the Creator log through a save and load (D-077)', async () => {
+  it('keeps the Creator log through a save and load (D-078)', async () => {
     const store = fakeStore()
     const world = createWorld({ seed: 6 })
     const humanId = Object.keys(world.humans)[0]!
@@ -428,7 +428,7 @@ describe('saveGame', () => {
     ['without records', { nextSeq: 1, since: 0 }],
     ['with a text nextSeq', { records: [], nextSeq: '1', since: 0 }],
     ['without since', { records: [], nextSeq: 1 }],
-  ])('drops a schema 13 save whose Creator log is %s (D-077)', (_, creator) => {
+  ])('drops a schema 13 save whose Creator log is %s (D-078)', (_, creator) => {
     const world = createWorld({ seed: 6 })
     expect(restoreWorld({ schema: SAVE_SCHEMA, world: { ...world, creator } })).toBeNull()
   })
