@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import type { WorldSummary } from '../simulation/worldStatus'
 import { formatTime } from './time'
 
@@ -22,6 +23,14 @@ export function WorldStatus({ tick, status }: Readonly<Props>) {
       <dd className="m-0 text-right tabular-nums">
         {status.emptyBushes} / {status.bushes}
       </dd>
+      {status.shelters.map(({ id, inside, capacity }, index) => (
+        <Fragment key={id}>
+          <dt>ที่พัก {index + 1}</dt>
+          <dd className="m-0 text-right tabular-nums">
+            {inside} / {capacity}
+          </dd>
+        </Fragment>
+      ))}
     </dl>
   )
 }

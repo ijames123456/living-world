@@ -9,6 +9,7 @@ import {
   ROCK,
   WALK_FRAMES,
   WATER,
+  countGrid,
   humanGrid,
   type Facing,
   type PixelGrid,
@@ -88,5 +89,16 @@ export function humanTexture(textures: Phaser.Textures.TextureManager, colour: n
     }
   }
   sheet.refresh()
+  return key
+}
+
+/** Texture key of a shelter's `inside/capacity` label, drawn on first use. */
+export function countTexture(textures: Phaser.Textures.TextureManager, inside: number, capacity: number): string {
+  const key = `count-${inside}-${capacity}`
+  if (textures.exists(key)) return key
+  const grid = countGrid(inside, capacity)
+  const label = textures.createCanvas(key, grid[0]!.length, grid.length)!
+  paint(label.getContext(), grid, 0, 0)
+  label.refresh()
   return key
 }

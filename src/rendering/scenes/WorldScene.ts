@@ -1,6 +1,6 @@
 import * as Phaser from 'phaser'
 import type { Human, WorldState } from '../../simulation/engine/types'
-import { getTile, listAnimals, listHumans, listResources, listStructures } from '../../simulation/selectors'
+import { getTile, listAnimals, listHumans, listResources, listStructures, shelterOccupancy } from '../../simulation/selectors'
 import { ART_SIZE, WALK_FRAMES, type Facing } from '../art/pixels'
 import {
   COMPOSED,
@@ -11,7 +11,7 @@ import {
   shelterTile,
   terrainTile,
 } from '../art/sprites'
-import { ATLAS_KEY, SHEET_KEY, buildAtlas, humanFrame, humanTexture } from '../art/textures'
+import { ATLAS_KEY, SHEET_KEY, buildAtlas, countTexture, humanFrame, humanTexture } from '../art/textures'
 import { DragTracker } from './DragTracker'
 import { axisDelta, wrapAxis } from '../../shared/utils/grid'
 import { copyOffsets, interpolate, unwrapNear, wrappedDistance } from './wrapView'
@@ -37,7 +37,7 @@ export interface WorldView {
 const centre = (tile: number) => (tile + 0.5) * TILE_PIXELS
 
 /** Drawing order: terrain is 0. */
-const DEPTH = { structure: 1, resource: 2, animal: 3, selection: 4, human: 5 }
+const DEPTH = { structure: 1, resource: 2, animal: 3, selection: 4, human: 5, label: 6 }
 
 interface HumanSprite {
   readonly image: Phaser.GameObjects.Image
@@ -54,6 +54,9 @@ interface CopyCamera {
 export class WorldScene extends Phaser.Scene {
   private readonly view: WorldView
   private readonly drawnStructures = new Set<string>()
+  /** The `n/max` label on each shelter's roof, by structure id (D-077). */
+  private readonly countLabels = new Map<string, Phaser.GameObjects.Image>()
+  private countTick = -1
   private readonly resourceImages = new Map<string, Phaser.GameObjects.Image>()
   private readonly humanSprites = new Map<string, HumanSprite>()
   private readonly animalImages = new Map<string, Phaser.GameObjects.Image>()
@@ -212,6 +215,7 @@ export class WorldScene extends Phaser.Scene {
   update(): void {
     this.updateTerrain()
     this.drawStructures()
+    this.updateCounts()
     this.drawResources()
     this.drawAnimals()
     this.drawHumans()
@@ -337,6 +341,27 @@ export class WorldScene extends Phaser.Scene {
         }
       }
     }
+  }
+
+  /** How many rest in each shelter, over its roof. Redrawn once per tick or for a new shelter. */
+  private updateCounts(): void {
+    const { world } = this.view
+    if (world.tick === this.countTick && this.countLabels.size === this.drawnStructures.size) return
+    this.countTick = world.tick
+    const occupancy = shelterOccupancy(world)
+    for (const { id, pos, size } of listStructures(world)) {
+      const { inside, capacity } = occupancy[id]!
+      const key = countTexture(this.textures, inside, capacity)
+      this.countLabel(id, (pos.x + size / 2) * TILE_PIXELS, centre(pos.y)).setTexture(key)
+    }
+  }
+
+  private countLabel(id: string, x: number, y: number): Phaser.GameObjects.Image {
+    const existing = this.countLabels.get(id)
+    if (existing) return existing
+    const image = this.track(this.add.image(x, y, ATLAS_KEY, 0).setDepth(DEPTH.label))
+    this.countLabels.set(id, image)
+    return image
   }
 
   /** Bushes change: an emptied bush loses its berries. */

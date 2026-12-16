@@ -180,3 +180,26 @@ export const WALK_FRAMES = LEGS.length
 export function humanGrid(facing: Facing, step: number): PixelGrid {
   return [...BODIES[facing], ...LEGS[step]!]
 }
+
+/** Characters of the shelter counter, 3 x 5 pixels each. */
+const GLYPHS: Readonly<Record<string, PixelGrid>> = {
+  '0': ['eee', 'e.e', 'e.e', 'e.e', 'eee'],
+  '1': ['.e.', 'ee.', '.e.', '.e.', 'eee'],
+  '2': ['eee', '..e', 'eee', 'e..', 'eee'],
+  '3': ['eee', '..e', 'eee', '..e', 'eee'],
+  '4': ['e.e', 'e.e', 'eee', '..e', '..e'],
+  '5': ['eee', 'e..', 'eee', '..e', 'eee'],
+  '6': ['eee', 'e..', 'eee', 'e.e', 'eee'],
+  '7': ['eee', '..e', '..e', '..e', '..e'],
+  '8': ['eee', 'e.e', 'eee', 'e.e', 'eee'],
+  '9': ['eee', 'e.e', 'eee', '..e', 'eee'],
+  '/': ['..e', '..e', '.e.', 'e..', 'e..'],
+}
+
+/** The `inside/capacity` label of a shelter (D-077): light digits on a dark plate. */
+export function countGrid(inside: number, capacity: number): PixelGrid {
+  const glyphs = [...`${inside}/${capacity}`].map((key) => GLYPHS[key]!)
+  const rows = Array.from({ length: 5 }, (_, y) => `o${glyphs.map((glyph) => glyph[y]!.replaceAll('.', 'o')).join('o')}o`)
+  const edge = 'o'.repeat(rows[0]!.length)
+  return [edge, ...rows, edge]
+}
