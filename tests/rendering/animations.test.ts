@@ -71,6 +71,18 @@ describe('activity animations', () => {
     expect([at(0), at(animation.frameMs), at(2 * animation.frameMs)]).toEqual(['talk', 'talkQuiet', 'talk'])
   })
 
+  it('faces a bush gathered from beside, and keeps its way on the bush itself (D-081)', () => {
+    const world = createWorld({ seed: 1 })
+    const [human] = Object.values(world.humans)
+    const bush = Object.values(world.resources).find((r) => r.kind === 'food')!
+    human!.activity = { ...idle(0), kind: 'gather', targetId: bush.id }
+    human!.position = { x: bush.pos.x - 1, y: bush.pos.y }
+    expect(ANIMATIONS.gather!.face).toBe('bush')
+    expect(facedTile(world, human!, 'bush')).toEqual(bush.pos)
+    human!.position = { ...bush.pos }
+    expect(facedTile(world, human!, 'bush')).toBeNull()
+  })
+
   it('faces the water, the partner or nothing', () => {
     const world = createWorld({ seed: 1 })
     const [human, partner] = Object.values(world.humans)

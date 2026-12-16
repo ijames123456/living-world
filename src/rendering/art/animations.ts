@@ -14,7 +14,7 @@ export interface AnimationFrame {
 }
 
 /** What the human turns to; `keep` leaves it as it walked in. */
-export type FaceRule = 'keep' | 'water' | 'tree' | 'target' | 'partner' | 'prey'
+export type FaceRule = 'keep' | 'water' | 'tree' | 'bush' | 'target' | 'partner' | 'prey'
 
 export interface AnimationDef {
   /** Shown one after another, over and over. */
@@ -36,7 +36,7 @@ export const ANIMATIONS: Readonly<Record<Human['activity']['kind'], AnimationDef
   idle: null,
   explore: null,
   drink: { frames: work('drop', 'bend'), frameMs: 450, face: 'water' },
-  gather: { frames: work('berry', 'bend'), frameMs: 400, face: 'keep' },
+  gather: { frames: work('berry', 'bend'), frameMs: 400, face: 'bush' },
   gather_wood: { frames: work('axe', 'reach'), frameMs: 300, face: 'tree' },
   eat: { frames: work('bite', 'bend'), frameMs: 350, face: 'keep' },
   rest: {
@@ -86,10 +86,17 @@ function besideTile(world: WorldState, from: TilePos, tile: Tile): TilePos | nul
   return neighbors4(world.map, from).find((p) => getTile(world.map, p.x, p.y) === tile) ?? null
 }
 
+/** The bush gathered from beside (D-081); null on the bush itself, as before solid bushes. */
+function besideBush(world: WorldState, { activity, position }: Human): TilePos | null {
+  const bush = world.resources[activity.targetId ?? '']
+  return bush && manhattan(world.map, position, bush.pos) === 1 ? bush.pos : null
+}
+
 const FACED: Readonly<Record<FaceRule, (world: WorldState, human: Human) => TilePos | null>> = {
   keep: () => null,
   water: (world, { position }) => besideTile(world, position, 'water'),
   tree: (world, { position }) => besideTile(world, position, 'tree'),
+  bush: besideBush,
   target: (_, { activity }) => activity.target,
   partner: (world, { activity }) => world.humans[activity.targetId ?? '']?.position ?? null,
   prey: (world, { activity }) => world.animals?.[activity.targetId ?? '']?.pos ?? null,
