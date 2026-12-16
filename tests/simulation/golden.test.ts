@@ -48,6 +48,13 @@ const WOOD_KEYS = new Set([
   'blockedSites',
 ])
 
+/**
+ * Traits added by D-064 are neutral for these humans, and food sharing (D-069) is off by
+ * default, so their keys are left out and the hashes were not retaken. Animals (T-031c) are off
+ * by default too: only their config key is left out.
+ */
+const TRAIT_KEYS = new Set(['courage', 'generosity', 'patience', 'sharing', 'animals'])
+
 function isTree(value: unknown): boolean {
   return typeof value === 'object' && value !== null && (value as { kind?: unknown }).kind === 'tree'
 }
@@ -59,7 +66,7 @@ function runHash(seed: number, ticks: number): string {
   for (let i = 0; i < ticks; i++) tick(world)
   return hash(
     JSON.stringify(world, (key, value: unknown) =>
-      V2_KEYS.has(key) || WOOD_KEYS.has(key) || isTree(value) ? undefined : value,
+      V2_KEYS.has(key) || WOOD_KEYS.has(key) || TRAIT_KEYS.has(key) || isTree(value) ? undefined : value,
     ),
   )
 }
@@ -69,7 +76,7 @@ function defaultRunHash(seed: number, ticks: number): string {
   const world = createWorld({ seed })
   for (let i = 0; i < ticks; i++) tick(world)
   return hash(
-    JSON.stringify(world, (key, value: unknown) => (WOOD_KEYS.has(key) || isTree(value) ? undefined : value)),
+    JSON.stringify(world, (key, value: unknown) => (WOOD_KEYS.has(key) || TRAIT_KEYS.has(key) || isTree(value) ? undefined : value)),
   )
 }
 

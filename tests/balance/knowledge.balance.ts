@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { normalizeOptions, PRESETS, toSimConfig, type PresetId } from '../../src/app/newGameOptions'
 import { measureSeed, summarize, type SeedMetrics } from './metrics'
 
 /**
@@ -37,9 +38,12 @@ describe('balance baseline', () => {
     const startingShelter = process.env.BALANCE_NO_SHELTER !== '1'
     const from = process.env.BALANCE_FROM
     const range = process.env.BALANCE_SEEDS
+    // BALANCE_PRESET=normal|hard measures the New Game screen's own config (6 humans, D-064).
+    const preset = process.env.BALANCE_PRESET as PresetId | undefined
+    const base = preset && toSimConfig(normalizeOptions({ ...PRESETS[preset] }))
     const results = from
       ? await readParts(from)
-      : seedRange(range).map((seed) => measureSeed(seed, 10_000, knowledge, startingShelter))
+      : seedRange(range).map((seed) => measureSeed(seed, 10_000, knowledge, !preset && startingShelter, base))
     const summary = summarize(results)
     const text = JSON.stringify({ summary, results }, null, 2)
     // Set BALANCE_OUT to a file path to keep the numbers; vitest hides console output.
@@ -53,7 +57,7 @@ describe('balance baseline', () => {
     expect(summary.seeds).toBe(20)
     expect(summary.seedsReachedZero).toBe(0)
     // The bands were measured with a starting shelter; a New Game world is only reported.
-    if (knowledge && startingShelter) {
+    if (knowledge && startingShelter && !preset) {
       // Bands from V2_KNOWLEDGE_TRANSFER.md 11.1; baselines measured at 1834469 with the feature off.
       expect(summary.worstCriticalShare).toBeLessThanOrEqual(0.0082)
       expect(summary.conversationsTotal).toBeGreaterThanOrEqual(316)

@@ -58,7 +58,7 @@ export interface Shelter {
 
 export type Structure = Shelter
 
-export type Archetype = 'explorer' | 'settler' | 'social'
+export type Archetype = 'explorer' | 'settler' | 'social' | 'hunter' | 'caretaker' | 'loner'
 
 export type NeedKind = 'hunger' | 'thirst' | 'energy' | 'social'
 
@@ -71,6 +71,12 @@ export interface Traits {
   sociability: number
   diligence: number
   caution: number
+  /** How far from home the human ranges (D-064). 0.5 is neutral, as are the two below. */
+  courage: number
+  /** Below 0.5 the human sometimes keeps a fact to itself (D-064). */
+  generosity: number
+  /** Willingness to gather wood and build (D-064). */
+  patience: number
 }
 
 export interface Human {
@@ -117,10 +123,14 @@ export type SimEvent = { tick: number; actors: string[] } & (
         told?: [ToldOutcome, ToldOutcome]
       }
     }
+  /** [hunter]. A deer became food (D-071). */
+  | { type: 'human.hunted'; data: { animalId: string } }
   /** [speaker, listener]. A new fact told in a conversation (V2, D-053). */
   | { type: 'human.shared_knowledge'; data: { what: Discovery } }
   /** [listener, original speaker]. The listener saw a place it was told about. */
   | { type: 'human.confirmed_knowledge'; data: { what: Discovery } }
+  /** [giver, receiver]. One food changed hands (D-069). */
+  | { type: 'human.shared_food'; data: Record<string, never> }
   /** [builder]. A new shelter was finished (T-030b). */
   | { type: 'structure.built'; data: { structureId: string; pos: TilePos } }
 )
@@ -130,6 +140,13 @@ export type Command = never // NOSONAR S6564: named extension point that docs an
 
 export interface TickResult {
   events: SimEvent[]
+}
+
+/** A wild animal (T-031c). It wanders; nothing decides for it and it does not react to humans. */
+export interface Animal {
+  id: string
+  kind: 'deer'
+  pos: TilePos
 }
 
 export interface WorldState {
@@ -144,6 +161,10 @@ export interface WorldState {
   spawnPoints: TilePos[]
   humans: Record<string, Human>
   nextId: number
+  /** Absent when animals are off (`config.animals.enabled`). */
+  animals?: Record<string, Animal>
+  /** The animals' own random stream, so they never move `rng`. Present with `animals`. */
+  animalRng?: RngState
 }
 
 export type { Activity } from '../human/activity'
@@ -153,7 +174,7 @@ export type { Experience, HumanMemory, Memory } from '../memory/memory'
 export interface ToldOutcome {
   /** How many facts the speaker could choose from. */
   candidates: number
-  /** Kind of the fact told, or null when `candidates` is 0. */
+  /** Kind of the fact told, or null when `candidates` is 0 or the speaker held it back (D-064). */
   kind: Discovery | null
   /** `new`, `unchanged` or `redundant` as returned by `storeHeard`; null when nothing was told. */
   result: 'new' | 'unchanged' | 'redundant' | null

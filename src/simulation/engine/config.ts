@@ -1,5 +1,18 @@
 import type { NeedKind } from './types'
 
+export interface AnimalConfig {
+  /** False in `DEFAULT_CONFIG` and older saves: no animals exist. */
+  enabled: boolean
+  /** Deer placed when the world is made. */
+  count: number
+  /** Animals take at most one step every this many ticks. */
+  moveEveryTicks: number
+  /** Ticks a hunter must stand beside a deer to take it (T-031d). */
+  huntTicks: number
+  /** Food units one deer gives; what does not fit in the inventory is lost. */
+  meatPerDeer: number
+}
+
 export interface SimConfig {
   mapSize: number
   /** Noise feature size in tiles, and the value above which the feature appears. */
@@ -48,6 +61,7 @@ export interface SimConfig {
   maxShelters: number
   /** Most humans resting inside one shelter at a time (T-030b). */
   shelterCapacity: number
+  animals: AnimalConfig
   humanCount: number
   visionRadius: number
   tilesPerTick: number
@@ -155,7 +169,26 @@ export interface SimConfig {
     lonelyHomeWeight: number
     /** Knowledge transfer in conversation (V2, D-053). */
     knowledge: KnowledgeConfig
+    /** Giving food to a hungry human (D-069). */
+    sharing: SharingConfig
   }
+}
+
+export interface SharingConfig {
+  /** Off in the default config and in older saves; on in New Game. */
+  enabled: boolean
+  /** A human with hunger below this looks hungry to others. */
+  hungryBelow: number
+  /** Food the giver must carry, so that it keeps some. */
+  minFood: number
+  /** Ticks before the same pair shares again, in either direction. */
+  cooldownTicks: number
+  /** Affinity the receiver gains towards the giver. */
+  receiverAffinity: number
+  /** Affinity the giver gains towards the receiver. */
+  giverAffinity: number
+  /** Familiarity each side gains. */
+  familiarity: number
 }
 
 export interface KnowledgeConfig {
@@ -217,6 +250,7 @@ export const DEFAULT_CONFIG: SimConfig = {
   shelterSize: 3,
   maxShelters: 5,
   shelterCapacity: 3,
+  animals: { enabled: false, count: 40, moveEveryTicks: 4, huntTicks: 3, meatPerDeer: 3 },
   humanCount: 3,
   visionRadius: 6,
   tilesPerTick: 2,
@@ -297,6 +331,15 @@ export const DEFAULT_CONFIG: SimConfig = {
       sameWaterRadius: 6,
       affinityPerNewFact: 1,
     },
+    sharing: {
+      enabled: false,
+      hungryBelow: 40,
+      minFood: 2,
+      cooldownTicks: 240,
+      receiverAffinity: 8,
+      giverAffinity: 3,
+      familiarity: 5,
+    },
   },
 }
 
@@ -316,5 +359,16 @@ export function validateConfig(config: SimConfig): void {
     throw new Error(
       `actions.woodInventoryCapacity (${woodInventoryCapacity}) must be at least actions.buildWoodCost (${buildWoodCost}), or no human can ever build`,
     )
+  }
+  const { count, moveEveryTicks, huntTicks, meatPerDeer } = config.animals
+  requireInteger('animals.count', count, 0)
+  requireInteger('animals.moveEveryTicks', moveEveryTicks, 1)
+  requireInteger('animals.huntTicks', huntTicks, 1)
+  requireInteger('animals.meatPerDeer', meatPerDeer, 1)
+}
+
+function requireInteger(key: string, value: number, min: number): void {
+  if (!Number.isInteger(value) || value < min) {
+    throw new Error(`${key} must be an integer of at least ${min}, got ${value}`)
   }
 }

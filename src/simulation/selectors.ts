@@ -1,7 +1,7 @@
 /** Read-only access for rendering and UI (D-013). */
 import { toIndex } from '../shared/utils/grid'
 import { effectiveConfidence } from './memory/heard'
-import type { Discovery, Human, ResourceNode,Structure, Tile, TileMap, WorldState } from './engine/types'
+import type { Animal, Discovery, Human, ResourceNode,Structure, Tile, TileMap, WorldState } from './engine/types'
 
 export function getTile(map: TileMap, x: number, y: number): Tile {
   return map.tiles[toIndex(map, { x, y })]!
@@ -15,6 +15,10 @@ export function listResources(world: WorldState): ResourceNode[] {
 
 export function listStructures(world: WorldState): Structure[] {
   return Object.values(world.structures).sort(byId)
+}
+
+export function listAnimals(world: WorldState): Animal[] {
+  return Object.values(world.animals ?? {}).sort(byId)
 }
 
 export function listHumans(world: WorldState): Human[] {

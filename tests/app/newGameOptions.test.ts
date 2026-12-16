@@ -17,7 +17,10 @@ import { listHumans } from '../../src/simulation/selectors'
 
 describe('newGameOptions', () => {
   it('default options give the default config with no starting shelter (D-063)', () => {
-    expect(toSimConfig(DEFAULT_OPTIONS)).toEqual({ ...DEFAULT_CONFIG, startingShelter: false })
+    const expected = { ...structuredClone(DEFAULT_CONFIG), humanCount: 6, startingShelter: false }
+    expected.social.sharing.enabled = true
+    expected.animals.enabled = true
+    expect(toSimConfig(DEFAULT_OPTIONS)).toEqual(expected)
     expect(toSimConfig(DEFAULT_OPTIONS)).not.toBe(DEFAULT_CONFIG)
   })
 

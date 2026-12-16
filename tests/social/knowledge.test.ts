@@ -98,6 +98,21 @@ function twoHumans(world: WorldState) {
 }
 
 describe('shareKnowledge', () => {
+  it('lets a speaker with no generosity keep its fact (D-064)', () => {
+    const world = createWorld({ seed: 1 })
+    world.config.social.knowledge.enabled = true
+    const [a, b] = twoHumans(world)
+    a.memory = createMemory(world.map.tiles.length)
+    b.memory = createMemory(world.map.tiles.length)
+    a.memory.places['shelter-1'] = { kind: 'shelter', pos: { x: 2, y: 2 }, size: 3, lastSeenTick: 0 }
+    a.personality.generosity = 0
+    const outcomes: ToldOutcome[] = []
+
+    expect(shareKnowledge(world, a, b, [], outcomes)).toEqual([0, 0])
+    expect(outcomes[0]).toEqual({ candidates: 1, kind: null, result: null })
+    expect(b.memory.heard).toEqual({})
+  })
+
   it('stores one new fact per listener without touching first-hand memory, and returns the bonus', () => {
     const world = createWorld({ seed: 1 })
     world.config.social.knowledge.enabled = true

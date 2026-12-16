@@ -106,7 +106,7 @@ function input(memory: Memory, wood = 0, tick = 100): DecisionInput {
   return {
     self: {
       id: 'human-1',
-      personality: { curiosity: 0.5, sociability: 0.5, diligence: 0.5, caution: 0.5 },
+      personality: { curiosity: 0.5, sociability: 0.5, diligence: 0.5, caution: 0.5, courage: 0.5, generosity: 0.5, patience: 0.5 },
       needs: { hunger: 100, thirst: 100, energy: 100, social: 100 },
       position: { x: 0, y: 50 },
       inventory: { food: 0, wood },

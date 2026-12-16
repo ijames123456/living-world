@@ -9,7 +9,7 @@ import { idle } from '../../src/simulation/human/activity'
 import { createMemory, type Memory } from '../../src/simulation/memory/memory'
 
 const size = { width: DEFAULT_CONFIG.mapSize, height: DEFAULT_CONFIG.mapSize }
-const traits = { curiosity: 0.5, sociability: 0.5, diligence: 0.5, caution: 0.5 }
+const traits = { curiosity: 0.5, sociability: 0.5, diligence: 0.5, caution: 0.5, courage: 0.5, generosity: 0.5, patience: 0.5 }
 
 /** Known grass along row 100 from x = 0 to x = `length`, with water just past its end. */
 function corridor(length: number): Memory {

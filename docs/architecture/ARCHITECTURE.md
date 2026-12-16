@@ -66,6 +66,8 @@ interface WorldState {
   resources: Record<ResourceId, ResourceNode>
   structures: Record<StructureId, Structure>
   spawnPoints: TilePos[]        // chosen at generation
+  animals?: Record<string, Animal>  // deer, absent when off (D-067)
+  animalRng?: RngState          // their own stream
   humans: Record<HumanId, Human>
   nextId: number                // id generator, ready for future births
 }
@@ -80,7 +82,7 @@ interface WorldState {
 ```ts
 interface Human {
   id: HumanId
-  identity: { name: string; archetype: 'explorer' | 'settler' | 'social'; appearance: Appearance }
+  identity: { name: string; archetype: Archetype; appearance: Appearance }
   personality: Traits                 // archetype base + seeded secondary traits, 0..1 each
   needs: { hunger: number; thirst: number; energy: number; social: number }  // 0..100, 100 = satisfied
   position: TilePos
@@ -102,7 +104,7 @@ Systems are plain functions `(state, ctx) => void` that run in a fixed order. `c
 | 3 | perception | compute what each human sees within vision radius |
 | 4 | memory | write observations into memory; age old entries |
 | 5 | decision | humans with no activity, or interrupted by a priority rule, choose a new activity |
-| 6 | action | advance each activity one step: move, gather, eat, drink, rest (shelter capacity, D-062), converse, build (D-062) |
+| 6 | action | advance each activity one step: move, gather, eat, drink, rest (shelter capacity, D-062), converse, build (D-062), share food (D-069) |
 | 7 | resources | regrow food (D-010) and wood (D-061), each at its own rate |
 | 8 | events | flush events for the log |
 
@@ -180,6 +182,8 @@ Social event types. `actors[0]` does the verb, `actors[1]` is the other human.
 | `human.shared_knowledge` | speaker, listener | `what` (water, food or shelter); only new facts |
 | `human.confirmed_knowledge` | listener, original speaker | `what`; the listener saw the told fact |
 | `human.conversed` | initiator, partner | `ticks`, `completed` (false when a priority rule interrupted it), `affinityChange` in actor order |
+| `human.shared_food` | giver, receiver | none; one food changed hands (D-069) |
+| `human.hunted` | hunter | `animalId`; a deer became food (D-071) |
 
 The store keeps the newest `EVENT_LOG_CAPACITY` (200) events, each with a sequence `id`.
 
@@ -194,7 +198,7 @@ The store keeps the newest `EVENT_LOG_CAPACITY` (200) events, each with a sequen
 
 - One Phaser scene: a tilemap built once from `map`, sprites per human and resource.
 - Each frame it reads the latest snapshot and `alpha`, then draws. It holds no world logic.
-- Placeholder art: coloured tiles and simple shapes (D-012).
+- Pixel art, 16 × 16 (D-072): `public/assets/tiny-town/` plus grids in `rendering/art/`, composed into one tile atlas at load.
 
 ## 7. UI and store (`ui/`, `app/`)
 

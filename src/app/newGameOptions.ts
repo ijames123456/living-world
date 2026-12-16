@@ -26,7 +26,8 @@ export const MAX_SEED = 999_999
 
 export const DEFAULT_OPTIONS: NewGameOptions = {
   seed: 1,
-  humanCount: DEFAULT_CONFIG.humanCount,
+  // One of each archetype (D-064). `DEFAULT_CONFIG` keeps 3 so seeded test worlds do not change.
+  humanCount: 6,
   lakeCount: DEFAULT_CONFIG.lake.count,
   groveCount: DEFAULT_CONFIG.groves.count,
   foodRegrowTicks: DEFAULT_CONFIG.foodRegrowTicks,
@@ -80,7 +81,8 @@ export function normalizeOptions(input: Partial<Record<keyof NewGameOptions, unk
 
 /**
  * A full config from the options. The result is a fresh copy. A New Game world has no
- * starting shelter: humans spawn anywhere and build their own (T-030c, D-063).
+ * starting shelter: humans spawn anywhere and build their own (T-030c, D-063), and share
+ * food with the hungry (D-069) and hunt the deer (D-071).
  */
 export function toSimConfig(options: NewGameOptions): SimConfig {
   const config = structuredClone(DEFAULT_CONFIG)
@@ -89,6 +91,8 @@ export function toSimConfig(options: NewGameOptions): SimConfig {
   config.groves.count = options.groveCount
   config.foodRegrowTicks = options.foodRegrowTicks
   config.startingShelter = false
+  config.social.sharing.enabled = true
+  config.animals.enabled = true
   return config
 }
 

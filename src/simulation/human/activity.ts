@@ -8,6 +8,8 @@ export interface Activity {
    * or null when resting outside (T-030b).
    * `socialize`: walking to the partner, or waiting for the partner's answer.
    * `converse`: the conversation is running.
+   * `share_food`: walking to a hungry human to give it one food (D-069).
+   * `hunt`: walking to a deer and taking it (T-031d); `targetId` is the deer.
    */
   kind:
     | 'idle'
@@ -19,11 +21,13 @@ export interface Activity {
     | 'rest'
     | 'socialize'
     | 'converse'
+    | 'share_food'
+    | 'hunt'
     | 'build'
   target: TilePos | null
   /**
    * The remembered place the activity is aimed at, if any.
-   * For `socialize` and `converse` it is the partner's human id.
+   * For `socialize`, `converse` and `share_food` it is the other human's id.
    */
   targetId: string | null
   /**

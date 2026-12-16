@@ -130,6 +130,14 @@ export function chooseFact(
 }
 
 /**
+ * A speaker below neutral generosity sometimes holds its fact back (D-064). Draws a random
+ * number only then, so neutral speakers leave the stream as it was.
+ */
+function holdsBack({ personality }: Human, rng: WorldState['rng']): boolean {
+  return personality.generosity < 0.5 && nextFloat(rng) >= 2 * personality.generosity
+}
+
+/**
  * Both sides tell one fact. Both are chosen before either is stored, so a fact heard here
  * is not told back and the order of the two speakers does not matter. Returns the
  * affinity each side gains for new facts, in the order `[a, b]`; the caller adds it
@@ -149,7 +157,8 @@ export function shareKnowledge(
   const chosen = ([a, b] as const).map((speaker) => {
     const candidates = factCandidates(speaker.memory, map, speaker.position, tick, config)
     counts.push(candidates.length)
-    return chooseFact(candidates, config.kindWeights, world.rng)
+    const fact = chooseFact(candidates, config.kindWeights, world.rng)
+    return fact && holdsBack(speaker, world.rng) ? null : fact
   })
   const bonus: [number, number] = [0, 0]
   const sides = [

@@ -27,6 +27,10 @@ export interface SeedMetrics {
   confirmed: number
   /** `human.shared_knowledge` events. */
   shared: number
+  /** `human.shared_food` events (D-069). */
+  foodShared: number
+  /** `human.hunted` events (D-071). */
+  hunted: number
   /** Shelters standing at the end, the starting one included (T-030c). */
   shelters: number
 }
@@ -35,8 +39,8 @@ export interface SeedMetrics {
  * `knowledge` false runs the V1 behaviour (A/B runs). `startingShelter` false measures a New
  * Game world: no shelter at the start and humans spawned anywhere (T-030c, D-063).
  */
-export function measureSeed(seed: number, ticks: number, knowledge = true, startingShelter = true): SeedMetrics {
-  const sim = structuredClone(DEFAULT_CONFIG)
+export function measureSeed(seed: number, ticks: number, knowledge = true, startingShelter = true, base = DEFAULT_CONFIG): SeedMetrics {
+  const sim = structuredClone(base)
   sim.social.knowledge.enabled = knowledge
   if (!startingShelter) sim.startingShelter = false
   const world = createWorld({ seed, sim })
@@ -51,6 +55,8 @@ export function measureSeed(seed: number, ticks: number, knowledge = true, start
   let discovered = 0
   let confirmed = 0
   let shared = 0
+  let foodShared = 0
+  let hunted = 0
 
   for (let i = 0; i < ticks; i++) {
     const { events } = tick(world)
@@ -61,6 +67,8 @@ export function measureSeed(seed: number, ticks: number, knowledge = true, start
       else if (event.type === 'human.discovered') discovered++
       else if (event.type === 'human.confirmed_knowledge') confirmed++
       else if (event.type === 'human.shared_knowledge') shared++
+      else if (event.type === 'human.shared_food') foodShared++
+      else if (event.type === 'human.hunted') hunted++
     }
     for (const human of humans) {
       const { hunger, thirst } = human.needs
@@ -97,6 +105,8 @@ export function measureSeed(seed: number, ticks: number, knowledge = true, start
     discovered,
     confirmed,
     shared,
+    foodShared,
+    hunted,
     shelters: Object.keys(world.structures).length,
     socialZeroShare: mean(humans.map((h) => (socialZeroTicks.get(h.id) ?? 0) / ticks)),
     exploredShare: mean(explored),
@@ -119,6 +129,8 @@ export interface BalanceSummary {
   discovered: number
   confirmed: number
   shared: number
+  foodShared: number
+  hunted: number
   /** M6: confirmed / shared (told facts that later proved true). */
   confirmShare: number
   /** M7: seeds with at least one confirmed fact. */
@@ -145,6 +157,8 @@ export function summarize(results: SeedMetrics[]): BalanceSummary {
     discovered: sum(results.map((r) => r.discovered)),
     confirmed: sum(results.map((r) => r.confirmed)),
     shared: sum(results.map((r) => r.shared)),
+    foodShared: sum(results.map((r) => r.foodShared)),
+    hunted: sum(results.map((r) => r.hunted)),
     confirmShare: sum(results.map((r) => r.confirmed)) / Math.max(1, sum(results.map((r) => r.shared))),
     seedsWithConfirmed: results.filter((r) => r.confirmed > 0).length,
     socialZeroShare: mean(results.map((r) => r.socialZeroShare)),
