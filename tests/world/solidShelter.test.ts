@@ -79,10 +79,10 @@ function expectInsideOnEntry(world: WorldState): void {
 }
 
 describe('solidShelters flag (D-079)', () => {
-  it('is off by default and rejects a value that is not a boolean', () => {
+  it('is off by default, on in New Game, and rejects a value that is not a boolean', () => {
     expect(DEFAULT_CONFIG.solidShelters).toBeUndefined()
     expect(hasSolidShelters(DEFAULT_CONFIG)).toBe(false)
-    expect(toSimConfig(normalizeOptions({ seed: 1 })).solidShelters).toBeUndefined()
+    expect(toSimConfig(normalizeOptions({ seed: 1 })).solidShelters).toBe(true)
     const bad = { ...DEFAULT_CONFIG, solidShelters: 'yes' } as unknown as SimConfig
     expect(() => validateConfig(bad)).toThrow(/solidShelters must be a boolean/)
   })
