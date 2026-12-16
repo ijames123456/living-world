@@ -10,7 +10,7 @@ Status: **Draft for owner approval.** This document summarizes scope and links t
 |---|---|---|---|
 | `v2.0` | Knowledge transfer in conversation | `docs/architecture/V2_KNOWLEDGE_TRANSFER.md` | Done. Design B "hearsay lure" accepted (D-053, D-056). Tag `v2.0` at `28f41c7`. |
 | `v2.1` | Creator intervention | `docs/architecture/V2_CREATOR_INTERVENTION.md` | Design approved (D-078). Implementation in progress. |
-| `v2.2` | Population growth and generations | `docs/architecture/V2_POPULATION_GENERATIONS.md` | Stub only: risks and options. Not designed, not approved. |
+| `v2.2` | Population growth and generations, with wolves | `docs/architecture/V2_POPULATION_GENERATIONS.md` | Design approved (D-081). Not implemented. |
 
 Each theme needs its own design, owner approval, verification and tag before the next one starts (D-051).
 
@@ -35,9 +35,9 @@ Requirements that hold for the whole theme:
 - With no commands, behaviour is unchanged: golden hashes and balance numbers do not move.
 - This theme ends "V1 only observes". It also changes the save format (design section 6).
 
-## v2.2 Population growth and generations (not designed)
+## v2.2 Population growth and generations (approved design, D-081)
 
-Inhabitants are born, age and die. Needs a design before any scope is fixed. The risk list is in `docs/architecture/V2_POPULATION_GENERATIONS.md`. D-051 requires the design to name any major architecture change before approval.
+Inhabitants have a sex, are born, age and die, in New Game worlds only. A child is born to a male-female adult pair with high affinity on both sides, beside the mother, with inherited traits and no knowledge. Death comes from old age, or from HP lost to hunger, thirst or wolves; the dead leave the world and keep a life record. Wolves attack humans resting outdoors and cannot enter shelters. The Creator can add and remove humans. Values, prerequisites (merging `feat/shelter-object` and `fix/find-water-early`, cost and save size work first), metrics and open questions are in `docs/architecture/V2_POPULATION_GENERATIONS.md`. Approval would amend D-008 and add wolves to the D-051 scope.
 
 ## Cross-theme constraints
 
@@ -49,7 +49,7 @@ Inhabitants are born, age and die. Needs a design before any scope is fixed. The
 | X4 | Golden hashes (`tests/simulation/golden.test.ts`) stay unchanged unless a decision says otherwise. New keys are left out of the hash while the feature is off. | D-053 |
 | X5 | Balance harness (`npm run balance`, 20 seeds x 10 000 ticks) is re-run on a clean tree after each theme. | D-049, D-056 |
 | X6 | Themes are independent milestones. One theme does not start before the previous one is verified and tagged. | D-051 |
-| X7 | No death while D-008 holds. v2.2 would be the first change to it and needs explicit approval. | D-008 |
+| X7 | No death, except in New Game worlds with population on (v2.2, D-081 amends D-008). | D-008, D-081 |
 
 ## Acceptance
 
