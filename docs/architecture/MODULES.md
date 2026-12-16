@@ -50,15 +50,16 @@ What each module does in V1. The design and the reasons are in `ARCHITECTURE.md`
 | File | Role |
 |---|---|
 | `scenes/WorldScene.ts` | One Phaser scene: terrain as a tilemap layer built once, with felled trees redrawn as grass once per tick (`changedTreeTiles`, D-073), bush, shelter and human sprites, draggable camera, click to select, camera follow. With hard edges the camera stays inside the map. On a joined map (D-075) it has no bounds: its scroll is folded back onto the map every frame and extra cameras draw the copies beside it (terrain cameras first, then object cameras, so no copy's terrain covers a sprite). Reads snapshots only. |
-| `scenes/wrapView.ts` | Pure maths for a joined map (D-075): folding, the short way round for interpolation and facing, how many copies a view needs, click distance. |
+| `scenes/wrapView.ts` | Pure maths for a joined map (D-075): folding, the short way round for interpolation and facing, how many copies a view needs and which of them it reaches, click distance. |
 | `scenes/DragTracker.ts` | Tells a drag from a click. |
+| `scenes/WheelSteps.ts` | Turns mouse wheel events into single zoom steps (D-077). |
 | `art/pixels.ts` | Pixel grids drawn in code: water, rock, berries, stump and humans. |
 | `art/sprites.ts` | Which tile or frame to show; `changedTreeTiles` finds tree tiles felled since the last call (D-073). |
 | `art/textures.ts` | Builds the tile atlas and each human's walk sheet. |
 
 ## `src/ui`
 
-React panels: `HumanInspector`, `WorldStatus`, `EventLog`, `TimeControls`, `SideRail` (icon buttons that open one panel at a time), plus `labels.ts` (names for display) and `time.ts` (tick to clock text). They read snapshots and call store setters; they never change the world.
+React panels: `HumanInspector`, `WorldStatus`, `EventLog`, `TimeControls`, `ZoomControls`, `SideRail` (icon buttons that open one panel at a time), plus `labels.ts` (names for display) and `time.ts` (tick to clock text). They read snapshots and call store setters; they never change the world.
 
 ## `src/app`
 
