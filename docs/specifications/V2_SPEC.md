@@ -9,7 +9,7 @@ Status: **Draft for owner approval.** This document summarizes scope and links t
 | Milestone | Theme | Design | Status |
 |---|---|---|---|
 | `v2.0` | Knowledge transfer in conversation | `docs/architecture/V2_KNOWLEDGE_TRANSFER.md` | Done. Design B "hearsay lure" accepted (D-053, D-056). Tag `v2.0` at `28f41c7`. |
-| `v2.1` | Creator intervention | `docs/architecture/V2_CREATOR_INTERVENTION.md` | Design approved (D-077). Implementation in progress. |
+| `v2.1` | Creator intervention | `docs/architecture/V2_CREATOR_INTERVENTION.md` | Design approved (D-078). Implementation in progress. |
 | `v2.2` | Population growth and generations | `docs/architecture/V2_POPULATION_GENERATIONS.md` | Stub only: risks and options. Not designed, not approved. |
 
 Each theme needs its own design, owner approval, verification and tag before the next one starts (D-051).
@@ -23,7 +23,7 @@ After a completed conversation each side tells one first-hand fact (water, food 
 - No second-hand passing, no food amounts, no map marker (D-053).
 - Known limitation: hearsay reaches about half of the seeds (D-056). Wider spread needs a change to what is told and is not approved.
 
-## v2.1 Creator intervention (approved, D-077)
+## v2.1 Creator intervention (approved, D-078)
 
 The Creator may change the running world with a small set of actions: place food, set food amount, move a human, set a need, set a trait. It leaves out removing bushes, changing terrain and shelters, adding or removing humans, and deer, wood-tree and inventory edits (design sections 2.2 and 15).
 
