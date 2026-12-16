@@ -6,6 +6,7 @@ import { listHumans } from '../../selectors'
 import { advanceConversation, advanceSocialize, endLongChase } from '../../social/conversation'
 import { advanceShare } from '../../social/sharing'
 import { advanceHunt } from '../../world/hunting'
+import { occupantsOf } from '../../world/shelters'
 import { blockArea, contains, siteFits } from '../../world/structures'
 import { chopTree, woodLeft } from '../../world/trees'
 import { wasDeclined } from './answers'
@@ -216,16 +217,6 @@ function structureAt(world: WorldState, tile: TilePos): Structure | null {
   return null
 }
 
-/** Humans resting inside `shelterId` now. Only those past their first rest tick count. */
-function occupants(world: WorldState, shelterId: string, self: Human): number {
-  let count = 0
-  for (const other of Object.values(world.humans)) {
-    const { kind, workTicks, targetId } = other.activity
-    if (other !== self && kind === 'rest' && workTicks > 0 && targetId === shelterId) count++
-  }
-  return count
-}
-
 /**
  * On the first tick of a rest (T-030b): a human standing in a shelter with room gets in and
  * rests at the shelter rate; `targetId` then names the shelter, otherwise it is null and the
@@ -237,7 +228,7 @@ function occupants(world: WorldState, shelterId: string, self: Human): number {
 function enterShelter(world: WorldState, human: Human): boolean {
   const { activity, memory } = human
   const shelter = structureAt(world, human.position)
-  if (shelter && occupants(world, shelter.id, human) < world.config.shelterCapacity) {
+  if (shelter && occupantsOf(world, shelter.id, human) < world.config.shelterCapacity) {
     activity.targetId = shelter.id
     return true
   }

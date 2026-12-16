@@ -43,6 +43,7 @@
 | T-037 | Icon rail for the three right-side panels, closed on load, one open at a time (D-074) | YELLOW | Approved by the owner; implemented, PR #39 |
 | T-038 | Joined map edges (toroidal world): neighbour and distance maths centralised in `grid.ts`, `wrap` on the grid size and config (New Game only), wrap-aware movement, pathfinding, perception, memory, explore, social, hunting, sharing, deer and generation (periodic noise), endless seamless camera, save schema 12 (D-075) | RED | Approved by the owner; implemented on `feat/wrap-world` |
 | T-039 | Performance: publish snapshots at most 10 times a second and cache the tile counts behind `getKnowledge` (D-076) | YELLOW | Approved by the owner; implemented, PR #43 |
+| T-040 | Solid shelters with a door and n/max, one human per work tile, action animations (D-077). Phases: P1 geometry helpers; P2a walls, door and routes; P2b hiding people inside; P3 counter; P4 animation table; P5 work tiles; P6 balance, New Game flags, docs | RED | Approved; P1 implemented |
 
 ### T-031 plan (approved, stacked PRs)
 

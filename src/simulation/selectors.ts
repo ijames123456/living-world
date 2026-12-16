@@ -2,6 +2,7 @@
 import { toIndex } from '../shared/utils/grid'
 import { effectiveConfidence } from './memory/heard'
 import { tileStats } from './memory/tileStats'
+import { occupantsOf } from './world/shelters'
 import type { Animal, Discovery, Human, ResourceNode,Structure, Tile, TileMap, WorldState } from './engine/types'
 
 export function getTile(map: TileMap, x: number, y: number): Tile {
@@ -16,6 +17,19 @@ export function listResources(world: WorldState): ResourceNode[] {
 
 export function listStructures(world: WorldState): Structure[] {
   return Object.values(world.structures).sort(byId)
+}
+
+export interface Occupancy {
+  inside: number
+  capacity: number
+}
+
+/** True occupancy of every shelter, by id (D-077). For the Creator's view only. */
+export function shelterOccupancy(world: WorldState): Record<string, Occupancy> {
+  const capacity = world.config.shelterCapacity
+  return Object.fromEntries(
+    listStructures(world).map(({ id }) => [id, { inside: occupantsOf(world, id), capacity }]),
+  )
 }
 
 export function listAnimals(world: WorldState): Animal[] {
