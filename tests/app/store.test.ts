@@ -1,8 +1,9 @@
-import { describe, expect, it } from 'vitest'
-import { SimulationStore } from '../../src/app/store'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { PUBLISH_INTERVAL_MS, SimulationStore } from '../../src/app/store'
 import { createWorld } from '../../src/simulation/engine/createWorld'
 import { tick } from '../../src/simulation/engine/tick'
 import type { SimEvent } from '../../src/simulation/engine/types'
+import { getKnowledge, listHumans } from '../../src/simulation/selectors'
 
 /** The first tile a bush can be placed on. */
 function freeTile(store: SimulationStore): { x: number; y: number } {
@@ -72,7 +73,7 @@ describe('SimulationStore', () => {
     })
   })
 
-  describe('Creator commands (D-074)', () => {
+  describe('Creator commands (D-077)', () => {
     it('applies while paused, logs, feeds the sinks and publishes', () => {
       const store = new SimulationStore(createWorld({ seed: 1 }))
       store.setPaused(true)
@@ -91,6 +92,23 @@ describe('SimulationStore', () => {
       expect(snapshot.events.map((event) => event.type)).toEqual(['creator.need_set'])
       expect(seen.map((event) => event.type)).toEqual(['creator.need_set'])
       expect(store.world.creator.records).toHaveLength(1)
+    })
+
+    it('publishes at once, also when the clock held a snapshot back (D-076)', () => {
+      let time = 0
+      const store = new SimulationStore(createWorld({ seed: 1 }), 200, () => time)
+      store.runTicks(1, Infinity, PUBLISH_INTERVAL_MS)
+      time += 1
+      store.runTicks(1, Infinity, PUBLISH_INTERVAL_MS)
+      expect(store.getSnapshot().tick).toBe(1)
+      const humanId = store.getSnapshot().humans[0]!.id
+
+      expect(store.issue({ type: 'set_need', humanId, need: 'hunger', value: 40 })).toBeNull()
+      expect(store.getSnapshot().tick).toBe(2)
+      expect(store.getSnapshot().humans[0]!.needs.hunger).toBe(40)
+
+      store.setTool('move_human')
+      expect(store.getSnapshot().tool).toBe('move_human')
     })
 
     it('moves the previous position with a moved human', () => {
@@ -190,6 +208,54 @@ describe('SimulationStore', () => {
       expect(store.getSnapshot().tool).toBe('place_food')
       expect(store.toolMode()).toBe('place_food')
     })
+  })
+
+  describe('publish interval', () => {
+    afterEach(() => vi.unstubAllGlobals())
+
+    it('holds a snapshot back until the interval has passed, but feeds sinks every run', () => {
+      let time = 0
+      const store = new SimulationStore(createWorld({ seed: 3 }), 200, () => time)
+      let batches = 0
+      store.addEventSink(() => batches++)
+      store.runTicks(1, Infinity, PUBLISH_INTERVAL_MS)
+      time += PUBLISH_INTERVAL_MS - 1
+      store.runTicks(1, Infinity, PUBLISH_INTERVAL_MS)
+      expect(store.getSnapshot().tick).toBe(1)
+      expect(batches).toBe(2)
+      time += 1
+      store.runTicks(1, Infinity, PUBLISH_INTERVAL_MS)
+      expect(store.getSnapshot().tick).toBe(3)
+    })
+
+    it('publishes a held snapshot from a later frame that runs no tick', () => {
+      let time = 0
+      let frame: (now: number) => void = () => {}
+      vi.stubGlobal('requestAnimationFrame', (callback: (now: number) => void) => {
+        frame = callback
+        return 1
+      })
+      const store = new SimulationStore(createWorld({ seed: 3 }), 200, () => time)
+      store.runTicks(1)
+      store.runTicks(1, Infinity, PUBLISH_INTERVAL_MS)
+      expect(store.getSnapshot().tick).toBe(1)
+      store.start()
+      time = PUBLISH_INTERVAL_MS
+      frame(time)
+      expect(store.getSnapshot().tick).toBe(2)
+    })
+  })
+
+  it('keeps the cached knowledge equal to a full scan of memory', () => {
+    const store = new SimulationStore(createWorld({ seed: 3 }))
+    // The first snapshot, taken in the constructor, fills the cache; later ticks must keep it right.
+    for (let run = 0; run < 5; run++) store.runTicks(200)
+    for (const human of listHumans(store.world)) {
+      const { tiles } = human.memory
+      const knowledge = getKnowledge(human)
+      expect(knowledge.explored).toBe(tiles.filter((tile) => tile !== null).length / tiles.length)
+      expect(knowledge.water).toBe(tiles.includes('water'))
+    }
   })
 
   it('has no effective speed before anything is measured or while paused', () => {

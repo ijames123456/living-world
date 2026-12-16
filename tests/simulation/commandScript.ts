@@ -1,4 +1,4 @@
-/** Seeded random Creator commands and a replay of a Creator log (V2.1, D-074). Test code only. */
+/** Seeded random Creator commands and a replay of a Creator log (V2.1, D-077). Test code only. */
 import { normalizeOptions, PRESETS, toSimConfig } from '../../src/app/newGameOptions'
 import { createRng, nextInt, type RngState } from '../../src/shared/rng/rng'
 import type { TilePos } from '../../src/shared/utils/grid'

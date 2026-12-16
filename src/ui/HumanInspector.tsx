@@ -1,5 +1,5 @@
 import { Crosshair } from 'lucide-react'
-import { useState, type KeyboardEvent, type ReactNode } from 'react'
+import { type KeyboardEvent, type ReactNode } from 'react'
 import type { HumanView } from '../app/store'
 import type { Experience, NeedKind, Traits } from '../simulation/engine/types'
 import {
@@ -20,9 +20,12 @@ interface Props {
   onSelect: (id: string) => void
   following: boolean
   onFollow: (following: boolean) => void
+  /** Owned by the caller, so the tab survives closing the panel. */
+  tab: TabId
+  onTab: (tab: TabId) => void
 }
 
-type TabId = 'needs' | 'knowledge' | 'personality' | 'relationships' | 'experiences'
+export type TabId = 'needs' | 'knowledge' | 'personality' | 'relationships' | 'experiences'
 
 const TABS: { id: TabId; label: string }[] = [
   { id: 'needs', label: 'ต้องการ' },
@@ -70,8 +73,7 @@ const METER_CRITICAL =
   '[&::-webkit-meter-optimum-value]:bg-rose-500 [&::-webkit-meter-suboptimum-value]:bg-rose-500 [&::-webkit-meter-even-less-good-value]:bg-rose-500 [&::-moz-meter-bar]:bg-rose-500'
 
 /** Body of the Human Inspector panel. */
-export function HumanInspector({ humans, selectedId, onSelect, following, onFollow }: Readonly<Props>) {
-  const [tab, setTab] = useState<TabId>('needs')
+export function HumanInspector({ humans, selectedId, onSelect, following, onFollow, tab, onTab }: Readonly<Props>) {
   const selected = humans.find((human) => human.id === selectedId)
   return (
     <div>
@@ -99,7 +101,7 @@ export function HumanInspector({ humans, selectedId, onSelect, following, onFoll
         </button>
       </div>
       {selected ? (
-        <Details human={selected} humans={humans} tab={tab} onTab={setTab} />
+        <Details human={selected} humans={humans} tab={tab} onTab={onTab} />
       ) : (
         <p className="mb-0 mt-3 text-slate-400">เลือกตัวละครจากปุ่มด้านบนหรือคลิกบนแผนที่</p>
       )}

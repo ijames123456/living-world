@@ -14,8 +14,13 @@ import {
 import { ATLAS_KEY, SHEET_KEY, buildAtlas, humanFrame, humanTexture } from '../art/textures'
 import { DragTracker } from './DragTracker'
 import { tileAt } from './tileAt'
+import { axisDelta, wrapAxis } from '../../shared/utils/grid'
+import { copyOffsets, interpolate, unwrapNear, wrappedDistance } from './wrapView'
 
 export const TILE_PIXELS = ART_SIZE
+
+/** `value` folded into -1 tile (included) to `length` less 1 tile (excluded). */
+const foldBefore = (value: number, length: number) => wrapAxis(value + TILE_PIXELS, length) - TILE_PIXELS
 
 /** What the scene needs from the application. */
 export interface WorldView {
@@ -28,7 +33,7 @@ export interface WorldView {
   previousPosition(id: string): { x: number; y: number } | undefined
   /** Progress towards the next tick, 0..1. */
   alpha(): number
-  /** `select` picks humans and bushes; any other tool acts on tiles (V2.1, D-074). */
+  /** `select` picks humans and bushes; any other tool acts on tiles (V2.1, D-077). */
   toolMode(): string
   /** Whether the current tool can act on the tile under the pointer; null when off the map. */
   checkTile(tile: { x: number; y: number } | null): boolean
@@ -48,21 +53,41 @@ interface HumanSprite {
   facing: Facing
 }
 
+/** A camera that draws one copy of a joined map (D-075), `dx` and `dy` world lengths along. */
+interface CopyCamera {
+  readonly camera: Phaser.Cameras.Scene2D.Camera
+  readonly dx: number
+  readonly dy: number
+}
+
 export class WorldScene extends Phaser.Scene {
   private readonly view: WorldView
   private readonly drawnStructures = new Set<string>()
   private readonly resourceImages = new Map<string, Phaser.GameObjects.Image>()
   private readonly humanSprites = new Map<string, HumanSprite>()
   private readonly animalImages = new Map<string, Phaser.GameObjects.Image>()
-  /** Tile indices drawn as trees; a felled one is redrawn as grass (D-073). */
+  /**
+   * Tile indices drawn as trees; a felled one is redrawn as grass (D-073). The one terrain layer
+   * is drawn by every terrain camera, so a redraw shows in every copy of a joined map.
+   */
   private readonly treeTiles = new Set<number>()
   private terrainMap!: Phaser.Tilemaps.Tilemap
+  private terrainLayer!: Phaser.GameObjects.GameObject
   private terrainTick = -1
   private selectionRing!: Phaser.GameObjects.Graphics
   private tileHighlight!: Phaser.GameObjects.Rectangle
   /** False once the pointer leaves the canvas, e.g. onto a panel. */
   private hovering = false
   private readonly drag = new DragTracker()
+  /**
+   * On a joined map (D-075) the main camera draws the terrain at the folded scroll and these
+   * draw the copies beside it: further terrain cameras first, then one camera per copy for
+   * everything else, so that no copy's terrain covers a sprite of another. Empty otherwise.
+   */
+  private readonly terrainCopies: CopyCamera[] = []
+  private readonly objectCopies: CopyCamera[] = []
+  /** Both lists together, joined once so that the per-frame alignment allocates nothing. */
+  private copies: CopyCamera[] = []
 
   constructor(view: WorldView) {
     super('world')
@@ -76,17 +101,20 @@ export class WorldScene extends Phaser.Scene {
   create(): void {
     buildAtlas(this.textures)
     this.drawTerrain()
-    this.selectionRing = this.add.graphics().setDepth(DEPTH.selection)
+    this.setUpCopies()
+    this.selectionRing = this.track(this.add.graphics().setDepth(DEPTH.selection))
     this.selectionRing.lineStyle(2, 0xffffff)
     this.selectionRing.strokeCircle(0, 0, TILE_PIXELS * 0.7)
-    this.tileHighlight = this.add
-      .rectangle(0, 0, TILE_PIXELS, TILE_PIXELS)
-      .setDepth(DEPTH.selection)
-      .setVisible(false)
+    // Tracked like the ring, so on a joined map the copy cameras draw it and the terrain does not cover it.
+    this.tileHighlight = this.track(
+      this.add.rectangle(0, 0, TILE_PIXELS, TILE_PIXELS).setDepth(DEPTH.selection).setVisible(false),
+    )
     this.setUpCamera()
     this.input.on('gameout', () => (this.hovering = false))
-    this.input.on('pointerdown', () => (this.hovering = true))
-    this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => this.drag.start(pointer.x, pointer.y))
+    this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+      this.hovering = true
+      this.drag.start(pointer.x, pointer.y)
+    })
     this.input.on('pointermove', (pointer: Phaser.Input.Pointer) => {
       this.hovering = true
       if (!pointer.isDown) return
@@ -97,35 +125,121 @@ export class WorldScene extends Phaser.Scene {
       camera.scrollY -= dy / camera.zoom
     })
     this.input.on('pointerup', (pointer: Phaser.Input.Pointer) => {
-      if (this.drag.end()) this.click(pointer.worldX, pointer.worldY)
+      if (this.drag.end()) this.click(this.pointerWorld(pointer))
     })
     this.input.on('pointerupoutside', () => this.drag.end())
   }
 
-  /** The view shows part of the map, stays inside it, and starts on the first human. */
-  private setUpCamera(): void {
+  private get wrap(): boolean {
+    return this.view.world.map.wrap
+  }
+
+  /** The map's size in pixels. */
+  private get worldPixels(): { width: number; height: number } {
     const { map } = this.view.world
+    return { width: map.width * TILE_PIXELS, height: map.height * TILE_PIXELS }
+  }
+
+  /**
+   * The view shows part of the map and starts on the first human. With hard edges it stays
+   * inside the map; on a joined map (D-075) it has no bounds and scrolls on for ever.
+   */
+  private setUpCamera(): void {
     const camera = this.cameras.main
-    camera.setBounds(0, 0, map.width * TILE_PIXELS, map.height * TILE_PIXELS)
+    const world = this.worldPixels
+    if (!this.wrap) camera.setBounds(0, 0, world.width, world.height)
     // Not the mean of all positions: with humans spread over the map that point can show nobody.
     const first = listHumans(this.view.world)[0]
     if (first) camera.centerOn(centre(first.position.x), centre(first.position.y))
+    this.alignCopies()
+  }
+
+  /**
+   * On a joined map, adds the cameras that draw the copies beside the main one: enough to cover
+   * the widest view the screen allows, so a resize never needs more. Cameras made here draw in
+   * order after the main one: terrain copies, then the object copies.
+   */
+  private setUpCopies(): void {
+    if (!this.wrap) return
+    const world = this.worldPixels
+    const { width, height } = this.scale
+    const widest = Math.max(width, globalThis.screen?.width ?? 0)
+    const tallest = Math.max(height, globalThis.screen?.height ?? 0)
+    const offsets: { dx: number; dy: number }[] = []
+    for (const dy of copyOffsets(tallest, world.height)) {
+      for (const dx of copyOffsets(widest, world.width)) offsets.push({ dx, dy })
+    }
+    const terrain = this.terrainLayer
+    const add = () => this.cameras.add(0, 0, width, height)
+    for (const { dx, dy } of offsets) {
+      if (dx !== 0 || dy !== 0) this.terrainCopies.push({ camera: add(), dx, dy })
+    }
+    for (const { dx, dy } of offsets) {
+      const camera = add()
+      camera.ignore(terrain)
+      this.objectCopies.push({ camera, dx, dy })
+    }
+    this.copies = [...this.terrainCopies, ...this.objectCopies]
+  }
+
+  /** Keeps a game object other than the terrain out of the terrain cameras. */
+  private track<T extends Phaser.GameObjects.GameObject>(object: T): T {
+    if (this.objectCopies.length === 0) return object
+    this.cameras.main.ignore(object)
+    for (const { camera } of this.terrainCopies) camera.ignore(object)
+    return object
+  }
+
+  /**
+   * Folds the main camera's scroll back onto the map and lines every copy camera up beside it,
+   * so the view scrolls on for ever and the seam never shows. A fold moves the scroll by a whole
+   * world length, which draws exactly the same picture.
+   */
+  private alignCopies(): void {
+    if (this.objectCopies.length === 0) return
+    const main = this.cameras.main
+    const world = this.worldPixels
+    main.scrollX = wrapAxis(main.scrollX, world.width)
+    main.scrollY = wrapAxis(main.scrollY, world.height)
+    for (const { camera, dx, dy } of this.copies) {
+      camera.setScroll(main.scrollX - dx * world.width, main.scrollY - dy * world.height)
+      camera.setZoom(main.zoom)
+    }
+  }
+
+  /**
+   * A sprite's pixel position folded back onto a joined map; unchanged with hard edges. It is
+   * folded into one tile before the start to one tile before the end, so that no sprite reaches
+   * past the far edge: the copy cameras only add world lengths, and a sprite hanging over the
+   * near edge is drawn by the copy beside it.
+   */
+  private fold(x: number, y: number): { x: number; y: number } {
+    if (!this.wrap) return { x, y }
+    const world = this.worldPixels
+    return { x: foldBefore(x, world.width), y: foldBefore(y, world.height) }
+  }
+
+  /**
+   * The world position under a screen point, from the main camera: with copy cameras,
+   * `pointer.worldX` belongs to the top one. Not folded; `tileAt` and `selectNear` fold it.
+   */
+  private pointerWorld({ x, y }: { x: number; y: number }): { x: number; y: number } {
+    const point = this.cameras.main.getWorldPoint(x, y)
+    return { x: point.x, y: point.y }
   }
 
   /** With the select tool a human wins over the tile under it; other tools act on the tile. */
-  private click(worldX: number, worldY: number): void {
-    if (this.view.toolMode() === 'select' && this.selectNear(worldX, worldY)) return
-    const tile = tileAt(worldX, worldY, this.view.world.map, TILE_PIXELS)
+  private click(point: { x: number; y: number }): void {
+    if (this.view.toolMode() === 'select' && this.selectNear(point.x, point.y)) return
+    const tile = tileAt(point.x, point.y, this.view.world.map, TILE_PIXELS)
     if (tile) this.view.pickTile(tile)
   }
 
   /** Selects the human nearest to a world position, if one is within a tile. Says whether it did. */
   private selectNear(worldX: number, worldY: number): boolean {
+    const point = this.fold(worldX, worldY)
     // Hit areas of neighbours overlap, so take the nearest human.
-    const offset = (human: Human) => {
-      const { x, y } = this.drawnPosition(human)
-      return Math.hypot(worldX - x, worldY - y)
-    }
+    const offset = (human: Human) => wrappedDistance(point, this.drawnPosition(human), this.worldPixels, this.wrap)
     const nearest = listHumans(this.view.world).sort((a, b) => offset(a) - offset(b))[0]
     if (!nearest || offset(nearest) > TILE_PIXELS) return false
     this.view.selectHuman(nearest.id)
@@ -145,8 +259,7 @@ export class WorldScene extends Phaser.Scene {
 
   private hoveredTile(): { x: number; y: number } | null {
     if (!this.hovering || this.view.toolMode() === 'select') return null
-    const { x, y } = this.input.activePointer
-    const point = this.cameras.main.getWorldPoint(x, y)
+    const point = this.pointerWorld(this.input.activePointer)
     return tileAt(point.x, point.y, this.view.world.map, TILE_PIXELS)
   }
 
@@ -157,6 +270,7 @@ export class WorldScene extends Phaser.Scene {
     this.drawAnimals()
     this.drawHumans()
     this.drawTileHighlight()
+    this.alignCopies()
   }
 
   private drawHumans(): void {
@@ -169,7 +283,9 @@ export class WorldScene extends Phaser.Scene {
       const sprite = this.humanSprite(human)
       const from = this.view.previousPosition(human.id) ?? human.position
       const moving = from.x !== human.position.x || from.y !== human.position.y
-      sprite.facing = facingOf(from, human.position, sprite.facing)
+      // A step across the seam of a joined map faces the way it went, not across the map.
+      const to = unwrapNear(from, human.position, this.view.world.map, this.wrap)
+      sprite.facing = facingOf(from, to, sprite.facing)
       const step = moving ? Math.floor(alpha * WALK_FRAMES) % WALK_FRAMES : 0
       sprite.image.setPosition(x, y).setFrame(humanFrame(sprite.facing, step))
       if (human.id !== this.view.selectedHumanId()) continue
@@ -188,7 +304,7 @@ export class WorldScene extends Phaser.Scene {
     const existing = this.humanSprites.get(id)
     if (existing) return existing
     const key = humanTexture(this.textures, identity.appearance.colour)
-    const image = this.add.image(0, 0, key, 0).setDepth(DEPTH.human)
+    const image = this.track(this.add.image(0, 0, key, 0).setDepth(DEPTH.human))
     const sprite: HumanSprite = { image, facing: 'down' }
     this.humanSprites.set(id, sprite)
     return sprite
@@ -201,7 +317,9 @@ export class WorldScene extends Phaser.Scene {
       gone.delete(id)
       const image = this.animalImage(id, pos)
       const x = centre(pos.x)
-      if (x !== image.x) image.setFlipX(x < image.x)
+      // The short way round: a deer stepping across the seam does not turn about.
+      const step = axisDelta(image.x, x, this.worldPixels.width, this.wrap)
+      if (step !== 0) image.setFlipX(step < 0)
       image.setPosition(x, centre(pos.y))
     }
     for (const id of gone) {
@@ -213,19 +331,23 @@ export class WorldScene extends Phaser.Scene {
   private animalImage(id: string, pos: { x: number; y: number }): Phaser.GameObjects.Image {
     const existing = this.animalImages.get(id)
     if (existing) return existing
-    const image = this.add.image(centre(pos.x), centre(pos.y), ATLAS_KEY, COMPOSED.deer)
+    const image = this.track(this.add.image(centre(pos.x), centre(pos.y), ATLAS_KEY, COMPOSED.deer))
     this.animalImages.set(id, image.setDepth(DEPTH.animal))
     return image
   }
 
-  /** Pixel position, interpolated between the last two ticks. */
+  /**
+   * Pixel position, interpolated between the last two ticks. On a joined map it moves the short
+   * way across the seam and is folded back onto the map.
+   */
   private drawnPosition({ id, position }: Human): { x: number; y: number } {
     const from = this.view.previousPosition(id) ?? position
     const alpha = this.view.alpha()
-    return {
-      x: centre(from.x + (position.x - from.x) * alpha),
-      y: centre(from.y + (position.y - from.y) * alpha),
-    }
+    const { map } = this.view.world
+    return this.fold(
+      centre(interpolate(from.x, position.x, alpha, map.width, this.wrap)),
+      centre(interpolate(from.y, position.y, alpha, map.height, this.wrap)),
+    )
   }
 
   /**
@@ -242,7 +364,7 @@ export class WorldScene extends Phaser.Scene {
     )
     const tilemap = this.make.tilemap({ data, tileWidth: ART_SIZE, tileHeight: ART_SIZE })
     const tileset = tilemap.addTilesetImage(ATLAS_KEY, ATLAS_KEY, ART_SIZE, ART_SIZE)!
-    tilemap.createLayer(0, tileset, 0, 0)
+    this.terrainLayer = tilemap.createLayer(0, tileset, 0, 0)!
     this.terrainMap = tilemap
   }
 
@@ -266,7 +388,7 @@ export class WorldScene extends Phaser.Scene {
         for (let dx = 0; dx < size; dx++) {
           const x = centre(pos.x + dx)
           const y = centre(pos.y + dy)
-          this.add.image(x, y, ATLAS_KEY, shelterTile(dx, dy, size)).setDepth(DEPTH.structure)
+          this.track(this.add.image(x, y, ATLAS_KEY, shelterTile(dx, dy, size)).setDepth(DEPTH.structure))
         }
       }
     }
@@ -284,7 +406,7 @@ export class WorldScene extends Phaser.Scene {
   private resourceImage(id: string, pos: { x: number; y: number }): Phaser.GameObjects.Image {
     const existing = this.resourceImages.get(id)
     if (existing) return existing
-    const image = this.add.image(centre(pos.x), centre(pos.y), ATLAS_KEY, 0).setDepth(DEPTH.resource)
+    const image = this.track(this.add.image(centre(pos.x), centre(pos.y), ATLAS_KEY, 0).setDepth(DEPTH.resource))
     this.resourceImages.set(id, image)
     return image
   }
