@@ -1,6 +1,14 @@
 import { useSyncExternalStore } from 'react'
+import { applyCommands, validateCommand } from '../simulation/engine/commands'
 import { tick } from '../simulation/engine/tick'
-import type { Experience, Human, SimEvent, WorldState } from '../simulation/engine/types'
+import type {
+  Command,
+  CommandError,
+  Experience,
+  Human,
+  SimEvent,
+  WorldState,
+} from '../simulation/engine/types'
 import type { TilePos } from '../shared/utils/grid'
 import {
   getHeard,
@@ -31,6 +39,9 @@ export const ZOOM_MIN = 1
 export const ZOOM_MAX = 4
 export const DEFAULT_ZOOM = 2
 
+/** What a click on the map does: pick a human (`select`) or issue a Creator command (V2.1, D-078). */
+export type ToolMode = 'select' | 'place_food' | 'move_human'
+
 /** A simulation event with the store's sequence number, for React keys. */
 export type LoggedEvent = SimEvent & { id: number }
 
@@ -53,6 +64,7 @@ export interface Snapshot {
   effectiveSpeed: number | null
   humans: HumanView[]
   selectedHumanId: string | null
+  tool: ToolMode
   /** The camera follows the selected human. */
   following: boolean
   /** Camera zoom level, `ZOOM_MIN`..`ZOOM_MAX`. */
@@ -70,6 +82,7 @@ export class SimulationStore {
   private selected: string | null = null
   private follow = false
   private zoomLevel = DEFAULT_ZOOM
+  private tool: ToolMode = 'select'
   private readonly previous = new Map<string, TilePos>()
   private readonly events: LoggedEvent[] = []
   private nextEventId = 1
@@ -124,19 +137,34 @@ export class SimulationStore {
     const batch: SimEvent[] = []
     while (ran < count && (ran === 0 || !limited || this.now() < deadline)) {
       this.rememberPositions()
-      for (const event of tick(this.world).events) {
-        this.events.push({ ...event, id: this.nextEventId++ })
-        batch.push(event)
-      }
+      batch.push(...tick(this.world).events)
       ran++
     }
     if (ran === 0) return 0
-    this.events.splice(0, this.events.length - this.eventCapacity)
-    for (const sink of this.sinks) sink(batch)
+    this.record(batch)
     this.stale = true
     this.publishIfDue(publishEveryMs)
     return ran
   }
+
+  /**
+   * Applies one Creator command now, between two ticks, also while paused. Returns why it was
+   * rejected, or null when it was applied.
+   */
+  issue = (command: Command): CommandError | null => {
+    const error = this.check(command)
+    if (error !== null) return error
+    const events: SimEvent[] = []
+    applyCommands(this.world, [command], events)
+    // A moved human jumps: interpolating from the old tile would draw it halfway, also while paused.
+    if (command.type === 'move_human') this.previous.set(command.humanId, { ...command.pos })
+    this.record(events)
+    this.publish()
+    return null
+  }
+
+  /** Why `issue` would reject the command now, or null. Changes nothing. */
+  check = (command: Command): CommandError | null => validateCommand(this.world, command)
 
   /** Receives every event of each run of ticks, not only the last `eventCapacity`. Returns a remove function. */
   addEventSink(sink: (events: readonly SimEvent[]) => void): () => void {
@@ -190,6 +218,14 @@ export class SimulationStore {
     this.publish()
   }
 
+  setTool = (tool: ToolMode): void => {
+    if (tool === this.tool) return
+    this.tool = tool
+    this.publish()
+  }
+
+  toolMode = (): ToolMode => this.tool
+
   selectedHumanId = (): string | null => this.selected
 
   isFollowing = (): boolean => this.follow
@@ -198,6 +234,13 @@ export class SimulationStore {
   previousPosition = (id: string): TilePos | undefined => this.previous.get(id)
 
   alpha = (): number => this.clock.alpha
+
+  /** Puts events in the Event Log buffer and passes them to the sinks. */
+  private record(batch: readonly SimEvent[]): void {
+    for (const event of batch) this.events.push({ ...event, id: this.nextEventId++ })
+    this.events.splice(0, this.events.length - this.eventCapacity)
+    for (const sink of this.sinks) sink(batch)
+  }
 
   private rememberPositions(): void {
     for (const human of listHumans(this.world)) {
@@ -224,6 +267,7 @@ export class SimulationStore {
         }
       }),
       selectedHumanId: this.selected,
+      tool: this.tool,
       following: this.follow,
       zoom: this.zoomLevel,
       events: [...this.events],
