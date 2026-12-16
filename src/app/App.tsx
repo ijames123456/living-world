@@ -294,6 +294,7 @@ function Game({ store, onNewGame, onImport }: Readonly<GameProps>) {
                   <HumanInspector
                     humans={snapshot.humans}
                     selectedId={snapshot.selectedHumanId}
+                    tick={snapshot.tick}
                     onSelect={store.selectHuman}
                     following={snapshot.following}
                     onFollow={store.setFollowing}

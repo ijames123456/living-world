@@ -8,15 +8,18 @@ import {
   DISCOVERY_LABELS,
   isTreeId,
   NEED_LABELS,
+  SEX_LABELS,
   TRAIT_LABELS,
 } from './labels'
-import { formatTime } from './time'
+import { ageInDays, formatTime } from './time'
 
 const RECENT_EXPERIENCES = 10
 
 interface Props {
   humans: HumanView[]
   selectedId: string | null
+  /** Current world tick, for ages. */
+  tick: number
   onSelect: (id: string) => void
   following: boolean
   onFollow: (following: boolean) => void
@@ -73,7 +76,7 @@ const METER_CRITICAL =
   '[&::-webkit-meter-optimum-value]:bg-rose-500 [&::-webkit-meter-suboptimum-value]:bg-rose-500 [&::-webkit-meter-even-less-good-value]:bg-rose-500 [&::-moz-meter-bar]:bg-rose-500'
 
 /** Body of the Human Inspector panel. */
-export function HumanInspector({ humans, selectedId, onSelect, following, onFollow, tab, onTab }: Readonly<Props>) {
+export function HumanInspector({ humans, selectedId, tick, onSelect, following, onFollow, tab, onTab }: Readonly<Props>) {
   const selected = humans.find((human) => human.id === selectedId)
   return (
     <div>
@@ -101,7 +104,7 @@ export function HumanInspector({ humans, selectedId, onSelect, following, onFoll
         </button>
       </div>
       {selected ? (
-        <Details human={selected} humans={humans} tab={tab} onTab={onTab} />
+        <Details human={selected} tick={tick} humans={humans} tab={tab} onTab={onTab} />
       ) : (
         <p className="mb-0 mt-3 text-slate-400">เลือกตัวละครจากปุ่มด้านบนหรือคลิกบนแผนที่</p>
       )}
@@ -111,11 +114,13 @@ export function HumanInspector({ humans, selectedId, onSelect, following, onFoll
 
 function Details({
   human,
+  tick,
   humans,
   tab,
   onTab,
 }: Readonly<{
   human: HumanView
+  tick: number
   humans: HumanView[]
   tab: TabId
   onTab: (tab: TabId) => void
@@ -124,6 +129,11 @@ function Details({
     <>
       <h3 className="mb-0 mt-3 text-base font-semibold">{human.identity.name}</h3>
       <p className="m-0 text-slate-300">{ARCHETYPE_LABELS[human.identity.archetype]}</p>
+      {human.life && (
+        <p className="m-0 text-slate-300">
+          เพศ{SEX_LABELS[human.life.sex]} · อายุ {ageInDays(human.life.bornTick, tick)} วัน
+        </p>
+      )}
       <p className="m-0">
         {ACTIVITY_LABELS[human.activity.kind]}
         {human.activity.path.length > 0 && human.activity.kind !== 'explore' && ' (กำลังเดินไป)'}

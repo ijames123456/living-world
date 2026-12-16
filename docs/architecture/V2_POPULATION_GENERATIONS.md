@@ -27,7 +27,7 @@ Replaces the stub of T-035. The owner's requirements and the approved plan (chat
 | R4 | The dead leave `world.humans`. A compact life record (parents, birth, death, cause) is kept. |
 | R5 | Wolves attack only humans resting outdoors and cannot enter shelters. |
 | R6 | The Creator can add and remove humans (deferred to `v2.2` by D-078, its Q2). The Inspector shows sex, age and HP. |
-| R7 | `v2.2` is New Game only. With the feature off (default config, `?seed=` worlds, old saves) there is no extra random draw and every golden hash is unchanged. |
+| R7 | `v2.2` is New Game only. With the feature off (default config, old saves; a `?seed=` world is a New Game world, so it has the feature on) there is no extra random draw and every golden hash is unchanged. |
 | R8 | Old saves load and are upgraded (next free schema, section 8). |
 | R9 | No reference to a dead human may crash the simulation, the store or the UI (section 6). |
 | R10 | The knowledge boundary holds: decisions read only `DecisionInput` [verified: `ai/decide.ts:15-29`]. A child inherits traits, never knowledge. |
@@ -328,7 +328,7 @@ World states: `running` while at least one human lives; `extinct` when the last 
 
 ## 8. Save schema and size
 
-`feat/shelter-object` takes 14 and 15 (P1). This design takes the next free schema per step that changes `WorldState` (C0 took 16 and solid bushes, D-082, took 17, so likely 18 for C1, 19 for C3, 20 for C4, one-way as before).
+`feat/shelter-object` takes 14 and 15 (P1). This design takes the next free schema per step that changes `WorldState` (C0 took 16 and solid bushes, D-082, took 17, C1 took 18, so likely 19 for C3 and 20 for C4, one-way as before).
 
 | From | Upgrade |
 |---|---|
@@ -371,6 +371,8 @@ Time constants stay as approved (Q4). Tests use a small accelerated config (adul
 Both are recorded and replayed like the D-078 commands. Events `creator.human_added`, `creator.human_removed`.
 
 ## 11. UI and events
+
+Sprites (C1): a female has long hair and a dress in her own shirt colour, over bare legs; a male and a human with no `life` keep the earlier picture. Rendering only.
 
 | Event | Actors | Thai text |
 |---|---|---|

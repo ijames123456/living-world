@@ -619,3 +619,32 @@ describe('one human per work tile in saves (D-080, T-042 P5)', () => {
     expect(restoreWorld({ schema: SAVE_SCHEMA, world: bad })).toBeNull()
   })
 })
+
+describe('population save data (T-043 C1)', () => {
+  const world = () => createWorld({ seed: 4, sim: toSimConfig(normalizeOptions({ seed: 4 })) })
+
+  it('keeps sex, age and records through a save and load', async () => {
+    const store = fakeStore()
+    const saved = world()
+    expect(await saveWorld(store, saved)).toBe(true)
+    expect(await loadWorld(store)).toEqual(saved)
+  })
+
+  it('loads a schema 17 save, which has no population', () => {
+    const old = createWorld({ seed: 4 })
+    expect(restoreWorld({ schema: 17, world: structuredClone(old) })).toEqual(old)
+  })
+
+  it('drops a population world with missing or malformed data', () => {
+    const load = (damage: (bad: WorldState) => void) => {
+      const bad = world()
+      damage(bad)
+      return restoreWorld({ schema: SAVE_SCHEMA, world: bad })
+    }
+    expect(load(() => undefined)).not.toBeNull()
+    expect(load((bad) => delete bad.population)).toBeNull()
+    expect(load((bad) => delete Object.values(bad.humans)[0]!.life)).toBeNull()
+    expect(load((bad) => (Object.values(bad.humans)[0]!.life!.hp = Number.NaN))).toBeNull()
+    expect(load((bad) => (bad.population!.records = {}))).toBeNull()
+  })
+})

@@ -93,6 +93,8 @@ function defaultRunHash(seed: number, ticks: number): string {
  */
 function joinedRunHash(seed: number, ticks: number, solid: boolean): string {
   const sim = toSimConfig(normalizeOptions({ seed }))
+  // C1 (D-081) only adds data: without it the run must be what it was.
+  delete sim.population
   if (!solid) {
     delete sim.solidShelters
     delete sim.exclusiveSpots

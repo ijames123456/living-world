@@ -20,6 +20,7 @@ import {
   type PixelGrid,
   type Pose,
 } from './pixels'
+import type { Sex } from '../../simulation/engine/types'
 import { COMPOSED, RECIPES, SHEET_COLUMNS, SHEET_TILES } from './sprites'
 
 export const SHEET_KEY = 'tiny-town'
@@ -85,8 +86,8 @@ export const poseFrame = (facing: Facing, pose: Pose) =>
   FACINGS.length * WALK_FRAMES + FACINGS.indexOf(facing) * POSES.length + POSES.indexOf(pose)
 
 /** Texture key of a human's walk sheet, drawn on first use. */
-export function humanTexture(textures: Phaser.Textures.TextureManager, colour: number): string {
-  const key = `human-${colour}`
+export function humanTexture(textures: Phaser.Textures.TextureManager, colour: number, sex?: Sex): string {
+  const key = sex === 'female' ? `human-${colour}-female` : `human-${colour}`
   if (textures.exists(key)) return key
   const frames = FACINGS.length * (WALK_FRAMES + POSES.length)
   const sheet = textures.createCanvas(key, frames * ART_SIZE, ART_SIZE)!
@@ -97,8 +98,8 @@ export function humanTexture(textures: Phaser.Textures.TextureManager, colour: n
     sheet.add(frame, 0, frame * ART_SIZE, 0, ART_SIZE, ART_SIZE)
   }
   for (const facing of FACINGS) {
-    for (let step = 0; step < WALK_FRAMES; step++) draw(humanFrame(facing, step), humanGrid(facing, step))
-    for (const pose of POSES) draw(poseFrame(facing, pose), poseGrid(facing, pose))
+    for (let step = 0; step < WALK_FRAMES; step++) draw(humanFrame(facing, step), humanGrid(facing, step, sex))
+    for (const pose of POSES) draw(poseFrame(facing, pose), poseGrid(facing, pose, sex))
   }
   sheet.refresh()
   return key

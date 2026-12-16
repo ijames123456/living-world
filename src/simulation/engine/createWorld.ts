@@ -1,6 +1,7 @@
 import { createRng, deriveSeed, type RngState } from '../../shared/rng/rng'
 import { toIndex, type TilePos } from '../../shared/utils/grid'
 import { createHumans } from '../human/createHumans'
+import { addFounders } from '../human/population'
 import { listResources, listStructures } from '../selectors'
 import {
   blockArea,
@@ -148,11 +149,13 @@ export function createWorld({ seed, sim = DEFAULT_CONFIG }: WorldConfig): WorldS
     // Stamped after spawns and reachability, which the ring of grass round each bush preserves.
     if (hasSolidBushes(config)) stampBush(map, pos)
   }
-  for (const human of createHumans(seed, config, spawnPoints, () => newId('human'))) {
+  const founders = createHumans(seed, config, spawnPoints, () => newId('human'))
+  for (const human of founders) {
     // With no shelter to gather at, the birthplace is home for everyone (D-066).
     if (!hasStartingShelter(config)) human.memory.origin = { ...human.position }
     world.humans[human.id] = human
   }
+  if (config.population) addFounders(world, config.population, founders)
   if (config.animals.enabled) addAnimals(world, reached)
   return world
 }
