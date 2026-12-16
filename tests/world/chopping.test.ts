@@ -35,17 +35,19 @@ describe('chopping in a New Game world (D-073)', { timeout: 180_000 }, () => {
     expect(JSON.stringify(b.world)).toBe(JSON.stringify(a.world))
   })
 
-  it('only turns trees into grass, keeps every wood unit accounted for and fells few trees in a long run', () => {
+  it('changes only felled trees and built-over tiles, keeps every wood unit accounted for and fells few trees in a long run', () => {
     const world = newGameWorld(9)
     const start = world.map.tiles.slice()
     const { config } = world
     for (let i = 0; i < 8000; i++) tick(world)
 
     start.forEach((tile, index) => {
-      if (tile !== 'tree') expect(world.map.tiles[index]).toBe(tile)
+      const now = world.map.tiles[index]
+      // A solid shelter (D-080) stands on grass, felled or not.
+      if (tile !== 'tree' && !(tile === 'grass' && now === 'structure')) expect(now).toBe(tile)
     })
     const down = felled(start, world)
-    for (const index of down) expect(world.map.tiles[index]).toBe('grass')
+    for (const index of down) expect(['grass', 'structure']).toContain(world.map.tiles[index])
 
     // Wood chopped = wood carried + wood spent on shelters.
     const partial = Object.values(world.treeWood ?? {}).reduce((sum, left) => sum + config.woodPerTree - left, 0)

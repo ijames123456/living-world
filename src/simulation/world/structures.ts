@@ -66,6 +66,8 @@ export interface SiteSearch {
   size: number
   /** Most tiles from a site centre to its nearest anchor centre. */
   radius: number
+  /** A further rule a site must pass, such as the ring of a solid shelter (D-080). */
+  fits?: (area: Area) => boolean
 }
 
 /**
@@ -96,6 +98,7 @@ function addSitesAround(
       const pos = { x: centre.x - half, y: centre.y - half }
       if (!inBounds(grid, pos) || found.has(toIndex(grid, pos))) continue
       if (!siteFits(grid, search.tiles, search.blocked, { pos, size })) continue
+      if (search.fits && !search.fits({ pos, size })) continue
       found.set(toIndex(grid, pos), { pos, d: Math.min(...anchors.map((a) => distance(grid, centre, a))) })
     }
   }

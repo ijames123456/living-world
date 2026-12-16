@@ -4,16 +4,18 @@ import { idle } from '../human/activity'
 import { knowHuman, remember } from '../memory/memory'
 import { clampAffinity } from './affinity'
 import { manhattan } from '../../shared/utils/grid'
+import { isInside } from '../world/shelters'
 
 /**
  * A giver standing where its walk ended. Not beside the receiver yet: it waits for the next
  * decision to follow. A receiver that is no longer hungry or already carries food gets nothing.
+ * Nor does one inside a solid shelter (D-080): the giver stops with nothing given or recorded.
  */
 export function advanceShare(world: WorldState, human: Human, events: SimEvent[]): void {
   const { tick } = world
   const { sharing } = world.config.social
   const other = world.humans[human.activity.targetId!]
-  if (!other || human.inventory.food < sharing.minFood) {
+  if (!other || isInside(world, other) || human.inventory.food < sharing.minFood) {
     human.activity = idle(tick)
     return
   }

@@ -1,6 +1,15 @@
 import * as Phaser from 'phaser'
 import type { Human, WorldState } from '../../simulation/engine/types'
-import { getTile, listAnimals, listHumans, listResources, listStructures } from '../../simulation/selectors'
+import {
+  getTile,
+  isInside,
+  listAnimals,
+  listHumans,
+  listResources,
+  listStructures,
+  shelterOccupancy,
+} from '../../simulation/selectors'
+import { animationFor, barFill, facedTile, frameAt, type AnimationDef } from '../art/animations'
 import { ART_SIZE, WALK_FRAMES, type Facing } from '../art/pixels'
 import {
   COMPOSED,
@@ -11,7 +20,17 @@ import {
   shelterTile,
   terrainTile,
 } from '../art/sprites'
-import { ATLAS_KEY, SHEET_KEY, buildAtlas, humanFrame, humanTexture } from '../art/textures'
+import {
+  ATLAS_KEY,
+  SHEET_KEY,
+  barTexture,
+  buildAtlas,
+  countTexture,
+  humanFrame,
+  humanTexture,
+  iconTexture,
+  poseFrame,
+} from '../art/textures'
 import { DragTracker } from './DragTracker'
 import { tileAt } from './tileAt'
 import { axisDelta, wrapAxis } from '../../shared/utils/grid'
@@ -50,14 +69,22 @@ const COPY_MARGIN = 2 * TILE_PIXELS
 
 const centre = (tile: number) => (tile + 0.5) * TILE_PIXELS
 
+/** How far above a human's middle its activity icon sits, and how far below its progress bar. */
+const ICON_RISE = 0.75 * TILE_PIXELS
+const BAR_DROP = 0.6 * TILE_PIXELS
+
 /** Outline of the tile a tool would act on: allowed, refused. */
 const HIGHLIGHT = { ok: 0xffffff, refused: 0xf43f5e }
 
 /** Drawing order: terrain is 0. */
-const DEPTH = { structure: 1, resource: 2, animal: 3, selection: 4, human: 5 }
+const DEPTH = { structure: 1, resource: 2, animal: 3, selection: 4, human: 5, label: 6 }
 
 interface HumanSprite {
   readonly image: Phaser.GameObjects.Image
+  /** What it is doing, over its head. */
+  readonly icon: Phaser.GameObjects.Image
+  /** Building progress, under its feet. */
+  readonly bar: Phaser.GameObjects.Image
   facing: Facing
 }
 
@@ -71,6 +98,8 @@ interface CopyCamera {
 export class WorldScene extends Phaser.Scene {
   private readonly view: WorldView
   private readonly drawnStructures = new Set<string>()
+  /** The `n/max` label on each shelter's roof, by structure id (D-080). */
+  private readonly countLabels = new Map<string, Phaser.GameObjects.Image>()
   private readonly resourceImages = new Map<string, Phaser.GameObjects.Image>()
   private readonly humanSprites = new Map<string, HumanSprite>()
   private readonly animalImages = new Map<string, Phaser.GameObjects.Image>()
@@ -261,7 +290,9 @@ export class WorldScene extends Phaser.Scene {
     const point = this.fold(worldX, worldY)
     // Hit areas of neighbours overlap, so take the nearest human.
     const offset = (human: Human) => wrappedDistance(point, this.drawnPosition(human), this.worldPixels, this.wrap)
-    const nearest = listHumans(this.view.world).sort((a, b) => offset(a) - offset(b))[0]
+    // A human inside a shelter is not on the map to be clicked; the character bar selects it.
+    const inView = listHumans(this.view.world).filter((human) => !isInside(this.view.world, human))
+    const nearest = inView.sort((a, b) => offset(a) - offset(b))[0]
     if (!nearest || offset(nearest) > TILE_PIXELS) return false
     this.view.selectHuman(nearest.id)
     return true
@@ -288,6 +319,7 @@ export class WorldScene extends Phaser.Scene {
     this.cameras.main.setZoom(this.view.zoom())
     this.updateTerrain()
     this.drawStructures()
+    this.updateCounts()
     this.drawResources()
     this.drawAnimals()
     this.drawHumans()
@@ -301,25 +333,63 @@ export class WorldScene extends Phaser.Scene {
     let selected = false
     for (const human of listHumans(this.view.world)) {
       gone.delete(human.id)
-      const { x, y } = this.drawnPosition(human)
-      const sprite = this.humanSprite(human)
-      const from = this.view.previousPosition(human.id) ?? human.position
-      const moving = from.x !== human.position.x || from.y !== human.position.y
-      // A step across the seam of a joined map faces the way it went, not across the map.
-      const to = unwrapNear(from, human.position, this.view.world.map, this.wrap)
-      sprite.facing = facingOf(from, to, sprite.facing)
-      const step = moving ? Math.floor(alpha * WALK_FRAMES) % WALK_FRAMES : 0
-      sprite.image.setPosition(x, y).setFrame(humanFrame(sprite.facing, step))
+      const hidden = isInside(this.view.world, human)
+      const { x, y } = hidden ? this.shelterCentre(human) : this.drawnPosition(human)
+      this.drawHuman(human, this.humanSprite(human), { x, y }, hidden, alpha)
       if (human.id !== this.view.selectedHumanId()) continue
-      selected = true
+      // A human inside a shelter has no ring; the camera stays with its shelter.
+      selected = !hidden
       this.selectionRing.setPosition(x, y)
       if (this.view.isFollowing()) this.cameras.main.centerOn(x, y)
     }
     this.selectionRing.setVisible(selected)
     for (const id of gone) {
-      this.humanSprites.get(id)!.image.destroy()
+      const { image, icon, bar } = this.humanSprites.get(id)!
+      for (const object of [image, icon, bar]) object.destroy()
       this.humanSprites.delete(id)
     }
+  }
+
+  /** The middle of the shelter a hidden human rests in. */
+  private shelterCentre(human: Human): { x: number; y: number } {
+    const { pos, size } = this.view.world.structures[human.activity.targetId!]!
+    return { x: (pos.x + size / 2) * TILE_PIXELS, y: (pos.y + size / 2) * TILE_PIXELS }
+  }
+
+  private drawHuman(
+    human: Human,
+    sprite: HumanSprite,
+    { x, y }: { x: number; y: number },
+    hidden: boolean,
+    alpha: number,
+  ): void {
+    const from = this.view.previousPosition(human.id) ?? human.position
+    const moving = from.x !== human.position.x || from.y !== human.position.y
+    const animation = hidden ? null : animationFor(this.view.world, human, moving)
+    sprite.facing = this.facing(human, sprite.facing, from, animation)
+    sprite.image.setVisible(!hidden).setPosition(x, y)
+    sprite.icon.setVisible(animation !== null)
+    sprite.bar.setVisible(animation?.progress === true)
+    if (!animation) {
+      const step = moving ? Math.floor(alpha * WALK_FRAMES) % WALK_FRAMES : 0
+      sprite.image.setFrame(humanFrame(sprite.facing, step))
+      return
+    }
+    const { pose, icon } = frameAt(animation, this.time.now)
+    sprite.image.setFrame(pose === 'stand' ? humanFrame(sprite.facing, 0) : poseFrame(sprite.facing, pose))
+    sprite.icon.setTexture(iconTexture(this.textures, icon)).setPosition(x, y - ICON_RISE)
+    if (!animation.progress) return
+    const filled = barFill(human.activity.workTicks, this.view.world.config.actions.buildWorkTicks)
+    sprite.bar.setTexture(barTexture(this.textures, filled)).setPosition(x, y + BAR_DROP)
+  }
+
+  /** The way it last walked, or towards what it works on. */
+  private facing(human: Human, previous: Facing, from: Human['position'], animation: AnimationDef | null): Facing {
+    const faced = animation && facedTile(this.view.world, human, animation.face)
+    const start = faced ? human.position : from
+    // A step, or a look, across the seam of a joined map goes the short way, not across the map.
+    const to = unwrapNear(start, faced ?? human.position, this.view.world.map, this.wrap)
+    return facingOf(start, to, previous)
   }
 
   private humanSprite({ id, identity }: Human): HumanSprite {
@@ -327,7 +397,9 @@ export class WorldScene extends Phaser.Scene {
     if (existing) return existing
     const key = humanTexture(this.textures, identity.appearance.colour)
     const image = this.track(this.add.image(0, 0, key, 0).setDepth(DEPTH.human))
-    const sprite: HumanSprite = { image, facing: 'down' }
+    const overlay = () =>
+      this.track(this.add.image(0, 0, ATLAS_KEY, 0).setDepth(DEPTH.label).setVisible(false))
+    const sprite: HumanSprite = { image, icon: overlay(), bar: overlay(), facing: 'down' }
     this.humanSprites.set(id, sprite)
     return sprite
   }
@@ -414,6 +486,25 @@ export class WorldScene extends Phaser.Scene {
         }
       }
     }
+  }
+
+  /** How many rest in each shelter, over its roof. Every frame: a command changes it while paused. */
+  private updateCounts(): void {
+    const { world } = this.view
+    const occupancy = shelterOccupancy(world)
+    for (const { id, pos, size } of listStructures(world)) {
+      const { inside, capacity } = occupancy[id]!
+      const key = countTexture(this.textures, inside, capacity)
+      this.countLabel(id, (pos.x + size / 2) * TILE_PIXELS, centre(pos.y)).setTexture(key)
+    }
+  }
+
+  private countLabel(id: string, x: number, y: number): Phaser.GameObjects.Image {
+    const existing = this.countLabels.get(id)
+    if (existing) return existing
+    const image = this.track(this.add.image(x, y, ATLAS_KEY, 0).setDepth(DEPTH.label))
+    this.countLabels.set(id, image)
+    return image
   }
 
   /** Bushes change: an emptied bush loses its berries. */

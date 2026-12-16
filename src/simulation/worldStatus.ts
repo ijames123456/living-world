@@ -1,6 +1,6 @@
 /** Whole-world figures for the World Status panel. Read-only (D-013). */
 import type { FoodNode, WorldState } from './engine/types'
-import { listResources } from './selectors'
+import { listResources, shelterOccupancy, type Occupancy } from './selectors'
 
 export interface WorldSummary {
   population: number
@@ -11,6 +11,8 @@ export interface WorldSummary {
   foodCapacity: number
   /** Bushes with `amount === 0`. */
   emptyBushes: number
+  /** Every shelter with who rests inside, in id order (D-080). */
+  shelters: (Occupancy & { id: string })[]
 }
 
 export function summarizeWorld(world: WorldState): WorldSummary {
@@ -23,5 +25,6 @@ export function summarizeWorld(world: WorldState): WorldSummary {
     foodUnits: bushes.reduce((sum, bush) => sum + bush.amount, 0),
     foodCapacity: bushes.reduce((sum, bush) => sum + bush.capacity, 0),
     emptyBushes: bushes.filter((bush) => bush.amount === 0).length,
+    shelters: Object.entries(shelterOccupancy(world)).map(([id, occupancy]) => ({ id, ...occupancy })),
   }
 }
