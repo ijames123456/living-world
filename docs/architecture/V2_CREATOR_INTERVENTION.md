@@ -1,6 +1,6 @@
 # V2 Design: Creator Intervention
 
-Status: **Approved by the owner (D-078)**, with all recommendations in section 15. The theme is milestone `v2.1` (D-051). No code has changed.
+Status: **Approved by the owner (D-078)**, with all recommendations in section 15. The theme is milestone `v2.1` (D-051). Implemented as steps T0 to T6 on the stacked branches `feat/creator-commands` to `feat/creator-docs` (T-041), then merged with `main` at `886a95d` (icon rail D-074, joined map edges D-075, snapshot throttle D-076), where C2 passed, and at `f80bbe8` (camera zoom D-077, no simulation change); see the two update sections below and `docs/development/PROGRESS.md`.
 
 Markers: **[verified]** = checked in code at commit `e6c3bd7` (clean tree). **[unverified]** = assumption or estimate, not checked in code or by a run.
 
@@ -18,6 +18,21 @@ D-073 (PR 32) was merged after the sections below were verified at `e6c3bd7`. Wh
 | `move_human` | Setting idle also ends chopping; the wood taken stays in the inventory. |
 | Save schema (section 6, T2) | 11 is taken by D-073 and 12 by joined map edges (D-075). This design uses 13; saves 1 to 12 are upgraded, and the D-075 step (`map.wrap` follows `config.wrap`) stays. |
 | Golden and balance (C1, C2) | The New Game golden hash and the balance baseline are taken on the merged `main`, not on `e6c3bd7`. |
+| Fuzz test and `gather_wood` (section 11) | `gather_wood` has `targetId` null since D-073, so the fuzz test checks the target of `gather` only. A deviation from the test list below. |
+
+## Update after D-074 to D-077 (icon rail, joined map edges, snapshot throttle, camera zoom)
+
+Merged into the stack after T6. Where they differ, this section wins.
+
+| Topic | Now |
+|---|---|
+| Save schema (section 6, T2) | 12 is taken by D-075. The Creator log is schema 13; a schema 12 save gets an empty log, and the D-075 step (`map.wrap` follows `config.wrap`) stays. |
+| Positions (section 2) | Position commands take map coordinates only: on a joined map `validateCommand` still rejects a position outside 0..width-1 and 0..height-1 as `out_of_map`. The UI folds the tile before it issues a command. |
+| Map picking (section 9) | The pointer position comes from the main camera (`getWorldPoint`), since copy cameras draw the joined map. On a joined map the tile is folded onto the map (`tileAt` uses `wrapPos`). |
+| Golden (C1) | `main`'s joined New Game hash replaces the stack's New Game hash, with `creator` left out; its values are unchanged. |
+| Panel (section 9) | The Creator panel is an item of the icon rail (`WandSparkles`). The tool returns to select whenever the open rail panel is not the Creator panel (owner decision). |
+| Zoom (D-077) | The main camera's world point already accounts for the zoom, so picking needs no change; copy cameras the view does not reach are hidden, and the highlight is drawn by the visible ones. |
+| Store (T4) | While the clock runs the store publishes at most every 100 ms; `issue`, `setTool`, `checkTile` and `pickTile` publish at once. |
 
 ## 1. Requirements and assumptions
 
@@ -271,7 +286,7 @@ The `describe` switch in `EventLog.tsx` has no default, so typecheck forces thes
 |---|---|---|
 | Creator panel (`ผู้สร้าง`) | New `SideRail` item, after the Human Inspector. Closed by default. | Keeps the Inspector a read-only view of the inhabitant. Closing the panel gives the V1 "observe only" page. |
 | Tools | Buttons in the panel: Select (default), Place food, Move human. | |
-| Map picking | Phaser. In a tool mode a click (not a drag, `DragTracker`) reports the tile to the store: `Math.floor(worldX / TILE_PIXELS)`, with 16-pixel tiles. Place food applies at once. Move human: select a human, choose Move, click the tile. Esc or Select ends the tool. | The map is where positions are. The current click already tells a drag from a click and then calls `selectNear` [verified: `WorldScene.ts:67-79`, `93-101`]. |
+| Map picking | Phaser. In a tool mode a click (not a drag, `DragTracker`) reports the tile to the store: `Math.floor(worldX / TILE_PIXELS)`, with 16-pixel tiles, from the main camera's world point; on a joined map (D-075) the tile is then folded onto the map (`wrapPos`). Place food applies at once. Move human: select a human, choose Move, click the tile. Esc or Select ends the tool. | The map is where positions are. The current click already tells a drag from a click and then calls `selectNear` [verified: `WorldScene.ts:67-79`, `93-101`]. |
 | Need and trait editors | In the panel, for the selected human: one number field or slider per need (4) and trait (7), with an Apply button. | One command per Apply, not one per slider step, so the log stays small. |
 | Bush editor | Click a bush in Select mode with the panel open: shows amount and a field to set it. A human wins: the click calls `selectNear` first, and only when it selects nobody is the bush on the clicked tile picked. | Bushes are drawn under deer and humans (`WorldScene.ts:35`), which matches this order. The bush needs its own tile pick, not `selectNear`, so `selectNear` must report whether it selected someone. |
 | Feedback | Invalid target: the highlight turns red and the reason shows in the panel (from the store's `check`, section 4.3). | |

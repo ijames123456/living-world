@@ -45,7 +45,7 @@ Inhabitants are born, age and die. Needs a design before any scope is fixed. The
 |---|---|---|
 | X1 | Simulation stays independent of Phaser and React. Same seed + same config (+ same commands) = same world. | AGENTS.md, ARCHITECTURE goal 2 |
 | X2 | Decisions read only `DecisionInput` (self, percepts, memory, config). | V2_KNOWLEDGE_TRANSFER R5 |
-| X3 | `SAVE_SCHEMA` rises with every `WorldState` change. Old saves are upgraded, not dropped. Currently 11 (D-073). | D-050, D-053, D-057, D-073 |
+| X3 | `SAVE_SCHEMA` rises with every `WorldState` change. Old saves are upgraded, not dropped. Currently 12 on `main` (D-075); 13 with V2.1 (D-078). | D-050, D-053, D-057, D-073, D-075 |
 | X4 | Golden hashes (`tests/simulation/golden.test.ts`) stay unchanged unless a decision says otherwise. New keys are left out of the hash while the feature is off. | D-053 |
 | X5 | Balance harness (`npm run balance`, 20 seeds x 10 000 ticks) is re-run on a clean tree after each theme. | D-049, D-056 |
 | X6 | Themes are independent milestones. One theme does not start before the previous one is verified and tagged. | D-051 |
