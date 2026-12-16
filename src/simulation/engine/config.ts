@@ -15,13 +15,19 @@ export interface AnimalConfig {
 
 export interface SimConfig {
   mapSize: number
+  /**
+   * The map's edges join (D-075): walking off one side comes back on the opposite side. False
+   * in `DEFAULT_CONFIG` and in older saves; New Game sets true. The map carries it as
+   * `TileMap.wrap`.
+   */
+  wrap: boolean
   /** Noise feature size in tiles, and the value above which the feature appears. */
   forest: { scale: number; threshold: number }
   rock: { scale: number; threshold: number }
   /**
    * The first `nearCount` lakes lie between the two shelter distances; the others anywhere.
    * Without a starting shelter the distances count from the map centre (T-030c), as do the
-   * near groves and near trees.
+   * near groves.
    */
   lake: {
     count: number
@@ -43,13 +49,8 @@ export interface SimConfig {
     minSpacing: number
   }
   foodCapacity: number
-  /** Trees that give wood (T-030a). Placed with their own random stream, after everything else. */
-  treeCount: number
-  /** The first `treeNearCount` trees lie within `treeNearDistance` of the shelter, like the near groves. */
-  treeNearCount: number
-  treeNearDistance: number
-  /** Wood a full tree holds. */
-  woodCapacity: number
+  /** Wood one `tree` terrain tile holds before it is felled and becomes grass (D-073). Integer, at least 1. */
+  woodPerTree: number
   shelterSize: number
   /**
    * Whether the world starts with one shelter near the middle (T-030c, D-063). Absent means
@@ -82,7 +83,7 @@ export interface SimConfig {
     drinkUntil: number
     gatherTicksPerUnit: number
     inventoryCapacity: number
-    /** Ticks of work per unit of wood taken from a tree. */
+    /** Ticks of work per unit of wood chopped from a tree tile. */
     gatherWoodTicksPerUnit: number
     /** Most wood a human carries. */
     woodInventoryCapacity: number
@@ -98,8 +99,6 @@ export interface SimConfig {
     buildWorkTicks: number
   }
   foodRegrowTicks: number
-  /** Ticks for a tree below capacity to regrow one unit of wood. */
-  woodRegrowTicks: number
   ai: {
     /** How long after seeing a bush empty it is worth checking again. */
     emptyBushRecheckTicks: number
@@ -222,6 +221,7 @@ export interface KnowledgeConfig {
 
 export const DEFAULT_CONFIG: SimConfig = {
   mapSize: 256,
+  wrap: false,
   forest: { scale: 7, threshold: 0.62 },
   rock: { scale: 4, threshold: 0.8 },
   lake: {
@@ -243,10 +243,7 @@ export const DEFAULT_CONFIG: SimConfig = {
     minSpacing: 12,
   },
   foodCapacity: 5,
-  treeCount: 60,
-  treeNearCount: 8,
-  treeNearDistance: 28,
-  woodCapacity: 3,
+  woodPerTree: 3,
   shelterSize: 3,
   maxShelters: 5,
   shelterCapacity: 3,
@@ -285,8 +282,6 @@ export const DEFAULT_CONFIG: SimConfig = {
     buildWorkTicks: 30,
   },
   foodRegrowTicks: 360,
-  // One unit a simulated day: wood regrows much slower than food (T-030a, owner choice B).
-  woodRegrowTicks: 1440,
   ai: {
     emptyBushRecheckTicks: 720,
     maxShelterSteps: 25,
@@ -354,6 +349,7 @@ export function validateConfig(config: SimConfig): void {
   if (startingShelter !== undefined && typeof startingShelter !== 'boolean') {
     throw new TypeError(`startingShelter must be a boolean when set, got ${JSON.stringify(startingShelter)}`)
   }
+  validateWrap(config)
   const { woodInventoryCapacity, buildWoodCost } = config.actions
   if (woodInventoryCapacity < buildWoodCost) {
     throw new Error(
@@ -365,6 +361,18 @@ export function validateConfig(config: SimConfig): void {
   requireInteger('animals.moveEveryTicks', moveEveryTicks, 1)
   requireInteger('animals.huntTicks', huntTicks, 1)
   requireInteger('animals.meatPerDeer', meatPerDeer, 1)
+  requireInteger('woodPerTree', config.woodPerTree, 1)
+}
+
+/**
+ * A joined map must be wider than a full view, so that no human sees the same tile twice or
+ * itself from behind (D-075).
+ */
+function validateWrap({ wrap, mapSize, visionRadius }: SimConfig): void {
+  if (typeof wrap !== 'boolean') throw new TypeError(`wrap must be a boolean, got ${JSON.stringify(wrap)}`)
+  if (wrap && mapSize <= 2 * visionRadius) {
+    throw new Error(`mapSize (${mapSize}) must be more than twice visionRadius (${visionRadius}) when wrap is on`)
+  }
 }
 
 function requireInteger(key: string, value: number, min: number): void {

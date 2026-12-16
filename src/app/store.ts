@@ -1,12 +1,21 @@
 import { useSyncExternalStore } from 'react'
+import { applyCommands, validateCommand } from '../simulation/engine/commands'
 import { tick } from '../simulation/engine/tick'
-import type { Experience, Human, SimEvent, WorldState } from '../simulation/engine/types'
+import type {
+  Command,
+  CommandError,
+  Experience,
+  Human,
+  SimEvent,
+  WorldState,
+} from '../simulation/engine/types'
 import type { TilePos } from '../shared/utils/grid'
 import {
   getHeard,
   getKnowledge,
   getRelationships,
   listHumans,
+  listResources,
   type HeardView,
   type Knowledge,
   type Relationship,
@@ -22,6 +31,27 @@ export const EVENT_LOG_CAPACITY = 200
 
 /** How long one frame may spend on simulation ticks, leaving the rest for React and Phaser. */
 export const FRAME_BUDGET_MS = 12
+
+/** While the clock runs, React gets at most one snapshot per this many milliseconds (D-076). */
+export const PUBLISH_INTERVAL_MS = 100
+
+/** Camera zoom levels are the whole numbers in this range, so pixel art stays sharp (D-077). */
+export const ZOOM_MIN = 1
+export const ZOOM_MAX = 4
+export const DEFAULT_ZOOM = 2
+
+/** What a click on the map does: pick a human (`select`) or issue a Creator command (V2.1, D-078). */
+export type ToolMode = 'select' | 'place_food' | 'move_human'
+
+/** Why the tile under the pointer cannot take the current tool. */
+export type TileProblem = CommandError | 'no_human'
+
+/** The bush picked on the map, for the Creator's bush editor. */
+export interface BushView {
+  id: string
+  amount: number
+  capacity: number
+}
 
 /** A simulation event with the store's sequence number, for React keys. */
 export type LoggedEvent = SimEvent & { id: number }
@@ -45,8 +75,13 @@ export interface Snapshot {
   effectiveSpeed: number | null
   humans: HumanView[]
   selectedHumanId: string | null
+  tool: ToolMode
+  tileProblem: TileProblem | null
+  bush: BushView | null
   /** The camera follows the selected human. */
   following: boolean
+  /** Camera zoom level, `ZOOM_MIN`..`ZOOM_MAX`. */
+  zoom: number
   /** Oldest first, at most the store's event capacity. */
   events: readonly LoggedEvent[]
   worldStatus: WorldSummary
@@ -59,6 +94,10 @@ export class SimulationStore {
   private readonly listeners = new Set<() => void>()
   private selected: string | null = null
   private follow = false
+  private zoomLevel = DEFAULT_ZOOM
+  private tool: ToolMode = 'select'
+  private tileProblem: TileProblem | null = null
+  private bushId: string | null = null
   private readonly previous = new Map<string, TilePos>()
   private readonly events: LoggedEvent[] = []
   private nextEventId = 1
@@ -66,6 +105,9 @@ export class SimulationStore {
   private readonly now: () => number
   private readonly sinks = new Set<(events: readonly SimEvent[]) => void>()
   private snapshot: Snapshot
+  private publishedAt = -Infinity
+  /** True when the world moved on since the last snapshot. */
+  private stale = false
 
   constructor(
     world: WorldState,
@@ -86,9 +128,10 @@ export class SimulationStore {
       const elapsed = last === null ? 0 : now - last
       const ticks = this.clock.advance(elapsed)
       last = now
-      const ran = this.runTicks(ticks, FRAME_BUDGET_MS)
-      // A frame with no tick does not publish, so publish here when the ratio changed.
-      if (!this.clock.paused && this.runRatio.record(ticks, ran, elapsed) && ran === 0) this.publish()
+      const ran = this.runTicks(ticks, FRAME_BUDGET_MS, PUBLISH_INTERVAL_MS)
+      if (!this.clock.paused && this.runRatio.record(ticks, ran, elapsed)) this.stale = true
+      // Also sends what an earlier frame held back, when no later tick does.
+      if (this.stale) this.publishIfDue(PUBLISH_INTERVAL_MS)
       frame = requestAnimationFrame(loop)
     }
     frame = requestAnimationFrame(loop)
@@ -96,30 +139,47 @@ export class SimulationStore {
   }
 
   /**
-   * Advances the world, buffers its events and publishes once. Returns how many
-   * ticks ran. With a budget it stops once that many milliseconds are spent and
+   * Advances the world, buffers its events and publishes once, unless the last
+   * snapshot is younger than `publishEveryMs`. Returns how many ticks ran.
+   * With a budget it stops once that many milliseconds are spent and
    * drops the rest, so a slow world runs slower instead of freezing the UI. At
    * least one tick always runs, so the world keeps moving.
    */
-  runTicks(count: number, budgetMs: number = Infinity): number {
+  runTicks(count: number, budgetMs: number = Infinity, publishEveryMs: number = 0): number {
     const limited = budgetMs !== Infinity
     const deadline = limited ? this.now() + budgetMs : Infinity
     let ran = 0
     const batch: SimEvent[] = []
     while (ran < count && (ran === 0 || !limited || this.now() < deadline)) {
       this.rememberPositions()
-      for (const event of tick(this.world).events) {
-        this.events.push({ ...event, id: this.nextEventId++ })
-        batch.push(event)
-      }
+      batch.push(...tick(this.world).events)
       ran++
     }
     if (ran === 0) return 0
-    this.events.splice(0, this.events.length - this.eventCapacity)
-    for (const sink of this.sinks) sink(batch)
-    this.publish()
+    this.record(batch)
+    this.stale = true
+    this.publishIfDue(publishEveryMs)
     return ran
   }
+
+  /**
+   * Applies one Creator command now, between two ticks, also while paused. Returns why it was
+   * rejected, or null when it was applied.
+   */
+  issue = (command: Command): CommandError | null => {
+    const error = this.check(command)
+    if (error !== null) return error
+    const events: SimEvent[] = []
+    applyCommands(this.world, [command], events)
+    // A moved human jumps: interpolating from the old tile would draw it halfway, also while paused.
+    if (command.type === 'move_human') this.previous.set(command.humanId, { ...command.pos })
+    this.record(events)
+    this.publish()
+    return null
+  }
+
+  /** Why `issue` would reject the command now, or null. Changes nothing. */
+  check = (command: Command): CommandError | null => validateCommand(this.world, command)
 
   /** Receives every event of each run of ticks, not only the last `eventCapacity`. Returns a remove function. */
   addEventSink(sink: (events: readonly SimEvent[]) => void): () => void {
@@ -148,6 +208,7 @@ export class SimulationStore {
 
   selectHuman = (id: string | null): void => {
     this.selected = id
+    this.bushId = null
     if (id === null) this.follow = false
     this.publish()
   }
@@ -160,6 +221,53 @@ export class SimulationStore {
     this.publish()
   }
 
+  zoomIn = (): void => this.setZoom(this.zoomLevel + 1)
+
+  zoomOut = (): void => this.setZoom(this.zoomLevel - 1)
+
+  zoom = (): number => this.zoomLevel
+
+  private setZoom(level: number): void {
+    const next = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, level))
+    if (next === this.zoomLevel) return
+    this.zoomLevel = next
+    this.publish()
+  }
+
+  setTool = (tool: ToolMode): void => {
+    if (tool === this.tool) return
+    this.tool = tool
+    this.tileProblem = null
+    this.publish()
+  }
+
+  /**
+   * Whether the current tool can act on `tile`; null means the pointer is off the map. A new
+   * reason is published, so the panel can show it. Always true with the select tool.
+   */
+  checkTile = (tile: TilePos | null): boolean => {
+    const problem = tile && this.tool !== 'select' ? this.problemAt(tile) : null
+    if (problem !== this.tileProblem) {
+      this.tileProblem = problem
+      this.publish()
+    }
+    return problem === null
+  }
+
+  /** A click on `tile`: the current tool acts on it; with the select tool its bush is picked. */
+  pickTile = (tile: TilePos): void => {
+    if (this.tool === 'select') {
+      this.bushId = this.bushAt(tile)
+      this.publish()
+      return
+    }
+    const command = this.commandAt(tile)
+    if (command) this.issue(command)
+    this.checkTile(tile)
+  }
+
+  toolMode = (): ToolMode => this.tool
+
   selectedHumanId = (): string | null => this.selected
 
   isFollowing = (): boolean => this.follow
@@ -168,6 +276,36 @@ export class SimulationStore {
   previousPosition = (id: string): TilePos | undefined => this.previous.get(id)
 
   alpha = (): number => this.clock.alpha
+
+  private commandAt(pos: TilePos): Command | null {
+    if (this.tool === 'place_food') return { type: 'place_food', pos, amount: this.world.config.foodCapacity }
+    if (this.tool === 'move_human' && this.selected !== null) {
+      return { type: 'move_human', humanId: this.selected, pos }
+    }
+    return null
+  }
+
+  private problemAt(tile: TilePos): TileProblem | null {
+    const command = this.commandAt(tile)
+    return command ? this.check(command) : 'no_human'
+  }
+
+  private bushAt({ x, y }: TilePos): string | null {
+    const bush = listResources(this.world).find((r) => r.kind === 'food' && r.pos.x === x && r.pos.y === y)
+    return bush?.id ?? null
+  }
+
+  private bushView(): BushView | null {
+    const bush = this.bushId === null ? undefined : this.world.resources[this.bushId]
+    return bush?.kind === 'food' ? { id: bush.id, amount: bush.amount, capacity: bush.capacity } : null
+  }
+
+  /** Puts events in the Event Log buffer and passes them to the sinks. */
+  private record(batch: readonly SimEvent[]): void {
+    for (const event of batch) this.events.push({ ...event, id: this.nextEventId++ })
+    this.events.splice(0, this.events.length - this.eventCapacity)
+    for (const sink of this.sinks) sink(batch)
+  }
 
   private rememberPositions(): void {
     for (const human of listHumans(this.world)) {
@@ -194,13 +332,23 @@ export class SimulationStore {
         }
       }),
       selectedHumanId: this.selected,
+      tool: this.tool,
+      tileProblem: this.tileProblem,
+      bush: this.bushView(),
       following: this.follow,
+      zoom: this.zoomLevel,
       events: [...this.events],
       worldStatus: summarizeWorld(this.world),
     }
   }
 
+  private publishIfDue(everyMs: number): void {
+    if (everyMs === 0 || this.now() - this.publishedAt >= everyMs) this.publish()
+  }
+
   private publish(): void {
+    this.stale = false
+    this.publishedAt = this.now()
     this.snapshot = this.takeSnapshot()
     for (const listener of this.listeners) listener()
   }

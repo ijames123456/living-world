@@ -46,11 +46,14 @@ Rendering and UI never call simulation mutators. Clicking a human in Phaser sets
 ```ts
 createWorld(config: WorldConfig): WorldState
 tick(state: WorldState, commands?: Command[]): TickResult   // mutates state in place
+validateCommand(state, command): CommandError | null        // why it would be rejected now
+applyCommands(state, commands, events): number              // apply and log between ticks
 // TickResult = { events: SimEvent[] }
 ```
 
 - `tick` mutates in place for speed and simplicity. Snapshots for tests or debugging use `structuredClone`.
-- `Command` is the single entry point for outside influence. V1 defines the type and the queue but no commands, because the Creator only observes. Future Creator intervention adds command types, applied at the start of a tick, so interventions stay deterministic and logged.
+- `Command` is the single entry point for outside influence (V2.1, D-078): `place_food`, `set_food`, `move_human`, `set_need`, `set_trait`. Commands apply at the boundary between two ticks, before `world.tick` increments; `tick` passes its `commands` to `applyCommands`. A rejected command changes nothing and is not logged. There is no queue: the store applies a command at once, also while paused.
+- Each applied command is recorded in `world.creator` with its `seq` and tick and is saved with the world, so the same seed, config and commands replay to the same world. Position commands are accepted only in the base region (`world/base.ts`). Inhabitants get no Creator fact: they notice a change only through perception and their own body.
 - Pause and speed are not commands. They belong to the clock (section 5).
 
 ### 3.2 WorldState
@@ -67,9 +70,11 @@ interface WorldState {
   structures: Record<StructureId, Structure>
   spawnPoints: TilePos[]        // chosen at generation
   animals?: Record<string, Animal>  // deer, absent when off (D-067)
+  treeWood?: Record<string, number> // wood left in chopped, standing tree tiles by tile index; absent until the first chop (D-073)
   animalRng?: RngState          // their own stream
   humans: Record<HumanId, Human>
-  nextId: number                // id generator, ready for future births
+  nextId: number                // id generator, also used for placed bushes
+  creator: CreatorLog           // applied commands, `nextSeq`, `since` (D-078)
 }
 ```
 
@@ -86,7 +91,7 @@ interface Human {
   personality: Traits                 // archetype base + seeded secondary traits, 0..1 each
   needs: { hunger: number; thirst: number; energy: number; social: number }  // 0..100, 100 = satisfied
   position: TilePos
-  inventory: { food: number; wood: number }  // each capped by config; wood is spent on building (D-061, D-062)
+  inventory: { food: number; wood: number }  // each capped by config; wood is chopped from tree tiles (D-073) and spent on building (D-062)
   memory: Memory
   activity: Activity                  // current multi-tick action
   status: { critical: NeedKind[]; speedMultiplier: number }
@@ -99,13 +104,13 @@ Systems are plain functions `(state, ctx) => void` that run in a fixed order. `c
 
 | # | System | Work |
 |---|---|---|
-| 1 | commands | apply queued commands (empty in V1) |
+| 1 | commands | apply the commands passed in, before the tick counter increments (`engine/commands.ts`) |
 | 2 | needs | decay needs; set critical status (D-008) |
 | 3 | perception | compute what each human sees within vision radius |
 | 4 | memory | write observations into memory; age old entries |
 | 5 | decision | humans with no activity, or interrupted by a priority rule, choose a new activity |
-| 6 | action | advance each activity one step: move, gather, eat, drink, rest (shelter capacity, D-062), converse, build (D-062), share food (D-069) |
-| 7 | resources | regrow food (D-010) and wood (D-061), each at its own rate |
+| 6 | action | advance each activity one step: move, gather, chop wood from a tree tile beside the human (a felled tree becomes grass, D-073), eat, drink, rest (shelter capacity, D-062), converse, build (D-062), share food (D-069) |
+| 7 | resources | regrow food (D-010); felled trees do not regrow (D-073) |
 | 8 | events | flush events for the log |
 
 Humans are processed in sorted id order. Conflicts (two humans gathering the last food) resolve in that order. Seeded shuffling can replace it later if the bias shows.
@@ -118,7 +123,7 @@ A small own PRNG (sfc32 or mulberry32) with explicit state; no dependency. Each 
 
 ### 4.2 World generation (`simulation/world`)
 
-1. **Terrain:** seeded value noise (own code, about 40 lines) gives grass, dense forest and rock tiles.
+1. **Terrain:** seeded value noise (own code, about 40 lines) gives grass, dense forest and rock tiles. On a joined map (`config.wrap`, D-075) the noise repeats every map width (`periodicNoise`, a whole number of lattice cells), so forest and rock run on across the seam; lakes, groves and the spawn cluster may cross it, shelters may not.
 2. **Major structures:** hand-defined templates placed at fixed or seeded anchors: a lake or stream (water), a shelter, food groves.
 3. **Details:** scatter food bushes and decoration within rules.
 4. **Validation:** flood fill from the shelter, or from the map centre when the world has no starting shelter (`config.startingShelter` false, D-063). Every water source, food node, shelter and spawn point must be reachable. Without a starting shelter, humans spawn on distinct random tiles of that reachable region, from their own random stream. On failure, carve a path. Generation never returns an invalid world; a test runs many seeds to check it.
@@ -156,7 +161,7 @@ Actions: Explore, Gather Food, Eat, Drink Water, Rest, Socialize (D-007).
 
 ### 4.6 Movement
 
-Breadth-first search on the 8-direction tile grid without corner cutting (D-042), over remembered passable tiles. Humans path only to targets they know. Explore picks the nearest unknown frontier, with a personality bias. Critical needs lower `speedMultiplier` (D-008): a human moves one tile every N ticks.
+Breadth-first search on the 8-direction tile grid without corner cutting (D-042), over remembered passable tiles. When the map's edges join (D-075) every step, neighbour, distance and view goes on across the seam; all of it goes through `shared/utils/grid.ts` with the map's `GridSize` (`wrap` included), never raw coordinate differences. Humans path only to targets they know. Explore picks the nearest unknown frontier, with a personality bias. Critical needs lower `speedMultiplier` (D-008): a human moves one tile every N ticks.
 
 ### 4.7 Social (`simulation/social`)
 
@@ -185,6 +190,8 @@ Social event types. `actors[0]` does the verb, `actors[1]` is the other human.
 | `human.shared_food` | giver, receiver | none; one food changed hands (D-069) |
 | `human.hunted` | hunter | `animalId`; a deer became food (D-071) |
 
+Creator events (V2.1) have no actors, except `creator.human_moved`, `creator.need_set` and `creator.trait_set`, where `actors[0]` is the human: `creator.food_placed`, `creator.food_set`, `creator.human_moved`, `creator.need_set`, `creator.trait_set`.
+
 The store keeps the newest `EVENT_LOG_CAPACITY` (200) events, each with a sequence `id`.
 
 ## 5. Time (`app/SimulationClock`)
@@ -203,7 +210,9 @@ The store keeps the newest `EVENT_LOG_CAPACITY` (200) events, each with a sequen
 ## 7. UI and store (`ui/`, `app/`)
 
 - `SimulationStore`: owns `WorldState`, the clock, the event log buffer and `selectedHumanId`. React subscribes through `useSyncExternalStore`, refreshed once per tick, not per frame.
-- Panels: World View (hosts Phaser), Human Inspector, World Status, Event Log, Time Controls.
+- Panels: World View (hosts Phaser) and Time Controls, plus an icon rail (`SideRail`, D-074) on the right that opens one panel at a time, all closed on load: Human Inspector, Creator, World Status, Event Log.
+- The Creator's tool stays armed only while the Creator panel is the open rail panel: closing it or opening another panel returns the tool to select, and so does Esc.
+- Creator tools (V2.1): the store holds the tool mode (select, place food, move human). UI and the scene reach the world only through `issue`, `check`, `checkTile` and `pickTile`; they never mutate `WorldState`.
 - No state-management library.
 
 ## 8. Dependencies
@@ -233,7 +242,7 @@ Nothing else without approval: no noise, ECS, pathfinding or state libraries.
 | Future capability | V1 hook |
 |---|---|
 | Population growth, generations | id-keyed records, `nextId` |
-| Creator intervention | `Command` queue in `tick` |
+| Creator intervention | implemented in V2.1 (section 3.1, `V2_CREATOR_INTERVENTION.md`); more command types go through the same entry point |
 | Knowledge transfer, collective knowledge | memory as discrete facts |
 | Historical records | event stream |
 | Multiple worlds | no globals; `WorldState` is self-contained |

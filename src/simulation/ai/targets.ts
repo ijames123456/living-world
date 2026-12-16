@@ -1,15 +1,20 @@
 /** Turns remembered places into activities. Nothing here reads the world. */
 import { compareStrings } from '../../shared/utils/compare'
-import { toIndex, type TilePos } from '../../shared/utils/grid'
+import { distance, toIndex, toPos, type GridSize, type TilePos } from '../../shared/utils/grid'
 import type { Activity } from '../human/activity'
 import type { HeardFact, Place } from '../memory/memory'
 import type { DecisionInput } from './decide'
 import { effectiveConfidence } from '../memory/heard'
 import { blockArea, buildSites } from '../world/structures'
-import { besideWater, chooseExplorePath, isFrontier, type Lure } from './explore'
+import { besideTile, chooseExplorePath, isFrontier, type Lure } from './explore'
 import { createSearchBuffers, findRoute, firstGoal, pathTo, searchMatching, type Search } from './search'
 
-const mapSize = ({ config }: DecisionInput) => ({ width: config.mapSize, height: config.mapSize })
+/** The map's size as the human knows it: memory is indexed like the map, edges joined or not (D-075). */
+export const mapSize = ({ config }: DecisionInput): GridSize => ({
+  width: config.mapSize,
+  height: config.mapSize,
+  wrap: config.wrap,
+})
 
 /**
  * While a decision runs, its routes over remembered grass share one complete search from
@@ -76,8 +81,8 @@ export function route(
   isGoal: (pos: TilePos) => boolean,
   within?: (pos: TilePos) => boolean,
 ): TilePos[] | null {
-  const { width } = mapSize(input)
-  const at = (index: number) => ({ x: index % width, y: Math.floor(index / width) })
+  const size = mapSize(input)
+  const at = (index: number) => toPos(size, index)
   return routeTo(
     input,
     (index) => isGoal(at(index)),
@@ -124,7 +129,7 @@ export function begin(
 /** A drinking spot is remembered grass next to remembered water (D-023). */
 export function waterRoute(input: DecisionInput): TilePos[] | null {
   const size = mapSize(input)
-  return routeTo(input, (index) => besideWater(size, input.memory.tiles, index))
+  return routeTo(input, (index) => besideTile(size, input.memory.tiles, index, 'water'))
 }
 
 export function believedToHaveFood(place: Place, { tick, config }: DecisionInput): boolean {
@@ -144,31 +149,24 @@ export function bushRoute(input: DecisionInput): { path: TilePos[]; id: string }
   return path && { path, id: bushes.get(toIndex(size, path.at(-1)!))! }
 }
 
-export function believedToHaveWood(place: Place, { tick, config }: DecisionInput): boolean {
-  if (place.kind !== 'tree') return false
-  return place.lastKnownAmount! > 0 || tick - place.lastSeenTick >= config.woodRegrowTicks
-}
-
-/** The nearest reachable tree believed to have wood (T-030a). */
-export function treeRoute(input: DecisionInput): { path: TilePos[]; id: string } | null {
+/**
+ * A chopping spot is remembered grass next to a remembered `tree` tile (D-073). A tree that was
+ * felled out of sight is still remembered as a tree until the human sees the grass.
+ */
+export function treeRoute(input: DecisionInput): TilePos[] | null {
   const size = mapSize(input)
-  const trees = new Map<number, string>()
-  for (const [id, place] of Object.entries(input.memory.places)) {
-    if (believedToHaveWood(place, input)) trees.set(toIndex(size, place.pos), id)
-  }
-  if (trees.size === 0) return null
-  const path = routeTo(input, (index) => trees.has(index))
-  return path && { path, id: trees.get(toIndex(size, path.at(-1)!))! }
+  return routeTo(input, (index) => besideTile(size, input.memory.tiles, index, 'tree'))
 }
 
 /**
- * Walks to the nearest known tree to gather wood, or null if none is known or the human
- * already carries all it can. Only building asks for it (T-030b, `buildPlan`).
+ * Walks to the nearest chopping spot to gather wood, or null if no tree is known or the human
+ * already carries all it can. Only building asks for it (T-030b, `buildPlan`). There is no
+ * target id: the tree chopped is picked on arrival (D-073).
  */
 export function gatherWoodPlan(input: DecisionInput): Activity | null {
   if (input.self.inventory.wood >= input.config.actions.woodInventoryCapacity) return null
-  const tree = treeRoute(input)
-  return tree && begin(input, 'gather_wood', tree.path, tree.id)
+  const path = treeRoute(input)
+  return path && begin(input, 'gather_wood', path)
 }
 
 export function knowsShelter({ memory }: DecisionInput): boolean {
@@ -270,7 +268,7 @@ export function buildPlan(input: DecisionInput, anchors: readonly TilePos[]): Ac
     }).find(
       (pos) =>
         !failed.some((f) => f.x === pos.x && f.y === pos.y) &&
-        areaReached(size.width, search, { pos, size: config.shelterSize }),
+        areaReached(size, search, { pos, size: config.shelterSize }),
     )
   // A human that knows no shelter is anchored at its birthplace; with no site there that it
   // can use, it builds where it stands (D-066).
@@ -282,10 +280,10 @@ export function buildPlan(input: DecisionInput, anchors: readonly TilePos[]): Ac
 }
 
 /** Whether a complete search reached any tile of the square `area`. Same answer as a route to it. */
-function areaReached(width: number, { steps }: Search, { pos, size }: { pos: TilePos; size: number }): boolean {
+function areaReached(grid: GridSize, { steps }: Search, { pos, size }: { pos: TilePos; size: number }): boolean {
   for (let y = pos.y; y < pos.y + size; y++) {
     for (let x = pos.x; x < pos.x + size; x++) {
-      if (steps[y * width + x]! >= 0) return true
+      if (steps[toIndex(grid, { x, y })]! >= 0) return true
     }
   }
   return false
@@ -314,11 +312,11 @@ function bestHeard(input: DecisionInput, kind: HeardFact['kind']): Lure | null {
     if (fact.kind !== kind) continue
     const confidence = effectiveConfidence(fact, tick, knowledge)
     if (confidence <= knowledge.minConfidence) continue
-    const distance = Math.max(Math.abs(fact.pos.x - self.position.x), Math.abs(fact.pos.y - self.position.y))
+    const away = distance(mapSize(input), fact.pos, self.position)
     // Keys are sorted, so a tie keeps the smaller key.
-    if (!best || confidence > best.confidence || (confidence === best.confidence && distance < bestDistance)) {
+    if (!best || confidence > best.confidence || (confidence === best.confidence && away < bestDistance)) {
       best = { pos: fact.pos, confidence }
-      bestDistance = distance
+      bestDistance = away
     }
   }
   return best

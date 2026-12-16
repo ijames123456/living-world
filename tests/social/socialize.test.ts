@@ -15,7 +15,7 @@ import type { Percepts } from '../../src/simulation/perception/perceive'
 import { listHumans } from '../../src/simulation/selectors'
 import { affinityDelta, compatibility } from '../../src/simulation/social/affinity'
 import { conversationLength, endLongChase } from '../../src/simulation/social/conversation'
-import { manhattan } from '../../src/simulation/social/pairs'
+import { manhattan } from '../../src/shared/utils/grid'
 
 const SOCIAL_TYPES = [
   'human.invited',
@@ -237,7 +237,7 @@ describe('socialize hardening', () => {
       // b steps to another tile three steps from a, never letting a arrive beside it.
       b.position = {
         ...grass.find(
-          (p) => manhattan(p, a.position) === 3 && (p.x !== b.position.x || p.y !== b.position.y),
+          (p) => manhattan(world.map, p, a.position) === 3 && (p.x !== b.position.x || p.y !== b.position.y),
         )!,
       }
     }
@@ -436,7 +436,7 @@ function handInput(
       status: { critical, speedMultiplier: 1 },
       activity,
     },
-    percepts: { tiles: [], food: [], trees: [], shelters: [], humans: seen },
+    percepts: { tiles: [], food: [], shelters: [], humans: seen },
     memory,
     config: DEFAULT_CONFIG,
     tick: 1000,

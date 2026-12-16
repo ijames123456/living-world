@@ -16,9 +16,10 @@ import {
 } from '../../src/app/saveGame'
 import { toSimConfig, normalizeOptions } from '../../src/app/newGameOptions'
 import { DEFAULT_CONFIG, hasStartingShelter } from '../../src/simulation/engine/config'
-import { addTrees, createWorld } from '../../src/simulation/engine/createWorld'
+import { createWorld } from '../../src/simulation/engine/createWorld'
 import { tick } from '../../src/simulation/engine/tick'
-import type { Human } from '../../src/simulation/engine/types'
+import type { Human, WorldState } from '../../src/simulation/engine/types'
+import { idle } from '../../src/simulation/human/activity'
 
 /** In-memory store. Like IndexedDB it keeps a structured clone, not the object it was given. */
 function fakeStore(): SaveStore & { data: Map<string, unknown> } {
@@ -145,32 +146,21 @@ describe('saveGame', () => {
     expect(await loadWorld(store)).toBeNull()
   })
 
-  it('gives a schema 3 save its trees and empty wood inventories (T-030a)', async () => {
+  it('gives a schema 3 save empty wood inventories and no wood tree resources (T-030a, D-073)', async () => {
     const store = fakeStore()
     const world = createWorld({ seed: 12 })
     for (let i = 0; i < 100; i++) tick(world)
-    // A save from before wood: no trees, no remembered trees, no inventory.wood, no wood config.
+    // A save from before wood: no trees, no inventory.wood, no wood config.
     const old = structuredClone(world)
-    for (const [id, resource] of Object.entries(old.resources)) {
-      if (resource.kind === 'tree') delete old.resources[id]
-    }
     for (const human of Object.values(old.humans)) {
       delete (human.inventory as Partial<Human['inventory']>).wood
-      for (const [id, place] of Object.entries(human.memory.places)) {
-        if (place.kind === 'tree') delete human.memory.places[id]
-      }
     }
-    const config = old.config as unknown as Record<string, unknown>
-    for (const key of ['treeCount', 'treeNearCount', 'treeNearDistance', 'woodCapacity', 'woodRegrowTicks']) {
-      delete config[key]
-    }
+    delete (old.config as unknown as Record<string, unknown>).woodPerTree
     store.data.set(SAVE_RECORD, { schema: 3, world: old })
 
     const loaded = (await loadWorld(store))!
     expect(loaded).not.toBeNull()
-    expect(loaded.config.treeCount).toBe(DEFAULT_CONFIG.treeCount)
-    expect(loaded.config.woodRegrowTicks).toBe(DEFAULT_CONFIG.woodRegrowTicks)
-    // The same trees a new world with this seed has; nobody has touched them yet.
+    expect(loaded.config.woodPerTree).toBe(DEFAULT_CONFIG.woodPerTree)
     expect(loaded.resources).toEqual(world.resources)
     for (const human of Object.values(loaded.humans)) expect(human.inventory.wood).toBe(0)
     for (let i = 0; i < 50; i++) expect(tick(loaded).events).toEqual(tick(world).events)
@@ -236,14 +226,84 @@ describe('saveGame', () => {
     expect(loaded).toEqual(world)
   })
 
-  it('places the trees of a world without a starting shelter around the map centre again', () => {
-    const world = createWorld({ seed: 4, sim: toSimConfig(normalizeOptions({ seed: 4 })) })
-    const bare = structuredClone(world)
-    for (const [id, resource] of Object.entries(bare.resources)) {
-      if (resource.kind === 'tree') delete bare.resources[id]
+  /**
+   * A schema 10 save of `world` (D-061): wood tree resources `tree-1` and `tree-2`, which the
+   * first human remembers and walks to with 2 wood in hand, and the old tree config keys.
+   */
+  function schema10Save(world: WorldState): WorldState {
+    const old = structuredClone(world) as unknown as {
+      resources: Record<string, unknown>
+      config: Record<string, unknown>
+      humans: Record<string, Human>
     }
-    addTrees(bare)
-    expect(bare.resources).toEqual(world.resources)
+    old.resources['tree-1'] = { id: 'tree-1', kind: 'tree', pos: { x: 3, y: 4 }, amount: 2, capacity: 3, regrowProgress: 7 }
+    old.resources['tree-2'] = { id: 'tree-2', kind: 'tree', pos: { x: 5, y: 4 }, amount: 0, capacity: 3, regrowProgress: 0 }
+    Object.assign(old.config, { treeCount: 60, treeNearCount: 8, treeNearDistance: 28, woodCapacity: 3, woodRegrowTicks: 1440 })
+    delete old.config.woodPerTree
+    const human = Object.values(old.humans)[0]!
+    const places = human.memory.places as Record<string, unknown>
+    places['tree-1'] = { kind: 'tree', pos: { x: 3, y: 4 }, lastSeenTick: 50, lastKnownAmount: 2 }
+    places['tree-2'] = { kind: 'tree', pos: { x: 5, y: 4 }, lastSeenTick: 50, lastKnownAmount: 0 }
+    human.memory.experiences.push({ tick: 50, type: 'found_empty', placeId: 'tree-2' })
+    human.inventory.wood = 2
+    human.activity = { ...idle(world.tick), kind: 'gather_wood', target: { x: 3, y: 4 }, targetId: 'tree-1', path: [{ x: 3, y: 4 }] }
+    return old as unknown as WorldState
+  }
+
+  it('upgrades a schema 10 save to choppable tree tiles (D-073)', async () => {
+    const store = fakeStore()
+    const world = createWorld({ seed: 10 })
+    for (let i = 0; i < 100; i++) tick(world)
+    store.data.set(SAVE_RECORD, { schema: 10, world: schema10Save(world) })
+
+    const loaded = (await loadWorld(store))!
+    expect(loaded).not.toBeNull()
+    const human = Object.values(loaded.humans)[0]!
+    expect(human.activity).toEqual(idle(world.tick))
+    expect(human.inventory.wood).toBe(2)
+    // The old experience stays; the Inspector still names it a tree by its id.
+    expect(human.memory.experiences.at(-1)).toEqual({ tick: 50, type: 'found_empty', placeId: 'tree-2' })
+    for (const key of ['treeCount', 'treeNearCount', 'treeNearDistance', 'woodCapacity', 'woodRegrowTicks']) {
+      expect(key in loaded.config).toBe(false)
+    }
+    expect(loaded.config).toEqual(world.config)
+    // Apart from that human, it is the world before the wood trees were added.
+    const expected = structuredClone(world)
+    const first = Object.values(expected.humans)[0]!
+    first.activity = idle(world.tick)
+    first.inventory.wood = 2
+    first.memory.experiences.push({ tick: 50, type: 'found_empty', placeId: 'tree-2' })
+    expect(loaded).toEqual(expected)
+    for (let i = 0; i < 50; i++) expect(tick(loaded).events).toEqual(tick(expected).events)
+    expect(loaded).toEqual(expected)
+  })
+
+  it('upgrades a schema 3 save that somehow holds wood trees in the same way', async () => {
+    const store = fakeStore()
+    const world = createWorld({ seed: 10 })
+    store.data.set(SAVE_RECORD, { schema: 3, world: schema10Save(world) })
+    const loaded = (await loadWorld(store))!
+    expect(Object.values(loaded.resources).some((r) => (r.kind as string) === 'tree')).toBe(false)
+    expect(Object.values(loaded.humans)[0]!.activity.kind).toBe('idle')
+  })
+
+  it('keeps felled trees and partly chopped ones through a save and load (D-073)', async () => {
+    const store = fakeStore()
+    const world = createWorld({ seed: 5, sim: toSimConfig(normalizeOptions({ seed: 5 })) })
+    const start = world.map.tiles.slice()
+    // Run until a tree has been felled and another is partly chopped.
+    for (let i = 0; i < 6000; i++) {
+      tick(world)
+      const felled = start.some((tile, index) => tile === 'tree' && world.map.tiles[index] === 'grass')
+      if (felled && Object.keys(world.treeWood ?? {}).length > 0) break
+    }
+    expect(start.some((tile, index) => tile === 'tree' && world.map.tiles[index] === 'grass')).toBe(true)
+    expect(Object.keys(world.treeWood ?? {}).length).toBeGreaterThan(0)
+    expect(await saveWorld(store, world)).toBe(true)
+    const loaded = (await loadWorld(store))!
+    expect(loaded).toEqual(world)
+    for (let i = 0; i < 300; i++) expect(tick(loaded).events).toEqual(tick(world).events)
+    expect(loaded).toEqual(world)
   })
 
   it('upgrades a schema 4 save: build config keys take the defaults (T-030b)', async () => {
@@ -323,6 +383,56 @@ describe('saveGame', () => {
     expect(await importWorld(new Blob(['plain text']))).toBeNull()
   })
 
+  it.each([1, 3, 6, 10, 11, 12])('gives a schema %i save an empty Creator log that starts at the load tick (D-078)', (schema) => {
+    const world = createWorld({ seed: 6 })
+    for (let i = 0; i < 100; i++) tick(world)
+    const old = structuredClone(world) as Partial<WorldState>
+    delete old.creator
+
+    const loaded = restoreWorld({ schema, world: old })!
+    expect(loaded.creator).toEqual({ records: [], nextSeq: 1, since: 100 })
+    for (let i = 0; i < 3; i++) expect(tick(loaded).events).toEqual(tick(world).events)
+  })
+
+  it('loads a schema 12 save of a joined New Game world with an empty Creator log (D-075, D-078)', async () => {
+    const store = fakeStore()
+    const world = createWorld({ seed: 4, sim: toSimConfig(normalizeOptions({ seed: 4 })) })
+    for (let i = 0; i < 50; i++) tick(world)
+    const old = structuredClone(world) as Partial<WorldState>
+    delete old.creator
+    store.data.set(SAVE_RECORD, { schema: 12, world: old })
+
+    const loaded = (await loadWorld(store))!
+    expect(loaded.creator).toEqual({ records: [], nextSeq: 1, since: 50 })
+    expect(loaded.config.wrap).toBe(true)
+    expect(loaded.map.wrap).toBe(true)
+    expect(loaded).toEqual({ ...world, creator: { records: [], nextSeq: 1, since: 50 } })
+    for (let i = 0; i < 50; i++) expect(tick(loaded).events).toEqual(tick(world).events)
+  })
+
+  it('keeps the Creator log through a save and load (D-078)', async () => {
+    const store = fakeStore()
+    const world = createWorld({ seed: 6 })
+    const humanId = Object.keys(world.humans)[0]!
+    tick(world, [{ type: 'set_need', humanId, need: 'thirst', value: 40 }])
+    expect(world.creator.records).toHaveLength(1)
+    expect(await saveWorld(store, world)).toBe(true)
+    const loaded = (await loadWorld(store))!
+    expect(loaded).toEqual(world)
+    expect(loaded.creator.since).toBe(0)
+  })
+
+  it.each([
+    ['missing', undefined],
+    ['not an object', 'log'],
+    ['without records', { nextSeq: 1, since: 0 }],
+    ['with a text nextSeq', { records: [], nextSeq: '1', since: 0 }],
+    ['without since', { records: [], nextSeq: 1 }],
+  ])('drops a schema 13 save whose Creator log is %s (D-078)', (_, creator) => {
+    const world = createWorld({ seed: 6 })
+    expect(restoreWorld({ schema: SAVE_SCHEMA, world: { ...world, creator } })).toBeNull()
+  })
+
   describe('migrating the old localStorage save', () => {
     function legacyStorage(initial: string | null): LegacyStorage & { value: string | null } {
       const storage = {
@@ -358,5 +468,43 @@ describe('saveGame', () => {
       await migrateLegacySave(legacy, brokenStore)
       expect(legacy.value).not.toBeNull()
     })
+  })
+})
+
+describe('joined map in saves (D-075)', () => {
+  it('loads a schema 11 save with hard edges: no wrap key in the config or on the map', async () => {
+    const store = fakeStore()
+    const world = createWorld({ seed: 9 })
+    for (let i = 0; i < 50; i++) tick(world)
+    const old = structuredClone(world) as unknown as { config: Record<string, unknown>; map: Record<string, unknown> }
+    delete old.config.wrap
+    delete old.map.wrap
+    store.data.set(SAVE_RECORD, { schema: 11, world: old })
+    const loaded = (await loadWorld(store))!
+    expect(loaded.config.wrap).toBe(false)
+    expect(loaded.map.wrap).toBe(false)
+    expect(loaded).toEqual(world)
+    for (let i = 0; i < 50; i++) expect(tick(loaded).events).toEqual(tick(world).events)
+  })
+
+  it('keeps a New Game world joined through a save and load', async () => {
+    const store = fakeStore()
+    const world = createWorld({ seed: 4, sim: toSimConfig(normalizeOptions({ seed: 4 })) })
+    expect(world.map.wrap).toBe(true)
+    for (let i = 0; i < 50; i++) tick(world)
+    expect(await saveWorld(store, world)).toBe(true)
+    const loaded = (await loadWorld(store))!
+    expect(loaded).toEqual(world)
+    for (let i = 0; i < 50; i++) expect(tick(loaded).events).toEqual(tick(world).events)
+  })
+
+  it('takes the map wrap from the config and drops a save with a bad wrap', () => {
+    const world = createWorld({ seed: 9 })
+    const mismatched = structuredClone(world)
+    mismatched.map.wrap = true
+    expect(restoreWorld({ schema: SAVE_SCHEMA, world: mismatched })!.map.wrap).toBe(false)
+    const bad = structuredClone(world) as unknown as { config: Record<string, unknown> }
+    bad.config.wrap = 'yes'
+    expect(restoreWorld({ schema: SAVE_SCHEMA, world: bad })).toBeNull()
   })
 })

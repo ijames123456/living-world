@@ -1,30 +1,36 @@
 import { listHumans } from '../../selectors'
-import type { NeedKind, SimEvent, WorldState } from '../types'
+import type { Human, NeedKind, SimEvent, WorldState } from '../types'
 
 const NEEDS: NeedKind[] = ['hunger', 'thirst', 'energy', 'social']
 
+/** Recomputes `status` from the needs and reports each newly critical one. */
+export function refreshStatus(world: WorldState, human: Human, events: SimEvent[]): void {
+  const { criticalBelow, starvingSpeed } = world.config.needs
+  const { needs, status } = human
+  const critical = NEEDS.filter((need) => needs[need] < criticalBelow)
+  for (const need of critical) {
+    if (status.critical.includes(need)) continue
+    events.push({
+      tick: world.tick,
+      type: 'human.need_critical',
+      actors: [human.id],
+      data: { need },
+    })
+  }
+  status.critical = critical
+  status.speedMultiplier =
+    critical.includes('hunger') || critical.includes('thirst') ? starvingSpeed : 1
+}
+
 export function needsSystem(world: WorldState, events: SimEvent[]): void {
-  const { drainPerTick, criticalBelow, starvingEnergyDrain, starvingSpeed } = world.config.needs
+  const { drainPerTick, criticalBelow, starvingEnergyDrain } = world.config.needs
   for (const human of listHumans(world)) {
-    const { needs, status } = human
+    const { needs } = human
     const starving = needs.hunger < criticalBelow || needs.thirst < criticalBelow
     for (const need of NEEDS) {
       const factor = need === 'energy' && starving ? starvingEnergyDrain : 1
       needs[need] = Math.max(0, needs[need] - drainPerTick[need] * factor)
     }
-
-    const critical = NEEDS.filter((need) => needs[need] < criticalBelow)
-    for (const need of critical) {
-      if (status.critical.includes(need)) continue
-      events.push({
-        tick: world.tick,
-        type: 'human.need_critical',
-        actors: [human.id],
-        data: { need },
-      })
-    }
-    status.critical = critical
-    status.speedMultiplier =
-      critical.includes('hunger') || critical.includes('thirst') ? starvingSpeed : 1
+    refreshStatus(world, human, events)
   }
 }

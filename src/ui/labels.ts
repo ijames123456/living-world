@@ -1,4 +1,5 @@
 /** Thai labels for simulation values (D-028). Frozen in Wave 1: change on main first. */
+import type { TileProblem } from '../app/store'
 import type { Activity, Archetype, Discovery, NeedKind, Traits } from '../simulation/engine/types'
 
 export const ARCHETYPE_LABELS: Record<Archetype, string> = {
@@ -31,7 +32,7 @@ export const ACTIVITY_LABELS: Record<Activity['kind'], string> = {
   idle: 'ว่าง',
   explore: 'กำลังสำรวจ',
   gather: 'กำลังเก็บอาหาร',
-  gather_wood: 'กำลังเก็บไม้',
+  gather_wood: 'กำลังตัดไม้',
   eat: 'กำลังกินอาหาร',
   drink: 'กำลังดื่มน้ำ',
   rest: 'กำลังพักผ่อน',
@@ -42,7 +43,10 @@ export const ACTIVITY_LABELS: Record<Activity['kind'], string> = {
   build: 'กำลังสร้างที่พัก',
 }
 
-/** Wood trees have ids `tree-N` (D-061); `found_empty` names the place by id only. */
+/**
+ * Wood trees had ids `tree-N` (D-061, superseded by D-073); `found_empty` names the place by id
+ * only. Kept so entries from before D-073 still read right.
+ */
 export function isTreeId(placeId: string | undefined): boolean {
   return placeId?.startsWith('tree-') ?? false
 }
@@ -51,4 +55,21 @@ export const DISCOVERY_LABELS: Record<Discovery, string> = {
   water: 'แหล่งน้ำ',
   food: 'พุ่มอาหาร',
   shelter: 'ที่พัก',
+}
+
+/** Why a Creator command is refused (V2.1, D-078). */
+export const PROBLEM_LABELS: Record<TileProblem, string> = {
+  unknown_command: 'ไม่รู้จักคำสั่ง',
+  out_of_map: 'อยู่นอกแผนที่',
+  not_grass: 'ต้องเป็นพื้นหญ้า',
+  outside_base: 'เดินจากที่พักแรกไปไม่ถึง',
+  in_shelter: 'อยู่ในที่พัก',
+  occupied: 'มีพุ่มอาหารอยู่แล้ว',
+  unknown_resource: 'ไม่พบพุ่มนี้',
+  not_food: 'ไม่ใช่พุ่มอาหาร',
+  unknown_human: 'ไม่พบตัวละครนี้',
+  unknown_need: 'ไม่รู้จักความต้องการนี้',
+  unknown_trait: 'ไม่รู้จักบุคลิกนี้',
+  out_of_range: 'ค่าอยู่นอกช่วง',
+  no_human: 'เลือกตัวละครก่อน',
 }

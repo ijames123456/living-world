@@ -1,12 +1,12 @@
 /** Socialize decisions: whom to approach, how to keep walking, how to answer. Memory and percepts only. */
 import { nextFloat } from '../../shared/rng/rng'
-import type { TilePos } from '../../shared/utils/grid'
+import { manhattan, type TilePos } from '../../shared/utils/grid'
 import { idle, type Activity } from '../human/activity'
 import type { Percepts } from '../perception/perceive'
-import { compareIds, manhattan } from '../social/pairs'
+import { compareIds } from '../social/pairs'
 import type { DecisionInput } from './decide'
 import { urgentNeeds } from './priority'
-import { begin, route } from './targets'
+import { begin, mapSize, route } from './targets'
 
 type SeenHuman = Percepts['humans'][number]
 
@@ -25,11 +25,12 @@ function occupied(seen: SeenHuman, selfId: string): boolean {
 export function approachRoute(input: DecisionInput, pos: TilePos): TilePos[] | null {
   const { maxApproachSteps } = input.config.social
   const from = input.self.position
-  if (manhattan(from, pos) - 1 > maxApproachSteps) return null
+  const size = mapSize(input)
+  if (manhattan(size, from, pos) - 1 > maxApproachSteps) return null
   const path = route(
     input,
-    (p) => manhattan(p, pos) === 1,
-    (p) => manhattan(p, from) <= maxApproachSteps,
+    (p) => manhattan(size, p, pos) === 1,
+    (p) => manhattan(size, p, from) <= maxApproachSteps,
   )
   return path && path.length - 1 <= maxApproachSteps ? path : null
 }
@@ -53,7 +54,8 @@ export function socializeTargets(
   input: DecisionInput,
 ): { id: string; path: TilePos[]; affinity: number }[] {
   const { self, config } = input
-  const near = (pos: TilePos) => manhattan(self.position, pos)
+  const size = mapSize(input)
+  const near = (pos: TilePos) => manhattan(size, self.position, pos)
   const candidates = input.percepts.humans
     .filter(
       (other) =>
@@ -91,8 +93,8 @@ export function continueSocialize(input: DecisionInput): Activity | null {
     activity.path.length > 0 ? { ...activity, path: [], target: { ...self.position } } : null
   // In a mutual invitation the higher id waits for the lower id to come over.
   if (seen.activity === 'socialize' && towardsMe && compareIds(self.id, seen.id) > 0) return stop()
-  if (manhattan(self.position, seen.pos) === 1) return stop()
-  if (activity.path.length > 0 && manhattan(activity.target!, seen.pos) === 1) return null
+  if (manhattan(mapSize(input), self.position, seen.pos) === 1) return stop()
+  if (activity.path.length > 0 && manhattan(mapSize(input), activity.target!, seen.pos) === 1) return null
 
   const path = approachRoute(input, seen.pos)
   if (!path) return idle(tick)
@@ -120,7 +122,7 @@ export function answerInvitation(
       (h) =>
         h.activity === 'socialize' &&
         h.targetId === self.id &&
-        manhattan(h.pos, self.position) === 1,
+        manhattan(mapSize(input), h.pos, self.position) === 1,
     )
     .sort((a, b) => compareIds(a.id, b.id))
   const urgent = urgentNeeds(input).length > 0

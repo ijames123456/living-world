@@ -13,6 +13,9 @@ import { createMemory, homeShelter, type Memory } from '../../src/simulation/mem
 import { listHumans, listStructures } from '../../src/simulation/selectors'
 import { blockArea, buildSites, contains, siteFits } from '../../src/simulation/world/structures'
 
+/** A map with hard edges, large enough for every position used here. */
+const PLAIN = { width: 256, height: 256 }
+
 const FULL = { hunger: 100, thirst: 100, energy: 100, social: 100 }
 
 function worldWith(seed: number, change: (sim: SimConfig) => void = () => {}): WorldState {
@@ -185,8 +188,10 @@ describe('building a shelter (T-030b)', () => {
       run(world, DEFAULT_CONFIG.actions.buildWorkTicks)
       expect(listStructures(world)).toHaveLength(1)
     }
-    const tree = Object.values(world.resources).find((r) => r.kind === 'tree')!
-    startBuilding(world, builder, tree.pos, 3)
+    // A tree tile (D-073): the site must be grass.
+    const index = world.map.tiles.indexOf('tree')
+    const tree = { x: index % world.map.width, y: Math.floor(index / world.map.width) }
+    startBuilding(world, builder, tree, 3)
     run(world, DEFAULT_CONFIG.actions.buildWorkTicks)
     expect(listStructures(world)).toHaveLength(1)
   })
@@ -286,7 +291,7 @@ function input(memory: Memory, energy: number, wood = 0, tick = 100): DecisionIn
       status: { critical: [], speedMultiplier: 1 },
       activity: idle(0),
     },
-    percepts: { tiles: [], food: [], trees: [], shelters: [], humans: [] },
+    percepts: { tiles: [], food: [], shelters: [], humans: [] },
     memory,
     config: DEFAULT_CONFIG,
     tick,
@@ -362,9 +367,9 @@ describe('planning to rest and build (T-030b)', () => {
   it('gathers wood first, then walks to the nearest free remembered site', () => {
     const memory = field()
     memory.places['shelter-1']!.fullSeenTick = 90
-    memory.places['tree-1'] = { kind: 'tree', pos: { x: 2, y: 50 }, lastSeenTick: 90, lastKnownAmount: 3 }
+    memory.tiles[toIndex({ width: DEFAULT_CONFIG.mapSize, height: DEFAULT_CONFIG.mapSize }, { x: 2, y: 50 })] = 'tree'
     const anchors = buildAnchors(input(memory, 50))!
-    expect(buildPlan(input(memory, 50, 0), anchors)).toMatchObject({ kind: 'gather_wood', targetId: 'tree-1' })
+    expect(buildPlan(input(memory, 50, 0), anchors)).toMatchObject({ kind: 'gather_wood', targetId: null })
     const plan = buildPlan(input(memory, 50, 3), anchors)!
     expect(plan.kind).toBe('build')
     const site = { pos: plan.target!, size: 3 }
@@ -503,9 +508,9 @@ describe('building with no shelter known (T-030c)', () => {
 
   it('gathers wood first, then builds on a remembered site near its position', () => {
     const memory = bare()
-    memory.places['tree-1'] = { kind: 'tree', pos: { x: 2, y: 50 }, lastSeenTick: 90, lastKnownAmount: 3 }
+    memory.tiles[toIndex({ width: DEFAULT_CONFIG.mapSize, height: DEFAULT_CONFIG.mapSize }, { x: 2, y: 50 })] = 'tree'
     const anchors = buildAnchors(input(memory, 50))!
-    expect(buildPlan(input(memory, 50, 0), anchors)).toMatchObject({ kind: 'gather_wood', targetId: 'tree-1' })
+    expect(buildPlan(input(memory, 50, 0), anchors)).toMatchObject({ kind: 'gather_wood', targetId: null })
     const plan = buildPlan(input(memory, 50, 3), anchors)!
     expect(plan.kind).toBe('build')
     const centre = { x: plan.target!.x + 1, y: plan.target!.y + 1 }
@@ -560,12 +565,12 @@ describe('home shelter (T-030c)', () => {
     memory.places['shelter-9'] = { kind: 'shelter', pos: { x: 40, y: 40 }, size: 3, lastSeenTick: 0 }
     memory.places['shelter-12'] = { kind: 'shelter', pos: { x: 10, y: 10 }, size: 3, lastSeenTick: 0 }
     memory.places['shelter-3'] = { kind: 'shelter', pos: { x: 10, y: 30 }, size: 3, lastSeenTick: 0 }
-    expect(homeShelter(memory, { x: 11, y: 12 })).toBe(memory.places['shelter-12'])
+    expect(homeShelter(memory, PLAIN, { x: 11, y: 12 })).toBe(memory.places['shelter-12'])
     // (11, 21) is 10 tiles from both centres (11, 11) and (11, 31): the smaller id wins.
-    expect(homeShelter(memory, { x: 11, y: 21 })).toBe(memory.places['shelter-12'])
+    expect(homeShelter(memory, PLAIN, { x: 11, y: 21 })).toBe(memory.places['shelter-12'])
     const reversed = createMemory(16)
     for (const id of ['shelter-3', 'shelter-12', 'shelter-9']) reversed.places[id] = memory.places[id]!
-    expect(homeShelter(reversed, { x: 11, y: 21 })).toBe(memory.places['shelter-12'])
-    expect(homeShelter(createMemory(16), { x: 0, y: 0 })).toBeNull()
+    expect(homeShelter(reversed, PLAIN, { x: 11, y: 21 })).toBe(memory.places['shelter-12'])
+    expect(homeShelter(createMemory(16), PLAIN, { x: 0, y: 0 })).toBeNull()
   })
 })

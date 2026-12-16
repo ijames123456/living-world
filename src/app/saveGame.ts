@@ -1,6 +1,6 @@
 import { DEFAULT_CONFIG, validateConfig, type SimConfig } from '../simulation/engine/config'
-import { addTrees } from '../simulation/engine/createWorld'
 import type { WorldState } from '../simulation/engine/types'
+import { idle } from '../simulation/human/activity'
 import { SimulationStore } from './store'
 
 /** Where the autosave lives inside the store. */
@@ -14,10 +14,10 @@ export const LEGACY_SAVE_KEY = 'living-world:save:v1'
  * removed or renamed). Older saves are then dropped instead of crashing the page, unless
  * `OLDEST_UPGRADABLE_SCHEMA` covers them and `restoreWorld` upgrades them.
  */
-export const SAVE_SCHEMA = 10
+export const SAVE_SCHEMA = 13
 
 /**
- * Schemas 1 to 9 are upgraded, not dropped: 1 has no `Memory.heard` (V2, D-053); 2 may hold a
+ * Schemas 1 to 12 are upgraded, not dropped: 1 has no `Memory.heard` (V2, D-053); 2 may hold a
  * stale knowledge config; 1 to 3 have no wood trees and no `inventory.wood` (T-030a). Schema 5
  * (T-030b) adds the build config keys, activity `build`, built shelters and
  * `Place.fullSeenTick`; a schema 4 save needs nothing but the config defaults, which
@@ -27,7 +27,13 @@ export const SAVE_SCHEMA = 10
  * the neutral 0.5, which changes nothing in how they behave. Schema 8 (D-069) adds food sharing:
  * the config default (off) is all an older save needs. Schema 9
  * (T-031c) adds animals in the same way: off by default, and `world.animals` stays absent. Schema 10
- * (T-031d) adds hunting: the config defaults are all an older save needs.
+ * (T-031d) adds hunting: the config defaults are all an older save needs. Schema 11 (D-073)
+ * replaces the wood trees with choppable `tree` tiles: see `upgradeToChoppableTrees`. Older
+ * code drops a schema 11 save (one-way). Schema 12 (D-075) adds `config.wrap` and `map.wrap`:
+ * an older save gets the config default (false), and the map always takes the config's value,
+ * so an older world keeps its hard edges. Older code drops a schema 12 save (one-way). Schema 13
+ * (D-078) adds `world.creator`, the log of Creator commands: see `upgradeToCreatorLog`. Older code
+ * drops a schema 13 save (one-way).
  */
 const OLDEST_UPGRADABLE_SCHEMA = 1
 
@@ -38,8 +44,17 @@ const OLDEST_UPGRADABLE_SCHEMA = 1
  */
 const KNOWLEDGE_REFRESH_SCHEMA = 3
 
-/** Saves before schema 4 have no wood (T-030a): trees are placed and `inventory.wood` starts at 0. */
+/** Saves before schema 4 have no wood (T-030a): `inventory.wood` starts at 0. */
 const WOOD_SCHEMA = 4
+
+/** Saves before schema 11 hold wood trees as resources (D-061); D-073 chops `tree` tiles instead. */
+const CHOPPABLE_TREES_SCHEMA = 11
+
+/** Config keys of the wood trees that D-073 removed. */
+const OBSOLETE_TREE_KEYS = ['treeCount', 'treeNearCount', 'treeNearDistance', 'woodCapacity', 'woodRegrowTicks']
+
+/** Saves before schema 13 have no Creator log (D-078). */
+const CREATOR_SCHEMA = 13
 
 /** Saves before schema 7 lack `courage`, `generosity` and `patience` (D-064). */
 const EXTRA_TRAITS_SCHEMA = 7
@@ -170,6 +185,11 @@ export function restoreWorld(record: unknown): WorldState | null {
     if (file.schema < KNOWLEDGE_REFRESH_SCHEMA) world.config.social.knowledge = structuredClone(DEFAULT_CONFIG.social.knowledge)
     if (file.schema < WOOD_SCHEMA) upgradeToWood(world)
     if (file.schema < EXTRA_TRAITS_SCHEMA) upgradeToExtraTraits(world)
+    if (file.schema < CHOPPABLE_TREES_SCHEMA) upgradeToChoppableTrees(world)
+    // The map follows the config, the one place a New Game sets it (D-075).
+    world.map.wrap = world.config.wrap
+    if (file.schema < CREATOR_SCHEMA) upgradeToCreatorLog(world)
+    if (!hasCreatorLog(world)) return null
     return runsCleanly(world) ? world : null
   } catch {
     return null
@@ -205,17 +225,34 @@ function upgradeFromSchema1(world: WorldState): void {
   }
 }
 
-/**
- * Gives an older world the wood it lacks. Trees go where a new world with the same seed
- * would put them, given the same map, and use their own random stream, so nothing else in
- * the save changes.
- */
+/** Gives an older world the `inventory.wood` it lacks. Wood now comes from `tree` tiles (D-073). */
 function upgradeToWood(world: WorldState): void {
   for (const human of Object.values(world.humans)) {
     if (human?.inventory && typeof human.inventory === 'object') human.inventory.wood ??= 0
   }
-  if (world.structures !== null && typeof world.structures === 'object' && Array.isArray(world.spawnPoints)) {
-    addTrees(world)
+}
+
+/**
+ * Moves an older world to choppable `tree` tiles (D-073): the wood tree resources, the
+ * remembered trees and the old config keys go. A human gathering wood stops and decides again
+ * next tick, since its target tree is gone; the wood it carries is kept. The map is unchanged:
+ * the old trees stood on grass, and every `tree` tile starts full.
+ */
+function upgradeToChoppableTrees(world: WorldState): void {
+  dropKind(world.resources, 'tree')
+  for (const human of Object.values(world.humans)) {
+    dropKind(human?.memory?.places, 'tree')
+    if (human?.activity?.kind === 'gather_wood') human.activity = idle(world.tick)
+  }
+  const config = world.config as unknown as Record<string, unknown>
+  for (const key of OBSOLETE_TREE_KEYS) delete config[key]
+}
+
+/** Deletes every entry of `kind` from a record of places or resources, if it is one. */
+function dropKind(record: unknown, kind: string): void {
+  if (!isPlainObject(record)) return
+  for (const [id, value] of Object.entries(record)) {
+    if (isPlainObject(value) && value.kind === kind) delete record[id]
   }
 }
 
@@ -228,6 +265,20 @@ function upgradeToExtraTraits(world: WorldState): void {
     traits.generosity ??= 0.5
     traits.patience ??= 0.5
   }
+}
+
+/**
+ * Starts an empty Creator log (D-078). `since` is the tick of the load: commands applied before it,
+ * if any, are unknown, so the world cannot be replayed from tick 0.
+ */
+function upgradeToCreatorLog(world: WorldState): void {
+  world.creator ??= { records: [], nextSeq: 1, since: world.tick }
+}
+
+/** Ticks never read `creator`, so `runsCleanly` cannot catch a missing or malformed one. */
+function hasCreatorLog(world: WorldState): boolean {
+  const log: unknown = world.creator
+  return isPlainObject(log) && Array.isArray(log.records) && Number.isSafeInteger(log.nextSeq) && Number.isSafeInteger(log.since)
 }
 
 /** Runs a copy for a few ticks and builds a snapshot, so a save that is missing fields is caught here. */

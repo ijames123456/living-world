@@ -1,8 +1,20 @@
-import { describe, expect, it } from 'vitest'
-import { SimulationStore } from '../../src/app/store'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { DEFAULT_ZOOM, PUBLISH_INTERVAL_MS, SimulationStore, ZOOM_MAX, ZOOM_MIN } from '../../src/app/store'
 import { createWorld } from '../../src/simulation/engine/createWorld'
 import { tick } from '../../src/simulation/engine/tick'
 import type { SimEvent } from '../../src/simulation/engine/types'
+import { getKnowledge, listHumans } from '../../src/simulation/selectors'
+
+/** The first tile a bush can be placed on. */
+function freeTile(store: SimulationStore): { x: number; y: number } {
+  const { width, height } = store.world.map
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (store.check({ type: 'place_food', pos: { x, y }, amount: 1 }) === null) return { x, y }
+    }
+  }
+  throw new Error('no free tile')
+}
 
 describe('SimulationStore', () => {
   it('buffers exactly the events returned by tick', () => {
@@ -59,6 +71,191 @@ describe('SimulationStore', () => {
       b.runTicks(ran)
       expect(a.getSnapshot().humans).toEqual(b.getSnapshot().humans)
     })
+  })
+
+  describe('Creator commands (D-078)', () => {
+    it('applies while paused, logs, feeds the sinks and publishes', () => {
+      const store = new SimulationStore(createWorld({ seed: 1 }))
+      store.setPaused(true)
+      const seen: SimEvent[] = []
+      store.addEventSink((events) => seen.push(...events))
+      let published = 0
+      store.subscribe(() => published++)
+      const humanId = store.getSnapshot().humans[0]!.id
+
+      expect(store.issue({ type: 'set_need', humanId, need: 'hunger', value: 40 })).toBeNull()
+
+      const snapshot = store.getSnapshot()
+      expect(published).toBe(1)
+      expect(snapshot.tick).toBe(0)
+      expect(snapshot.humans[0]!.needs.hunger).toBe(40)
+      expect(snapshot.events.map((event) => event.type)).toEqual(['creator.need_set'])
+      expect(seen.map((event) => event.type)).toEqual(['creator.need_set'])
+      expect(store.world.creator.records).toHaveLength(1)
+    })
+
+    it('publishes at once, also when the clock held a snapshot back (D-076)', () => {
+      let time = 0
+      const store = new SimulationStore(createWorld({ seed: 1 }), 200, () => time)
+      store.runTicks(1, Infinity, PUBLISH_INTERVAL_MS)
+      time += 1
+      store.runTicks(1, Infinity, PUBLISH_INTERVAL_MS)
+      expect(store.getSnapshot().tick).toBe(1)
+      const humanId = store.getSnapshot().humans[0]!.id
+
+      expect(store.issue({ type: 'set_need', humanId, need: 'hunger', value: 40 })).toBeNull()
+      expect(store.getSnapshot().tick).toBe(2)
+      expect(store.getSnapshot().humans[0]!.needs.hunger).toBe(40)
+
+      store.setTool('move_human')
+      expect(store.getSnapshot().tool).toBe('move_human')
+    })
+
+    it('moves the previous position with a moved human', () => {
+      const store = new SimulationStore(createWorld({ seed: 1 }))
+      store.runTicks(1)
+      const [first, second] = store.getSnapshot().humans
+      const pos = second!.position
+
+      expect(store.issue({ type: 'move_human', humanId: first!.id, pos })).toBeNull()
+
+      expect(store.previousPosition(first!.id)).toEqual(pos)
+    })
+
+    it('returns why a command is invalid and changes nothing', () => {
+      const store = new SimulationStore(createWorld({ seed: 1 }))
+      const before = store.getSnapshot()
+      const world = structuredClone(store.world)
+      const command = { type: 'move_human', humanId: 'human-999', pos: { x: 0, y: 0 } } as const
+
+      expect(store.check(command)).toBe('unknown_human')
+      expect(store.issue(command)).toBe('unknown_human')
+
+      expect(store.getSnapshot()).toBe(before)
+      expect(store.world).toEqual(world)
+    })
+
+    it('checks a valid command without applying it', () => {
+      const store = new SimulationStore(createWorld({ seed: 1 }))
+      const world = structuredClone(store.world)
+      const humanId = store.getSnapshot().humans[0]!.id
+
+      expect(store.check({ type: 'set_need', humanId, need: 'hunger', value: 40 })).toBeNull()
+
+      expect(store.world).toEqual(world)
+    })
+
+    it('places a full bush on a picked tile and then says the tile is taken', () => {
+      const store = new SimulationStore(createWorld({ seed: 1 }))
+      store.setTool('place_food')
+      const tile = freeTile(store)
+      expect(store.checkTile(tile)).toBe(true)
+
+      store.pickTile(tile)
+
+      expect(store.world.creator.records[0]!.command).toEqual({
+        type: 'place_food',
+        pos: tile,
+        amount: store.world.config.foodCapacity,
+      })
+      expect(store.getSnapshot().tileProblem).toBe('occupied')
+      expect(store.checkTile(null)).toBe(true)
+      expect(store.getSnapshot().tileProblem).toBeNull()
+    })
+
+    it('moves the selected human to a picked tile, and asks for one first', () => {
+      const store = new SimulationStore(createWorld({ seed: 1 }))
+      store.setTool('move_human')
+      const tile = freeTile(store)
+
+      expect(store.checkTile(tile)).toBe(false)
+      expect(store.getSnapshot().tileProblem).toBe('no_human')
+      store.pickTile(tile)
+      expect(store.world.creator.records).toHaveLength(0)
+
+      const id = store.getSnapshot().humans[0]!.id
+      store.selectHuman(id)
+      store.pickTile(tile)
+      expect(store.world.humans[id]!.position).toEqual(tile)
+    })
+
+    it('picks the bush on a tile with the select tool, until a human is selected', () => {
+      const store = new SimulationStore(createWorld({ seed: 1 }))
+      const bush = Object.values(store.world.resources).find((r) => r.kind === 'food')!
+
+      store.pickTile(bush.pos)
+      expect(store.getSnapshot().bush).toMatchObject({ id: bush.id })
+
+      store.selectHuman(store.getSnapshot().humans[0]!.id)
+      expect(store.getSnapshot().bush).toBeNull()
+
+      store.pickTile(bush.pos)
+      store.pickTile({ x: -1, y: -1 })
+      expect(store.getSnapshot().bush).toBeNull()
+      expect(store.world.creator.records).toHaveLength(0)
+    })
+
+    it('starts with the select tool and publishes a change of tool once', () => {
+      const store = new SimulationStore(createWorld({ seed: 1 }))
+      expect(store.getSnapshot().tool).toBe('select')
+      let published = 0
+      store.subscribe(() => published++)
+
+      store.setTool('place_food')
+      store.setTool('place_food')
+
+      expect(published).toBe(1)
+      expect(store.getSnapshot().tool).toBe('place_food')
+      expect(store.toolMode()).toBe('place_food')
+    })
+  })
+
+  describe('publish interval', () => {
+    afterEach(() => vi.unstubAllGlobals())
+
+    it('holds a snapshot back until the interval has passed, but feeds sinks every run', () => {
+      let time = 0
+      const store = new SimulationStore(createWorld({ seed: 3 }), 200, () => time)
+      let batches = 0
+      store.addEventSink(() => batches++)
+      store.runTicks(1, Infinity, PUBLISH_INTERVAL_MS)
+      time += PUBLISH_INTERVAL_MS - 1
+      store.runTicks(1, Infinity, PUBLISH_INTERVAL_MS)
+      expect(store.getSnapshot().tick).toBe(1)
+      expect(batches).toBe(2)
+      time += 1
+      store.runTicks(1, Infinity, PUBLISH_INTERVAL_MS)
+      expect(store.getSnapshot().tick).toBe(3)
+    })
+
+    it('publishes a held snapshot from a later frame that runs no tick', () => {
+      let time = 0
+      let frame: (now: number) => void = () => {}
+      vi.stubGlobal('requestAnimationFrame', (callback: (now: number) => void) => {
+        frame = callback
+        return 1
+      })
+      const store = new SimulationStore(createWorld({ seed: 3 }), 200, () => time)
+      store.runTicks(1)
+      store.runTicks(1, Infinity, PUBLISH_INTERVAL_MS)
+      expect(store.getSnapshot().tick).toBe(1)
+      store.start()
+      time = PUBLISH_INTERVAL_MS
+      frame(time)
+      expect(store.getSnapshot().tick).toBe(2)
+    })
+  })
+
+  it('keeps the cached knowledge equal to a full scan of memory', () => {
+    const store = new SimulationStore(createWorld({ seed: 3 }))
+    // The first snapshot, taken in the constructor, fills the cache; later ticks must keep it right.
+    for (let run = 0; run < 5; run++) store.runTicks(200)
+    for (const human of listHumans(store.world)) {
+      const { tiles } = human.memory
+      const knowledge = getKnowledge(human)
+      expect(knowledge.explored).toBe(tiles.filter((tile) => tile !== null).length / tiles.length)
+      expect(knowledge.water).toBe(tiles.includes('water'))
+    }
   })
 
   it('has no effective speed before anything is measured or while paused', () => {
@@ -124,5 +321,23 @@ describe('SimulationStore', () => {
       expect(view.experiences).not.toBe(memory.experiences)
     }
     expect(relationships).toBeGreaterThan(0)
+  })
+})
+
+describe('SimulationStore zoom', () => {
+  const make = () => new SimulationStore(createWorld({ seed: 3 }))
+
+  it('starts at the default', () => {
+    expect(make().getSnapshot().zoom).toBe(DEFAULT_ZOOM)
+  })
+
+  it('steps one level at a time and stops at both ends', () => {
+    const store = make()
+    for (let i = 0; i < 10; i++) store.zoomIn()
+    expect(store.getSnapshot().zoom).toBe(ZOOM_MAX)
+    for (let i = 0; i < 10; i++) store.zoomOut()
+    expect(store.getSnapshot().zoom).toBe(ZOOM_MIN)
+    store.zoomIn()
+    expect(store.zoom()).toBe(ZOOM_MIN + 1)
   })
 })

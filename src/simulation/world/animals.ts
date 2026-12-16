@@ -1,4 +1,5 @@
 import { createRng, deriveSeed, nextInt } from '../../shared/rng/rng'
+import { toPos } from '../../shared/utils/grid'
 import type { Animal, WorldState } from '../engine/types'
 
 /**
@@ -17,7 +18,7 @@ export function placeAnimals(world: WorldState, reached: readonly boolean[], blo
   for (let i = 1; i <= config.animals.count && free.length > 0; i++) {
     const [index] = free.splice(nextInt(rng, 0, free.length - 1), 1)
     const id = `deer-${i}`
-    animals[id] = { id, kind: 'deer', pos: { x: index! % map.width, y: Math.floor(index! / map.width) } }
+    animals[id] = { id, kind: 'deer', pos: toPos(map, index!) }
   }
   world.animals = animals
   world.animalRng = rng

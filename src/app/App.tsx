@@ -1,14 +1,16 @@
 import * as Phaser from 'phaser'
-import { Activity, ScrollText, User } from 'lucide-react'
+import { Activity, ScrollText, User, WandSparkles } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { WorldScene } from '../rendering/scenes/WorldScene'
 import { createWorld } from '../simulation/engine/createWorld'
 import type { WorldState } from '../simulation/engine/types'
+import { CreatorPanel } from '../ui/CreatorPanel'
 import { EventLog } from '../ui/EventLog'
-import { HumanInspector } from '../ui/HumanInspector'
-import { Panel } from '../ui/Panel'
+import { HumanInspector, type TabId } from '../ui/HumanInspector'
+import { SideRail } from '../ui/SideRail'
 import { TimeControls } from '../ui/TimeControls'
 import { WorldStatus } from '../ui/WorldStatus'
+import { ZoomControls } from '../ui/ZoomControls'
 import { NewGameDialog } from './NewGameDialog'
 import { DEFAULT_OPTIONS, toSimConfig, type NewGameOptions } from './newGameOptions'
 import { createSaver, exportWorld, importWorld, indexedDbStore, loadWorld, migrateLegacySave } from './saveGame'
@@ -46,8 +48,6 @@ async function bootWorld() {
  * tears them down; they check this and skip, so the old world never overwrites the new one.
  */
 let activeStore: SimulationStore | null = null
-
-type PanelId = 'inspector' | 'status' | 'log'
 
 export function App() {
   const [store, setStore] = useState<SimulationStore | null>(null)
@@ -125,6 +125,9 @@ export function App() {
   )
 }
 
+/** The rail id of the Creator panel, the only one under which a tool stays armed. */
+const CREATOR_PANEL = 'creator'
+
 const SAVE_LABELS = {
   idle: 'บันทึก',
   saved: 'บันทึกแล้ว',
@@ -141,13 +144,13 @@ interface GameProps {
 function Game({ store, onNewGame, onImport }: Readonly<GameProps>) {
   const container = useRef<HTMLDivElement>(null)
   const snapshot = useSimulation(store)
-  const [open, setOpen] = useState<Record<PanelId, boolean>>({
-    inspector: true,
-    status: true,
-    log: true,
-  })
-  const toggle = (id: PanelId) => setOpen((current) => ({ ...current, [id]: !current[id] }))
-
+  const [inspectorTab, setInspectorTab] = useState<TabId>('needs')
+  const [openPanel, setOpenPanel] = useState<string | null>(null)
+  // Only the open Creator panel arms a tool: closed or switched away, clicks select again (D-078).
+  const openRailPanel = (id: string | null) => {
+    if (id !== CREATOR_PANEL) store.setTool('select')
+    setOpenPanel(id)
+  }
   const [saveNote, setSaveNote] = useState<'saved' | 'failed' | 'badFile' | null>(null)
   const saveLabel = SAVE_LABELS[saveNote ?? 'idle']
   const flash = (note: 'saved' | 'failed' | 'badFile') => {
@@ -181,6 +184,15 @@ function Game({ store, onNewGame, onImport }: Readonly<GameProps>) {
   }
 
   useEffect(() => store.start(), [store])
+
+  // Esc ends the Creator's tool (V2.1, D-078). The rail has no key handling of its own.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') store.setTool('select')
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [store])
 
   useEffect(() => {
     if (!autosaveEnabled) return
@@ -266,32 +278,59 @@ function Game({ store, onNewGame, onImport }: Readonly<GameProps>) {
               onPause={store.setPaused}
               onSpeed={store.setSpeed}
             />
+            <ZoomControls zoom={snapshot.zoom} onZoomIn={store.zoomIn} onZoomOut={store.zoomOut} />
           </div>
         </header>
         <div className="flex min-h-0 flex-1 justify-end">
-          <div className="pointer-events-auto flex min-h-0 w-80 max-w-full flex-col gap-2 overflow-y-auto">
-            <Panel title="ตัวละคร" icon={User} open={open.inspector} onToggle={() => toggle('inspector')}>
-              <HumanInspector
-                humans={snapshot.humans}
-                selectedId={snapshot.selectedHumanId}
-                onSelect={store.selectHuman}
-                following={snapshot.following}
-                onFollow={store.setFollowing}
-              />
-            </Panel>
-            <Panel
-              title="สถานะโลก"
-              icon={Activity}
-              open={open.status}
-              onToggle={() => toggle('status')}
-              fixed
-            >
-              <WorldStatus tick={snapshot.tick} status={snapshot.worldStatus} />
-            </Panel>
-            <Panel title="บันทึกเหตุการณ์" icon={ScrollText} open={open.log} onToggle={() => toggle('log')}>
-              <EventLog events={snapshot.events} humans={snapshot.humans} />
-            </Panel>
-          </div>
+          <SideRail
+            openId={openPanel}
+            onOpen={openRailPanel}
+            items={[
+              {
+                id: 'inspector',
+                title: 'ตัวละคร',
+                icon: User,
+                content: (
+                  <HumanInspector
+                    humans={snapshot.humans}
+                    selectedId={snapshot.selectedHumanId}
+                    onSelect={store.selectHuman}
+                    following={snapshot.following}
+                    onFollow={store.setFollowing}
+                    tab={inspectorTab}
+                    onTab={setInspectorTab}
+                  />
+                ),
+              },
+              {
+                id: CREATOR_PANEL,
+                title: 'ผู้สร้าง',
+                icon: WandSparkles,
+                content: (
+                  <CreatorPanel
+                    tool={snapshot.tool}
+                    onTool={store.setTool}
+                    problem={snapshot.tileProblem}
+                    human={snapshot.humans.find((human) => human.id === snapshot.selectedHumanId)}
+                    bush={snapshot.bush}
+                    onIssue={store.issue}
+                  />
+                ),
+              },
+              {
+                id: 'status',
+                title: 'สถานะโลก',
+                icon: Activity,
+                content: <WorldStatus tick={snapshot.tick} status={snapshot.worldStatus} />,
+              },
+              {
+                id: 'log',
+                title: 'บันทึกเหตุการณ์',
+                icon: ScrollText,
+                content: <EventLog events={snapshot.events} humans={snapshot.humans} />,
+              },
+            ]}
+          />
         </div>
       </div>
     </main>

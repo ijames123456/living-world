@@ -5,7 +5,8 @@ import { idle } from '../human/activity'
 import { knowHuman, remember } from '../memory/memory'
 import { affinityDelta, clampAffinity, compatibility } from './affinity'
 import { shareKnowledge } from './knowledge'
-import { compareIds, manhattan } from './pairs'
+import { manhattan } from '../../shared/utils/grid'
+import { compareIds } from './pairs'
 
 /**
  * Length of the conversation between two humans that starts on `tick`: a whole number in
@@ -88,7 +89,7 @@ export function advanceSocialize(
     return
   }
   const actors = [human.id, partner.id]
-  const adjacent = manhattan(human.position, partner.position) === 1
+  const adjacent = manhattan(world.map, human.position, partner.position) === 1
   const accepted = aimedAt(partner, 'converse', human.id)
   const declined = !accepted && partnerDeclined
 
@@ -156,7 +157,7 @@ export function advanceConversation(world: WorldState, human: Human, events: Sim
 
   if (activity.seeking) {
     const together =
-      aimedAt(partner, 'converse', human.id) && manhattan(human.position, partner.position) === 1
+      aimedAt(partner, 'converse', human.id) && manhattan(world.map, human.position, partner.position) === 1
     if (!together) {
       endConversation(world, human, partner, activity.workTicks, plannedLength(human, social), false, events)
       return
@@ -182,6 +183,20 @@ export function advanceConversation(world: WorldState, human: Human, events: Sim
   } else {
     human.activity = idle(world.tick)
   }
+}
+
+/**
+ * Ends the conversation `human` is in, as interrupted (`move_human`, D-078). Does nothing
+ * when the two are not conversing with each other.
+ */
+export function interruptConversation(world: WorldState, human: Human, events: SimEvent[]): void {
+  const { kind, targetId, seeking } = human.activity
+  if (kind !== 'converse') return
+  const partner = world.humans[targetId!]
+  if (!partner || !aimedAt(partner, 'converse', human.id)) return
+  const [initiator, other] = seeking ? [human, partner] : [partner, human]
+  const length = plannedLength(initiator, world.config.social)
+  endConversation(world, initiator, other, initiator.activity.workTicks, length, false, events)
 }
 
 /** Applies the outcome to both memories, emits `human.conversed` and frees both humans. */

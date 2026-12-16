@@ -1,16 +1,14 @@
 import { compareStrings } from '../../shared/utils/compare'
-import { distance, type TilePos } from '../../shared/utils/grid'
+import { distance, type GridSize, type TilePos } from '../../shared/utils/grid'
 import type { Discovery, Tile } from '../engine/types'
 import type { Percepts } from '../perception/perceive'
+import { writeTile } from './tileStats'
 
 /**
- * A remembered place. `tree` (T-030a) is stored but is not a `Discovery`: seeing one adds no
- * experience or event, and it is never told in conversation. Telling trees is deferred
- * (T-030b): it would add events and random draws. Finding a tree empty (`giveUp`) does store a
- * `found_empty` experience and event, as it does for a bush.
+ * A remembered place. Trees are not places: they are `tree` tiles in `tiles` (D-073).
  */
 export interface Place {
-  kind: 'food' | 'shelter' | 'tree'
+  kind: 'food' | 'shelter'
   pos: TilePos
   size?: number
   lastSeenTick: number
@@ -123,11 +121,11 @@ export function shelterCentre({ pos, size }: Pick<Place, 'pos' | 'size'>): TileP
  * smaller id, or null if no shelter is known. The choice does not depend on the order in which
  * shelters were learned (T-030c). With one shelter known it is that shelter, as before.
  */
-export function homeShelter(memory: Memory, from: TilePos): Place | null {
+export function homeShelter(memory: Memory, size: GridSize, from: TilePos): Place | null {
   let best: { id: string; place: Place; d: number } | null = null
   for (const [id, place] of Object.entries(memory.places)) {
     if (place.kind !== 'shelter') continue
-    const d = distance(from, shelterCentre(place))
+    const d = distance(size, from, shelterCentre(place))
     if (!best || d < best.d || (d === best.d && compareStrings(id, best.id) < 0)) best = { id, place, d }
   }
   return best?.place ?? null
@@ -137,8 +135,8 @@ export function homeShelter(memory: Memory, from: TilePos): Place | null {
  * The area a human calls home: the home shelter, or the place it was born while it knows no
  * shelter (D-066). Null with neither.
  */
-export function homeArea(memory: Memory, from: TilePos): { pos: TilePos; size: number } | null {
-  const shelter = homeShelter(memory, from)
+export function homeArea(memory: Memory, grid: GridSize, from: TilePos): { pos: TilePos; size: number } | null {
+  const shelter = homeShelter(memory, grid, from)
   if (shelter) return { pos: shelter.pos, size: shelter.size ?? 1 }
   return memory.origin ? { pos: memory.origin, size: 1 } : null
 }
@@ -160,7 +158,7 @@ function observeTiles(memory: Memory, tiles: Percepts['tiles']): boolean {
   // Checked before the tiles are written; the whole memory is scanned only if water is in view.
   const seesWater = tiles.some(({ tile }) => tile === 'water')
   const knewWater = seesWater && memory.tiles.includes('water')
-  for (const { index, tile } of tiles) memory.tiles[index] = tile
+  for (const { index, tile } of tiles) writeTile(memory.tiles, index, tile)
   return seesWater && !knewWater
 }
 
@@ -214,9 +212,6 @@ export function observe(
     ...observeShelters(memory, percepts.shelters, tick),
     ...observeFood(memory, percepts.food, tick),
   )
-  for (const { id, pos, amount } of percepts.trees) {
-    memory.places[id] = { kind: 'tree', pos, lastSeenTick: tick, lastKnownAmount: amount }
-  }
   const met = observeHumans(memory, percepts.humans, tick)
 
   for (const what of discoveries) {

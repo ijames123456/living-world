@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { normalizeOptions, toSimConfig } from '../../src/app/newGameOptions'
 import { createWorld } from '../../src/simulation/engine/createWorld'
 import { tick } from '../../src/simulation/engine/tick'
 
@@ -34,6 +35,10 @@ const V2_KEYS = new Set(['heard', 'knowledge'])
  * adding wood changed nothing else in a run while no utility score uses it.
  */
 const WOOD_KEYS = new Set([
+  // D-073 replaced the wood trees with choppable tree tiles: `woodPerTree` and `treeWood`
+  // (absent unless a tree is chopped) are new. The hashes were NOT retaken for D-073.
+  'woodPerTree',
+  'treeWood',
   'treeCount',
   'treeNearCount',
   'treeNearDistance',
@@ -51,9 +56,10 @@ const WOOD_KEYS = new Set([
 /**
  * Traits added by D-064 are neutral for these humans, and food sharing (D-069) is off by
  * default, so their keys are left out and the hashes were not retaken. Animals (T-031c) are off
- * by default too: only their config key is left out.
+ * by default too: only their config key is left out. So is the joined map (D-075): `wrap` is
+ * false in the config and on the map, and the hashes were NOT retaken for it.
  */
-const TRAIT_KEYS = new Set(['courage', 'generosity', 'patience', 'sharing', 'animals'])
+const TRAIT_KEYS = new Set(['courage', 'generosity', 'patience', 'sharing', 'animals', 'wrap'])
 
 function isTree(value: unknown): boolean {
   return typeof value === 'object' && value !== null && (value as { kind?: unknown }).kind === 'tree'
@@ -66,7 +72,7 @@ function runHash(seed: number, ticks: number): string {
   for (let i = 0; i < ticks; i++) tick(world)
   return hash(
     JSON.stringify(world, (key, value: unknown) =>
-      V2_KEYS.has(key) || WOOD_KEYS.has(key) || TRAIT_KEYS.has(key) || isTree(value) ? undefined : value,
+      key === 'creator' || V2_KEYS.has(key) || WOOD_KEYS.has(key) || TRAIT_KEYS.has(key) || isTree(value) ? undefined : value,
     ),
   )
 }
@@ -76,11 +82,29 @@ function defaultRunHash(seed: number, ticks: number): string {
   const world = createWorld({ seed })
   for (let i = 0; i < ticks; i++) tick(world)
   return hash(
-    JSON.stringify(world, (key, value: unknown) => (WOOD_KEYS.has(key) || TRAIT_KEYS.has(key) || isTree(value) ? undefined : value)),
+    JSON.stringify(world, (key, value: unknown) => (key === 'creator' || WOOD_KEYS.has(key) || TRAIT_KEYS.has(key) || isTree(value) ? undefined : value)),
   )
 }
 
+/**
+ * A New Game world, whose edges join (D-075). Only the Creator log (D-078) is left out, so the
+ * hash also proves that commands change nothing in a run that has none.
+ */
+function joinedRunHash(seed: number, ticks: number): string {
+  const world = createWorld({ seed, sim: toSimConfig(normalizeOptions({ seed })) })
+  for (let i = 0; i < ticks; i++) tick(world)
+  return hash(JSON.stringify(world, (key, value: unknown) => (key === 'creator' ? undefined : value)))
+}
+
 describe('golden run', () => {
+  // Taken when the edges were joined (D-075). Retake, and say why, when New Game behaviour changes.
+  it.each([
+    [1, '9639349'],
+    [2, 'd8f76c25'],
+  ])('seed %i gives the same joined New Game world after 1500 ticks', { timeout: 60_000 }, (seed, expected) => {
+    expect(joinedRunHash(seed, 1500)).toBe(expected)
+  })
+
   it.each([
     [1, '69f52e1f'],
     [2, 'a1c5ec75'],

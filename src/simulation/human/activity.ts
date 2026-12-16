@@ -2,7 +2,8 @@ import type { TilePos } from '../../shared/utils/grid'
 
 export interface Activity {
   /**
-   * `gather_wood`: walking to a tree and taking wood (T-030a); picked only to build (T-030b).
+   * `gather_wood`: walking to grass beside a `tree` tile and chopping it (D-073); `targetId` is
+   * null. Picked only to build (T-030b).
    * `build`: walking to a site and building a shelter there (T-030b); `target` is the site's top-left.
    * `rest`: `targetId` is the shelter planned, and once resting the shelter the human got into,
    * or null when resting outside (T-030b).

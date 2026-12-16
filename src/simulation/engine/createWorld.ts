@@ -14,7 +14,6 @@ import {
 } from '../world/structures'
 import { clearArea, generateTerrain } from '../world/terrain'
 import { placeAnimals } from '../world/animals'
-import { placeTrees } from '../world/trees'
 import { ensureReachable, reachableFrom } from '../world/validate'
 import { DEFAULT_CONFIG, hasStartingShelter, validateConfig, type SimConfig } from './config'
 import type { TileMap, WorldState } from './types'
@@ -25,7 +24,7 @@ export interface WorldConfig {
 }
 
 /**
- * The base that lakes, groves, trees and reachability are placed around: the starting
+ * The base that lakes, groves and reachability are placed around: the starting
  * shelter's centre, or the map centre in a world without one (T-030c, D-063). The map centre
  * is made grass so that reachability can start there; it draws no random number.
  */
@@ -97,6 +96,7 @@ export function createWorld({ seed, sim = DEFAULT_CONFIG }: WorldConfig): WorldS
     spawnPoints,
     humans: {},
     nextId: 1,
+    creator: { records: [], nextSeq: 1, since: 0 },
   }
   const newId = (prefix: string) => `${prefix}-${world.nextId++}`
 
@@ -137,74 +137,17 @@ export function createWorld({ seed, sim = DEFAULT_CONFIG }: WorldConfig): WorldS
     if (!hasStartingShelter(config)) human.memory.origin = { ...human.position }
     world.humans[human.id] = human
   }
-  addTrees(world)
   if (config.animals.enabled) addAnimals(world, reached)
   return world
 }
 
-/** Deer (T-031c) start away from shelters, bushes and trees. */
+/** Deer (T-031c) start away from shelters and bushes. */
 function addAnimals(world: WorldState, reached: readonly boolean[]): void {
   const { map } = world
   const blocked = new Set<number>()
   for (const structure of listStructures(world)) blockArea(blocked, map, structure, 0)
   for (const resource of listResources(world)) {
-    if (resource.kind !== 'water') blocked.add(toIndex(map, resource.pos))
-  }
-  placeAnimals(world, reached, blocked)
-}
-
-/**
- * Adds the wood trees (T-030a) to a world that has none, also to one loaded from an older
- * save. Runs after everything else and uses its own random stream. Tree ids have their own
- * counter (`tree-1`, `tree-2`, ...) and do not take from `nextId`, so the ids, map and random
- * streams of everything else stay as they were before trees existed.
- */
-export function addTrees(world: WorldState): void {
-  const resources = listResources(world)
-  const structures = listStructures(world)
-  const home = treeHome(world, structures)
-  if (!home || resources.some((resource) => resource.kind === 'tree')) return
-  const { map, config } = world
-  const blocked = new Set<number>()
-  for (const { pos, size } of structures) {
-    for (let y = pos.y; y < pos.y + size; y++) {
-      for (let x = pos.x; x < pos.x + size; x++) blocked.add(toIndex(map, { x, y }))
-    }
-  }
-  for (const pos of world.spawnPoints) blocked.add(toIndex(map, pos))
-  for (const resource of resources) {
     if (resource.kind === 'food') blocked.add(toIndex(map, resource.pos))
   }
-  const placement = {
-    count: config.treeCount,
-    nearCount: config.treeNearCount,
-    nearDistance: config.treeNearDistance,
-    home,
-  }
-  const tiles = placeTrees(world.seed, map, reachableFrom(map, home), blocked, placement)
-  tiles.forEach((pos, i) => {
-    const id = `tree-${i + 1}`
-    world.resources[id] = {
-      id,
-      kind: 'tree',
-      pos,
-      amount: config.woodCapacity,
-      capacity: config.woodCapacity,
-      regrowProgress: 0,
-    }
-  })
-}
-
-/**
- * Where the near trees go: the map centre in a world without a starting shelter, otherwise
- * the starting shelter's centre. That shelter is `shelter-1`, the first structure in id order
- * (built ones get larger ids from `nextId`); a world that should have one but has none gets
- * no trees.
- */
-function treeHome(world: WorldState, structures: readonly { pos: TilePos; size: number }[]): TilePos | null {
-  if (!hasStartingShelter(world.config)) return worldAnchor(world.map)
-  const shelter = structures[0]
-  if (!shelter) return null
-  const half = Math.floor(shelter.size / 2)
-  return { x: shelter.pos.x + half, y: shelter.pos.y + half }
+  placeAnimals(world, reached, blocked)
 }

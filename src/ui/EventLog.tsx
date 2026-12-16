@@ -1,6 +1,6 @@
 import type { HumanView, LoggedEvent } from '../app/store'
 import type { SimEvent } from '../simulation/engine/types'
-import { DISCOVERY_LABELS, isTreeId, NEED_LABELS } from './labels'
+import { DISCOVERY_LABELS, isTreeId, NEED_LABELS, TRAIT_LABELS } from './labels'
 import { formatTime } from './time'
 
 interface Props {
@@ -51,6 +51,16 @@ function describe(event: SimEvent, nameOf: (id: string | undefined) => string): 
       return `${self} ล่ากวางได้`
     case 'structure.built':
       return `${self} สร้างที่พักใหม่เสร็จแล้ว`
+    case 'creator.food_placed':
+      return `ผู้สร้างวางพุ่มอาหารที่ (${event.data.pos.x}, ${event.data.pos.y})`
+    case 'creator.food_set':
+      return `ผู้สร้างเปลี่ยนอาหารในพุ่มจาก ${event.data.from} เป็น ${event.data.to}`
+    case 'creator.human_moved':
+      return `ผู้สร้างย้าย ${self} ไปที่ (${event.data.to.x}, ${event.data.to.y})`
+    case 'creator.need_set':
+      return `ผู้สร้างตั้ง${NEED_LABELS[event.data.need]}ของ ${self} เป็น ${event.data.to}`
+    case 'creator.trait_set':
+      return `ผู้สร้างตั้ง${TRAIT_LABELS[event.data.trait]}ของ ${self} เป็น ${event.data.to}`
   }
 }
 

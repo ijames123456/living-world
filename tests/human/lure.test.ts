@@ -45,7 +45,7 @@ function input(memory: Memory, config: SimConfig = DEFAULT_CONFIG): DecisionInpu
       status: { critical: [], speedMultiplier: 1 },
       activity: idle(0),
     },
-    percepts: { tiles: [], food: [], trees: [], shelters: [], humans: [] },
+    percepts: { tiles: [], food: [], shelters: [], humans: [] },
     memory,
     config,
     tick: 1000,

@@ -6,20 +6,19 @@ import {
   FACINGS,
   PALETTE,
   ROCK,
-  STUMP,
   WALK_FRAMES,
   WATER,
   humanGrid,
   type PixelGrid,
 } from '../../src/rendering/art/pixels'
-import { COMPOSED, facingOf, notDrawn, shelterTile, terrainTile } from '../../src/rendering/art/sprites'
+import { COMPOSED, changedTreeTiles, facingOf, notDrawn, shelterTile, terrainTile } from '../../src/rendering/art/sprites'
 
 const humans = FACINGS.flatMap((facing) =>
   Array.from({ length: WALK_FRAMES }, (_, step): [string, PixelGrid] => [`${facing} ${step}`, humanGrid(facing, step)]),
 )
 
 describe('pixel grids', () => {
-  it.each<[string, PixelGrid]>([['water', WATER], ['rock', ROCK], ['berries', BERRIES], ['stump', STUMP], ['deer', DEER], ...humans])(
+  it.each<[string, PixelGrid]>([['water', WATER], ['rock', ROCK], ['berries', BERRIES], ['deer', DEER], ...humans])(
     '%s is a full tile in palette colours',
     (_, grid) => {
       expect(grid).toHaveLength(ART_SIZE)
@@ -44,6 +43,13 @@ describe('picture choice', () => {
   it('finds a new structure whose id sorts before a drawn one', () => {
     const structures = [{ id: 'shelter-100' }, { id: 'shelter-99' }]
     expect(notDrawn(structures, new Set(['shelter-99']))).toEqual([{ id: 'shelter-100' }])
+  })
+
+  it('reports each felled tree tile once and keeps the standing ones', () => {
+    const trees = new Set([1, 3, 4])
+    expect(changedTreeTiles(trees, ['grass', 'grass', 'water', 'tree', 'grass'])).toEqual([1, 4])
+    expect([...trees]).toEqual([3])
+    expect(changedTreeTiles(trees, ['grass', 'grass', 'water', 'tree', 'grass'])).toEqual([])
   })
 
   it('faces the way of the step and keeps it when still', () => {
