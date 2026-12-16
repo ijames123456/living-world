@@ -44,7 +44,7 @@
 | T-038 | Joined map edges (toroidal world): neighbour and distance maths centralised in `grid.ts`, `wrap` on the grid size and config (New Game only), wrap-aware movement, pathfinding, perception, memory, explore, social, hunting, sharing, deer and generation (periodic noise), endless seamless camera, save schema 12 (D-075) | RED | Approved by the owner; implemented on `feat/wrap-world` |
 | T-039 | Performance: publish snapshots at most 10 times a second and cache the tile counts behind `getKnowledge` (D-076) | YELLOW | Approved by the owner; implemented, PR #43 |
 | T-040 | Camera zoom (levels 1 to 4, default 2) and hiding copy cameras out of view (D-077) | YELLOW | Approved by the owner; implemented, PR #45 |
-| T-041 | V2.1 Creator intervention, steps T0 to T6 of the design (D-078) | RED | Design approved; T0 and T1 done on `feat/creator-commands`, T2 on `feat/creator-save`, T3 on `feat/creator-replay`, T4 on `feat/creator-store`, T5 on `feat/creator-ui`, T6 (docs) on `feat/creator-docs`; C2 passed on `886a95d` (`main` since moved to `f80bbe8`, camera zoom, no simulation change); open: owner check C8, decision log entry and tag `v2.1` |
+| T-041 | V2.1 Creator intervention, steps T0 to T6 of the design (D-078) | RED | Design approved; T0 and T1 done on `feat/creator-commands`, T2 on `feat/creator-save`, T3 on `feat/creator-replay`, T4 on `feat/creator-store`, T5 on `feat/creator-ui`, T6 (docs) on `feat/creator-docs`; C2 passed on `886a95d` (`main` since moved to `f80bbe8`, camera zoom, no simulation change); merged (PRs #35 to #44); C8 run by the agent in headless Edge; done (D-079), tag `v2.1` |
 
 ### T-031 plan (approved, stacked PRs)
 
