@@ -236,7 +236,7 @@ The `describe` switch in `EventLog.tsx` has no default, so typecheck forces thes
 
 | Piece | Place | Reason |
 |---|---|---|
-| Creator panel (`ผู้สร้าง`) | New `Panel` in the right column, after the Human Inspector. Closed by default. | Keeps the Inspector a read-only view of the inhabitant. Closing the panel gives the V1 "observe only" page. |
+| Creator panel (`ผู้สร้าง`) | New `SideRail` item, after the Human Inspector. Closed by default. | Keeps the Inspector a read-only view of the inhabitant. Closing the panel gives the V1 "observe only" page. |
 | Tools | Buttons in the panel: Select (default), Place food, Move human. | |
 | Map picking | Phaser. In a tool mode a click (not a drag, `DragTracker`) reports the tile to the store. Place food applies at once. Move human: select a human, choose Move, click the tile. Esc or Select ends the tool. | The map is where positions are. The current click already tells a drag from a click [verified: `WorldScene.ts:56-58`]. |
 | Need and trait editors | In the panel, for the selected human: one number field or slider per need and trait, with an Apply button. | One command per Apply, not one per slider step, so the log stays small. |
