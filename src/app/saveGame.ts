@@ -14,10 +14,10 @@ export const LEGACY_SAVE_KEY = 'living-world:save:v1'
  * removed or renamed). Older saves are then dropped instead of crashing the page, unless
  * `OLDEST_UPGRADABLE_SCHEMA` covers them and `restoreWorld` upgrades them.
  */
-export const SAVE_SCHEMA = 12
+export const SAVE_SCHEMA = 13
 
 /**
- * Schemas 1 to 10 are upgraded, not dropped: 1 has no `Memory.heard` (V2, D-053); 2 may hold a
+ * Schemas 1 to 12 are upgraded, not dropped: 1 has no `Memory.heard` (V2, D-053); 2 may hold a
  * stale knowledge config; 1 to 3 have no wood trees and no `inventory.wood` (T-030a). Schema 5
  * (T-030b) adds the build config keys, activity `build`, built shelters and
  * `Place.fullSeenTick`; a schema 4 save needs nothing but the config defaults, which
@@ -31,7 +31,9 @@ export const SAVE_SCHEMA = 12
  * replaces the wood trees with choppable `tree` tiles: see `upgradeToChoppableTrees`. Older
  * code drops a schema 11 save (one-way). Schema 12 (D-075) adds `config.wrap` and `map.wrap`:
  * an older save gets the config default (false), and the map always takes the config's value,
- * so an older world keeps its hard edges. Older code drops a schema 12 save (one-way).
+ * so an older world keeps its hard edges. Older code drops a schema 12 save (one-way). Schema 13
+ * (D-078) adds `world.creator`, the log of Creator commands: see `upgradeToCreatorLog`. Older code
+ * drops a schema 13 save (one-way).
  */
 const OLDEST_UPGRADABLE_SCHEMA = 1
 
@@ -50,6 +52,9 @@ const CHOPPABLE_TREES_SCHEMA = 11
 
 /** Config keys of the wood trees that D-073 removed. */
 const OBSOLETE_TREE_KEYS = ['treeCount', 'treeNearCount', 'treeNearDistance', 'woodCapacity', 'woodRegrowTicks']
+
+/** Saves before schema 13 have no Creator log (D-078). */
+const CREATOR_SCHEMA = 13
 
 /** Saves before schema 7 lack `courage`, `generosity` and `patience` (D-064). */
 const EXTRA_TRAITS_SCHEMA = 7
@@ -183,6 +188,8 @@ export function restoreWorld(record: unknown): WorldState | null {
     if (file.schema < CHOPPABLE_TREES_SCHEMA) upgradeToChoppableTrees(world)
     // The map follows the config, the one place a New Game sets it (D-075).
     world.map.wrap = world.config.wrap
+    if (file.schema < CREATOR_SCHEMA) upgradeToCreatorLog(world)
+    if (!hasCreatorLog(world)) return null
     return runsCleanly(world) ? world : null
   } catch {
     return null
@@ -258,6 +265,20 @@ function upgradeToExtraTraits(world: WorldState): void {
     traits.generosity ??= 0.5
     traits.patience ??= 0.5
   }
+}
+
+/**
+ * Starts an empty Creator log (D-078). `since` is the tick of the load: commands applied before it,
+ * if any, are unknown, so the world cannot be replayed from tick 0.
+ */
+function upgradeToCreatorLog(world: WorldState): void {
+  world.creator ??= { records: [], nextSeq: 1, since: world.tick }
+}
+
+/** Ticks never read `creator`, so `runsCleanly` cannot catch a missing or malformed one. */
+function hasCreatorLog(world: WorldState): boolean {
+  const log: unknown = world.creator
+  return isPlainObject(log) && Array.isArray(log.records) && Number.isSafeInteger(log.nextSeq) && Number.isSafeInteger(log.since)
 }
 
 /** Runs a copy for a few ticks and builds a snapshot, so a save that is missing fields is caught here. */
