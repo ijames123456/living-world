@@ -39,6 +39,24 @@ export function copyOffsets(view: number, world: number): number[] {
   return Array.from({ length: count }, (_, i) => i)
 }
 
+/**
+ * Whether the copy `offset` world lengths along can appear in the view, along one axis. `scroll`
+ * and `view` are the camera's scroll and width; zoom narrows what it shows about its centre.
+ * `margin` is how far a drawing may reach past its copy's edges.
+ */
+export function copyInView(
+  offset: number,
+  scroll: number,
+  view: number,
+  zoom: number,
+  world: number,
+  margin: number,
+): boolean {
+  const shown = view / zoom
+  const start = scroll + (view - shown) / 2
+  return start + shown > offset * world - margin && start < (offset + 1) * world + margin
+}
+
 /** Straight-line distance between two points, the short way round when `wrap`. */
 export function wrappedDistance(
   a: { x: number; y: number },

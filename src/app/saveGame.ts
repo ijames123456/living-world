@@ -32,7 +32,7 @@ export const SAVE_SCHEMA = 13
  * code drops a schema 11 save (one-way). Schema 12 (D-075) adds `config.wrap` and `map.wrap`:
  * an older save gets the config default (false), and the map always takes the config's value,
  * so an older world keeps its hard edges. Older code drops a schema 12 save (one-way). Schema 13
- * (D-077) adds `world.creator`, the log of Creator commands: see `upgradeToCreatorLog`. Older code
+ * (D-078) adds `world.creator`, the log of Creator commands: see `upgradeToCreatorLog`. Older code
  * drops a schema 13 save (one-way).
  */
 const OLDEST_UPGRADABLE_SCHEMA = 1
@@ -53,7 +53,7 @@ const CHOPPABLE_TREES_SCHEMA = 11
 /** Config keys of the wood trees that D-073 removed. */
 const OBSOLETE_TREE_KEYS = ['treeCount', 'treeNearCount', 'treeNearDistance', 'woodCapacity', 'woodRegrowTicks']
 
-/** Saves before schema 13 have no Creator log (D-077). */
+/** Saves before schema 13 have no Creator log (D-078). */
 const CREATOR_SCHEMA = 13
 
 /** Saves before schema 7 lack `courage`, `generosity` and `patience` (D-064). */
@@ -268,7 +268,7 @@ function upgradeToExtraTraits(world: WorldState): void {
 }
 
 /**
- * Starts an empty Creator log (D-077). `since` is the tick of the load: commands applied before it,
+ * Starts an empty Creator log (D-078). `since` is the tick of the load: commands applied before it,
  * if any, are unknown, so the world cannot be replayed from tick 0.
  */
 function upgradeToCreatorLog(world: WorldState): void {

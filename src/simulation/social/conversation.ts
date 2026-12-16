@@ -186,7 +186,7 @@ export function advanceConversation(world: WorldState, human: Human, events: Sim
 }
 
 /**
- * Ends the conversation `human` is in, as interrupted (`move_human`, D-077). Does nothing
+ * Ends the conversation `human` is in, as interrupted (`move_human`, D-078). Does nothing
  * when the two are not conversing with each other.
  */
 export function interruptConversation(world: WorldState, human: Human, events: SimEvent[]): void {

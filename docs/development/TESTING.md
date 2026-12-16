@@ -1,6 +1,6 @@
 # Testing
 
-Vitest, Node environment. 48 files, 539 tests (2026-12-16); `replay` and `commandFuzz` are the slow ones, about 2 minutes together.
+Vitest, Node environment. 49 files, 548 tests (2026-12-16); `replay` and `commandFuzz` are the slow ones, about 2 minutes together.
 
 ## Commands
 
@@ -24,7 +24,7 @@ Before a milestone: all four, then a browser check (`npm run dev`, speed 32×, s
 | `tests/simulation/clock.test.ts` | Ticks per second at 1× to 32×, pause, burst cap, `alpha`. |
 | `tests/simulation/tick.test.ts` | Determinism over 2 000 ticks, also after a JSON round trip; need drain; critical status. |
 | `tests/simulation/worldStatus.test.ts` | World totals are read-only and correct. |
-| `tests/simulation/commands.test.ts` | Each Creator command: effect, rejection reasons, log record, event (D-077). |
+| `tests/simulation/commands.test.ts` | Each Creator command: effect, rejection reasons, log record, event (D-078). |
 | `tests/simulation/replay.test.ts` | A live run with commands and a replay from `world.creator` give identical JSON, default and New Game. |
 | `tests/simulation/commandFuzz.test.ts` | Random commands over 20 seeds x 2 000 ticks break no invariant. `commandScript.ts` is the shared helper. |
 | `tests/human/creatorPerception.test.ts` | What inhabitants notice of an intervention, and nothing more. |
@@ -45,12 +45,12 @@ Before a milestone: all four, then a browser check (`npm run dev`, speed 32×, s
 | `tests/human/relationships.test.ts` | New meetings start neutral; relationship fields persist. |
 | `tests/social/knowledge.test.ts` | What a speaker tells (with two shelters, the drinking spot nearest the home shelter), weighted choice, sharing and its determinism. |
 | `tests/social/socialize.test.ts` | Invitation, decline, chase limit, conversation, interruption by critical needs, whole-sim social behavior. |
-| `tests/app/store.test.ts` | Event buffer, selection and follow, snapshot content; `issue`, `check`, Creator tool mode and tile picking (D-077); snapshots held back while the clock runs, at most every 100 ms, while user actions and commands publish at once (D-076). |
+| `tests/app/store.test.ts` | Event buffer, selection and follow, snapshot content; `issue`, `check`, Creator tool mode and tile picking (D-078); snapshots held back while the clock runs, at most every 100 ms, while user actions and commands publish at once (D-076). |
 | `tests/world/animals.test.ts` | Animals (D-067): off by default with no new world key, distinct reachable grass, same seed same deer, a run is otherwise unchanged, one grass step at a time outside shelters, save round trip and schema 8 load. |
 | `tests/world/hunting.test.ts` | Hunting (D-071): a deer in view becomes food, the deer count stays and the taken one moves out of sight, nothing from a deer not adjacent, same seed same world. |
 | `tests/world/noStartShelter.test.ts` | Worlds without a starting shelter (D-063): absent key means true, explicit true gives the same world, same seed same world, no shelter, distinct spawns on reachable grass off bushes in the region with every bush and lake shore (60 seeds), spawns spread over the map, near lakes and groves around the map centre, 30 humans, humans build their own shelters with the same result for the same seed. |
-| `tests/app/saveGame.test.ts` | A saved world continues identically; corrupt, wrong-version and wrong-size saves are dropped; throwing storage; schema 3 saves get `inventory.wood` (D-061); schema 10 saves lose wood tree resources, remembered trees, the old config keys and a `gather_wood` activity but keep the wood carried, and felled tiles and `treeWood` round trip (D-073); built shelters and full memory round trip, schema 4 saves get the build config (D-062); a schema 5 save loads and a non-boolean `startingShelter` drops the save; a save without `startingShelter` loads as a world with a starting shelter, a New Game world without one round trips, `addTrees` puts its trees back around the map centre (D-063); a schema 11 save loads with hard edges, a joined New Game world round trips, the map's `wrap` follows the config and a non-boolean `wrap` drops the save (D-075); schema 13 adds an empty Creator log to saves 1 to 12 (also a joined schema 12 New Game save) and drops a malformed one (D-077). |
-| `tests/simulation/golden.test.ts` | Hashes of seeded runs: V1 behaviour with knowledge off, a joined New Game world (D-075; the Creator log is left out, D-077, so commands change nothing in a run that has none), and the default world (wood left out of the hash, D-061, with `woodPerTree` and `treeWood` added for D-073 and `wrap` for D-075, not retaken; retaken for D-062 with behaviour unchanged). |
+| `tests/app/saveGame.test.ts` | A saved world continues identically; corrupt, wrong-version and wrong-size saves are dropped; throwing storage; schema 3 saves get `inventory.wood` (D-061); schema 10 saves lose wood tree resources, remembered trees, the old config keys and a `gather_wood` activity but keep the wood carried, and felled tiles and `treeWood` round trip (D-073); built shelters and full memory round trip, schema 4 saves get the build config (D-062); a schema 5 save loads and a non-boolean `startingShelter` drops the save; a save without `startingShelter` loads as a world with a starting shelter, a New Game world without one round trips, `addTrees` puts its trees back around the map centre (D-063); a schema 11 save loads with hard edges, a joined New Game world round trips, the map's `wrap` follows the config and a non-boolean `wrap` drops the save (D-075); schema 13 adds an empty Creator log to saves 1 to 12 (also a joined schema 12 New Game save) and drops a malformed one (D-078). |
+| `tests/simulation/golden.test.ts` | Hashes of seeded runs: V1 behaviour with knowledge off, a joined New Game world (D-075; the Creator log is left out, D-078, so commands change nothing in a run that has none), and the default world (wood left out of the hash, D-061, with `woodPerTree` and `treeWood` added for D-073 and `wrap` for D-075, not retaken; retaken for D-062 with behaviour unchanged). |
 | `tests/rendering/dragTracker.test.ts` | Drag against click. |
 | `tests/rendering/art.test.ts` | Pixel grids use palette colours; picture choice; `changedTreeTiles` reports each felled tree tile once (D-073). |
 | `tests/rendering/wrapView.test.ts` | Joined map drawing maths (D-075): one-tile interpolation and facing across the seam, copies a view needs, click distance across the seam. |

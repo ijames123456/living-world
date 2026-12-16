@@ -52,7 +52,7 @@ applyCommands(state, commands, events): number              // apply and log bet
 ```
 
 - `tick` mutates in place for speed and simplicity. Snapshots for tests or debugging use `structuredClone`.
-- `Command` is the single entry point for outside influence (V2.1, D-077): `place_food`, `set_food`, `move_human`, `set_need`, `set_trait`. Commands apply at the boundary between two ticks, before `world.tick` increments; `tick` passes its `commands` to `applyCommands`. A rejected command changes nothing and is not logged. There is no queue: the store applies a command at once, also while paused.
+- `Command` is the single entry point for outside influence (V2.1, D-078): `place_food`, `set_food`, `move_human`, `set_need`, `set_trait`. Commands apply at the boundary between two ticks, before `world.tick` increments; `tick` passes its `commands` to `applyCommands`. A rejected command changes nothing and is not logged. There is no queue: the store applies a command at once, also while paused.
 - Each applied command is recorded in `world.creator` with its `seq` and tick and is saved with the world, so the same seed, config and commands replay to the same world. Position commands are accepted only in the base region (`world/base.ts`). Inhabitants get no Creator fact: they notice a change only through perception and their own body.
 - Pause and speed are not commands. They belong to the clock (section 5).
 
@@ -74,7 +74,7 @@ interface WorldState {
   animalRng?: RngState          // their own stream
   humans: Record<HumanId, Human>
   nextId: number                // id generator, also used for placed bushes
-  creator: CreatorLog           // applied commands, `nextSeq`, `since` (D-077)
+  creator: CreatorLog           // applied commands, `nextSeq`, `since` (D-078)
 }
 ```
 

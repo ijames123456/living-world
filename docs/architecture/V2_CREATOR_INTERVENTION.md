@@ -1,6 +1,6 @@
 # V2 Design: Creator Intervention
 
-Status: **Approved by the owner (D-077)**, with all recommendations in section 15. The theme is milestone `v2.1` (D-051). Implemented as steps T0 to T6 on the stacked branches `feat/creator-commands` to `feat/creator-docs` (T-040), then merged with `main` at `886a95d` (icon rail D-074, joined map edges D-075, snapshot throttle D-076); see the two update sections below and `docs/development/PROGRESS.md`. The C2 balance comparison is to be retaken on that base.
+Status: **Approved by the owner (D-078)**, with all recommendations in section 15. The theme is milestone `v2.1` (D-051). Implemented as steps T0 to T6 on the stacked branches `feat/creator-commands` to `feat/creator-docs` (T-041), then merged with `main` at `886a95d` (icon rail D-074, joined map edges D-075, snapshot throttle D-076), where C2 passed, and at `f80bbe8` (camera zoom D-077, no simulation change); see the two update sections below and `docs/development/PROGRESS.md`.
 
 Markers: **[verified]** = checked in code at commit `e6c3bd7` (clean tree). **[unverified]** = assumption or estimate, not checked in code or by a run.
 
@@ -20,7 +20,7 @@ D-073 (PR 32) was merged after the sections below were verified at `e6c3bd7`. Wh
 | Golden and balance (C1, C2) | The New Game golden hash and the balance baseline are taken on the merged `main`, not on `e6c3bd7`. |
 | Fuzz test and `gather_wood` (section 11) | `gather_wood` has `targetId` null since D-073, so the fuzz test checks the target of `gather` only. A deviation from the test list below. |
 
-## Update after D-074 to D-076 (icon rail, joined map edges, snapshot throttle)
+## Update after D-074 to D-077 (icon rail, joined map edges, snapshot throttle, camera zoom)
 
 Merged into the stack after T6. Where they differ, this section wins.
 
@@ -31,6 +31,7 @@ Merged into the stack after T6. Where they differ, this section wins.
 | Map picking (section 9) | The pointer position comes from the main camera (`getWorldPoint`), since copy cameras draw the joined map. On a joined map the tile is folded onto the map (`tileAt` uses `wrapPos`). |
 | Golden (C1) | `main`'s joined New Game hash replaces the stack's New Game hash, with `creator` left out; its values are unchanged. |
 | Panel (section 9) | The Creator panel is an item of the icon rail (`WandSparkles`). The tool returns to select whenever the open rail panel is not the Creator panel (owner decision). |
+| Zoom (D-077) | The main camera's world point already accounts for the zoom, so picking needs no change; copy cameras the view does not reach are hidden, and the highlight is drawn by the visible ones. |
 | Store (T4) | While the clock runs the store publishes at most every 100 ms; `issue`, `setTool`, `checkTile` and `pickTile` publish at once. |
 
 ## 1. Requirements and assumptions
@@ -377,7 +378,7 @@ Each step ends green on typecheck, lint, tests and build.
 
 The design as a whole is **RED**: it ends "V1 only observes" (D-004, `V1_SPEC.md:57`), changes the save format and touches simulation, app, UI and rendering. It needs explicit approval of this document before T0.
 
-## 15. Questions for the owner (answered: all recommendations accepted, D-077)
+## 15. Questions for the owner (answered: all recommendations accepted, D-078)
 
 | # | Question | Recommendation |
 |---|---|---|

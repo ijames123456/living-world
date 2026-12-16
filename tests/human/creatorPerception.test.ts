@@ -1,4 +1,4 @@
-/** What inhabitants notice of a Creator command (V2.1 design section 3, D-077). */
+/** What inhabitants notice of a Creator command (V2.1 design section 3, D-078). */
 import { describe, expect, it } from 'vitest'
 import { normalizeOptions, PRESETS, toSimConfig } from '../../src/app/newGameOptions'
 import { distance, toIndex, type TilePos } from '../../src/shared/utils/grid'

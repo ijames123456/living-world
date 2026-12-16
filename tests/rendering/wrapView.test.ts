@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { facingOf } from '../../src/rendering/art/sprites'
 import {
+  copyInView,
   copyOffsets,
   interpolate,
   unwrapNear,
@@ -46,5 +47,30 @@ describe('drawing a joined map (D-075)', () => {
     const px = { width: 4096, height: 4096 }
     expect(wrappedDistance({ x: 2, y: 8 }, { x: 4094, y: 8 }, px, true)).toBe(4)
     expect(wrappedDistance({ x: 2, y: 8 }, { x: 4094, y: 8 }, px, false)).toBe(4092)
+  })
+})
+
+describe('copyInView', () => {
+  const shows = (scroll: number, zoom: number) =>
+    [0, 1].map((offset) => copyInView(offset, scroll, 1920, zoom, 4096, 32))
+
+  it('needs only one copy away from the seam', () => {
+    expect(shows(1000, 1)).toEqual([true, false])
+  })
+
+  it('needs both copies across the seam', () => {
+    expect(shows(3000, 1)).toEqual([true, true])
+  })
+
+  it('narrows the view about its centre when zoomed in', () => {
+    // At zoom 4 the view is 480 wide and starts 720 past the scroll.
+    expect(shows(2500, 4)).toEqual([true, false])
+    expect(shows(3000, 4)).toEqual([true, true])
+    expect(shows(4000, 4)).toEqual([false, true])
+  })
+
+  it('keeps a copy whose sprites reach into the view', () => {
+    expect(shows(4096 - 1920 - 32, 1)).toEqual([true, false])
+    expect(shows(4096 - 1920 - 31, 1)).toEqual([true, true])
   })
 })

@@ -57,7 +57,7 @@ export const DISCOVERY_LABELS: Record<Discovery, string> = {
   shelter: 'ที่พัก',
 }
 
-/** Why a Creator command is refused (V2.1, D-077). */
+/** Why a Creator command is refused (V2.1, D-078). */
 export const PROBLEM_LABELS: Record<TileProblem, string> = {
   unknown_command: 'ไม่รู้จักคำสั่ง',
   out_of_map: 'อยู่นอกแผนที่',

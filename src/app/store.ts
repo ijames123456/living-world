@@ -35,7 +35,12 @@ export const FRAME_BUDGET_MS = 12
 /** While the clock runs, React gets at most one snapshot per this many milliseconds (D-076). */
 export const PUBLISH_INTERVAL_MS = 100
 
-/** What a click on the map does: pick a human (`select`) or issue a Creator command (V2.1, D-077). */
+/** Camera zoom levels are the whole numbers in this range, so pixel art stays sharp (D-077). */
+export const ZOOM_MIN = 1
+export const ZOOM_MAX = 4
+export const DEFAULT_ZOOM = 2
+
+/** What a click on the map does: pick a human (`select`) or issue a Creator command (V2.1, D-078). */
 export type ToolMode = 'select' | 'place_food' | 'move_human'
 
 /** Why the tile under the pointer cannot take the current tool. */
@@ -75,6 +80,8 @@ export interface Snapshot {
   bush: BushView | null
   /** The camera follows the selected human. */
   following: boolean
+  /** Camera zoom level, `ZOOM_MIN`..`ZOOM_MAX`. */
+  zoom: number
   /** Oldest first, at most the store's event capacity. */
   events: readonly LoggedEvent[]
   worldStatus: WorldSummary
@@ -87,6 +94,7 @@ export class SimulationStore {
   private readonly listeners = new Set<() => void>()
   private selected: string | null = null
   private follow = false
+  private zoomLevel = DEFAULT_ZOOM
   private tool: ToolMode = 'select'
   private tileProblem: TileProblem | null = null
   private bushId: string | null = null
@@ -213,6 +221,19 @@ export class SimulationStore {
     this.publish()
   }
 
+  zoomIn = (): void => this.setZoom(this.zoomLevel + 1)
+
+  zoomOut = (): void => this.setZoom(this.zoomLevel - 1)
+
+  zoom = (): number => this.zoomLevel
+
+  private setZoom(level: number): void {
+    const next = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, level))
+    if (next === this.zoomLevel) return
+    this.zoomLevel = next
+    this.publish()
+  }
+
   setTool = (tool: ToolMode): void => {
     if (tool === this.tool) return
     this.tool = tool
@@ -315,6 +336,7 @@ export class SimulationStore {
       tileProblem: this.tileProblem,
       bush: this.bushView(),
       following: this.follow,
+      zoom: this.zoomLevel,
       events: [...this.events],
       worldStatus: summarizeWorld(this.world),
     }
