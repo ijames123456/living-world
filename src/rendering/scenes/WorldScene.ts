@@ -13,6 +13,7 @@ import {
 } from '../art/sprites'
 import { ATLAS_KEY, SHEET_KEY, buildAtlas, humanFrame, humanTexture } from '../art/textures'
 import { DragTracker } from './DragTracker'
+import { tileAt } from './tileAt'
 import { axisDelta, wrapAxis } from '../../shared/utils/grid'
 import { WheelSteps } from './WheelSteps'
 import { copyInView, copyOffsets, interpolate, unwrapNear, wrappedDistance } from './wrapView'
@@ -37,12 +38,20 @@ export interface WorldView {
   previousPosition(id: string): { x: number; y: number } | undefined
   /** Progress towards the next tick, 0..1. */
   alpha(): number
+  /** `select` picks humans and bushes; any other tool acts on tiles (V2.1, D-078). */
+  toolMode(): string
+  /** Whether the current tool can act on the tile under the pointer; null when off the map. */
+  checkTile(tile: { x: number; y: number } | null): boolean
+  pickTile(tile: { x: number; y: number }): void
 }
 
 /** How far a sprite may reach past the copy that draws it, in pixels. */
 const COPY_MARGIN = 2 * TILE_PIXELS
 
 const centre = (tile: number) => (tile + 0.5) * TILE_PIXELS
+
+/** Outline of the tile a tool would act on: allowed, refused. */
+const HIGHLIGHT = { ok: 0xffffff, refused: 0xf43f5e }
 
 /** Drawing order: terrain is 0. */
 const DEPTH = { structure: 1, resource: 2, animal: 3, selection: 4, human: 5 }
@@ -74,6 +83,9 @@ export class WorldScene extends Phaser.Scene {
   private terrainLayer!: Phaser.GameObjects.GameObject
   private terrainTick = -1
   private selectionRing!: Phaser.GameObjects.Graphics
+  private tileHighlight!: Phaser.GameObjects.Rectangle
+  /** False once the pointer leaves the canvas, e.g. onto a panel. */
+  private hovering = false
   private readonly drag = new DragTracker()
   private readonly wheel = new WheelSteps()
   /**
@@ -102,9 +114,18 @@ export class WorldScene extends Phaser.Scene {
     this.selectionRing = this.track(this.add.graphics().setDepth(DEPTH.selection))
     this.selectionRing.lineStyle(2, 0xffffff)
     this.selectionRing.strokeCircle(0, 0, TILE_PIXELS * 0.7)
+    // Tracked like the ring, so on a joined map the copy cameras draw it and the terrain does not cover it.
+    this.tileHighlight = this.track(
+      this.add.rectangle(0, 0, TILE_PIXELS, TILE_PIXELS).setDepth(DEPTH.selection).setVisible(false),
+    )
     this.setUpCamera()
-    this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => this.drag.start(pointer.x, pointer.y))
+    this.input.on('gameout', () => (this.hovering = false))
+    this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+      this.hovering = true
+      this.drag.start(pointer.x, pointer.y)
+    })
     this.input.on('pointermove', (pointer: Phaser.Input.Pointer) => {
+      this.hovering = true
       if (!pointer.isDown) return
       const { dx, dy } = this.drag.move(pointer.x, pointer.y)
       if (this.drag.pastClick) this.view.setFollowing(false)
@@ -113,9 +134,7 @@ export class WorldScene extends Phaser.Scene {
       camera.scrollY -= dy / camera.zoom
     })
     this.input.on('pointerup', (pointer: Phaser.Input.Pointer) => {
-      // From the main camera: with copy cameras, `pointer.worldX` belongs to the top one.
-      const { x, y } = this.cameras.main.getWorldPoint(pointer.x, pointer.y)
-      if (this.drag.end()) this.selectNear(x, y)
+      if (this.drag.end()) this.click(this.pointerWorld(pointer))
     })
     this.input.on('pointerupoutside', () => this.drag.end())
     this.input.on('wheel', (_pointer: unknown, _over: unknown, _deltaX: number, deltaY: number) => {
@@ -221,13 +240,48 @@ export class WorldScene extends Phaser.Scene {
     return { x: foldBefore(x, world.width), y: foldBefore(y, world.height) }
   }
 
-  /** Selects the human nearest to a world position, if one is within a tile. */
-  private selectNear(worldX: number, worldY: number): void {
+  /**
+   * The world position under a screen point, from the main camera: with copy cameras,
+   * `pointer.worldX` belongs to the top one. Not folded; `tileAt` and `selectNear` fold it.
+   */
+  private pointerWorld({ x, y }: { x: number; y: number }): { x: number; y: number } {
+    const point = this.cameras.main.getWorldPoint(x, y)
+    return { x: point.x, y: point.y }
+  }
+
+  /** With the select tool a human wins over the tile under it; other tools act on the tile. */
+  private click(point: { x: number; y: number }): void {
+    if (this.view.toolMode() === 'select' && this.selectNear(point.x, point.y)) return
+    const tile = tileAt(point.x, point.y, this.view.world.map, TILE_PIXELS)
+    if (tile) this.view.pickTile(tile)
+  }
+
+  /** Selects the human nearest to a world position, if one is within a tile. Says whether it did. */
+  private selectNear(worldX: number, worldY: number): boolean {
     const point = this.fold(worldX, worldY)
     // Hit areas of neighbours overlap, so take the nearest human.
     const offset = (human: Human) => wrappedDistance(point, this.drawnPosition(human), this.worldPixels, this.wrap)
     const nearest = listHumans(this.view.world).sort((a, b) => offset(a) - offset(b))[0]
-    if (nearest && offset(nearest) <= TILE_PIXELS) this.view.selectHuman(nearest.id)
+    if (!nearest || offset(nearest) > TILE_PIXELS) return false
+    this.view.selectHuman(nearest.id)
+    return true
+  }
+
+  /** Checked every frame: the world can change under a pointer that does not move. */
+  private drawTileHighlight(): void {
+    const tile = this.hoveredTile()
+    const ok = this.view.checkTile(tile)
+    this.tileHighlight.setVisible(tile !== null)
+    if (!tile) return
+    this.tileHighlight
+      .setPosition(centre(tile.x), centre(tile.y))
+      .setStrokeStyle(2, ok ? HIGHLIGHT.ok : HIGHLIGHT.refused)
+  }
+
+  private hoveredTile(): { x: number; y: number } | null {
+    if (!this.hovering || this.view.toolMode() === 'select') return null
+    const point = this.pointerWorld(this.input.activePointer)
+    return tileAt(point.x, point.y, this.view.world.map, TILE_PIXELS)
   }
 
   update(): void {
@@ -237,6 +291,7 @@ export class WorldScene extends Phaser.Scene {
     this.drawResources()
     this.drawAnimals()
     this.drawHumans()
+    this.drawTileHighlight()
     this.alignCopies()
   }
 

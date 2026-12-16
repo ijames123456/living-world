@@ -5,6 +5,17 @@ import { tick } from '../../src/simulation/engine/tick'
 import type { SimEvent } from '../../src/simulation/engine/types'
 import { getKnowledge, listHumans } from '../../src/simulation/selectors'
 
+/** The first tile a bush can be placed on. */
+function freeTile(store: SimulationStore): { x: number; y: number } {
+  const { width, height } = store.world.map
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (store.check({ type: 'place_food', pos: { x, y }, amount: 1 }) === null) return { x, y }
+    }
+  }
+  throw new Error('no free tile')
+}
+
 describe('SimulationStore', () => {
   it('buffers exactly the events returned by tick', () => {
     const store = new SimulationStore(createWorld({ seed: 3 }), 100_000)
@@ -132,6 +143,56 @@ describe('SimulationStore', () => {
       expect(store.check({ type: 'set_need', humanId, need: 'hunger', value: 40 })).toBeNull()
 
       expect(store.world).toEqual(world)
+    })
+
+    it('places a full bush on a picked tile and then says the tile is taken', () => {
+      const store = new SimulationStore(createWorld({ seed: 1 }))
+      store.setTool('place_food')
+      const tile = freeTile(store)
+      expect(store.checkTile(tile)).toBe(true)
+
+      store.pickTile(tile)
+
+      expect(store.world.creator.records[0]!.command).toEqual({
+        type: 'place_food',
+        pos: tile,
+        amount: store.world.config.foodCapacity,
+      })
+      expect(store.getSnapshot().tileProblem).toBe('occupied')
+      expect(store.checkTile(null)).toBe(true)
+      expect(store.getSnapshot().tileProblem).toBeNull()
+    })
+
+    it('moves the selected human to a picked tile, and asks for one first', () => {
+      const store = new SimulationStore(createWorld({ seed: 1 }))
+      store.setTool('move_human')
+      const tile = freeTile(store)
+
+      expect(store.checkTile(tile)).toBe(false)
+      expect(store.getSnapshot().tileProblem).toBe('no_human')
+      store.pickTile(tile)
+      expect(store.world.creator.records).toHaveLength(0)
+
+      const id = store.getSnapshot().humans[0]!.id
+      store.selectHuman(id)
+      store.pickTile(tile)
+      expect(store.world.humans[id]!.position).toEqual(tile)
+    })
+
+    it('picks the bush on a tile with the select tool, until a human is selected', () => {
+      const store = new SimulationStore(createWorld({ seed: 1 }))
+      const bush = Object.values(store.world.resources).find((r) => r.kind === 'food')!
+
+      store.pickTile(bush.pos)
+      expect(store.getSnapshot().bush).toMatchObject({ id: bush.id })
+
+      store.selectHuman(store.getSnapshot().humans[0]!.id)
+      expect(store.getSnapshot().bush).toBeNull()
+
+      store.pickTile(bush.pos)
+      store.pickTile({ x: -1, y: -1 })
+      expect(store.getSnapshot().bush).toBeNull()
+      expect(store.world.creator.records).toHaveLength(0)
     })
 
     it('starts with the select tool and publishes a change of tool once', () => {

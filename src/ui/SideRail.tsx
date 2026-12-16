@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
-import { useId, useState, type ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 
 export interface RailItem {
   id: string
@@ -10,14 +10,16 @@ export interface RailItem {
 
 interface Props {
   items: readonly RailItem[]
+  /** The open panel, or null when all are closed. The owner keeps it, so it can react to a change. */
+  openId: string | null
+  onOpen: (id: string | null) => void
 }
 
 /**
  * Icon buttons on the right edge, one per information panel. Every panel is
  * closed on load; only one is open at a time, and its own button closes it.
  */
-export function SideRail({ items }: Readonly<Props>) {
-  const [openId, setOpenId] = useState<string | null>(null)
+export function SideRail({ items, openId, onOpen }: Readonly<Props>) {
   const panelId = useId()
   const open = items.find((item) => item.id === openId)
   return (
@@ -47,7 +49,7 @@ export function SideRail({ items }: Readonly<Props>) {
             aria-label={title}
             aria-expanded={id === openId}
             aria-controls={id === openId ? panelId : undefined}
-            onClick={() => setOpenId(id === openId ? null : id)}
+            onClick={() => onOpen(id === openId ? null : id)}
             className="cursor-pointer rounded-md p-2 text-slate-300 hover:bg-slate-700 aria-expanded:bg-emerald-700 aria-expanded:text-white"
           >
             <Icon size={20} aria-hidden />
