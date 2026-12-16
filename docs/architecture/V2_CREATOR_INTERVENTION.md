@@ -293,7 +293,7 @@ No undo in this release. Reasons: inhabitants may already have seen or used the 
 | Placed bush on a build site | The builder's build fails and the site is blocked for that human. | Existing failure path (A15); a test covers it. |
 | One-way save | Older code drops a schema 13 save. | Same as D-061 to D-071; noted in the decision log entry. |
 | Scope creep | Add/remove humans (theme 3), terrain and water, shelters, deer, trees, inventory, memory edits, config edits. | Section 2.2 lists them as out. Each needs its own approval. |
-| Knowledge boundary leak | A future command writes facts into memory. | No command touches `memory` in this release; a test checks `Experience` and `Percepts` have no creator types. |
+| Knowledge boundary leak | A future command writes facts into memory. | No command writes a Creator fact into `memory` in this release. The only memory a command writes is the normal record of a conversation that `move_human` interrupts (section 2.1). A test checks `Experience` and `Percepts` have no creator types. |
 | Replay drift across versions | A replay on newer code diverges. | Replay is documented as same-version only; saves store state, not just the log. |
 | Two humans on one tile after a move | [unverified] whether any code assumes one human per tile. Spawns are distinct tiles, but nothing found forbids sharing a tile while walking. | Fuzz test; allow it unless a test fails. |
 

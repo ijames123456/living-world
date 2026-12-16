@@ -96,6 +96,7 @@ export function createWorld({ seed, sim = DEFAULT_CONFIG }: WorldConfig): WorldS
     spawnPoints,
     humans: {},
     nextId: 1,
+    creator: { records: [], nextSeq: 1, since: 0 },
   }
   const newId = (prefix: string) => `${prefix}-${world.nextId++}`
 
