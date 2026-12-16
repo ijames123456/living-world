@@ -69,7 +69,7 @@ export function changedTreeTiles(trees: Set<number>, tiles: readonly Tile[]): nu
 
 /**
  * Ground picture of a map tile. Grass varies by position only, so it never flickers. A
- * `structure` tile (solid shelter, D-077) shows grass: the shelter is drawn over it.
+ * `structure` tile (solid shelter, D-079) shows grass: the shelter is drawn over it.
  */
 export function terrainTile(tile: Tile, x: number, y: number): number {
   if (tile === 'water') return COMPOSED.water

@@ -1,4 +1,5 @@
 import type { WorldState } from '../engine/types'
+import { invalidateBaseRegion } from './base'
 
 /**
  * Wood left in the `tree` terrain tile at `index` (D-073): `woodPerTree` until it is first
@@ -25,5 +26,6 @@ export function chopTree(world: WorldState, index: number): boolean {
   }
   if (world.treeWood) delete world.treeWood[key]
   world.map.tiles[index] = 'grass'
+  invalidateBaseRegion(world.map)
   return true
 }

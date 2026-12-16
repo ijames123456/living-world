@@ -111,7 +111,7 @@ function looksHungry(human: Human, sharing: WorldState['config']['social']['shar
   return sharing.enabled && human.inventory.food === 0 && human.needs.hunger < sharing.hungryBelow
 }
 
-/** Others in view. A human inside a solid shelter is not seen (D-077). */
+/** Others in view. A human inside a solid shelter is not seen (D-079). */
 function seeHumans(others: Human[], selfId: string, visible: IsVisible, world: WorldState): SeenHuman[] {
   const { sharing } = world.config.social
   const humans: SeenHuman[] = []

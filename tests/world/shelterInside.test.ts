@@ -46,7 +46,7 @@ function aimAt(world: WorldState, human: Human, partner: Human, kind: 'socialize
   }
 }
 
-describe('a human inside a solid shelter (D-077)', () => {
+describe('a human inside a solid shelter (D-079)', () => {
   it('is inside only while resting in a shelter past its first tick, and only with the flag on', () => {
     const on = scene(true)
     expect(isInside(on.world, on.inside)).toBe(true)

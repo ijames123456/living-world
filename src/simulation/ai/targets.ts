@@ -110,7 +110,7 @@ export function areaRoute(
 
 /**
  * Shortest route over remembered grass into a shelter (or a build site): to the tile outside
- * its door when shelters are solid (D-077), otherwise onto any of its tiles. Null when the
+ * its door when shelters are solid (D-079), otherwise onto any of its tiles. Null when the
  * entry tile is off a map with hard edges or cannot be reached.
  */
 export function enterRoute(input: DecisionInput, area: { pos: TilePos; size: number }): TilePos[] | null {
@@ -286,7 +286,7 @@ export function buildPlan(input: DecisionInput, anchors: readonly TilePos[]): Ac
       anchors: near,
       size: config.shelterSize,
       radius: config.ai.buildSiteRadius,
-      // A solid shelter needs a ring of remembered grass and a door free of bushes (D-077).
+      // A solid shelter needs a ring of remembered grass and a door free of bushes (D-079).
       ...(solid ? { fits: (area) => ringFits(size, memory.tiles, bushes, area) } : {}),
     }).find(
       (pos) =>
@@ -303,7 +303,7 @@ export function buildPlan(input: DecisionInput, anchors: readonly TilePos[]): Ac
 }
 
 /**
- * Whether a complete search reached the site: its entry tile when shelters are solid (D-077),
+ * Whether a complete search reached the site: its entry tile when shelters are solid (D-079),
  * otherwise any of its tiles. Same answer as `enterRoute` to it.
  */
 function siteReached(grid: GridSize, search: Search, area: { pos: TilePos; size: number }, solid: boolean): boolean {

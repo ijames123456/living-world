@@ -9,7 +9,7 @@ import { isInside } from '../world/shelters'
 /**
  * A giver standing where its walk ended. Not beside the receiver yet: it waits for the next
  * decision to follow. A receiver that is no longer hungry or already carries food gets nothing.
- * Nor does one inside a solid shelter (D-077): the giver stops with nothing given or recorded.
+ * Nor does one inside a solid shelter (D-079): the giver stops with nothing given or recorded.
  */
 export function advanceShare(world: WorldState, human: Human, events: SimEvent[]): void {
   const { tick } = world

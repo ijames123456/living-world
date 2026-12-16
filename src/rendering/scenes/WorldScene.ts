@@ -13,8 +13,10 @@ import {
 } from '../art/sprites'
 import { ATLAS_KEY, SHEET_KEY, buildAtlas, countTexture, humanFrame, humanTexture } from '../art/textures'
 import { DragTracker } from './DragTracker'
+import { tileAt } from './tileAt'
 import { axisDelta, wrapAxis } from '../../shared/utils/grid'
-import { copyOffsets, interpolate, unwrapNear, wrappedDistance } from './wrapView'
+import { WheelSteps } from './WheelSteps'
+import { copyInView, copyOffsets, interpolate, unwrapNear, wrappedDistance } from './wrapView'
 
 export const TILE_PIXELS = ART_SIZE
 
@@ -29,12 +31,27 @@ export interface WorldView {
   /** True while the camera should stay on the selected human. */
   isFollowing(): boolean
   setFollowing(following: boolean): void
+  /** Camera zoom level. */
+  zoom(): number
+  zoomIn(): void
+  zoomOut(): void
   previousPosition(id: string): { x: number; y: number } | undefined
   /** Progress towards the next tick, 0..1. */
   alpha(): number
+  /** `select` picks humans and bushes; any other tool acts on tiles (V2.1, D-078). */
+  toolMode(): string
+  /** Whether the current tool can act on the tile under the pointer; null when off the map. */
+  checkTile(tile: { x: number; y: number } | null): boolean
+  pickTile(tile: { x: number; y: number }): void
 }
 
+/** How far a sprite may reach past the copy that draws it, in pixels. */
+const COPY_MARGIN = 2 * TILE_PIXELS
+
 const centre = (tile: number) => (tile + 0.5) * TILE_PIXELS
+
+/** Outline of the tile a tool would act on: allowed, refused. */
+const HIGHLIGHT = { ok: 0xffffff, refused: 0xf43f5e }
 
 /** Drawing order: terrain is 0. */
 const DEPTH = { structure: 1, resource: 2, animal: 3, selection: 4, human: 5, label: 6 }
@@ -54,7 +71,7 @@ interface CopyCamera {
 export class WorldScene extends Phaser.Scene {
   private readonly view: WorldView
   private readonly drawnStructures = new Set<string>()
-  /** The `n/max` label on each shelter's roof, by structure id (D-077). */
+  /** The `n/max` label on each shelter's roof, by structure id (D-079). */
   private readonly countLabels = new Map<string, Phaser.GameObjects.Image>()
   private countTick = -1
   private readonly resourceImages = new Map<string, Phaser.GameObjects.Image>()
@@ -69,7 +86,11 @@ export class WorldScene extends Phaser.Scene {
   private terrainLayer!: Phaser.GameObjects.GameObject
   private terrainTick = -1
   private selectionRing!: Phaser.GameObjects.Graphics
+  private tileHighlight!: Phaser.GameObjects.Rectangle
+  /** False once the pointer leaves the canvas, e.g. onto a panel. */
+  private hovering = false
   private readonly drag = new DragTracker()
+  private readonly wheel = new WheelSteps()
   /**
    * On a joined map (D-075) the main camera draws the terrain at the folded scroll and these
    * draw the copies beside it: further terrain cameras first, then one camera per copy for
@@ -96,9 +117,18 @@ export class WorldScene extends Phaser.Scene {
     this.selectionRing = this.track(this.add.graphics().setDepth(DEPTH.selection))
     this.selectionRing.lineStyle(2, 0xffffff)
     this.selectionRing.strokeCircle(0, 0, TILE_PIXELS * 0.7)
+    // Tracked like the ring, so on a joined map the copy cameras draw it and the terrain does not cover it.
+    this.tileHighlight = this.track(
+      this.add.rectangle(0, 0, TILE_PIXELS, TILE_PIXELS).setDepth(DEPTH.selection).setVisible(false),
+    )
     this.setUpCamera()
-    this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => this.drag.start(pointer.x, pointer.y))
+    this.input.on('gameout', () => (this.hovering = false))
+    this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+      this.hovering = true
+      this.drag.start(pointer.x, pointer.y)
+    })
     this.input.on('pointermove', (pointer: Phaser.Input.Pointer) => {
+      this.hovering = true
       if (!pointer.isDown) return
       const { dx, dy } = this.drag.move(pointer.x, pointer.y)
       if (this.drag.pastClick) this.view.setFollowing(false)
@@ -107,11 +137,14 @@ export class WorldScene extends Phaser.Scene {
       camera.scrollY -= dy / camera.zoom
     })
     this.input.on('pointerup', (pointer: Phaser.Input.Pointer) => {
-      // From the main camera: with copy cameras, `pointer.worldX` belongs to the top one.
-      const { x, y } = this.cameras.main.getWorldPoint(pointer.x, pointer.y)
-      if (this.drag.end()) this.selectNear(x, y)
+      if (this.drag.end()) this.click(this.pointerWorld(pointer))
     })
     this.input.on('pointerupoutside', () => this.drag.end())
+    this.input.on('wheel', (_pointer: unknown, _over: unknown, _deltaX: number, deltaY: number) => {
+      const step = this.wheel.step(deltaY, this.time.now)
+      if (step > 0) this.view.zoomIn()
+      if (step < 0) this.view.zoomOut()
+    })
   }
 
   private get wrap(): boolean {
@@ -131,6 +164,8 @@ export class WorldScene extends Phaser.Scene {
   private setUpCamera(): void {
     const camera = this.cameras.main
     const world = this.worldPixels
+    // Before `centerOn`: the bounds below depend on the zoom.
+    camera.setZoom(this.view.zoom())
     if (!this.wrap) camera.setBounds(0, 0, world.width, world.height)
     // Not the mean of all positions: with humans spread over the map that point can show nobody.
     const first = listHumans(this.view.world)[0]
@@ -177,7 +212,8 @@ export class WorldScene extends Phaser.Scene {
   /**
    * Folds the main camera's scroll back onto the map and lines every copy camera up beside it,
    * so the view scrolls on for ever and the seam never shows. A fold moves the scroll by a whole
-   * world length, which draws exactly the same picture.
+   * world length, which draws exactly the same picture. A copy the view does not reach is hidden:
+   * Phaser draws every sprite for every visible camera, seen or not.
    */
   private alignCopies(): void {
     if (this.objectCopies.length === 0) return
@@ -188,6 +224,10 @@ export class WorldScene extends Phaser.Scene {
     for (const { camera, dx, dy } of this.copies) {
       camera.setScroll(main.scrollX - dx * world.width, main.scrollY - dy * world.height)
       camera.setZoom(main.zoom)
+      camera.setVisible(
+        copyInView(dx, main.scrollX, main.width, main.zoom, world.width, COPY_MARGIN) &&
+          copyInView(dy, main.scrollY, main.height, main.zoom, world.height, COPY_MARGIN),
+      )
     }
   }
 
@@ -203,22 +243,59 @@ export class WorldScene extends Phaser.Scene {
     return { x: foldBefore(x, world.width), y: foldBefore(y, world.height) }
   }
 
-  /** Selects the human nearest to a world position, if one is within a tile. */
-  private selectNear(worldX: number, worldY: number): void {
+  /**
+   * The world position under a screen point, from the main camera: with copy cameras,
+   * `pointer.worldX` belongs to the top one. Not folded; `tileAt` and `selectNear` fold it.
+   */
+  private pointerWorld({ x, y }: { x: number; y: number }): { x: number; y: number } {
+    const point = this.cameras.main.getWorldPoint(x, y)
+    return { x: point.x, y: point.y }
+  }
+
+  /** With the select tool a human wins over the tile under it; other tools act on the tile. */
+  private click(point: { x: number; y: number }): void {
+    if (this.view.toolMode() === 'select' && this.selectNear(point.x, point.y)) return
+    const tile = tileAt(point.x, point.y, this.view.world.map, TILE_PIXELS)
+    if (tile) this.view.pickTile(tile)
+  }
+
+  /** Selects the human nearest to a world position, if one is within a tile. Says whether it did. */
+  private selectNear(worldX: number, worldY: number): boolean {
     const point = this.fold(worldX, worldY)
     // Hit areas of neighbours overlap, so take the nearest human.
     const offset = (human: Human) => wrappedDistance(point, this.drawnPosition(human), this.worldPixels, this.wrap)
     const nearest = listHumans(this.view.world).sort((a, b) => offset(a) - offset(b))[0]
-    if (nearest && offset(nearest) <= TILE_PIXELS) this.view.selectHuman(nearest.id)
+    if (!nearest || offset(nearest) > TILE_PIXELS) return false
+    this.view.selectHuman(nearest.id)
+    return true
+  }
+
+  /** Checked every frame: the world can change under a pointer that does not move. */
+  private drawTileHighlight(): void {
+    const tile = this.hoveredTile()
+    const ok = this.view.checkTile(tile)
+    this.tileHighlight.setVisible(tile !== null)
+    if (!tile) return
+    this.tileHighlight
+      .setPosition(centre(tile.x), centre(tile.y))
+      .setStrokeStyle(2, ok ? HIGHLIGHT.ok : HIGHLIGHT.refused)
+  }
+
+  private hoveredTile(): { x: number; y: number } | null {
+    if (!this.hovering || this.view.toolMode() === 'select') return null
+    const point = this.pointerWorld(this.input.activePointer)
+    return tileAt(point.x, point.y, this.view.world.map, TILE_PIXELS)
   }
 
   update(): void {
+    this.cameras.main.setZoom(this.view.zoom())
     this.updateTerrain()
     this.drawStructures()
     this.updateCounts()
     this.drawResources()
     this.drawAnimals()
     this.drawHumans()
+    this.drawTileHighlight()
     this.alignCopies()
   }
 

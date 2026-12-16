@@ -97,6 +97,7 @@ export function createWorld({ seed, sim = DEFAULT_CONFIG }: WorldConfig): WorldS
     spawnPoints,
     humans: {},
     nextId: 1,
+    creator: { records: [], nextSeq: 1, since: 0 },
   }
   const newId = (prefix: string) => `${prefix}-${world.nextId++}`
 
@@ -109,7 +110,7 @@ export function createWorld({ seed, sim = DEFAULT_CONFIG }: WorldConfig): WorldS
       pos: { x: base.x - half, y: base.y - half },
       size: config.shelterSize,
     }
-    // Solid (D-077): the cleared room round the shelter keeps its ring and entry tile grass.
+    // Solid (D-079): the cleared room round the shelter keeps its ring and entry tile grass.
     if (hasSolidShelters(config)) stampShelter(map, world.structures[shelterId])
   }
 

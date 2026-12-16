@@ -56,7 +56,7 @@ function homeRoute(input: DecisionInput): TilePos[] | null {
   const home = homeArea(input.memory, size, input.self.position)
   if (!home) return null
   if (distance(size, input.self.position, shelterCentre(home)) <= input.config.ai.roamRadius) return null
-  // A home shelter is walked to its door (D-077); a birthplace is one tile.
+  // A home shelter is walked to its door (D-079); a birthplace is one tile.
   return homeShelter(input.memory, size, input.self.position) ? enterRoute(input, home) : areaRoute(input, home)
 }
 

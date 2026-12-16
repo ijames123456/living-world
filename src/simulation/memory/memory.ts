@@ -133,7 +133,7 @@ export function homeShelter(memory: Memory, size: GridSize, from: TilePos): Plac
 
 /**
  * The area a human calls home: the home shelter, or the place it was born while it knows no
- * shelter (D-066). Null with neither. A birthplace remembered under a solid shelter (D-077) is
+ * shelter (D-066). Null with neither. A birthplace remembered under a solid shelter (D-079) is
  * replaced by the nearest remembered grass tile.
  */
 export function homeArea(memory: Memory, grid: GridSize, from: TilePos): { pos: TilePos; size: number } | null {
@@ -162,7 +162,7 @@ function nearestGrass(memory: Memory, grid: GridSize, pos: TilePos): TilePos | n
 }
 
 /**
- * Remembers every tile of a solid shelter as `structure` (D-077), the ones out of view too.
+ * Remembers every tile of a solid shelter as `structure` (D-079), the ones out of view too.
  * A shelter never straddles the seam of a joined map (D-075).
  */
 export function rememberShelterTiles(memory: Memory, grid: GridSize, { pos, size }: { pos: TilePos; size: number }): void {
@@ -193,7 +193,7 @@ function observeTiles(memory: Memory, tiles: Percepts['tiles']): boolean {
 }
 
 /**
- * Writes the shelters in view. Returns one discovery for each new one. With `solid` (D-077)
+ * Writes the shelters in view. Returns one discovery for each new one. With `solid` (D-079)
  * every tile of each shelter is remembered as `structure`.
  */
 function observeShelters(
@@ -238,7 +238,7 @@ function observeHumans(memory: Memory, humans: Percepts['humans'], tick: number)
 /**
  * Writes what was seen into memory and returns what is new to this human:
  * discoveries, and the ids of humans seen for the first time. `solid` is the map's size when
- * shelters are solid (D-077), so that their unseen tiles are remembered too.
+ * shelters are solid (D-079), so that their unseen tiles are remembered too.
  */
 export function observe(
   memory: Memory,

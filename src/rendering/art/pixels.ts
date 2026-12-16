@@ -196,7 +196,7 @@ const GLYPHS: Readonly<Record<string, PixelGrid>> = {
   '/': ['..e', '..e', '.e.', 'e..', 'e..'],
 }
 
-/** The `inside/capacity` label of a shelter (D-077): light digits on a dark plate. */
+/** The `inside/capacity` label of a shelter (D-079): light digits on a dark plate. */
 export function countGrid(inside: number, capacity: number): PixelGrid {
   const glyphs = [...`${inside}/${capacity}`].map((key) => GLYPHS[key]!)
   const rows = Array.from({ length: 5 }, (_, y) => `o${glyphs.map((glyph) => glyph[y]!.replaceAll('.', 'o')).join('o')}o`)

@@ -66,7 +66,7 @@ export interface SiteSearch {
   size: number
   /** Most tiles from a site centre to its nearest anchor centre. */
   radius: number
-  /** A further rule a site must pass, such as the ring of a solid shelter (D-077). */
+  /** A further rule a site must pass, such as the ring of a solid shelter (D-079). */
   fits?: (area: Area) => boolean
 }
 

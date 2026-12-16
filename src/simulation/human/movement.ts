@@ -4,7 +4,7 @@ import { idle } from './activity'
 
 /**
  * Walks along the current path by one tick's worth of movement. With `walls` (solid shelters,
- * D-077) a step onto a tile that is not grass is not taken: the path was planned from memory
+ * D-079) a step onto a tile that is not grass is not taken: the path was planned from memory
  * that is out of date, so the human stops and goes idle, with no event.
  */
 export function move(human: Human, tilesPerTick: number, walls?: { map: TileMap; tick: number }): void {

@@ -72,7 +72,7 @@ function runHash(seed: number, ticks: number): string {
   for (let i = 0; i < ticks; i++) tick(world)
   return hash(
     JSON.stringify(world, (key, value: unknown) =>
-      V2_KEYS.has(key) || WOOD_KEYS.has(key) || TRAIT_KEYS.has(key) || isTree(value) ? undefined : value,
+      key === 'creator' || V2_KEYS.has(key) || WOOD_KEYS.has(key) || TRAIT_KEYS.has(key) || isTree(value) ? undefined : value,
     ),
   )
 }
@@ -82,15 +82,18 @@ function defaultRunHash(seed: number, ticks: number): string {
   const world = createWorld({ seed })
   for (let i = 0; i < ticks; i++) tick(world)
   return hash(
-    JSON.stringify(world, (key, value: unknown) => (WOOD_KEYS.has(key) || TRAIT_KEYS.has(key) || isTree(value) ? undefined : value)),
+    JSON.stringify(world, (key, value: unknown) => (key === 'creator' || WOOD_KEYS.has(key) || TRAIT_KEYS.has(key) || isTree(value) ? undefined : value)),
   )
 }
 
-/** A New Game world, whose edges join (D-075): nothing is left out. */
+/**
+ * A New Game world, whose edges join (D-075). Only the Creator log (D-078) is left out, so the
+ * hash also proves that commands change nothing in a run that has none.
+ */
 function joinedRunHash(seed: number, ticks: number): string {
   const world = createWorld({ seed, sim: toSimConfig(normalizeOptions({ seed })) })
   for (let i = 0; i < ticks; i++) tick(world)
-  return hash(JSON.stringify(world))
+  return hash(JSON.stringify(world, (key, value: unknown) => (key === 'creator' ? undefined : value)))
 }
 
 describe('golden run', () => {

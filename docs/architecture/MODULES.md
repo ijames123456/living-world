@@ -19,7 +19,9 @@ What each module does in V1. The design and the reasons are in `ARCHITECTURE.md`
 | `engine/systems/animals.ts`, `world/animals.ts` | Deer: placement and wandering, own random stream; off unless `config.animals.enabled` (D-067). |
 | `ai/hunt.ts`, `world/hunting.ts` | Deciding to hunt, and taking a deer in the action phase (D-071). |
 | `engine/createWorld.ts` | Builds a world from a seed: map, resources, structures, humans. Wood lives in the `tree` terrain tiles (D-073), so there are no wood resources. With `startingShelter` false there is no shelter, the map centre is the base and humans spawn anywhere (D-063). |
-| `engine/tick.ts` | `tick(state)` runs the systems below in a fixed order and returns events. |
+| `engine/tick.ts` | `tick(state, commands?)` applies commands, runs the systems below in a fixed order and returns events. |
+| `engine/commands.ts` | `validateCommand` and `applyCommands`: the only way the world is changed from outside; records each applied command in `world.creator` (V2.1, D-078). |
+| `world/base.ts` | The base tile and the cached region reachable from it, where position commands are accepted; dropped when a tree is felled. |
 | `engine/systems/needs.ts` | Drains needs; sets critical status and the starving penalty (D-008). |
 | `engine/systems/perception.ts` | Runs `perceive` for each human. |
 | `engine/systems/memory.ts` | Writes percepts into memory. |
@@ -49,22 +51,24 @@ What each module does in V1. The design and the reasons are in `ARCHITECTURE.md`
 
 | File | Role |
 |---|---|
-| `scenes/WorldScene.ts` | One Phaser scene: terrain as a tilemap layer built once, with felled trees redrawn as grass once per tick (`changedTreeTiles`, D-073), bush, shelter and human sprites, draggable camera, click to select, camera follow. With hard edges the camera stays inside the map. On a joined map (D-075) it has no bounds: its scroll is folded back onto the map every frame and extra cameras draw the copies beside it (terrain cameras first, then object cameras, so no copy's terrain covers a sprite). Reads snapshots only. |
-| `scenes/wrapView.ts` | Pure maths for a joined map (D-075): folding, the short way round for interpolation and facing, how many copies a view needs, click distance. |
+| `scenes/WorldScene.ts` | One Phaser scene: terrain as a tilemap layer built once, with felled trees redrawn as grass once per tick (`changedTreeTiles`, D-073), bush, shelter and human sprites, draggable camera, click to select or to use the active Creator tool, tile highlight, camera follow. With hard edges the camera stays inside the map. On a joined map (D-075) it has no bounds: its scroll is folded back onto the map every frame and extra cameras draw the copies beside it (terrain cameras first, then object cameras, so no copy's terrain covers a sprite; the selection ring and the tile highlight are drawn by the object cameras). Copy cameras the view does not reach are hidden. Zoom is a whole level, 1 to 4 (D-078). Clicks and the highlight take the pointer from the main camera. Reads snapshots and calls the `WorldView` store methods. |
+| `scenes/wrapView.ts` | Pure maths for a joined map (D-075): folding, the short way round for interpolation and facing, how many copies a view needs and which of them it reaches, click distance. |
 | `scenes/DragTracker.ts` | Tells a drag from a click. |
+| `scenes/WheelSteps.ts` | Turns mouse wheel events into single zoom steps (D-077). |
+| `scenes/tileAt.ts` | World coordinates to tile position: null outside a map with hard edges, folded back onto a joined map (D-075). |
 | `art/pixels.ts` | Pixel grids drawn in code: water, rock, berries, stump and humans. |
 | `art/sprites.ts` | Which tile or frame to show; `changedTreeTiles` finds tree tiles felled since the last call (D-073). |
 | `art/textures.ts` | Builds the tile atlas and each human's walk sheet. |
 
 ## `src/ui`
 
-React panels: `HumanInspector`, `WorldStatus`, `EventLog`, `TimeControls`, `SideRail` (icon buttons that open one panel at a time), plus `labels.ts` (names for display) and `time.ts` (tick to clock text). They read snapshots and call store setters; they never change the world.
+React panels: `HumanInspector`, `CreatorPanel` (tools, refusal reason, bush, need and trait editors), `WorldStatus`, `EventLog`, `TimeControls`, `ZoomControls`, `SideRail` (icon buttons that open one panel at a time; the Creator panel is one of them, and the tool returns to select whenever another panel or none is open), plus `labels.ts` (names for display) and `time.ts` (tick to clock text). They read snapshots and call store methods; a change to the world goes only through a Creator command.
 
 ## `src/app`
 
 | File | Role |
 |---|---|
 | `main.tsx`, `App.tsx` | Page, panel layout, Phaser start, autosave timer. |
-| `store.ts` | `SimulationStore`: owns `WorldState`, clock, event buffer (200), selection, follow and speed; React reads it through `useSyncExternalStore`. |
+| `store.ts` | `SimulationStore`: owns `WorldState`, clock, event buffer (200), selection, follow, speed, Creator tool mode and `issue`/`check`; React reads it through `useSyncExternalStore`. |
 | `SimulationClock.ts` | Real time to ticks; pause, 1× to 32×, burst cap, `alpha` for interpolation. |
 | `saveGame.ts` | Save and load of `WorldState` in `localStorage` (D-050). |

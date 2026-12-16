@@ -63,7 +63,7 @@ export interface SimConfig {
   /** Most humans resting inside one shelter at a time (T-030b). */
   shelterCapacity: number
   /**
-   * Shelters are solid with a south door (D-077): their tiles are `structure`, and a human gets
+   * Shelters are solid with a south door (D-079): their tiles are `structure`, and a human gets
    * in only from the tile outside the door. Absent means false, as in `DEFAULT_CONFIG` and older
    * saves.
    */
@@ -349,7 +349,7 @@ export function hasStartingShelter(config: SimConfig): boolean {
   return config.startingShelter !== false
 }
 
-/** True only when the config turns solid shelters on (D-077). */
+/** True only when the config turns solid shelters on (D-079). */
 export function hasSolidShelters(config: SimConfig): boolean {
   return config.solidShelters === true
 }

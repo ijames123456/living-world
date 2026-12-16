@@ -11,7 +11,7 @@ export interface WorldSummary {
   foodCapacity: number
   /** Bushes with `amount === 0`. */
   emptyBushes: number
-  /** Every shelter with who rests inside, in id order (D-077). */
+  /** Every shelter with who rests inside, in id order (D-079). */
   shelters: (Occupancy & { id: string })[]
 }
 

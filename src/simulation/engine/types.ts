@@ -6,7 +6,7 @@ import type { SimConfig } from './config'
 
 /**
  * Only grass is passable. A `tree` tile holds wood: a human beside it chops it, and the last
- * wood turns it into grass for good (D-073). `structure` is a tile under a solid shelter (D-077,
+ * wood turns it into grass for good (D-073). `structure` is a tile under a solid shelter (D-079,
  * `config.solidShelters`); it never appears while that flag is off.
  */
 export type Tile = 'grass' | 'tree' | 'rock' | 'water' | 'structure'
@@ -124,10 +124,57 @@ export type SimEvent = { tick: number; actors: string[] } & (
   | { type: 'human.shared_food'; data: Record<string, never> }
   /** [builder]. A new shelter was finished (T-030b). */
   | { type: 'structure.built'; data: { structureId: string; pos: TilePos } }
+  // Creator events (V2.1, D-078). For the Creator's log only: inhabitants never read events.
+  /** No actors. */
+  | { type: 'creator.food_placed'; data: { resourceId: string; pos: TilePos; amount: number } }
+  /** No actors. */
+  | { type: 'creator.food_set'; data: { resourceId: string; from: number; to: number } }
+  /** [human]. */
+  | { type: 'creator.human_moved'; data: { from: TilePos; to: TilePos } }
+  /** [human]. */
+  | { type: 'creator.need_set'; data: { need: NeedKind; from: number; to: number } }
+  /** [human]. */
+  | { type: 'creator.trait_set'; data: { trait: keyof Traits; from: number; to: number } }
 )
 
-/** Outside influence on the world. V1 has none: the Creator only observes. */
-export type Command = never // NOSONAR S6564: named extension point that docs and V2 commands build on
+/** Outside influence on the world (V2.1, D-078). Applied only between two ticks. */
+export type Command =
+  | { type: 'place_food'; pos: TilePos; amount: number }
+  | { type: 'set_food'; resourceId: string; amount: number }
+  | { type: 'move_human'; humanId: string; pos: TilePos }
+  | { type: 'set_need'; humanId: string; need: NeedKind; value: number }
+  | { type: 'set_trait'; humanId: string; trait: keyof Traits; value: number }
+
+/** Why a command is rejected. */
+export type CommandError =
+  | 'unknown_command'
+  | 'out_of_map'
+  | 'not_grass'
+  | 'outside_base'
+  | 'in_shelter'
+  | 'occupied'
+  | 'unknown_resource'
+  | 'not_food'
+  | 'unknown_human'
+  | 'unknown_need'
+  | 'unknown_trait'
+  | 'out_of_range'
+
+/** One applied command. `tick` = ticks completed when it was applied. */
+export interface CreatorRecord {
+  seq: number
+  tick: number
+  command: Command
+}
+
+export interface CreatorLog {
+  /** Applied commands, oldest first. */
+  records: CreatorRecord[]
+  /** Next `seq`. */
+  nextSeq: number
+  /** Tick the log started: 0 for new worlds. Replay needs 0. */
+  since: number
+}
 
 export interface TickResult {
   events: SimEvent[]
@@ -161,6 +208,7 @@ export interface WorldState {
    * (D-073). Sparse: a tree not listed holds `config.woodPerTree`. Absent until the first chop.
    */
   treeWood?: Record<string, number>
+  creator: CreatorLog
 }
 
 export type { Activity } from '../human/activity'
