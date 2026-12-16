@@ -383,6 +383,40 @@ describe('saveGame', () => {
     expect(await importWorld(new Blob(['plain text']))).toBeNull()
   })
 
+  it.each([1, 3, 6, 10, 11])('gives a schema %i save an empty Creator log that starts at the load tick (D-074)', (schema) => {
+    const world = createWorld({ seed: 6 })
+    for (let i = 0; i < 100; i++) tick(world)
+    const old = structuredClone(world) as Partial<WorldState>
+    delete old.creator
+
+    const loaded = restoreWorld({ schema, world: old })!
+    expect(loaded.creator).toEqual({ records: [], nextSeq: 1, since: 100 })
+    for (let i = 0; i < 3; i++) expect(tick(loaded).events).toEqual(tick(world).events)
+  })
+
+  it('keeps the Creator log through a save and load (D-074)', async () => {
+    const store = fakeStore()
+    const world = createWorld({ seed: 6 })
+    const humanId = Object.keys(world.humans)[0]!
+    tick(world, [{ type: 'set_need', humanId, need: 'thirst', value: 40 }])
+    expect(world.creator.records).toHaveLength(1)
+    expect(await saveWorld(store, world)).toBe(true)
+    const loaded = (await loadWorld(store))!
+    expect(loaded).toEqual(world)
+    expect(loaded.creator.since).toBe(0)
+  })
+
+  it.each([
+    ['missing', undefined],
+    ['not an object', 'log'],
+    ['without records', { nextSeq: 1, since: 0 }],
+    ['with a text nextSeq', { records: [], nextSeq: '1', since: 0 }],
+    ['without since', { records: [], nextSeq: 1 }],
+  ])('drops a schema 12 save whose Creator log is %s (D-074)', (_, creator) => {
+    const world = createWorld({ seed: 6 })
+    expect(restoreWorld({ schema: SAVE_SCHEMA, world: { ...world, creator } })).toBeNull()
+  })
+
   describe('migrating the old localStorage save', () => {
     function legacyStorage(initial: string | null): LegacyStorage & { value: string | null } {
       const storage = {
