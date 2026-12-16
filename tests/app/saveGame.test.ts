@@ -458,3 +458,35 @@ describe('joined map in saves (D-075)', () => {
     expect(restoreWorld({ schema: SAVE_SCHEMA, world: bad })).toBeNull()
   })
 })
+
+describe('solid shelters in saves (D-077)', () => {
+  it('loads a schema 12 save with shelters not solid: no flag, no structure tiles', async () => {
+    const store = fakeStore()
+    const world = createWorld({ seed: 9 })
+    for (let i = 0; i < 50; i++) tick(world)
+    store.data.set(SAVE_RECORD, { schema: 12, world: structuredClone(world) })
+    const loaded = (await loadWorld(store))!
+    expect(loaded.config.solidShelters).toBeUndefined()
+    expect(loaded.map.tiles).not.toContain('structure')
+    expect(loaded).toEqual(world)
+    for (let i = 0; i < 50; i++) expect(tick(loaded).events).toEqual(tick(world).events)
+  })
+
+  it('keeps solid shelters through a save and load', async () => {
+    const store = fakeStore()
+    const world = createWorld({ seed: 4, sim: { ...structuredClone(DEFAULT_CONFIG), solidShelters: true } })
+    expect(world.map.tiles).toContain('structure')
+    for (let i = 0; i < 50; i++) tick(world)
+    expect(await saveWorld(store, world)).toBe(true)
+    const loaded = (await loadWorld(store))!
+    expect(loaded.config.solidShelters).toBe(true)
+    expect(loaded).toEqual(world)
+    for (let i = 0; i < 50; i++) expect(tick(loaded).events).toEqual(tick(world).events)
+  })
+
+  it('drops a save whose solidShelters is not a boolean', () => {
+    const bad = structuredClone(createWorld({ seed: 9 })) as unknown as { config: Record<string, unknown> }
+    bad.config.solidShelters = 'yes'
+    expect(restoreWorld({ schema: SAVE_SCHEMA, world: bad })).toBeNull()
+  })
+})

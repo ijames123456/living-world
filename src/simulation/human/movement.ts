@@ -1,11 +1,22 @@
-import type { Human } from '../engine/types'
+import { toIndex } from '../../shared/utils/grid'
+import type { Human, TileMap } from '../engine/types'
+import { idle } from './activity'
 
-/** Walks along the current path by one tick's worth of movement. */
-export function move(human: Human, tilesPerTick: number): void {
+/**
+ * Walks along the current path by one tick's worth of movement. With `walls` (solid shelters,
+ * D-077) a step onto a tile that is not grass is not taken: the path was planned from memory
+ * that is out of date, so the human stops and goes idle, with no event.
+ */
+export function move(human: Human, tilesPerTick: number, walls?: { map: TileMap; tick: number }): void {
   const { activity, status } = human
   if (activity.path.length === 0) return
   activity.moveProgress += tilesPerTick * status.speedMultiplier
   while (activity.moveProgress >= 1 && activity.path.length > 0) {
+    const next = activity.path[0]!
+    if (walls && walls.map.tiles[toIndex(walls.map, next)] !== 'grass') {
+      human.activity = idle(walls.tick)
+      return
+    }
     human.position = activity.path.shift()!
     activity.moveProgress -= 1
   }

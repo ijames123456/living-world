@@ -5,6 +5,8 @@ import type { Activity } from '../human/activity'
 import type { HeardFact, Place } from '../memory/memory'
 import type { DecisionInput } from './decide'
 import { effectiveConfidence } from '../memory/heard'
+import { hasSolidShelters } from '../engine/config'
+import { entryOf, ringFits } from '../world/shelters'
 import { blockArea, buildSites } from '../world/structures'
 import { besideTile, chooseExplorePath, isFrontier, type Lure } from './explore'
 import { createSearchBuffers, findRoute, firstGoal, pathTo, searchMatching, type Search } from './search'
@@ -106,6 +108,20 @@ export function areaRoute(
   })
 }
 
+/**
+ * Shortest route over remembered grass into a shelter (or a build site): to the tile outside
+ * its door when shelters are solid (D-077), otherwise onto any of its tiles. Null when the
+ * entry tile is off a map with hard edges or cannot be reached.
+ */
+export function enterRoute(input: DecisionInput, area: { pos: TilePos; size: number }): TilePos[] | null {
+  if (!hasSolidShelters(input.config)) return areaRoute(input, area)
+  const size = mapSize(input)
+  const entry = entryOf(size, area)
+  if (!entry) return null
+  const goal = toIndex(size, entry)
+  return routeTo(input, (index) => index === goal)
+}
+
 export function begin(
   { self, tick }: DecisionInput,
   kind: Activity['kind'],
@@ -187,7 +203,7 @@ export function believedFull(place: Place, { tick, config }: DecisionInput): boo
 
 /** Route into a remembered shelter, or null if it is unreachable or too far to walk tired. */
 function shelterRoute(input: DecisionInput, place: Place): TilePos[] | null {
-  const path = areaRoute(input, { pos: place.pos, size: place.size! })
+  const path = enterRoute(input, { pos: place.pos, size: place.size! })
   return path && path.length - 1 <= input.config.ai.maxShelterSteps ? path : null
 }
 
@@ -249,10 +265,15 @@ export function buildPlan(input: DecisionInput, anchors: readonly TilePos[]): Ac
   if (self.inventory.wood < config.actions.buildWoodCost) return gatherWoodPlan(input)
   const size = mapSize(input)
   const blocked = new Set<number>()
+  const bushes = new Set<number>()
   for (const place of Object.values(memory.places)) {
     if (place.kind === 'shelter') blockArea(blocked, size, { pos: place.pos, size: place.size! }, 1)
-    else blocked.add(toIndex(size, place.pos))
+    else {
+      blocked.add(toIndex(size, place.pos))
+      bushes.add(toIndex(size, place.pos))
+    }
   }
+  const solid = hasSolidShelters(config)
   const failed = memory.blockedSites ?? []
   // One complete search knows every reachable tile, so a site that cannot be reached is
   // skipped by a lookup. No cap on candidates: a cap would let unreachable sites hide
@@ -265,18 +286,30 @@ export function buildPlan(input: DecisionInput, anchors: readonly TilePos[]): Ac
       anchors: near,
       size: config.shelterSize,
       radius: config.ai.buildSiteRadius,
+      // A solid shelter needs a ring of remembered grass and a door free of bushes (D-077).
+      ...(solid ? { fits: (area) => ringFits(size, memory.tiles, bushes, area) } : {}),
     }).find(
       (pos) =>
         !failed.some((f) => f.x === pos.x && f.y === pos.y) &&
-        areaReached(size, search, { pos, size: config.shelterSize }),
+        siteReached(size, search, { pos, size: config.shelterSize }, solid),
     )
   // A human that knows no shelter is anchored at its birthplace; with no site there that it
   // can use, it builds where it stands (D-066).
   const fromBirthplace = memory.origin !== undefined && !knowsShelter(input)
   const site = siteNear(anchors) ?? (fromBirthplace ? siteNear([self.position]) : undefined)
   if (!site) return null
-  const path = areaRoute(input, { pos: site, size: config.shelterSize })
+  const path = enterRoute(input, { pos: site, size: config.shelterSize })
   return path && { ...begin(input, 'build', path), target: site }
+}
+
+/**
+ * Whether a complete search reached the site: its entry tile when shelters are solid (D-077),
+ * otherwise any of its tiles. Same answer as `enterRoute` to it.
+ */
+function siteReached(grid: GridSize, search: Search, area: { pos: TilePos; size: number }, solid: boolean): boolean {
+  if (!solid) return areaReached(grid, search, area)
+  const entry = entryOf(grid, area)
+  return entry !== null && search.steps[toIndex(grid, entry)]! >= 0
 }
 
 /** Whether a complete search reached any tile of the square `area`. Same answer as a route to it. */

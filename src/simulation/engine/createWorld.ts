@@ -14,8 +14,9 @@ import {
 } from '../world/structures'
 import { clearArea, generateTerrain } from '../world/terrain'
 import { placeAnimals } from '../world/animals'
+import { stampShelter } from '../world/shelters'
 import { ensureReachable, reachableFrom } from '../world/validate'
-import { DEFAULT_CONFIG, hasStartingShelter, validateConfig, type SimConfig } from './config'
+import { DEFAULT_CONFIG, hasSolidShelters, hasStartingShelter, validateConfig, type SimConfig } from './config'
 import type { TileMap, WorldState } from './types'
 
 export interface WorldConfig {
@@ -108,6 +109,8 @@ export function createWorld({ seed, sim = DEFAULT_CONFIG }: WorldConfig): WorldS
       pos: { x: base.x - half, y: base.y - half },
       size: config.shelterSize,
     }
+    // Solid (D-077): the cleared room round the shelter keeps its ring and entry tile grass.
+    if (hasSolidShelters(config)) stampShelter(map, world.structures[shelterId])
   }
 
   lakes.forEach((lake, i) => {

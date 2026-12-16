@@ -1,19 +1,22 @@
-import { neighbors4, toIndex, type TilePos } from '../../../shared/utils/grid'
+import { distance, neighbors4, toIndex, type TilePos } from '../../../shared/utils/grid'
 import { idle } from '../../human/activity'
 import { move } from '../../human/movement'
-import { remember, rememberBuildFailure } from '../../memory/memory'
-import { listHumans } from '../../selectors'
+import { remember, rememberBuildFailure, rememberShelterTiles } from '../../memory/memory'
+import { listAnimals, listHumans } from '../../selectors'
 import { advanceConversation, advanceSocialize, endLongChase } from '../../social/conversation'
 import { advanceShare } from '../../social/sharing'
 import { advanceHunt } from '../../world/hunting'
-import { occupantsOf } from '../../world/shelters'
+import { entryOf, occupantsOf, ringFits, ringOf, shelterEnteredFrom, stampShelter } from '../../world/shelters'
 import { blockArea, contains, siteFits } from '../../world/structures'
 import { chopTree, woodLeft } from '../../world/trees'
+import { hasSolidShelters } from '../config'
 import { wasDeclined } from './answers'
 import type { Human, SimEvent, Structure, WorldState } from '../types'
 
 /** Advances each activity one tick. This is where world truth decides what works. */
 export function actionSystem(world: WorldState, events: SimEvent[]): void {
+  // Solid shelters (D-077): a step is checked against the map.
+  const walls = hasSolidShelters(world.config) ? { map: world.map, tick: world.tick } : undefined
   for (const human of listHumans(world)) {
     if (gathering(human) && seenEmpty(human)) {
       giveUp(world, human, events)
@@ -22,7 +25,7 @@ export function actionSystem(world: WorldState, events: SimEvent[]): void {
     } else if (endLongChase(world, human) || endLongHunt(world, human)) {
       continue
     } else if (human.activity.path.length > 0) {
-      move(human, world.config.tilesPerTick)
+      move(human, world.config.tilesPerTick, walls)
     } else {
       work(world, human, events)
     }
@@ -227,7 +230,11 @@ function structureAt(world: WorldState, tile: TilePos): Structure | null {
  */
 function enterShelter(world: WorldState, human: Human): boolean {
   const { activity, memory } = human
-  const shelter = structureAt(world, human.position)
+  // A solid shelter is entered only from the tile outside its door, and the human stays on that
+  // tile while inside (D-077).
+  const shelter = hasSolidShelters(world.config)
+    ? shelterEnteredFrom(world, human.position)
+    : structureAt(world, human.position)
   if (shelter && occupantsOf(world, shelter.id, human) < world.config.shelterCapacity) {
     activity.targetId = shelter.id
     return true
@@ -247,20 +254,32 @@ function enterShelter(world: WorldState, human: Human): boolean {
 /**
  * Whether a shelter can be built on `site` now (T-030b): the world has fewer than
  * `maxShelters`, the builder carries the wood and stands on the site, and every site tile is
- * grass clear of other structures (with a one-tile gap) and bushes.
+ * grass clear of other structures (with a one-tile gap) and bushes. A solid shelter (D-077) is
+ * built from its entry tile, and its ring must be grass with no bush on the entry tile.
  */
 function canBuild(world: WorldState, human: Human, site: TilePos): boolean {
   const { config, map } = world
   const area = { pos: site, size: config.shelterSize }
   const structures = Object.values(world.structures)
   if (structures.length >= config.maxShelters) return false
-  if (human.inventory.wood < config.actions.buildWoodCost || !contains(area, human.position)) return false
+  if (human.inventory.wood < config.actions.buildWoodCost || !atWorkTile(world, human, area)) return false
   const blocked = new Set<number>()
   for (const structure of structures) blockArea(blocked, map, structure, 1)
+  const bushes = new Set<number>()
   for (const resource of Object.values(world.resources)) {
-    if (resource.kind === 'food' && contains(area, resource.pos)) return false
+    if (resource.kind !== 'food') continue
+    if (contains(area, resource.pos)) return false
+    bushes.add(toIndex(map, resource.pos))
   }
-  return siteFits(map, map.tiles, blocked, area)
+  if (!siteFits(map, map.tiles, blocked, area)) return false
+  return !hasSolidShelters(config) || ringFits(map, map.tiles, bushes, area)
+}
+
+/** The builder stands on the site, or on its entry tile when shelters are solid (D-077). */
+function atWorkTile(world: WorldState, human: Human, area: Pick<Structure, 'pos' | 'size'>): boolean {
+  if (!hasSolidShelters(world.config)) return contains(area, human.position)
+  const entry = entryOf(world.map, area)
+  return entry?.x === human.position.x && entry.y === human.position.y
 }
 
 /**
@@ -283,8 +302,58 @@ function workBuild(world: WorldState, human: Human, events: SimEvent[]): void {
   inventory.wood -= config.actions.buildWoodCost
   const id = `shelter-${world.nextId++}`
   const pos = { ...site }
-  world.structures[id] = { id, kind: 'shelter', pos, size: config.shelterSize }
+  const shelter: Structure = { id, kind: 'shelter', pos, size: config.shelterSize }
+  world.structures[id] = shelter
   memory.places[id] = { kind: 'shelter', pos: { ...pos }, size: config.shelterSize, lastSeenTick: tick }
+  if (hasSolidShelters(config)) raiseWalls(world, human, shelter)
   events.push({ tick, type: 'structure.built', actors: [human.id], data: { structureId: id, pos: { ...pos } } })
   human.activity = idle(tick)
+}
+
+/**
+ * Makes a finished shelter solid (D-077): its tiles become `structure` on the map and in the
+ * builder's memory, and every human and deer standing on it is moved off.
+ */
+function raiseWalls(world: WorldState, builder: Human, shelter: Structure): void {
+  stampShelter(world.map, shelter)
+  rememberShelterTiles(builder.memory, world.map, shelter)
+  moveOffFootprint(world, shelter)
+}
+
+/**
+ * Moves humans, then deer, each in id order, from the shelter's tiles to the nearest ring tile
+ * not yet taken, ties in ring order; the entry tile is used last. A human that was walking stops
+ * and decides again; one that was working on the spot goes on. Building needs a ring of grass,
+ * so every ring tile is grass and on the map.
+ */
+function moveOffFootprint(world: WorldState, shelter: Structure): void {
+  const { map, tick } = world
+  const entry = entryOf(map, shelter)
+  const ring = ringOf(map, shelter).filter((tile): tile is TilePos => tile !== null)
+  const doorLast = [
+    ...ring.filter((tile) => tile.x !== entry?.x || tile.y !== entry.y),
+    ...ring.filter((tile) => tile.x === entry?.x && tile.y === entry.y),
+  ]
+  const taken = new Set<number>()
+  for (const human of listHumans(world)) taken.add(toIndex(map, human.position))
+  for (const animal of listAnimals(world)) taken.add(toIndex(map, animal.pos))
+  const place = (from: TilePos): TilePos => {
+    const free = doorLast.filter((tile) => !taken.has(toIndex(map, tile)))
+    const options = free.length > 0 ? free : doorLast
+    // Strictly nearer wins, so a tie keeps the earlier tile.
+    const to = options.reduce(
+      (best, tile) => (distance(map, from, tile) < distance(map, from, best) ? tile : best),
+      options[0]!,
+    )
+    taken.add(toIndex(map, to))
+    return { ...to }
+  }
+  for (const human of listHumans(world)) {
+    if (!contains(shelter, human.position)) continue
+    human.position = place(human.position)
+    if (human.activity.path.length > 0) human.activity = idle(tick)
+  }
+  for (const animal of listAnimals(world)) {
+    if (contains(shelter, animal.pos)) animal.pos = place(animal.pos)
+  }
 }

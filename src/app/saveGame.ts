@@ -14,7 +14,7 @@ export const LEGACY_SAVE_KEY = 'living-world:save:v1'
  * removed or renamed). Older saves are then dropped instead of crashing the page, unless
  * `OLDEST_UPGRADABLE_SCHEMA` covers them and `restoreWorld` upgrades them.
  */
-export const SAVE_SCHEMA = 12
+export const SAVE_SCHEMA = 13
 
 /**
  * Schemas 1 to 10 are upgraded, not dropped: 1 has no `Memory.heard` (V2, D-053); 2 may hold a
@@ -31,7 +31,10 @@ export const SAVE_SCHEMA = 12
  * replaces the wood trees with choppable `tree` tiles: see `upgradeToChoppableTrees`. Older
  * code drops a schema 11 save (one-way). Schema 12 (D-075) adds `config.wrap` and `map.wrap`:
  * an older save gets the config default (false), and the map always takes the config's value,
- * so an older world keeps its hard edges. Older code drops a schema 12 save (one-way).
+ * so an older world keeps its hard edges. Older code drops a schema 12 save (one-way). Schema 13
+ * (D-077) adds the optional `config.solidShelters` and the `structure` tile: an older save has
+ * neither, which means shelters are not solid, so it needs nothing. Older code drops a schema 13
+ * save (one-way).
  */
 const OLDEST_UPGRADABLE_SCHEMA = 1
 

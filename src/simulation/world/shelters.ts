@@ -1,6 +1,7 @@
 /** Shelter geometry and who is inside (D-077). All derived; nothing here is saved. */
-import { wrapPos, type GridSize, type TilePos } from '../../shared/utils/grid'
-import type { Human, Structure, WorldState } from '../engine/types'
+import { toIndex, wrapPos, type GridSize, type TilePos } from '../../shared/utils/grid'
+import type { Human, Structure, Tile, TileMap, WorldState } from '../engine/types'
+import { blockArea } from './structures'
 
 type Area = Pick<Structure, 'pos' | 'size'>
 
@@ -26,4 +27,57 @@ export function occupantsOf(world: WorldState, shelterId: string, self?: Human):
     if (other !== self && kind === 'rest' && workTicks > 0 && targetId === shelterId) count++
   }
   return count
+}
+
+/**
+ * The one-tile ring round `area`, row by row from the top-left, folded across joined edges
+ * (D-075); null where a tile is off a map with hard edges. The entry tile is one of them.
+ */
+export function ringOf(grid: GridSize, { pos, size }: Area): (TilePos | null)[] {
+  const ring: (TilePos | null)[] = []
+  for (let y = pos.y - 1; y <= pos.y + size; y++) {
+    for (let x = pos.x - 1; x <= pos.x + size; x++) {
+      const inside = x >= pos.x && y >= pos.y && x < pos.x + size && y < pos.y + size
+      if (!inside) ring.push(wrapPos(grid, { x, y }))
+    }
+  }
+  return ring
+}
+
+/**
+ * The extra rule for a solid shelter's site (D-077): every ring tile is on the map and `grass`
+ * in `tiles`, and the entry tile is not in `bushes`, so the door can always be reached.
+ */
+export function ringFits(
+  grid: GridSize,
+  tiles: readonly (Tile | null)[],
+  bushes: ReadonlySet<number>,
+  area: Area,
+): boolean {
+  for (const tile of ringOf(grid, area)) {
+    if (!tile || tiles[toIndex(grid, tile)] !== 'grass') return false
+  }
+  const entry = entryOf(grid, area)
+  return entry !== null && !bushes.has(toIndex(grid, entry))
+}
+
+/** Map indexes of the shelter's own tiles. A shelter never straddles the seam (D-075). */
+export function footprintOf(grid: GridSize, area: Area): number[] {
+  const tiles = new Set<number>()
+  blockArea(tiles, grid, area, 0)
+  return [...tiles]
+}
+
+/** Makes the shelter's tiles `structure` on the map, so nobody walks through it (D-077). */
+export function stampShelter(map: TileMap, area: Area): void {
+  for (const index of footprintOf(map, area)) map.tiles[index] = 'structure'
+}
+
+/** The shelter whose entry tile is `tile`, if any. Two shelters never share one (D-077). */
+export function shelterEnteredFrom(world: WorldState, tile: TilePos): Structure | null {
+  for (const structure of Object.values(world.structures)) {
+    const entry = entryOf(world.map, structure)
+    if (entry?.x === tile.x && entry.y === tile.y) return structure
+  }
+  return null
 }

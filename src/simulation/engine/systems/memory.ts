@@ -2,6 +2,7 @@ import { resolveHeard } from '../../memory/heard'
 import { observe, remember } from '../../memory/memory'
 import type { Percepts } from '../../perception/perceive'
 import { listHumans } from '../../selectors'
+import { hasSolidShelters } from '../config'
 import type { SimEvent, WorldState } from '../types'
 
 export function memorySystem(
@@ -9,12 +10,14 @@ export function memorySystem(
   percepts: Map<string, Percepts>,
   events: SimEvent[],
 ): void {
+  const solid = hasSolidShelters(world.config) ? world.map : undefined
   for (const human of listHumans(world)) {
     const { discoveries, met } = observe(
       human.memory,
       percepts.get(human.id)!,
       world.tick,
       world.config.experienceCapacity,
+      solid,
     )
     for (const what of discoveries) {
       events.push({ tick: world.tick, type: 'human.discovered', actors: [human.id], data: { what } })
