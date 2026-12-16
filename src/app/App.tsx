@@ -5,7 +5,7 @@ import { WorldScene } from '../rendering/scenes/WorldScene'
 import { createWorld } from '../simulation/engine/createWorld'
 import type { WorldState } from '../simulation/engine/types'
 import { EventLog } from '../ui/EventLog'
-import { HumanInspector } from '../ui/HumanInspector'
+import { HumanInspector, type TabId } from '../ui/HumanInspector'
 import { SideRail } from '../ui/SideRail'
 import { TimeControls } from '../ui/TimeControls'
 import { WorldStatus } from '../ui/WorldStatus'
@@ -139,6 +139,7 @@ interface GameProps {
 function Game({ store, onNewGame, onImport }: Readonly<GameProps>) {
   const container = useRef<HTMLDivElement>(null)
   const snapshot = useSimulation(store)
+  const [inspectorTab, setInspectorTab] = useState<TabId>('needs')
   const [saveNote, setSaveNote] = useState<'saved' | 'failed' | 'badFile' | null>(null)
   const saveLabel = SAVE_LABELS[saveNote ?? 'idle']
   const flash = (note: 'saved' | 'failed' | 'badFile') => {
@@ -273,6 +274,8 @@ function Game({ store, onNewGame, onImport }: Readonly<GameProps>) {
                     onSelect={store.selectHuman}
                     following={snapshot.following}
                     onFollow={store.setFollowing}
+                    tab={inspectorTab}
+                    onTab={setInspectorTab}
                   />
                 ),
               },
