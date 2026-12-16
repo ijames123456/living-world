@@ -2,6 +2,7 @@ import { compareStrings } from '../../shared/utils/compare'
 import { distance, type GridSize, type TilePos } from '../../shared/utils/grid'
 import type { Discovery, Tile } from '../engine/types'
 import type { Percepts } from '../perception/perceive'
+import { writeTile } from './tileStats'
 
 /**
  * A remembered place. Trees are not places: they are `tree` tiles in `tiles` (D-073).
@@ -157,7 +158,7 @@ function observeTiles(memory: Memory, tiles: Percepts['tiles']): boolean {
   // Checked before the tiles are written; the whole memory is scanned only if water is in view.
   const seesWater = tiles.some(({ tile }) => tile === 'water')
   const knewWater = seesWater && memory.tiles.includes('water')
-  for (const { index, tile } of tiles) memory.tiles[index] = tile
+  for (const { index, tile } of tiles) writeTile(memory.tiles, index, tile)
   return seesWater && !knewWater
 }
 
