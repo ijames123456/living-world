@@ -39,6 +39,7 @@
 | T-033 | Dev world log per world id, pruned after 24 h (D-058) | YELLOW | Done, merged (PR 8) |
 | T-034 | Log what each speaker told and the `storeHeard` result (D-059) | GREEN | Done, merged (PR 10) |
 | T-035 | V2 spec (`docs/specifications/V2_SPEC.md`) and v2.2 risk stub (`docs/architecture/V2_POPULATION_GENERATIONS.md`) | GREEN | Done, awaiting owner review |
+| T-036 | Search for water before hunting and building when no drinking spot can be reached (D-073) | YELLOW | Done on branch `fix/find-water-early` |
 
 ### T-031 plan (approved, stacked PRs)
 

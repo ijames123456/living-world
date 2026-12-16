@@ -20,6 +20,7 @@ describe('newGameOptions', () => {
     const expected = { ...structuredClone(DEFAULT_CONFIG), humanCount: 6, startingShelter: false }
     expected.social.sharing.enabled = true
     expected.animals.enabled = true
+    expected.ai.searchWaterBelow = 60
     expect(toSimConfig(DEFAULT_OPTIONS)).toEqual(expected)
     expect(toSimConfig(DEFAULT_OPTIONS)).not.toBe(DEFAULT_CONFIG)
   })

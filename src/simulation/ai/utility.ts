@@ -212,7 +212,12 @@ function considerBuild(input: DecisionInput, picker: Picker): void {
   picker.consider(score, plan)
 }
 
-function considerExplore(input: DecisionInput, picker: Picker): void {
+/** Thirsty, with no drinking spot it can reach: finding one comes first (D-073). */
+function mustFindWater(input: DecisionInput): boolean {
+  return input.self.needs.thirst < input.config.ai.searchWaterBelow && !waterRoute(input)
+}
+
+function considerExplore(input: DecisionInput, picker: Picker, searching: boolean): void {
   const { memory } = input
   const { personality } = input.self
   const explore = explorePlan(input)
@@ -222,7 +227,8 @@ function considerExplore(input: DecisionInput, picker: Picker): void {
       !Object.values(memory.places).some((place) => place.kind === 'food')
     const score =
       (0.15 + 0.35 * personality.curiosity + (unknown ? 0.3 : 0)) * (explore.seeking ? 1 : 0.3)
-    picker.consider(score, explore)
+    // Only a trip that can discover something helps the search.
+    picker.consider(searching && explore.seeking ? Math.max(score, LEAVE_NOW) : score, explore)
   }
 }
 
@@ -251,10 +257,12 @@ export function decideByUtility(input: DecisionInput): Activity | null {
 
   considerShare(input, picker)
 
-  considerHunt(input, picker, leaveForWater)
+  const searching = mustFindWater(input)
+  if (!searching) {
+    considerHunt(input, picker, leaveForWater)
+    considerBuild(input, picker)
+  }
 
-  considerBuild(input, picker)
-
-  considerExplore(input, picker)
+  considerExplore(input, picker, searching)
   return picker.best
 }

@@ -31,6 +31,7 @@ Before a milestone: all four, then a browser check (`npm run dev`, speed 32×, s
 | `tests/human/exploration.test.ts` | Vision radius, no world access in decisions, walking only on remembered tiles, discovery events. |
 | `tests/human/search.test.ts` | `ai/search` finds the same paths as `grid.ts`. |
 | `tests/human/planning.test.ts` | Leaves for far water early; does not leave while thirst is high. |
+| `tests/human/findWater.test.ts` | Finding water first (D-073): explores instead of hunting when no drinking spot is known or the seen water is unreachable; unchanged with a reachable spot, above the threshold or with the rule off; no wood or building; same seed same world; `validateConfig` rejects a negative threshold. |
 | `tests/human/survival.test.ts` | Priority rules, gather, eat, regrowth, knowledge boundary, long runs, archetype distance from home. |
 | `tests/human/homeRange.test.ts` | Home range by curiosity and walking home when lonely (D-049). |
 | `tests/human/wood.test.ts` | Gather wood rate, carry limit, give up at an empty tree, trees remembered without discovery, `gatherWoodPlan`, no human gathers wood in the default 3-human world (D-061). |

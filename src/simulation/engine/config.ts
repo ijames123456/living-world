@@ -108,6 +108,11 @@ export interface SimConfig {
     /** Once nothing is left to discover, humans roam this close to home. */
     roamRadius: number
     /**
+     * A human with thirst below this and no drinking spot it can reach searches for one before
+     * it hunts, gathers wood or builds (D-073). 0 turns this off.
+     */
+    searchWaterBelow: number
+    /**
      * Once water is known, frontiers farther from home than
      * `roamRadius + homeRangePerCuriosity * curiosity^2` are not explored (D-049).
      */
@@ -291,6 +296,7 @@ export const DEFAULT_CONFIG: SimConfig = {
     emptyBushRecheckTicks: 720,
     maxShelterSteps: 25,
     roamRadius: 15,
+    searchWaterBelow: 0,
     homeRangePerCuriosity: 250,
     buildBelowEnergy: 70,
     buildSiteRadius: 8,
@@ -365,6 +371,7 @@ export function validateConfig(config: SimConfig): void {
   requireInteger('animals.moveEveryTicks', moveEveryTicks, 1)
   requireInteger('animals.huntTicks', huntTicks, 1)
   requireInteger('animals.meatPerDeer', meatPerDeer, 1)
+  requireInteger('ai.searchWaterBelow', config.ai.searchWaterBelow, 0)
 }
 
 function requireInteger(key: string, value: number, min: number): void {

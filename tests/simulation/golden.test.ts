@@ -51,9 +51,10 @@ const WOOD_KEYS = new Set([
 /**
  * Traits added by D-064 are neutral for these humans, and food sharing (D-069) is off by
  * default, so their keys are left out and the hashes were not retaken. Animals (T-031c) are off
- * by default too: only their config key is left out.
+ * by default too: only their config key is left out. So is the water search threshold (D-073),
+ * which is 0 (off) by default.
  */
-const TRAIT_KEYS = new Set(['courage', 'generosity', 'patience', 'sharing', 'animals'])
+const TRAIT_KEYS = new Set(['courage', 'generosity', 'patience', 'sharing', 'animals', 'searchWaterBelow'])
 
 function isTree(value: unknown): boolean {
   return typeof value === 'object' && value !== null && (value as { kind?: unknown }).kind === 'tree'
