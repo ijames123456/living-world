@@ -46,6 +46,16 @@ describe('solidBushes flag (D-081)', () => {
     }
   })
 
+  it('clears trees and rock round a bush instead of losing the bush', () => {
+    let solid = 0
+    let plain = 0
+    for (let seed = 1; seed <= 20; seed++) {
+      solid += bushesOf(solidWorld(seed)).length
+      plain += bushesOf(createWorld({ seed })).length
+    }
+    expect(solid).toBeGreaterThanOrEqual(plain * 0.95)
+  })
+
   it('needs grass on all nine tiles', () => {
     const grid = { width: 3, height: 3 }
     const tiles = Array.from({ length: 9 }, () => 'grass' as const)

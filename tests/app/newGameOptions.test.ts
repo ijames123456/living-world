@@ -22,6 +22,7 @@ describe('newGameOptions', () => {
     expected.animals.enabled = true
     expected.wrap = true
     expected.solidShelters = true
+    expected.solidBushes = true
     expected.exclusiveSpots = true
     expect(toSimConfig(DEFAULT_OPTIONS)).toEqual(expected)
     expect(toSimConfig(DEFAULT_OPTIONS)).not.toBe(DEFAULT_CONFIG)

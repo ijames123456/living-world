@@ -12,7 +12,7 @@ import {
 } from '../../shared/utils/grid'
 import type { SimConfig } from '../engine/config'
 import type { Structure, Tile, TileMap } from '../engine/types'
-import { bushFits } from './bushes'
+import { bushCanClear, clearRound } from './bushes'
 import { clearArea } from './terrain'
 
 const ATTEMPTS = 500
@@ -255,8 +255,8 @@ export function shoreOf(map: TileMap, lake: Lake): TilePos[] {
  * Clears food groves and returns the bush positions of each. The first
  * `nearCount` lie within reach of the shelter (or the map centre without one, T-030c); the
  * others are spread over the map. With `keepClear` (solid bushes, D-081) a bush goes only where
- * `bushFits`, never beside another bush and never on a tile in `keepClear`; a grove may then
- * hold fewer bushes than were drawn for it.
+ * `bushCanClear`, never beside another bush and never on a tile in `keepClear`, and the trees
+ * and rock round it are cleared; a grove may then hold fewer bushes than were drawn for it.
  */
 export function placeGroves(
   rng: RngState,
@@ -327,11 +327,12 @@ function pickApart(
   closed: Set<number>,
   bushes: TilePos[],
 ): void {
-  const open = (pos: TilePos) => !closed.has(toIndex(map, pos)) && bushFits(map, map.tiles, pos)
+  const open = (pos: TilePos) => !closed.has(toIndex(map, pos)) && bushCanClear(map, pos)
   let left = free.filter(open)
   while (bushes.length < wanted && left.length > 0) {
     const bush = left[nextInt(rng, 0, left.length - 1)]!
     bushes.push(bush)
+    clearRound(map, bush)
     blockArea(closed, map, { pos: bush, size: 1 }, 1)
     left = left.filter(open)
   }
