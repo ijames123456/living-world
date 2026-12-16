@@ -1,10 +1,10 @@
 # V2 Design: Creator Intervention
 
-Status: **Approved by the owner (D-074)**, with all recommendations in section 15. The theme is milestone `v2.1` (D-051). No code has changed.
+Status: **Approved by the owner (D-077)**, with all recommendations in section 15. The theme is milestone `v2.1` (D-051). Implemented as steps T0 to T6 on the stacked branches `feat/creator-commands` to `feat/creator-docs` (T-040), then merged with `main` at `886a95d` (icon rail D-074, joined map edges D-075, snapshot throttle D-076); see the two update sections below and `docs/development/PROGRESS.md`. The C2 balance comparison is to be retaken on that base.
 
 Markers: **[verified]** = checked in code at commit `e6c3bd7` (clean tree). **[unverified]** = assumption or estimate, not checked in code or by a run.
 
-Revision: first written against `4d29c9f`; refreshed against `e6c3bd7`. Since then wood and trees (D-061), building and shelter capacity (D-062), no starting shelter and random spawn (D-063, D-065, D-066), three new traits and archetypes (D-064), food sharing (D-069), deer (D-067), hunting (D-071) and pixel art (D-072) were merged, and `SAVE_SCHEMA` went from 3 to 10. Design changes in this revision, as opposed to line-number updates: the reachability anchor (section 2.1, Q9), the base-region cache, `set_trait` over seven traits, the effects of `move_human` on the new activities, tile occupancy for `place_food`, save schema 12, the balance gate (C2), a New Game golden hash, UI validation through the store, and new questions Q11 to Q13. After review: `move_human` closes a running conversation itself, `set_need` refreshes status at once, a null base tile, the final replay boundary, `WorldView`, the `creator` shape check, bush picking and the C2 exit code are now specified.
+Revision: first written against `4d29c9f`; refreshed against `e6c3bd7`. Since then wood and trees (D-061), building and shelter capacity (D-062), no starting shelter and random spawn (D-063, D-065, D-066), three new traits and archetypes (D-064), food sharing (D-069), deer (D-067), hunting (D-071) and pixel art (D-072) were merged, and `SAVE_SCHEMA` went from 3 to 10. Design changes in this revision, as opposed to line-number updates: the reachability anchor (section 2.1, Q9), the base-region cache, `set_trait` over seven traits, the effects of `move_human` on the new activities, tile occupancy for `place_food`, save schema 12 (now 13, see below), the balance gate (C2), a New Game golden hash, UI validation through the store, and new questions Q11 to Q13. After review: `move_human` closes a running conversation itself, `set_need` refreshes status at once, a null base tile, the final replay boundary, `WorldView`, the `creator` shape check, bush picking and the C2 exit code are now specified.
 
 ## Update after D-073 (chop trees)
 
@@ -16,8 +16,22 @@ D-073 (PR 32) was merged after the sections below were verified at `e6c3bd7`. Wh
 | Map writes (A5, A12) | The map is no longer fixed: felling a tree turns its tile into `grass` for good. Felling only adds passable tiles, so no stored path breaks. |
 | Base region cache | The action system drops the cached region when a tree is felled (`invalidateBaseRegion`). A stale cache would make a loaded or replayed world reject a command that the live world accepted, or the reverse. |
 | `move_human` | Setting idle also ends chopping; the wood taken stays in the inventory. |
-| Save schema (section 6, T2) | 11 is taken by D-073. This design uses 12; saves 1 to 11 are upgraded. |
+| Save schema (section 6, T2) | 11 is taken by D-073 and 12 by joined map edges (D-075). This design uses 13; saves 1 to 12 are upgraded, and the D-075 step (`map.wrap` follows `config.wrap`) stays. |
 | Golden and balance (C1, C2) | The New Game golden hash and the balance baseline are taken on the merged `main`, not on `e6c3bd7`. |
+| Fuzz test and `gather_wood` (section 11) | `gather_wood` has `targetId` null since D-073, so the fuzz test checks the target of `gather` only. A deviation from the test list below. |
+
+## Update after D-074 to D-076 (icon rail, joined map edges, snapshot throttle)
+
+Merged into the stack after T6. Where they differ, this section wins.
+
+| Topic | Now |
+|---|---|
+| Save schema (section 6, T2) | 12 is taken by D-075. The Creator log is schema 13; a schema 12 save gets an empty log, and the D-075 step (`map.wrap` follows `config.wrap`) stays. |
+| Positions (section 2) | Position commands take map coordinates only: on a joined map `validateCommand` still rejects a position outside 0..width-1 and 0..height-1 as `out_of_map`. The UI folds the tile before it issues a command. |
+| Map picking (section 9) | The pointer position comes from the main camera (`getWorldPoint`), since copy cameras draw the joined map. On a joined map the tile is folded onto the map (`tileAt` uses `wrapPos`). |
+| Golden (C1) | `main`'s joined New Game hash replaces the stack's New Game hash, with `creator` left out; its values are unchanged. |
+| Panel (section 9) | The Creator panel is an item of the icon rail (`WandSparkles`). The tool returns to select whenever the open rail panel is not the Creator panel (owner decision). |
+| Store (T4) | While the clock runs the store publishes at most every 100 ms; `issue`, `setTool`, `checkTile` and `pickTile` publish at once. |
 
 ## 1. Requirements and assumptions
 
@@ -203,7 +217,7 @@ Limits:
 | `simulation/engine` | `Command`, `CreatorRecord`, `CreatorLog` types; `commands.ts` (validate, apply, record); `tick.ts` order; status helper in `systems/needs.ts`; `createWorld` adds `creator: { records: [], nextSeq: 1, since: 0 }`. |
 | `simulation/world` | Shared `worldBase(world)` (moved out of `treeHome` in `createWorld.ts:198-210`) and a cached `baseRegion(world)` built on `reachableFrom` (`world/validate.ts:8-10`). |
 | `simulation` other | `selectors.ts`: `listFood(world)` and `tileInfo(world, pos)` for the tool preview, read-only. `social/conversation.ts` exports the interrupt function for `move_human`, with no change in behaviour without commands. No change in `ai`, `memory`, `perception`. |
-| `app` | `store.ts`: `issue`, `check`, tool mode state, `previous` fix, sinks. `saveGame.ts`: schema 12 and upgrade. `App.tsx`: mount the Creator panel. |
+| `app` | `store.ts`: `issue`, `check`, tool mode state, `previous` fix, sinks. `saveGame.ts`: schema 13 and upgrade. `App.tsx`: mount the Creator panel. |
 | `rendering` | `WorldScene.ts`: in a tool mode a click reports a tile through `WorldView` instead of selecting a human. Draws a tile highlight under the pointer. The scene reaches the store only through `WorldView` (A16), so the interface gains, for example, `toolMode()`, `pickTile(tile)` and `checkTile(tile)` (builds the command for the current tool and returns `check`'s result, for the red highlight). Reads only. Tiles are 16 pixels now (`WorldScene.ts:17`, `rendering/art/pixels.ts:7`, D-072). |
 | `ui` | New `CreatorPanel.tsx`; `EventLog.tsx` and `labels.ts` texts. |
 
@@ -213,14 +227,14 @@ Limits:
 
 ### 6.1 Schema
 
-`WorldState` gains `creator`, so `SAVE_SCHEMA` goes from 11 to 12 (D-050 rule, `saveGame.ts:12-17`). Schemas 4 to 10 are taken by wood, building, no starting shelter, traits, sharing, deer and hunting (D-061 to D-071). The number is the next free one at `e6c3bd7`; if another change raises the schema first, this design takes the next one. Following D-053, old saves are upgraded, not dropped:
+`WorldState` gains `creator`, so `SAVE_SCHEMA` goes from 12 to 13 (D-050 rule, `saveGame.ts:12-17`). Schemas 4 to 12 are taken by wood, building, no starting shelter, traits, sharing, deer, hunting, choppable trees and joined map edges (D-061 to D-075). The number is the next free one on `main` after D-075; if another change raises the schema first, this design takes the next one. Following D-053, old saves are upgraded, not dropped:
 
 | From | Upgrade |
 |---|---|
-| 1 to 11 | Existing steps in `restoreWorld`: schema 1 `Memory.heard` (`saveGame.ts:150`), config merge (`169`), knowledge refresh below 3 (`170`), wood below 4 (`171`), traits below 7 (`172`), choppable trees below 11 (D-073); schemas 5, 6, 8, 9 and 10 need only config defaults. Then the new step. |
-| New step, below 12 | `world.creator ??= { records: [], nextSeq: 1, since: world.tick }`. |
+| 1 to 12 | Existing steps in `restoreWorld`: schema 1 `Memory.heard` (`saveGame.ts:150`), config merge (`169`), knowledge refresh below 3 (`170`), wood below 4 (`171`), traits below 7 (`172`), choppable trees below 11 (D-073), `map.wrap` from `config.wrap` (D-075); schemas 5, 6, 8, 9 and 10 need only config defaults. Then the new step. |
+| New step, below 13 | `world.creator ??= { records: [], nextSeq: 1, since: world.tick }`. |
 
-`restoreWorld` already accepts the range `OLDEST_UPGRADABLE_SCHEMA` (1) to `SAVE_SCHEMA` (`saveGame.ts:32`, `148`). This design adds one more `if (file.schema < CREATOR_SCHEMA)` step before `runsCleanly`, which stays as the last guard (`saveGame.ts:173`, `234-244`). Ticks never read `creator`, so neither `valid` nor `runsCleanly` would catch a schema 12 save whose `creator` is missing or malformed, and the next `issue` would throw. After the upgrade steps, `restoreWorld` checks the shape (`records` is an array, `nextSeq` and `since` are numbers) and drops the save like any other broken one. `WorldState.version` stays 1; IndexedDB `DB_VERSION` stays 1 (`saveGame.ts:247`). One-way, as for D-061 to D-071: code from before this change drops a schema 12 save, and autosave then overwrites it.
+`restoreWorld` already accepts the range `OLDEST_UPGRADABLE_SCHEMA` (1) to `SAVE_SCHEMA` (`saveGame.ts:32`, `148`). This design adds one more `if (file.schema < CREATOR_SCHEMA)` step before `runsCleanly`, which stays as the last guard (`saveGame.ts:173`, `234-244`). Ticks never read `creator`, so neither `valid` nor `runsCleanly` would catch a schema 13 save whose `creator` is missing or malformed, and the next `issue` would throw. After the upgrade steps, `restoreWorld` checks the shape (`records` is an array, `nextSeq` and `since` are numbers) and drops the save like any other broken one. `WorldState.version` stays 1; IndexedDB `DB_VERSION` stays 1 (`saveGame.ts:247`). One-way, as for D-061 to D-071: code from before this change drops a schema 13 save, and autosave then overwrites it.
 
 Variant not chosen: an optional `creator?`, absent until the first command, as `animals?` is absent when deer are off. It would need no golden exclusion, but `since` could not tell a new world (0) from an upgraded save, so replay could not be trusted.
 
@@ -269,9 +283,9 @@ The `describe` switch in `EventLog.tsx` has no default, so typecheck forces thes
 
 | Piece | Place | Reason |
 |---|---|---|
-| Creator panel (`ผู้สร้าง`) | New `Panel` in the right column, after the Human Inspector. Closed by default. | Keeps the Inspector a read-only view of the inhabitant. Closing the panel gives the V1 "observe only" page. |
+| Creator panel (`ผู้สร้าง`) | New `SideRail` item, after the Human Inspector. Closed by default. | Keeps the Inspector a read-only view of the inhabitant. Closing the panel gives the V1 "observe only" page. |
 | Tools | Buttons in the panel: Select (default), Place food, Move human. | |
-| Map picking | Phaser. In a tool mode a click (not a drag, `DragTracker`) reports the tile to the store: `Math.floor(worldX / TILE_PIXELS)`, with 16-pixel tiles. Place food applies at once. Move human: select a human, choose Move, click the tile. Esc or Select ends the tool. | The map is where positions are. The current click already tells a drag from a click and then calls `selectNear` [verified: `WorldScene.ts:67-79`, `93-101`]. |
+| Map picking | Phaser. In a tool mode a click (not a drag, `DragTracker`) reports the tile to the store: `Math.floor(worldX / TILE_PIXELS)`, with 16-pixel tiles, from the main camera's world point; on a joined map (D-075) the tile is then folded onto the map (`wrapPos`). Place food applies at once. Move human: select a human, choose Move, click the tile. Esc or Select ends the tool. | The map is where positions are. The current click already tells a drag from a click and then calls `selectNear` [verified: `WorldScene.ts:67-79`, `93-101`]. |
 | Need and trait editors | In the panel, for the selected human: one number field or slider per need (4) and trait (7), with an Apply button. | One command per Apply, not one per slider step, so the log stays small. |
 | Bush editor | Click a bush in Select mode with the panel open: shows amount and a field to set it. A human wins: the click calls `selectNear` first, and only when it selects nobody is the bush on the clicked tile picked. | Bushes are drawn under deer and humans (`WorldScene.ts:35`), which matches this order. The bush needs its own tile pick, not `selectNear`, so `selectNear` must report whether it selected someone. |
 | Feedback | Invalid target: the highlight turns red and the reason shows in the panel (from the store's `check`, section 4.3). | |
@@ -291,9 +305,9 @@ No undo in this release. Reasons: inhabitants may already have seen or used the 
 | Crash from bad commands | Dangling ids, impassable tiles. | Validation in the simulation, not only in the UI; command fuzz test (section 11). |
 | Stuck human after a move | No route home over remembered grass. | Intended consequence; it explores. Destination must be in the base region. |
 | Placed bush on a build site | The builder's build fails and the site is blocked for that human. | Existing failure path (A15); a test covers it. |
-| One-way save | Older code drops a schema 12 save. | Same as D-061 to D-071; noted in the decision log entry. |
+| One-way save | Older code drops a schema 13 save. | Same as D-061 to D-071; noted in the decision log entry. |
 | Scope creep | Add/remove humans (theme 3), terrain and water, shelters, deer, trees, inventory, memory edits, config edits. | Section 2.2 lists them as out. Each needs its own approval. |
-| Knowledge boundary leak | A future command writes facts into memory. | No command touches `memory` in this release; a test checks `Experience` and `Percepts` have no creator types. |
+| Knowledge boundary leak | A future command writes facts into memory. | No command writes a Creator fact into `memory` in this release. The only memory a command writes is the normal record of a conversation that `move_human` interrupts (section 2.1). A test checks `Experience` and `Percepts` have no creator types. |
 | Replay drift across versions | A replay on newer code diverges. | Replay is documented as same-version only; saves store state, not just the log. |
 | Two humans on one tile after a move | [unverified] whether any code assumes one human per tile. Spawns are distinct tiles, but nothing found forbids sharing a tile while walking. | Fuzz test; allow it unless a test fails. |
 
@@ -306,7 +320,7 @@ No undo in this release. Reasons: inhabitants may already have seen or used the 
 | `tests/simulation/commandFuzz.test.ts` (new) | 20 seeds x 2 000 ticks, New Game config (sharing, deer, building on) and default config, one seeded random valid command every 50 ticks: no throw; needs in 0..100; traits in 0..1; every human on grass in the base region; every `gather` and `gather_wood` `targetId` exists in `world.resources` and in that human's `memory.places`; structures at most `maxShelters`. |
 | `tests/human/creatorPerception.test.ts` (new) | A placed bush in view is discovered next tick as a normal `discovered` food; out of view it is not known; a moved human keeps its tile memory and `origin`, and others update `lastSeenPos` only on sight; a moved human mid-conversation ends it as interrupted for the partner, who remembers the old position; moving both partners at one boundary still records one `human.conversed`; moving the invited partner while a `socialize` invitation is pending ends without a crash or a stuck initiator; moving a resting human frees its shelter place; moving a builder ends the build with the wood kept; moving a hunter or a food giver ends the activity, no crash; a bush placed on a build site makes that build fail; `set_food 0` on a bush being gathered ends in `found_empty`, no crash. |
 | `tests/simulation/golden.test.ts` | Excludes `creator`; the five existing hashes unchanged; new New Game hash (Q13) unchanged. |
-| `tests/app/saveGame.test.ts` (extend) | Schema 1, 3, 6, 10 and 11 saves upgrade to 12 (`since` = load tick); schema 12 round trip keeps the log; a schema 12 save with a missing or malformed `creator` is dropped; broken saves still dropped. |
+| `tests/app/saveGame.test.ts` (extend) | Schema 1, 3, 6, 10, 11 and 12 saves upgrade to 13 (`since` = load tick); schema 13 round trip keeps the log; a schema 13 save with a missing or malformed `creator` is dropped; broken saves still dropped. |
 | `tests/app/store.test.ts` (extend) | `issue` while paused applies, logs, feeds the sinks and publishes; `previousPosition` follows a move; invalid commands return an error and change nothing; `check` changes nothing. |
 | `tests/rendering/` (new pure helper) | Pointer world position to tile with 16-pixel tiles, edge tiles, drag does not pick. |
 | `tests/balance` | `npm run balance` without commands, four runs (default, `BALANCE_OFF=1`, `BALANCE_PRESET=normal`, `BALANCE_PRESET=hard`): `BALANCE_OUT` JSON identical to the base commit (C2). Judged by the JSON only, see C2. |
@@ -355,7 +369,7 @@ Each step ends green on typecheck, lint, tests and build.
 |---|---|---|---|
 | T0 | New Game golden hash on the base commit (Q13). Record the four `BALANCE_OUT` files of the base commit for C2. | `tests/simulation/golden.test.ts` | GREEN (test only) |
 | T1 | Command types, `worldBase` and cached base region, `validateCommand`, `applyCommands`, events, `tick` order change; `creator` field in `createWorld`; golden excludes `creator`. No UI. | `engine/types.ts`, `engine/commands.ts` (new), `engine/tick.ts`, `engine/createWorld.ts`, `world/validate.ts` or a new `world/base.ts`, `tests/simulation/commands.test.ts`, `golden.test.ts`, `ui/EventLog.tsx` + `labels.ts` (event texts, forced by typecheck) | YELLOW (new system, data model) |
-| T2 | Save schema 12 with the upgrade from 1 to 11. | `app/saveGame.ts`, `tests/app/saveGame.test.ts` | YELLOW (save format) |
+| T2 | Save schema 13 with the upgrade from 1 to 12. | `app/saveGame.ts`, `tests/app/saveGame.test.ts` | YELLOW (save format) |
 | T3 | Replay helper, replay test, fuzz test, perception tests. | `tests/simulation/replay.test.ts`, `commandFuzz.test.ts`, `tests/human/creatorPerception.test.ts` | GREEN (tests only) |
 | T4 | Store `issue`, `check`, tool mode, `previous` fix, sinks. | `app/store.ts`, `tests/app/store.test.ts` | YELLOW (store interface) |
 | T5 | UI: Creator panel, Phaser tile picking and highlight, editors. | `ui/CreatorPanel.tsx` (new), `app/App.tsx`, `rendering/scenes/WorldScene.ts` (`WorldView`), `ui/labels.ts`, selectors | YELLOW (new UI surface) |
@@ -363,7 +377,7 @@ Each step ends green on typecheck, lint, tests and build.
 
 The design as a whole is **RED**: it ends "V1 only observes" (D-004, `V1_SPEC.md:57`), changes the save format and touches simulation, app, UI and rendering. It needs explicit approval of this document before T0.
 
-## 15. Questions for the owner (answered: all recommendations accepted, D-074)
+## 15. Questions for the owner (answered: all recommendations accepted, D-077)
 
 | # | Question | Recommendation |
 |---|---|---|

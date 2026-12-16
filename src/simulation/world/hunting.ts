@@ -1,11 +1,10 @@
 /** Taking a deer in the action phase (T-031d). World truth decides whether it happens. */
 import { nextInt } from '../../shared/rng/rng'
-import { toIndex } from '../../shared/utils/grid'
+import { manhattan, toIndex, toPos } from '../../shared/utils/grid'
 import type { Animal, Human, SimEvent, WorldState } from '../engine/types'
 import { idle } from '../human/activity'
 import { remember } from '../memory/memory'
 import { listStructures } from '../selectors'
-import { manhattan } from '../social/pairs'
 import { contains } from './structures'
 import { reachableFrom } from './validate'
 
@@ -13,7 +12,7 @@ import { reachableFrom } from './validate'
 export function advanceHunt(world: WorldState, human: Human, events: SimEvent[]): void {
   const { tick, config } = world
   const animal = world.animals?.[human.activity.targetId!]
-  if (!animal || manhattan(human.position, animal.pos) > 1) {
+  if (!animal || manhattan(world.map, human.position, animal.pos) > 1) {
     human.activity = idle(tick)
     return
   }
@@ -37,11 +36,11 @@ function relocate(world: WorldState, animal: Animal, hunter: Human): void {
   const reached = reachableFrom(map, animal.pos)
   const free = map.tiles.flatMap((tile, index) => {
     if (tile !== 'grass' || !reached[index]) return []
-    const pos = { x: index % map.width, y: Math.floor(index / map.width) }
-    const hidden = manhattan(pos, hunter.position) > 2 * config.visionRadius
+    const pos = toPos(map, index)
+    const hidden = manhattan(world.map, pos, hunter.position) > 2 * config.visionRadius
     return hidden && !structures.some((s) => contains(s, pos)) ? [toIndex(map, pos)] : []
   })
   if (free.length === 0) return
   const index = free[nextInt(world.animalRng!, 0, free.length - 1)]!
-  animal.pos = { x: index % map.width, y: Math.floor(index / map.width) }
+  animal.pos = toPos(map, index)
 }

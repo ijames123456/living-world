@@ -383,7 +383,7 @@ describe('saveGame', () => {
     expect(await importWorld(new Blob(['plain text']))).toBeNull()
   })
 
-  it.each([1, 3, 6, 10, 11])('gives a schema %i save an empty Creator log that starts at the load tick (D-074)', (schema) => {
+  it.each([1, 3, 6, 10, 11, 12])('gives a schema %i save an empty Creator log that starts at the load tick (D-077)', (schema) => {
     const world = createWorld({ seed: 6 })
     for (let i = 0; i < 100; i++) tick(world)
     const old = structuredClone(world) as Partial<WorldState>
@@ -394,7 +394,23 @@ describe('saveGame', () => {
     for (let i = 0; i < 3; i++) expect(tick(loaded).events).toEqual(tick(world).events)
   })
 
-  it('keeps the Creator log through a save and load (D-074)', async () => {
+  it('loads a schema 12 save of a joined New Game world with an empty Creator log (D-075, D-077)', async () => {
+    const store = fakeStore()
+    const world = createWorld({ seed: 4, sim: toSimConfig(normalizeOptions({ seed: 4 })) })
+    for (let i = 0; i < 50; i++) tick(world)
+    const old = structuredClone(world) as Partial<WorldState>
+    delete old.creator
+    store.data.set(SAVE_RECORD, { schema: 12, world: old })
+
+    const loaded = (await loadWorld(store))!
+    expect(loaded.creator).toEqual({ records: [], nextSeq: 1, since: 50 })
+    expect(loaded.config.wrap).toBe(true)
+    expect(loaded.map.wrap).toBe(true)
+    expect(loaded).toEqual({ ...world, creator: { records: [], nextSeq: 1, since: 50 } })
+    for (let i = 0; i < 50; i++) expect(tick(loaded).events).toEqual(tick(world).events)
+  })
+
+  it('keeps the Creator log through a save and load (D-077)', async () => {
     const store = fakeStore()
     const world = createWorld({ seed: 6 })
     const humanId = Object.keys(world.humans)[0]!
@@ -412,7 +428,7 @@ describe('saveGame', () => {
     ['without records', { nextSeq: 1, since: 0 }],
     ['with a text nextSeq', { records: [], nextSeq: '1', since: 0 }],
     ['without since', { records: [], nextSeq: 1 }],
-  ])('drops a schema 12 save whose Creator log is %s (D-074)', (_, creator) => {
+  ])('drops a schema 13 save whose Creator log is %s (D-077)', (_, creator) => {
     const world = createWorld({ seed: 6 })
     expect(restoreWorld({ schema: SAVE_SCHEMA, world: { ...world, creator } })).toBeNull()
   })
@@ -452,5 +468,43 @@ describe('saveGame', () => {
       await migrateLegacySave(legacy, brokenStore)
       expect(legacy.value).not.toBeNull()
     })
+  })
+})
+
+describe('joined map in saves (D-075)', () => {
+  it('loads a schema 11 save with hard edges: no wrap key in the config or on the map', async () => {
+    const store = fakeStore()
+    const world = createWorld({ seed: 9 })
+    for (let i = 0; i < 50; i++) tick(world)
+    const old = structuredClone(world) as unknown as { config: Record<string, unknown>; map: Record<string, unknown> }
+    delete old.config.wrap
+    delete old.map.wrap
+    store.data.set(SAVE_RECORD, { schema: 11, world: old })
+    const loaded = (await loadWorld(store))!
+    expect(loaded.config.wrap).toBe(false)
+    expect(loaded.map.wrap).toBe(false)
+    expect(loaded).toEqual(world)
+    for (let i = 0; i < 50; i++) expect(tick(loaded).events).toEqual(tick(world).events)
+  })
+
+  it('keeps a New Game world joined through a save and load', async () => {
+    const store = fakeStore()
+    const world = createWorld({ seed: 4, sim: toSimConfig(normalizeOptions({ seed: 4 })) })
+    expect(world.map.wrap).toBe(true)
+    for (let i = 0; i < 50; i++) tick(world)
+    expect(await saveWorld(store, world)).toBe(true)
+    const loaded = (await loadWorld(store))!
+    expect(loaded).toEqual(world)
+    for (let i = 0; i < 50; i++) expect(tick(loaded).events).toEqual(tick(world).events)
+  })
+
+  it('takes the map wrap from the config and drops a save with a bad wrap', () => {
+    const world = createWorld({ seed: 9 })
+    const mismatched = structuredClone(world)
+    mismatched.map.wrap = true
+    expect(restoreWorld({ schema: SAVE_SCHEMA, world: mismatched })!.map.wrap).toBe(false)
+    const bad = structuredClone(world) as unknown as { config: Record<string, unknown> }
+    bad.config.wrap = 'yes'
+    expect(restoreWorld({ schema: SAVE_SCHEMA, world: bad })).toBeNull()
   })
 })

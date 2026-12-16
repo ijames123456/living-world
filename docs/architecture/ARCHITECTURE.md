@@ -52,7 +52,7 @@ applyCommands(state, commands, events): number              // apply and log bet
 ```
 
 - `tick` mutates in place for speed and simplicity. Snapshots for tests or debugging use `structuredClone`.
-- `Command` is the single entry point for outside influence (V2.1, D-074): `place_food`, `set_food`, `move_human`, `set_need`, `set_trait`. Commands apply at the boundary between two ticks, before `world.tick` increments; `tick` passes its `commands` to `applyCommands`. A rejected command changes nothing and is not logged. There is no queue: the store applies a command at once, also while paused.
+- `Command` is the single entry point for outside influence (V2.1, D-077): `place_food`, `set_food`, `move_human`, `set_need`, `set_trait`. Commands apply at the boundary between two ticks, before `world.tick` increments; `tick` passes its `commands` to `applyCommands`. A rejected command changes nothing and is not logged. There is no queue: the store applies a command at once, also while paused.
 - Each applied command is recorded in `world.creator` with its `seq` and tick and is saved with the world, so the same seed, config and commands replay to the same world. Position commands are accepted only in the base region (`world/base.ts`). Inhabitants get no Creator fact: they notice a change only through perception and their own body.
 - Pause and speed are not commands. They belong to the clock (section 5).
 
@@ -74,7 +74,7 @@ interface WorldState {
   animalRng?: RngState          // their own stream
   humans: Record<HumanId, Human>
   nextId: number                // id generator, also used for placed bushes
-  creator: CreatorLog           // applied commands, `nextSeq`, `since` (D-074)
+  creator: CreatorLog           // applied commands, `nextSeq`, `since` (D-077)
 }
 ```
 
@@ -123,7 +123,7 @@ A small own PRNG (sfc32 or mulberry32) with explicit state; no dependency. Each 
 
 ### 4.2 World generation (`simulation/world`)
 
-1. **Terrain:** seeded value noise (own code, about 40 lines) gives grass, dense forest and rock tiles.
+1. **Terrain:** seeded value noise (own code, about 40 lines) gives grass, dense forest and rock tiles. On a joined map (`config.wrap`, D-075) the noise repeats every map width (`periodicNoise`, a whole number of lattice cells), so forest and rock run on across the seam; lakes, groves and the spawn cluster may cross it, shelters may not.
 2. **Major structures:** hand-defined templates placed at fixed or seeded anchors: a lake or stream (water), a shelter, food groves.
 3. **Details:** scatter food bushes and decoration within rules.
 4. **Validation:** flood fill from the shelter, or from the map centre when the world has no starting shelter (`config.startingShelter` false, D-063). Every water source, food node, shelter and spawn point must be reachable. Without a starting shelter, humans spawn on distinct random tiles of that reachable region, from their own random stream. On failure, carve a path. Generation never returns an invalid world; a test runs many seeds to check it.
@@ -161,7 +161,7 @@ Actions: Explore, Gather Food, Eat, Drink Water, Rest, Socialize (D-007).
 
 ### 4.6 Movement
 
-Breadth-first search on the 8-direction tile grid without corner cutting (D-042), over remembered passable tiles. Humans path only to targets they know. Explore picks the nearest unknown frontier, with a personality bias. Critical needs lower `speedMultiplier` (D-008): a human moves one tile every N ticks.
+Breadth-first search on the 8-direction tile grid without corner cutting (D-042), over remembered passable tiles. When the map's edges join (D-075) every step, neighbour, distance and view goes on across the seam; all of it goes through `shared/utils/grid.ts` with the map's `GridSize` (`wrap` included), never raw coordinate differences. Humans path only to targets they know. Explore picks the nearest unknown frontier, with a personality bias. Critical needs lower `speedMultiplier` (D-008): a human moves one tile every N ticks.
 
 ### 4.7 Social (`simulation/social`)
 
@@ -210,7 +210,8 @@ The store keeps the newest `EVENT_LOG_CAPACITY` (200) events, each with a sequen
 ## 7. UI and store (`ui/`, `app/`)
 
 - `SimulationStore`: owns `WorldState`, the clock, the event log buffer and `selectedHumanId`. React subscribes through `useSyncExternalStore`, refreshed once per tick, not per frame.
-- Panels: World View (hosts Phaser), Human Inspector, Creator (closed by default), World Status, Event Log, Time Controls.
+- Panels: World View (hosts Phaser) and Time Controls, plus an icon rail (`SideRail`, D-074) on the right that opens one panel at a time, all closed on load: Human Inspector, Creator, World Status, Event Log.
+- The Creator's tool stays armed only while the Creator panel is the open rail panel: closing it or opening another panel returns the tool to select, and so does Esc.
 - Creator tools (V2.1): the store holds the tool mode (select, place food, move human). UI and the scene reach the world only through `issue`, `check`, `checkTile` and `pickTile`; they never mutate `WorldState`.
 - No state-management library.
 

@@ -7,8 +7,8 @@ What each module does in V1. The design and the reasons are in `ARCHITECTURE.md`
 | File | Role |
 |---|---|
 | `rng/rng.ts` | Seeded PRNG with serializable state; `deriveSeed` makes sub-seeds by label. |
-| `utils/grid.ts` | Tile positions, neighbours, 8-direction steps without corner cutting (D-042). |
-| `utils/noise.ts` | Seeded value noise for terrain. |
+| `utils/grid.ts` | Tile positions, neighbours (`neighbors4`, `besideValue`), 8-direction steps without corner cutting (D-042), distances (`distance`, `manhattan`, `distanceSquared`, `axisDelta`). The one place for neighbour and distance maths; on a joined map (`GridSize.wrap`, D-075) everything goes across the seam. |
+| `utils/noise.ts` | Seeded value noise for terrain; `periodicNoise` repeats every map width for a joined map (D-075). |
 
 ## `src/simulation`
 
@@ -20,7 +20,7 @@ What each module does in V1. The design and the reasons are in `ARCHITECTURE.md`
 | `ai/hunt.ts`, `world/hunting.ts` | Deciding to hunt, and taking a deer in the action phase (D-071). |
 | `engine/createWorld.ts` | Builds a world from a seed: map, resources, structures, humans. Wood lives in the `tree` terrain tiles (D-073), so there are no wood resources. With `startingShelter` false there is no shelter, the map centre is the base and humans spawn anywhere (D-063). |
 | `engine/tick.ts` | `tick(state, commands?)` applies commands, runs the systems below in a fixed order and returns events. |
-| `engine/commands.ts` | `validateCommand` and `applyCommands`: the only way the world is changed from outside; records each applied command in `world.creator` (V2.1, D-074). |
+| `engine/commands.ts` | `validateCommand` and `applyCommands`: the only way the world is changed from outside; records each applied command in `world.creator` (V2.1, D-077). |
 | `world/base.ts` | The base tile and the cached region reachable from it, where position commands are accepted; dropped when a tree is felled. |
 | `engine/systems/needs.ts` | Drains needs; sets critical status and the starving penalty (D-008). |
 | `engine/systems/perception.ts` | Runs `perceive` for each human. |
@@ -36,6 +36,7 @@ What each module does in V1. The design and the reasons are in `ARCHITECTURE.md`
 | `perception/perceive.ts` | Percepts inside the vision radius. |
 | `memory/memory.ts` | Location, social and experience memory; `HeardFact` and `Memory.heard`. |
 | `memory/heard.ts` | Pure hearsay functions: key, confidence, store, confirm, refute, forget. |
+| `memory/tileStats.ts` | Cached counts of known and water tiles in memory; every memory tile write goes through `writeTile`. Not serialized. |
 | `ai/decide.ts` | Entry point; gets `DecisionInput`, never the world (knowledge boundary). |
 | `ai/priority.ts` | Priority rules for critical needs. |
 | `ai/utility.ts` | Utility AI for ordinary activities, including walking home when lonely (D-049). |
@@ -50,16 +51,17 @@ What each module does in V1. The design and the reasons are in `ARCHITECTURE.md`
 
 | File | Role |
 |---|---|
-| `scenes/WorldScene.ts` | One Phaser scene: terrain as a tilemap layer built once, with felled trees redrawn as grass once per tick (`changedTreeTiles`, D-073), bush, shelter and human sprites, draggable camera, click to select or to use the active Creator tool, tile highlight, camera follow. Reads snapshots and calls the `WorldView` store methods. |
+| `scenes/WorldScene.ts` | One Phaser scene: terrain as a tilemap layer built once, with felled trees redrawn as grass once per tick (`changedTreeTiles`, D-073), bush, shelter and human sprites, draggable camera, click to select or to use the active Creator tool, tile highlight, camera follow. With hard edges the camera stays inside the map. On a joined map (D-075) it has no bounds: its scroll is folded back onto the map every frame and extra cameras draw the copies beside it (terrain cameras first, then object cameras, so no copy's terrain covers a sprite; the selection ring and the tile highlight are drawn by the object cameras). Clicks and the highlight take the pointer from the main camera. Reads snapshots and calls the `WorldView` store methods. |
+| `scenes/wrapView.ts` | Pure maths for a joined map (D-075): folding, the short way round for interpolation and facing, how many copies a view needs, click distance. |
 | `scenes/DragTracker.ts` | Tells a drag from a click. |
-| `scenes/tileAt.ts` | World coordinates to tile position, or null outside the map. |
+| `scenes/tileAt.ts` | World coordinates to tile position: null outside a map with hard edges, folded back onto a joined map (D-075). |
 | `art/pixels.ts` | Pixel grids drawn in code: water, rock, berries, stump and humans. |
 | `art/sprites.ts` | Which tile or frame to show; `changedTreeTiles` finds tree tiles felled since the last call (D-073). |
 | `art/textures.ts` | Builds the tile atlas and each human's walk sheet. |
 
 ## `src/ui`
 
-React panels: `HumanInspector`, `CreatorPanel` (tools, refusal reason, bush, need and trait editors), `WorldStatus`, `EventLog`, `TimeControls`, shared `Panel`, plus `labels.ts` (names for display) and `time.ts` (tick to clock text). They read snapshots and call store methods; a change to the world goes only through a Creator command.
+React panels: `HumanInspector`, `CreatorPanel` (tools, refusal reason, bush, need and trait editors), `WorldStatus`, `EventLog`, `TimeControls`, `SideRail` (icon buttons that open one panel at a time; the Creator panel is one of them, and the tool returns to select whenever another panel or none is open), plus `labels.ts` (names for display) and `time.ts` (tick to clock text). They read snapshots and call store methods; a change to the world goes only through a Creator command.
 
 ## `src/app`
 

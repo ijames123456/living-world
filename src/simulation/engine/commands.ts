@@ -1,4 +1,8 @@
-/** The one way the world is changed from outside (V2.1, D-074). No `memory` is written here. */
+/**
+ * The one way the world is changed from outside (V2.1, D-077). No Creator fact enters `memory`:
+ * the only memory written is by `move_human` when it interrupts a conversation, which records
+ * that talk for both partners as any interrupted conversation.
+ */
 import { toIndex, type TilePos } from '../../shared/utils/grid'
 import { idle } from '../human/activity'
 import { listResources, listStructures } from '../selectors'

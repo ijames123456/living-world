@@ -54,7 +54,7 @@ Discrete simulation updates with continuous rendering. Pause and resume; speed 1
 
 ## Creator interface
 
-Single page: World View, Human Inspector, World Status, Event Log, Time Controls. The Creator only observes and inspects in V1. From V2.1 (D-074) the Creator can also place food, set a bush's food, move a human and set a need or a trait, in the Creator panel.
+Single page: World View, Human Inspector, World Status, Event Log, Time Controls. The Creator only observes and inspects in V1. From V2.1 (D-077) the Creator can also place food, set a bush's food, move a human and set a need or a trait, in the Creator panel.
 
 ## Persistence
 
