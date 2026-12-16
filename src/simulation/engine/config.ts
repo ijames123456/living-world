@@ -63,13 +63,13 @@ export interface SimConfig {
   /** Most humans resting inside one shelter at a time (T-030b). */
   shelterCapacity: number
   /**
-   * Shelters are solid with a south door (D-079): their tiles are `structure`, and a human gets
+   * Shelters are solid with a south door (D-080): their tiles are `structure`, and a human gets
    * in only from the tile outside the door. Absent means false, as in `DEFAULT_CONFIG` and older
    * saves.
    */
   solidShelters?: boolean
   /**
-   * One human per work tile (D-079, T-042 P5): a human drinking, gathering, eating, resting
+   * One human per work tile (D-080, T-042 P5): a human drinking, gathering, eating, resting
    * outside, talking, sharing, hunting or building holds its tile, and nobody else works there.
    * Absent means false, as in `DEFAULT_CONFIG` and older saves.
    */
@@ -355,12 +355,12 @@ export function hasStartingShelter(config: SimConfig): boolean {
   return config.startingShelter !== false
 }
 
-/** True only when the config turns solid shelters on (D-079). */
+/** True only when the config turns solid shelters on (D-080). */
 export function hasSolidShelters(config: SimConfig): boolean {
   return config.solidShelters === true
 }
 
-/** True only when the config turns one human per work tile on (D-079, T-042 P5). */
+/** True only when the config turns one human per work tile on (D-080, T-042 P5). */
 export function hasExclusiveSpots(config: SimConfig): boolean {
   return config.exclusiveSpots === true
 }

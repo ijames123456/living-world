@@ -26,7 +26,7 @@ export interface Occupancy {
   capacity: number
 }
 
-/** True occupancy of every shelter, by id (D-079). For the Creator's view only. */
+/** True occupancy of every shelter, by id (D-080). For the Creator's view only. */
 export function shelterOccupancy(world: WorldState): Record<string, Occupancy> {
   const capacity = world.config.shelterCapacity
   return Object.fromEntries(

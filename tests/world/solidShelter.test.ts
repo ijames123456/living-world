@@ -78,7 +78,7 @@ function expectInsideOnEntry(world: WorldState): void {
   }
 }
 
-describe('solidShelters flag (D-079)', () => {
+describe('solidShelters flag (D-080)', () => {
   it('is off by default, on in New Game, and rejects a value that is not a boolean', () => {
     expect(DEFAULT_CONFIG.solidShelters).toBeUndefined()
     expect(hasSolidShelters(DEFAULT_CONFIG)).toBe(false)
@@ -101,7 +101,7 @@ describe('solidShelters flag (D-079)', () => {
   })
 })
 
-describe('entering a solid shelter (D-079)', () => {
+describe('entering a solid shelter (D-080)', () => {
   it('lets a human in only from the entry tile, where it stays while inside', () => {
     const world = solidWorld(1)
     const shelter = shelterOf(world)
@@ -156,7 +156,7 @@ function decisionInput(world: WorldState, human: Human): DecisionInput {
   }
 }
 
-describe('walking into a wall (D-079)', () => {
+describe('walking into a wall (D-080)', () => {
   it('stops a path that runs into a structure tile and goes idle', () => {
     const world = solidWorld(1)
     const shelter = shelterOf(world)
@@ -186,7 +186,7 @@ describe('walking into a wall (D-079)', () => {
   })
 })
 
-describe('build ring rule (D-079)', () => {
+describe('build ring rule (D-080)', () => {
   const GRID: GridSize = { width: 12, height: 12 }
   const grass = (): Tile[] => new Array<Tile>(144).fill('grass')
   const site = { pos: { x: 4, y: 4 }, size: 3 }
@@ -247,7 +247,7 @@ function startBuilding(world: WorldState, human: Human, at: TilePos, site: TileP
   human.activity = { ...idle(world.tick), kind: 'build', target: { ...site } }
 }
 
-describe('building a solid shelter (D-079)', () => {
+describe('building a solid shelter (D-080)', () => {
   it('fails when the builder stands on the site instead of the entry tile', () => {
     const world = solidWorld(3)
     const site = solidSite(world)
@@ -343,7 +343,7 @@ describe('building a solid shelter (D-079)', () => {
   })
 })
 
-describe('a birthplace under a shelter (D-066, D-079)', () => {
+describe('a birthplace under a shelter (D-066, D-080)', () => {
   it('uses the nearest remembered grass, ties to the first in map order', () => {
     const size = { width: 16, height: 16 }
     const memory: Memory = createMemory(256)
@@ -361,7 +361,7 @@ describe('a birthplace under a shelter (D-066, D-079)', () => {
   })
 })
 
-describe('a long run with solid shelters (D-079)', () => {
+describe('a long run with solid shelters (D-080)', () => {
   function crowdedRun(seed: number): { world: WorldState; events: SimEvent[] } {
     // Seed 9 with 30 humans and no deer finishes its first new shelter at tick 555 (seed 2 did
     // at tick 911 until humans inside were hidden, P2b; most seeds build none by tick 1000).

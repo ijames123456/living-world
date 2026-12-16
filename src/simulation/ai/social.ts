@@ -27,7 +27,7 @@ export function approachRoute(input: DecisionInput, pos: TilePos): TilePos[] | n
   const from = input.self.position
   const size = mapSize(input)
   if (manhattan(size, from, pos) - 1 > maxApproachSteps) return null
-  // Not to a tile where someone else works, nor to a door (D-079); empty unless `exclusiveSpots`.
+  // Not to a tile where someone else works, nor to a door (D-080); empty unless `exclusiveSpots`.
   const { all } = avoidTiles(input)
   const path = route(
     input,

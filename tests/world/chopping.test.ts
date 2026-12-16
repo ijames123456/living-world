@@ -43,7 +43,7 @@ describe('chopping in a New Game world (D-073)', { timeout: 180_000 }, () => {
 
     start.forEach((tile, index) => {
       const now = world.map.tiles[index]
-      // A solid shelter (D-079) stands on grass, felled or not.
+      // A solid shelter (D-080) stands on grass, felled or not.
       if (tile !== 'tree' && !(tile === 'grass' && now === 'structure')) expect(now).toBe(tile)
     })
     const down = felled(start, world)

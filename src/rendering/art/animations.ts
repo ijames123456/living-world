@@ -1,5 +1,5 @@
 /**
- * How each activity looks once the human has arrived (D-079). Rendering only: a new activity
+ * How each activity looks once the human has arrived (D-080). Rendering only: a new activity
  * needs one row in `ANIMATIONS`, and a new picture one grid in `pixels.ts`.
  */
 import { neighbors4, type TilePos } from '../../shared/utils/grid'

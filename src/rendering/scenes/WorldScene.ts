@@ -98,7 +98,7 @@ interface CopyCamera {
 export class WorldScene extends Phaser.Scene {
   private readonly view: WorldView
   private readonly drawnStructures = new Set<string>()
-  /** The `n/max` label on each shelter's roof, by structure id (D-079). */
+  /** The `n/max` label on each shelter's roof, by structure id (D-080). */
   private readonly countLabels = new Map<string, Phaser.GameObjects.Image>()
   private countTick = -1
   private readonly resourceImages = new Map<string, Phaser.GameObjects.Image>()

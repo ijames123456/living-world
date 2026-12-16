@@ -54,7 +54,7 @@ export function sharedSearch(input: DecisionInput): Search | null {
   return scope.search
 }
 
-/** Tiles a human must not plan to work on (D-079, T-042 P5). */
+/** Tiles a human must not plan to work on (D-080, T-042 P5). */
 export interface Avoid {
   /** Entry tiles of remembered solid shelters: never worked on. */
   entries: ReadonlySet<number>
@@ -161,7 +161,7 @@ export function areaRoute(
 
 /**
  * Shortest route over remembered grass into a shelter (or a build site): to the tile outside
- * its door when shelters are solid (D-079), otherwise onto any of its tiles. Null when the
+ * its door when shelters are solid (D-080), otherwise onto any of its tiles. Null when the
  * entry tile is off a map with hard edges or cannot be reached. Tiles in `avoid` are not goals.
  */
 export function enterRoute(
@@ -331,7 +331,7 @@ export function buildPlan(input: DecisionInput, anchors: readonly TilePos[]): Ac
     }
   }
   const solid = hasSolidShelters(config)
-  // Nobody builds where someone else works or at a door (D-079); empty unless `exclusiveSpots`.
+  // Nobody builds where someone else works or at a door (D-080); empty unless `exclusiveSpots`.
   const avoid = avoidTiles(input).all
   const failed = memory.blockedSites ?? []
   // One complete search knows every reachable tile, so a site that cannot be reached is
@@ -345,7 +345,7 @@ export function buildPlan(input: DecisionInput, anchors: readonly TilePos[]): Ac
       anchors: near,
       size: config.shelterSize,
       radius: config.ai.buildSiteRadius,
-      // A solid shelter needs a ring of remembered grass and a door free of bushes (D-079).
+      // A solid shelter needs a ring of remembered grass and a door free of bushes (D-080).
       ...(solid ? { fits: (area) => ringFits(size, memory.tiles, bushes, area) } : {}),
     }).find(
       (pos) =>
@@ -362,7 +362,7 @@ export function buildPlan(input: DecisionInput, anchors: readonly TilePos[]): Ac
 }
 
 /**
- * Whether a complete search reached the site: its entry tile when shelters are solid (D-079),
+ * Whether a complete search reached the site: its entry tile when shelters are solid (D-080),
  * otherwise any of its tiles. Same answer as `enterRoute` to it. A solid site whose entry tile is
  * in `avoid` is not reached.
  */

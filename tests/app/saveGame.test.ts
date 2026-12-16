@@ -511,7 +511,7 @@ describe('joined map in saves (D-075)', () => {
   })
 })
 
-describe('solid shelters in saves (D-079)', () => {
+describe('solid shelters in saves (D-080)', () => {
   it('loads a schema 12 save with shelters not solid: no flag, no structure tiles', async () => {
     const store = fakeStore()
     const world = createWorld({ seed: 9 })
@@ -543,7 +543,7 @@ describe('solid shelters in saves (D-079)', () => {
   })
 })
 
-describe('base region with solid shelters in saves (D-079)', () => {
+describe('base region with solid shelters in saves (D-080)', () => {
   it('keeps the region of a world whose starting shelter is solid', async () => {
     const store = fakeStore()
     const world = createWorld({ seed: 4, sim: { ...structuredClone(DEFAULT_CONFIG), solidShelters: true } })
@@ -588,7 +588,7 @@ describe('base region with solid shelters in saves (D-079)', () => {
   })
 })
 
-describe('one human per work tile in saves (D-079, T-042 P5)', () => {
+describe('one human per work tile in saves (D-080, T-042 P5)', () => {
   it('loads a schema 14 save with work tiles not exclusive', async () => {
     const store = fakeStore()
     const world = createWorld({ seed: 9, sim: { ...structuredClone(DEFAULT_CONFIG), solidShelters: true } })

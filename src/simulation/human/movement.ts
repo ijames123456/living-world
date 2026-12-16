@@ -4,9 +4,9 @@ import { idle } from './activity'
 
 /**
  * Walks along the current path by one tick's worth of movement. With `walls` (solid shelters,
- * D-079) a step onto a tile that is not grass is not taken: the path was planned from memory
+ * D-080) a step onto a tile that is not grass is not taken: the path was planned from memory
  * that is out of date, so the human stops and goes idle, with no event.
- * With `stopBefore` (one human per work tile, D-079) the last step is not taken when it says so:
+ * With `stopBefore` (one human per work tile, D-080) the last step is not taken when it says so:
  * someone already works on that tile. The human stops before it and goes idle, with no event.
  */
 export function move(

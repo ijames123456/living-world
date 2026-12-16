@@ -34,9 +34,9 @@ export const SAVE_SCHEMA = 15
  * so an older world keeps its hard edges. Older code drops a schema 12 save (one-way). Schema 13
  * (D-078) adds `world.creator`, the log of Creator commands: see `upgradeToCreatorLog`. Older code
  * drops a schema 13 save (one-way). Schema 14
- * (D-079) adds the optional `config.solidShelters` and the `structure` tile: an older save has
+ * (D-080) adds the optional `config.solidShelters` and the `structure` tile: an older save has
  * neither, which means shelters are not solid, so it needs nothing. Older code drops a schema 14
- * save (one-way). Schema 15 (D-079, T-042 P5) adds the optional `config.exclusiveSpots`: an older
+ * save (one-way). Schema 15 (D-080, T-042 P5) adds the optional `config.exclusiveSpots`: an older
  * save has none, which means work tiles are not exclusive, so it needs nothing. Older code drops
  * a schema 15 save (one-way).
  */

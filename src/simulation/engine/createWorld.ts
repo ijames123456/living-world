@@ -110,7 +110,7 @@ export function createWorld({ seed, sim = DEFAULT_CONFIG }: WorldConfig): WorldS
       pos: { x: base.x - half, y: base.y - half },
       size: config.shelterSize,
     }
-    // Solid (D-079): the cleared room round the shelter keeps its ring and entry tile grass.
+    // Solid (D-080): the cleared room round the shelter keeps its ring and entry tile grass.
     if (hasSolidShelters(config)) stampShelter(map, world.structures[shelterId])
   }
 

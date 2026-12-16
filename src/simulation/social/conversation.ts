@@ -90,7 +90,7 @@ export function advanceSocialize(
     return
   }
   if (isInside(world, partner)) {
-    // The partner went into a solid shelter (D-079): nobody answers through the wall, so the
+    // The partner went into a solid shelter (D-080): nobody answers through the wall, so the
     // initiator gives up quietly, as when no answer comes.
     giveUp(world, human, partner)
     return

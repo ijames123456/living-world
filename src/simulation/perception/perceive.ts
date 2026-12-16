@@ -24,7 +24,7 @@ export interface SeenHuman {
   /** Looks hungry: hunger is low and it carries no food. Only set while food sharing is on (D-069). */
   hungry?: boolean
   /**
-   * Works on its tile, so nobody else may work there (D-079). Only set while one human per work
+   * Works on its tile, so nobody else may work there (D-080). Only set while one human per work
    * tile is on (`exclusiveSpots`).
    */
   busy?: boolean
@@ -118,7 +118,7 @@ function looksHungry(human: Human, sharing: WorldState['config']['social']['shar
   return sharing.enabled && human.inventory.food === 0 && human.needs.hunger < sharing.hungryBelow
 }
 
-/** Others in view. A human inside a solid shelter is not seen (D-079). */
+/** Others in view. A human inside a solid shelter is not seen (D-080). */
 function seeHumans(others: Human[], selfId: string, visible: IsVisible, world: WorldState): SeenHuman[] {
   const { sharing } = world.config.social
   const spots = hasExclusiveSpots(world.config)

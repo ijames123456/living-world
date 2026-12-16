@@ -17,9 +17,9 @@ import type { Human, SimEvent, Structure, WorldState } from '../types'
 
 /** Advances each activity one tick. This is where world truth decides what works. */
 export function actionSystem(world: WorldState, events: SimEvent[]): void {
-  // Solid shelters (D-079): a step is checked against the map.
+  // Solid shelters (D-080): a step is checked against the map.
   const walls = hasSolidShelters(world.config) ? { map: world.map, tick: world.tick } : undefined
-  // One human per work tile (D-079): who holds which tile, rebuilt every tick.
+  // One human per work tile (D-080): who holds which tile, rebuilt every tick.
   const spots = createWorkSpots(world)
   for (const human of listHumans(world)) {
     if (gathering(human) && seenEmpty(human)) {
@@ -227,7 +227,7 @@ function workRest(world: WorldState, human: Human, events: SimEvent[], spots: Wo
 }
 
 /**
- * The first rest tick: into a shelter if there is room. With work tiles (D-079) a human resting
+ * The first rest tick: into a shelter if there is room. With work tiles (D-080) a human resting
  * outside holds its tile, so one turned away at a door, or standing where another works, steps aside.
  */
 function startRest(world: WorldState, human: Human, spots: WorkSpots | undefined): boolean {
@@ -254,7 +254,7 @@ function structureAt(world: WorldState, tile: TilePos): Structure | null {
 function enterShelter(world: WorldState, human: Human): boolean {
   const { activity, memory } = human
   // A solid shelter is entered only from the tile outside its door, and the human stays on that
-  // tile while inside (D-079).
+  // tile while inside (D-080).
   const shelter = hasSolidShelters(world.config)
     ? shelterEnteredFrom(world, human.position)
     : structureAt(world, human.position)
@@ -277,7 +277,7 @@ function enterShelter(world: WorldState, human: Human): boolean {
 /**
  * Whether a shelter can be built on `site` now (T-030b): the world has fewer than
  * `maxShelters`, the builder carries the wood and stands on the site, and every site tile is
- * grass clear of other structures (with a one-tile gap) and bushes. A solid shelter (D-079) is
+ * grass clear of other structures (with a one-tile gap) and bushes. A solid shelter (D-080) is
  * built from its entry tile, and its ring must be grass with no bush on the entry tile.
  */
 function canBuild(world: WorldState, human: Human, site: TilePos): boolean {
@@ -298,7 +298,7 @@ function canBuild(world: WorldState, human: Human, site: TilePos): boolean {
   return !hasSolidShelters(config) || ringFits(map, map.tiles, bushes, area)
 }
 
-/** The builder stands on the site, or on its entry tile when shelters are solid (D-079). */
+/** The builder stands on the site, or on its entry tile when shelters are solid (D-080). */
 function atWorkTile(world: WorldState, human: Human, area: Pick<Structure, 'pos' | 'size'>): boolean {
   if (!hasSolidShelters(world.config)) return contains(area, human.position)
   const entry = entryOf(world.map, area)
@@ -334,7 +334,7 @@ function workBuild(world: WorldState, human: Human, events: SimEvent[]): void {
 }
 
 /**
- * Makes a finished shelter solid (D-079): its tiles become `structure` on the map and in the
+ * Makes a finished shelter solid (D-080): its tiles become `structure` on the map and in the
  * builder's memory, and every human and deer standing on it is moved off.
  */
 function raiseWalls(world: WorldState, builder: Human, shelter: Structure): void {

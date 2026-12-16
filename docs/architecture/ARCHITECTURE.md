@@ -123,7 +123,7 @@ A small own PRNG (sfc32 or mulberry32) with explicit state; no dependency. Each 
 
 ### 4.2 World generation (`simulation/world`)
 
-1. **Terrain:** seeded value noise (own code, about 40 lines) gives grass, dense forest and rock tiles. On a joined map (`config.wrap`, D-075) the noise repeats every map width (`periodicNoise`, a whole number of lattice cells), so forest and rock run on across the seam; lakes, groves and the spawn cluster may cross it, shelters may not. With `config.solidShelters` (D-079, on in New Game) a shelter's tiles are `structure` on the map: impassable, entered from the tile outside the south door.
+1. **Terrain:** seeded value noise (own code, about 40 lines) gives grass, dense forest and rock tiles. On a joined map (`config.wrap`, D-075) the noise repeats every map width (`periodicNoise`, a whole number of lattice cells), so forest and rock run on across the seam; lakes, groves and the spawn cluster may cross it, shelters may not. With `config.solidShelters` (D-080, on in New Game) a shelter's tiles are `structure` on the map: impassable, entered from the tile outside the south door.
 2. **Major structures:** hand-defined templates placed at fixed or seeded anchors: a lake or stream (water), a shelter, food groves.
 3. **Details:** scatter food bushes and decoration within rules.
 4. **Validation:** flood fill from the shelter, or from the map centre when the world has no starting shelter (`config.startingShelter` false, D-063). Every water source, food node, shelter and spawn point must be reachable. Without a starting shelter, humans spawn on distinct random tiles of that reachable region, from their own random stream. On failure, carve a path. Generation never returns an invalid world; a test runs many seeds to check it.
@@ -205,7 +205,7 @@ The store keeps the newest `EVENT_LOG_CAPACITY` (200) events, each with a sequen
 
 - One Phaser scene: a tilemap built once from `map`, sprites per human and resource.
 - Each frame it reads the latest snapshot and `alpha`, then draws. It holds no world logic.
-- Activity animations come from one table keyed by activity kind (`rendering/art/animations.ts`), timed in real time; humans inside a solid shelter are not drawn (D-079).
+- Activity animations come from one table keyed by activity kind (`rendering/art/animations.ts`), timed in real time; humans inside a solid shelter are not drawn (D-080).
 - Pixel art, 16 × 16 (D-072): `public/assets/tiny-town/` plus grids in `rendering/art/`, composed into one tile atlas at load.
 
 ## 7. UI and store (`ui/`, `app/`)

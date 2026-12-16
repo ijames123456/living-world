@@ -1,6 +1,6 @@
 # V2 Design: Creator Intervention
 
-Status: **Approved by the owner (D-078)**, with all recommendations in section 15. The theme is milestone `v2.1` (D-051). Implemented as steps T0 to T6 on the stacked branches `feat/creator-commands` to `feat/creator-docs` (T-041), then merged with `main` at `886a95d` (icon rail D-074, joined map edges D-075, snapshot throttle D-076), where C2 passed, and at `f80bbe8` (camera zoom D-077, no simulation change); see the two update sections below and `docs/development/PROGRESS.md`.
+Status: **Implemented and accepted (D-079)**. Approved by the owner (D-078), with all recommendations in section 15. The theme is milestone `v2.1` (D-051). Implemented as steps T0 to T6 on the stacked branches `feat/creator-commands` to `feat/creator-docs` (T-041), then merged with `main` at `886a95d` (icon rail D-074, joined map edges D-075, snapshot throttle D-076), where C2 passed, and at `f80bbe8` (camera zoom D-077, no simulation change); see the two update sections below and `docs/development/PROGRESS.md`.
 
 Markers: **[verified]** = checked in code at commit `e6c3bd7` (clean tree). **[unverified]** = assumption or estimate, not checked in code or by a run.
 

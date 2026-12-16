@@ -7,7 +7,7 @@ import { contains, worldAnchor } from './structures'
 import { reachableFrom } from './validate'
 
 /**
- * The tile the base region is grown from: the birthplace, or, when a solid shelter (D-079) stands
+ * The tile the base region is grown from: the birthplace, or, when a solid shelter (D-080) stands
  * on it, that shelter's entry tile, whose grass ring joins the same region. Null without a base.
  */
 export function worldBase(world: WorldState): TilePos | null {
@@ -33,7 +33,7 @@ function birthplace(world: WorldState): TilePos | null {
 
 /**
  * After generation the map is written when a tree is felled (D-073) or a solid shelter's walls
- * are raised (D-079). Both drop the cached region: a stale one would make a loaded world answer differently from the live one.
+ * are raised (D-080). Both drop the cached region: a stale one would make a loaded world answer differently from the live one.
  */
 const regions = new WeakMap<TileMap, boolean[]>()
 

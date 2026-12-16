@@ -43,7 +43,7 @@ const placeFood: Handler<Of<'place_food'>> = {
     const error = positionError(world, pos)
     if (error) return error
     if (listStructures(world).some((structure) => contains(structure, pos))) return 'in_shelter'
-    // A solid shelter's door must stay reachable and its entry tile is never worked (D-079).
+    // A solid shelter's door must stay reachable and its entry tile is never worked (D-080).
     if (hasSolidShelters(world.config) && shelterEnteredFrom(world, pos)) return 'shelter_entry'
     const taken = listResources(world).some((r) => r.pos.x === pos.x && r.pos.y === pos.y)
     if (taken) return 'occupied'

@@ -18,7 +18,7 @@ export function decisionSystem(world: WorldState, percepts: Map<string, Percepts
       tick: world.tick,
       rng: world.rng,
     }
-    // Nobody can invite a human inside a solid shelter (D-079), so it has nothing to answer.
+    // Nobody can invite a human inside a solid shelter (D-080), so it has nothing to answer.
     const answer = isInside(world, human) ? null : answerInvitation(input)
     if (answer?.accept) {
       human.activity = acceptInvitation(input, answer.initiatorId)

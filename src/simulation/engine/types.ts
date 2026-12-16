@@ -6,7 +6,7 @@ import type { SimConfig } from './config'
 
 /**
  * Only grass is passable. A `tree` tile holds wood: a human beside it chops it, and the last
- * wood turns it into grass for good (D-073). `structure` is a tile under a solid shelter (D-079,
+ * wood turns it into grass for good (D-073). `structure` is a tile under a solid shelter (D-080,
  * `config.solidShelters`); it never appears while that flag is off.
  */
 export type Tile = 'grass' | 'tree' | 'rock' | 'water' | 'structure'

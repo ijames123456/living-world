@@ -108,7 +108,7 @@ function bushFor(w: WorldState, humans: Human[]): { id: string; pos: TilePos; be
   throw new Error('no bush')
 }
 
-describe('exclusiveSpots flag (D-079, T-042 P5)', () => {
+describe('exclusiveSpots flag (D-080, T-042 P5)', () => {
   it('is off in DEFAULT_CONFIG, on in New Game, and must be a boolean', () => {
     expect(DEFAULT_CONFIG.exclusiveSpots).toBeUndefined()
     expect(hasExclusiveSpots(DEFAULT_CONFIG)).toBe(false)

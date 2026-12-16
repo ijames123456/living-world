@@ -1,5 +1,5 @@
 /**
- * One human per work tile (D-079, T-042 P5), behind `config.exclusiveSpots`. Who holds which tile
+ * One human per work tile (D-080, T-042 P5), behind `config.exclusiveSpots`. Who holds which tile
  * is rebuilt at the start of every action phase from the humans themselves; nothing here is saved.
  *
  * Only working tiles are exclusive: walkers pass through others freely. Deer are not counted, and

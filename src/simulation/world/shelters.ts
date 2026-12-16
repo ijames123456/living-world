@@ -1,4 +1,4 @@
-/** Shelter geometry and who is inside (D-079). All derived; nothing here is saved. */
+/** Shelter geometry and who is inside (D-080). All derived; nothing here is saved. */
 import { toIndex, wrapPos, type GridSize, type TilePos } from '../../shared/utils/grid'
 import { hasSolidShelters } from '../engine/config'
 import type { Human, Structure, Tile, TileMap, WorldState } from '../engine/types'
@@ -36,7 +36,7 @@ export function occupantsOf(world: WorldState, shelterId: string, self?: Human):
 }
 
 /**
- * Inside a solid shelter (D-079): hidden from others' percepts and out of their reach, so it
+ * Inside a solid shelter (D-080): hidden from others' percepts and out of their reach, so it
  * cannot be invited, talked to or given food. Always false while `solidShelters` is off, where a
  * human resting in a shelter stays in view as before. Choosing any other activity takes it out.
  */
@@ -60,7 +60,7 @@ export function ringOf(grid: GridSize, { pos, size }: Area): (TilePos | null)[] 
 }
 
 /**
- * The extra rule for a solid shelter's site (D-079): every ring tile is on the map and `grass`
+ * The extra rule for a solid shelter's site (D-080): every ring tile is on the map and `grass`
  * in `tiles`, and the entry tile is not in `bushes`, so the door can always be reached.
  */
 export function ringFits(
@@ -83,12 +83,12 @@ export function footprintOf(grid: GridSize, area: Area): number[] {
   return [...tiles]
 }
 
-/** Makes the shelter's tiles `structure` on the map, so nobody walks through it (D-079). */
+/** Makes the shelter's tiles `structure` on the map, so nobody walks through it (D-080). */
 export function stampShelter(map: TileMap, area: Area): void {
   for (const index of footprintOf(map, area)) map.tiles[index] = 'structure'
 }
 
-/** The shelter whose entry tile is `tile`, if any. Two shelters never share one (D-079). */
+/** The shelter whose entry tile is `tile`, if any. Two shelters never share one (D-080). */
 export function shelterEnteredFrom(world: WorldState, tile: TilePos): Structure | null {
   for (const structure of Object.values(world.structures)) {
     const entry = entryOf(world.map, structure)
