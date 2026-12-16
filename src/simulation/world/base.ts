@@ -1,9 +1,21 @@
-import type { TilePos } from '../../shared/utils/grid'
+import { toIndex, type TilePos } from '../../shared/utils/grid'
 import { hasStartingShelter } from '../engine/config'
 import type { TileMap, WorldState } from '../engine/types'
 import { listStructures } from '../selectors'
-import { worldAnchor } from './structures'
+import { entryOf } from './shelters'
+import { contains, worldAnchor } from './structures'
 import { reachableFrom } from './validate'
+
+/**
+ * The tile the base region is grown from: the birthplace, or, when a solid shelter (D-079) stands
+ * on it, that shelter's entry tile, whose grass ring joins the same region. Null without a base.
+ */
+export function worldBase(world: WorldState): TilePos | null {
+  const origin = birthplace(world)
+  if (!origin || world.map.tiles[toIndex(world.map, origin)] !== 'structure') return origin
+  const covering = listStructures(world).find((structure) => contains(structure, origin))
+  return covering ? entryOf(world.map, covering) : null
+}
 
 /**
  * The tile the world is built around: the map centre in a world without a starting shelter,
@@ -11,7 +23,7 @@ import { reachableFrom } from './validate'
  * id order (built ones get larger ids from `nextId`). Null when a world that should have one
  * has none.
  */
-export function worldBase(world: WorldState): TilePos | null {
+function birthplace(world: WorldState): TilePos | null {
   if (!hasStartingShelter(world.config)) return worldAnchor(world.map)
   const shelter = listStructures(world)[0]
   if (!shelter) return null
@@ -20,8 +32,8 @@ export function worldBase(world: WorldState): TilePos | null {
 }
 
 /**
- * After generation the map is written only when a tree is felled (D-073), which drops the
- * cached region: a stale one would make a loaded world answer differently from the live one.
+ * After generation the map is written when a tree is felled (D-073) or a solid shelter's walls
+ * are raised (D-079). Both drop the cached region: a stale one would make a loaded world answer differently from the live one.
  */
 const regions = new WeakMap<TileMap, boolean[]>()
 

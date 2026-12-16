@@ -5,6 +5,7 @@ import { remember, rememberBuildFailure, rememberShelterTiles } from '../../memo
 import { listAnimals, listHumans } from '../../selectors'
 import { advanceConversation, advanceSocialize, endLongChase } from '../../social/conversation'
 import { advanceShare } from '../../social/sharing'
+import { invalidateBaseRegion } from '../../world/base'
 import { advanceHunt } from '../../world/hunting'
 import { entryOf, occupantsOf, ringFits, ringOf, shelterEnteredFrom, stampShelter } from '../../world/shelters'
 import { blockArea, contains, siteFits } from '../../world/structures'
@@ -338,6 +339,7 @@ function workBuild(world: WorldState, human: Human, events: SimEvent[]): void {
  */
 function raiseWalls(world: WorldState, builder: Human, shelter: Structure): void {
   stampShelter(world.map, shelter)
+  invalidateBaseRegion(world.map)
   rememberShelterTiles(builder.memory, world.map, shelter)
   moveOffFootprint(world, shelter)
 }

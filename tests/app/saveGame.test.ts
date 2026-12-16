@@ -20,6 +20,8 @@ import { createWorld } from '../../src/simulation/engine/createWorld'
 import { tick } from '../../src/simulation/engine/tick'
 import type { Human, WorldState } from '../../src/simulation/engine/types'
 import { idle } from '../../src/simulation/human/activity'
+import { baseRegion } from '../../src/simulation/world/base'
+import { footprintOf } from '../../src/simulation/world/shelters'
 
 /** In-memory store. Like IndexedDB it keeps a structured clone, not the object it was given. */
 function fakeStore(): SaveStore & { data: Map<string, unknown> } {
@@ -538,6 +540,51 @@ describe('solid shelters in saves (D-079)', () => {
     const bad = structuredClone(createWorld({ seed: 9 })) as unknown as { config: Record<string, unknown> }
     bad.config.solidShelters = 'yes'
     expect(restoreWorld({ schema: SAVE_SCHEMA, world: bad })).toBeNull()
+  })
+})
+
+describe('base region with solid shelters in saves (D-079)', () => {
+  it('keeps the region of a world whose starting shelter is solid', async () => {
+    const store = fakeStore()
+    const world = createWorld({ seed: 4, sim: { ...structuredClone(DEFAULT_CONFIG), solidShelters: true } })
+    const region = baseRegion(world)
+    expect(region.filter(Boolean).length).toBeGreaterThan(100)
+    expect(await saveWorld(store, world)).toBe(true)
+    expect(baseRegion((await loadWorld(store))!)).toEqual(region)
+  })
+
+  it('answers the same live and reloaded after walls are raised over the map centre', async () => {
+    const store = fakeStore()
+    const sim = { ...toSimConfig(normalizeOptions({ seed: 3 })), startingShelter: false, solidShelters: true }
+    const world = createWorld({ seed: 3, sim })
+    const centre = { x: Math.floor(world.map.width / 2), y: Math.floor(world.map.height / 2) }
+    const site = { x: centre.x - 1, y: centre.y - 1 }
+    // Open ground for the site and its ring, so the build cannot be refused.
+    for (let y = site.y - 1; y <= site.y + sim.shelterSize; y++) {
+      for (let x = site.x - 1; x <= site.x + sim.shelterSize; x++) world.map.tiles[y * world.map.width + x] = 'grass'
+    }
+    for (const [id, resource] of Object.entries(world.resources)) {
+      const near = Math.abs(resource.pos.x - centre.x) <= 3 && Math.abs(resource.pos.y - centre.y) <= 3
+      if (near) delete world.resources[id]
+    }
+    // Cached before the walls go up: a build must drop it.
+    const before = baseRegion(world)
+    const builder = Object.values(world.humans)[0]!
+    builder.position = { x: site.x + 1, y: site.y + sim.shelterSize }
+    builder.needs = { hunger: 100, thirst: 100, energy: 100, social: 100 }
+    builder.inventory.wood = sim.actions.buildWoodCost
+    builder.activity = { ...idle(world.tick), kind: 'build', target: { ...site } }
+    for (let i = 0; i < sim.actions.buildWorkTicks; i++) tick(world)
+    const built = Object.values(world.structures)[0]!
+    expect(built.pos).toEqual(site)
+
+    const live = baseRegion(world)
+    const walls = new Set(footprintOf(world.map, built))
+    // The walls leave the region and nothing else does; a tree felled meanwhile may add to it.
+    expect([...walls].some((index) => live[index])).toBe(false)
+    expect(before.every((reached, index) => !reached || walls.has(index) || live[index])).toBe(true)
+    expect(await saveWorld(store, world)).toBe(true)
+    expect(baseRegion((await loadWorld(store))!)).toEqual(live)
   })
 })
 
