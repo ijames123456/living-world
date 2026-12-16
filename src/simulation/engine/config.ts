@@ -62,6 +62,18 @@ export interface SimConfig {
   maxShelters: number
   /** Most humans resting inside one shelter at a time (T-030b). */
   shelterCapacity: number
+  /**
+   * Shelters are solid with a south door (D-080): their tiles are `structure`, and a human gets
+   * in only from the tile outside the door. Absent means false, as in `DEFAULT_CONFIG` and older
+   * saves.
+   */
+  solidShelters?: boolean
+  /**
+   * One human per work tile (D-080, T-042 P5): a human drinking, gathering, eating, resting
+   * outside, talking, sharing, hunting or building holds its tile, and nobody else works there.
+   * Absent means false, as in `DEFAULT_CONFIG` and older saves.
+   */
+  exclusiveSpots?: boolean
   animals: AnimalConfig
   humanCount: number
   visionRadius: number
@@ -343,12 +355,21 @@ export function hasStartingShelter(config: SimConfig): boolean {
   return config.startingShelter !== false
 }
 
+/** True only when the config turns solid shelters on (D-080). */
+export function hasSolidShelters(config: SimConfig): boolean {
+  return config.solidShelters === true
+}
+
+/** True only when the config turns one human per work tile on (D-080, T-042 P5). */
+export function hasExclusiveSpots(config: SimConfig): boolean {
+  return config.exclusiveSpots === true
+}
+
 /** Throws a clear error for a config the simulation cannot run (T-030b review). */
 export function validateConfig(config: SimConfig): void {
-  const { startingShelter } = config
-  if (startingShelter !== undefined && typeof startingShelter !== 'boolean') {
-    throw new TypeError(`startingShelter must be a boolean when set, got ${JSON.stringify(startingShelter)}`)
-  }
+  requireOptionalBoolean('startingShelter', config.startingShelter)
+  requireOptionalBoolean('solidShelters', config.solidShelters)
+  requireOptionalBoolean('exclusiveSpots', config.exclusiveSpots)
   validateWrap(config)
   const { woodInventoryCapacity, buildWoodCost } = config.actions
   if (woodInventoryCapacity < buildWoodCost) {
@@ -372,6 +393,12 @@ function validateWrap({ wrap, mapSize, visionRadius }: SimConfig): void {
   if (typeof wrap !== 'boolean') throw new TypeError(`wrap must be a boolean, got ${JSON.stringify(wrap)}`)
   if (wrap && mapSize <= 2 * visionRadius) {
     throw new Error(`mapSize (${mapSize}) must be more than twice visionRadius (${visionRadius}) when wrap is on`)
+  }
+}
+
+function requireOptionalBoolean(key: string, value: unknown): void {
+  if (value !== undefined && typeof value !== 'boolean') {
+    throw new TypeError(`${key} must be a boolean when set, got ${JSON.stringify(value)}`)
   }
 }
 

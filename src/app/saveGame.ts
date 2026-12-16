@@ -14,7 +14,7 @@ export const LEGACY_SAVE_KEY = 'living-world:save:v1'
  * removed or renamed). Older saves are then dropped instead of crashing the page, unless
  * `OLDEST_UPGRADABLE_SCHEMA` covers them and `restoreWorld` upgrades them.
  */
-export const SAVE_SCHEMA = 13
+export const SAVE_SCHEMA = 15
 
 /**
  * Schemas 1 to 12 are upgraded, not dropped: 1 has no `Memory.heard` (V2, D-053); 2 may hold a
@@ -33,7 +33,12 @@ export const SAVE_SCHEMA = 13
  * an older save gets the config default (false), and the map always takes the config's value,
  * so an older world keeps its hard edges. Older code drops a schema 12 save (one-way). Schema 13
  * (D-078) adds `world.creator`, the log of Creator commands: see `upgradeToCreatorLog`. Older code
- * drops a schema 13 save (one-way).
+ * drops a schema 13 save (one-way). Schema 14
+ * (D-080) adds the optional `config.solidShelters` and the `structure` tile: an older save has
+ * neither, which means shelters are not solid, so it needs nothing. Older code drops a schema 14
+ * save (one-way). Schema 15 (D-080, T-042 P5) adds the optional `config.exclusiveSpots`: an older
+ * save has none, which means work tiles are not exclusive, so it needs nothing. Older code drops
+ * a schema 15 save (one-way).
  */
 const OLDEST_UPGRADABLE_SCHEMA = 1
 

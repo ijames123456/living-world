@@ -1,7 +1,7 @@
 import { nextFloat, type RngState } from '../../shared/rng/rng'
 import { distance, type TilePos } from '../../shared/utils/grid'
 import type { Activity } from '../human/activity'
-import { homeArea, shelterCentre } from '../memory/memory'
+import { homeArea, homeShelter, shelterCentre } from '../memory/memory'
 import type { DecisionInput } from './decide'
 import { huntTarget } from './hunt'
 import { shareTargets } from './share'
@@ -12,6 +12,7 @@ import {
   buildAnchors,
   buildPlan,
   bushRoute,
+  enterRoute,
   explorePlan,
   knowsShelter,
   mapSize,
@@ -55,7 +56,8 @@ function homeRoute(input: DecisionInput): TilePos[] | null {
   const home = homeArea(input.memory, size, input.self.position)
   if (!home) return null
   if (distance(size, input.self.position, shelterCentre(home)) <= input.config.ai.roamRadius) return null
-  return areaRoute(input, home)
+  // A home shelter is walked to its door (D-080); a birthplace is one tile.
+  return homeShelter(input.memory, size, input.self.position) ? enterRoute(input, home) : areaRoute(input, home)
 }
 
 /** Keeps the best activity offered so far. Every offer draws one noise value. */

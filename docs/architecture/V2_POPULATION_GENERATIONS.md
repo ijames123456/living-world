@@ -8,12 +8,12 @@ Replaces the stub of T-035. The owner's requirements and the approved plan (chat
 
 ## 0. Prerequisites
 
-| # | Item | Why |
+| # | Item | State |
 |---|---|---|
-| P1 | Merge or close `feat/shelter-object` (T-042, solid shelters, one human per work tile). It sets `SAVE_SCHEMA` 15 (14 for solid shelters, 15 for `exclusiveSpots`) [verified: `git diff main...feat/shelter-object`, `saveGame.ts`]. | Same files (`types.ts`, `config.ts`, `targets.ts`, `action.ts`, `saveGame.ts`). Wolves and shelters interact: a human inside a solid shelter is hidden. |
-| P2 | Merge or close `fix/find-water-early` (adds `ai.searchWaterBelow`, 60 in New Game). | Changes New Game behaviour and the early thirst deaths that HP would turn into deaths (section 2.1). |
-| P3 | Id collisions to fix when merging: `feat/shelter-object` uses D-079 (taken on `main` by the V2.1 close); `fix/find-water-early` uses D-073 (taken by chop trees) and T-036 (taken by chop trees) [verified: branch diffs and `main` `DECISION_LOG.md`, `TASKS.md`]. | This design takes T-043. Its decision entry is D-081, so those branches take later numbers when merged. |
-| P4 | Repeat the Phase A measurements (section 2) on `main` after P1 and P2. | Both branches change behaviour and cost. |
+| P1 | `feat/shelter-object` (T-042, D-080, solid shelters, one human per work tile; `SAVE_SCHEMA` 15). | Merged (PR #47). Wolves and shelters interact: a human inside a solid shelter is hidden. |
+| P2 | `fix/find-water-early` (`ai.searchWaterBelow`). | Closed by the owner, not merged. The early thirst deaths of section 2.1 are not addressed by it. |
+| P3 | Ids. | This design takes T-043 and decision D-081. |
+| P4 | Repeat the Phase A measurements (section 2) on `main` after PR #47. | Open, part of C0. PR #47 changes behaviour and cost. |
 
 ## 1. Requirements and assumptions
 
@@ -46,7 +46,7 @@ Replaces the stub of T-035. The owner's requirements and the approved plan (chat
 | A8 | `Memory.tiles` is a `(Tile \| null)[]` of `mapSize²` = 65 536 entries per human, created at birth [verified: `memory/memory.ts:60`, `103-110`; `createHumans.ts:100`]. The IndexedDB save stores the world object itself; export is gzipped JSON [verified: `app/saveGame.ts:78-81`, `139-141`]. |
 | A9 | The scene destroys the sprite of a human that is gone and creates one for a new id on sight; a human with no previous position is drawn at its position [verified: `rendering/scenes/WorldScene.ts:297-325`]. |
 | A10 | Event Log names come from the live humans only; an unknown id is shown raw [verified: `ui/EventLog.tsx:68-70`]. `getHeard` and `getRelationships` fall back to the raw id too [verified: `simulation/selectors.ts:69`, `92`]. |
-| A11 | `mergeConfig` merges saved values over `DEFAULT_CONFIG`; an optional key absent from both stays absent [verified: `saveGame.ts:204-218`]. `solidShelters` on `feat/shelter-object` uses this pattern for an "absent means off" flag. |
+| A11 | `mergeConfig` merges saved values over `DEFAULT_CONFIG`; an optional key absent from both stays absent [verified: `saveGame.ts:204-218`]. `solidShelters` (PR #47) uses this pattern for an "absent means off" flag. |
 | A12 | The New Game golden hash builds its config with `toSimConfig(normalizeOptions({ seed }))` [verified: `tests/simulation/golden.test.ts:94`]. Anything `v2.2` turns on in New Game changes that hash. |
 | A13 | `restoreWorld` probes a loaded world with three ticks and a snapshot (`runsCleanly`) [verified: `saveGame.ts:285-297`]. |
 

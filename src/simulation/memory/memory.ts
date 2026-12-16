@@ -1,5 +1,5 @@
 import { compareStrings } from '../../shared/utils/compare'
-import { distance, type GridSize, type TilePos } from '../../shared/utils/grid'
+import { distance, toIndex, toPos, type GridSize, type TilePos } from '../../shared/utils/grid'
 import type { Discovery, Tile } from '../engine/types'
 import type { Percepts } from '../perception/perceive'
 import { writeTile } from './tileStats'
@@ -133,12 +133,42 @@ export function homeShelter(memory: Memory, size: GridSize, from: TilePos): Plac
 
 /**
  * The area a human calls home: the home shelter, or the place it was born while it knows no
- * shelter (D-066). Null with neither.
+ * shelter (D-066). Null with neither. A birthplace remembered under a solid shelter (D-080) is
+ * replaced by the nearest remembered grass tile.
  */
 export function homeArea(memory: Memory, grid: GridSize, from: TilePos): { pos: TilePos; size: number } | null {
   const shelter = homeShelter(memory, grid, from)
   if (shelter) return { pos: shelter.pos, size: shelter.size ?? 1 }
-  return memory.origin ? { pos: memory.origin, size: 1 } : null
+  if (!memory.origin) return null
+  if (memory.tiles[toIndex(grid, memory.origin)] !== 'structure') return { pos: memory.origin, size: 1 }
+  const near = nearestGrass(memory, grid, memory.origin)
+  return near ? { pos: near, size: 1 } : null
+}
+
+/** The remembered grass tile nearest to `pos`; ties go to the first in map order. */
+function nearestGrass(memory: Memory, grid: GridSize, pos: TilePos): TilePos | null {
+  let best: TilePos | null = null
+  let bestDistance = Infinity
+  for (let index = 0; index < memory.tiles.length; index++) {
+    if (memory.tiles[index] !== 'grass') continue
+    const at = toPos(grid, index)
+    const d = distance(grid, pos, at)
+    if (d < bestDistance) {
+      best = at
+      bestDistance = d
+    }
+  }
+  return best
+}
+
+/**
+ * Remembers every tile of a solid shelter as `structure` (D-080), the ones out of view too.
+ * A shelter never straddles the seam of a joined map (D-075).
+ */
+export function rememberShelterTiles(memory: Memory, grid: GridSize, { pos, size }: { pos: TilePos; size: number }): void {
+  for (let y = pos.y; y < pos.y + size; y++) {
+    for (let x = pos.x; x < pos.x + size; x++) writeTile(memory.tiles, toIndex(grid, { x, y }), 'structure')
+  }
 }
 
 /** The memory of another human, created neutral and unfamiliar if it is new. */
@@ -162,10 +192,19 @@ function observeTiles(memory: Memory, tiles: Percepts['tiles']): boolean {
   return seesWater && !knewWater
 }
 
-/** Writes the shelters in view. Returns one discovery for each new one. */
-function observeShelters(memory: Memory, shelters: Percepts['shelters'], tick: number): Discovery[] {
+/**
+ * Writes the shelters in view. Returns one discovery for each new one. With `solid` (D-080)
+ * every tile of each shelter is remembered as `structure`.
+ */
+function observeShelters(
+  memory: Memory,
+  shelters: Percepts['shelters'],
+  tick: number,
+  solid: GridSize | undefined,
+): Discovery[] {
   const discoveries: Discovery[] = []
   for (const { id, pos, size } of shelters) {
+    if (solid) rememberShelterTiles(memory, solid, { pos, size })
     const known = memory.places[id]
     if (!known) discoveries.push('shelter')
     memory.places[id] = { kind: 'shelter', pos, size, lastSeenTick: tick }
@@ -198,18 +237,20 @@ function observeHumans(memory: Memory, humans: Percepts['humans'], tick: number)
 
 /**
  * Writes what was seen into memory and returns what is new to this human:
- * discoveries, and the ids of humans seen for the first time.
+ * discoveries, and the ids of humans seen for the first time. `solid` is the map's size when
+ * shelters are solid (D-080), so that their unseen tiles are remembered too.
  */
 export function observe(
   memory: Memory,
   percepts: Percepts,
   tick: number,
   experienceCapacity: number,
+  solid?: GridSize,
 ): { discoveries: Discovery[]; met: string[] } {
   const discoveries: Discovery[] = []
   if (observeTiles(memory, percepts.tiles)) discoveries.push('water')
   discoveries.push(
-    ...observeShelters(memory, percepts.shelters, tick),
+    ...observeShelters(memory, percepts.shelters, tick, solid),
     ...observeFood(memory, percepts.food, tick),
   )
   const met = observeHumans(memory, percepts.humans, tick)

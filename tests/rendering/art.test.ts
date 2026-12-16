@@ -8,6 +8,7 @@ import {
   ROCK,
   WALK_FRAMES,
   WATER,
+  countGrid,
   humanGrid,
   type PixelGrid,
 } from '../../src/rendering/art/pixels'
@@ -28,6 +29,17 @@ describe('pixel grids', () => {
       }
     },
   )
+})
+
+describe('shelter counter', () => {
+  it('draws inside/capacity on a plate, every row the same width, in palette colours', () => {
+    const grid = countGrid(2, 3)
+    expect(grid).toHaveLength(7)
+    expect(grid.map((row) => row.length)).toEqual(Array.from({ length: 7 }, () => 13))
+    expect([...grid.join('')].filter((key) => !PALETTE[key])).toEqual([])
+    expect(countGrid(3, 3)).not.toEqual(grid)
+    expect(countGrid(10, 12)[0]).toHaveLength(21)
+  })
 })
 
 describe('picture choice', () => {
