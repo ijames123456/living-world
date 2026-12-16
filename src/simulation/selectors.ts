@@ -33,8 +33,6 @@ export interface Knowledge {
   /** Shelters remembered (T-030b). */
   shelters: number
   food: number
-  /** Wood trees remembered (T-030a). */
-  trees: number
 }
 
 export function getKnowledge({ memory }: Human): Knowledge {
@@ -45,7 +43,6 @@ export function getKnowledge({ memory }: Human): Knowledge {
     shelter: places.some((place) => place.kind === 'shelter'),
     shelters: places.filter((place) => place.kind === 'shelter').length,
     food: places.filter((place) => place.kind === 'food').length,
-    trees: places.filter((place) => place.kind === 'tree').length,
   }
 }
 

@@ -33,6 +33,8 @@ export interface SeedMetrics {
   hunted: number
   /** Shelters standing at the end, the starting one included (T-030c). */
   shelters: number
+  /** Tree tiles felled into grass by the end (D-073). */
+  treesFelled: number
 }
 
 /**
@@ -45,6 +47,7 @@ export function measureSeed(seed: number, ticks: number, knowledge = true, start
   if (!startingShelter) sim.startingShelter = false
   const world = createWorld({ seed, sim })
   const humans = listHumans(world)
+  const startTiles = world.map.tiles.slice()
   const criticalTicks = new Map<string, number>()
   const seekTicks = new Map<string, number>()
   const socialZeroTicks = new Map<string, number>()
@@ -108,6 +111,7 @@ export function measureSeed(seed: number, ticks: number, knowledge = true, start
     foodShared,
     hunted,
     shelters: Object.keys(world.structures).length,
+    treesFelled: startTiles.filter((tile, i) => tile === 'tree' && world.map.tiles[i] !== 'tree').length,
     socialZeroShare: mean(humans.map((h) => (socialZeroTicks.get(h.id) ?? 0) / ticks)),
     exploredShare: mean(explored),
     exploreSeekShare: Object.fromEntries(
@@ -131,6 +135,10 @@ export interface BalanceSummary {
   shared: number
   foodShared: number
   hunted: number
+  /** Shelters standing at the end, summed over seeds. */
+  shelters: number
+  /** Tree tiles felled, summed over seeds (D-073). */
+  treesFelled: number
   /** M6: confirmed / shared (told facts that later proved true). */
   confirmShare: number
   /** M7: seeds with at least one confirmed fact. */
@@ -159,6 +167,8 @@ export function summarize(results: SeedMetrics[]): BalanceSummary {
     shared: sum(results.map((r) => r.shared)),
     foodShared: sum(results.map((r) => r.foodShared)),
     hunted: sum(results.map((r) => r.hunted)),
+    shelters: sum(results.map((r) => r.shelters)),
+    treesFelled: sum(results.map((r) => r.treesFelled)),
     confirmShare: sum(results.map((r) => r.confirmed)) / Math.max(1, sum(results.map((r) => r.shared))),
     seedsWithConfirmed: results.filter((r) => r.confirmed > 0).length,
     socialZeroShare: mean(results.map((r) => r.socialZeroShare)),

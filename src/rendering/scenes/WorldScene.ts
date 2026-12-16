@@ -5,7 +5,7 @@ import { ART_SIZE, WALK_FRAMES, type Facing } from '../art/pixels'
 import {
   COMPOSED,
   EMPTY_BUSH,
-  WOOD_TREE,
+  changedTreeTiles,
   facingOf,
   notDrawn,
   shelterTile,
@@ -45,6 +45,10 @@ export class WorldScene extends Phaser.Scene {
   private readonly resourceImages = new Map<string, Phaser.GameObjects.Image>()
   private readonly humanSprites = new Map<string, HumanSprite>()
   private readonly animalImages = new Map<string, Phaser.GameObjects.Image>()
+  /** Tile indices drawn as trees; a felled one is redrawn as grass (D-073). */
+  private readonly treeTiles = new Set<number>()
+  private terrainMap!: Phaser.Tilemaps.Tilemap
+  private terrainTick = -1
   private selectionRing!: Phaser.GameObjects.Graphics
   private readonly drag = new DragTracker()
 
@@ -101,6 +105,7 @@ export class WorldScene extends Phaser.Scene {
   }
 
   update(): void {
+    this.updateTerrain()
     this.drawStructures()
     this.drawResources()
     this.drawAnimals()
@@ -176,15 +181,34 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
-  /** Terrain never changes, so it is one tilemap layer built once; only visible tiles are drawn. */
+  /**
+   * Terrain is one tilemap layer built once; only visible tiles are drawn. The only change is a
+   * felled tree turning into grass (D-073), which `updateTerrain` redraws.
+   */
   private drawTerrain(): void {
     const { map } = this.view.world
+    map.tiles.forEach((tile, index) => {
+      if (tile === 'tree') this.treeTiles.add(index)
+    })
     const data = Array.from({ length: map.height }, (_, y) =>
       Array.from({ length: map.width }, (_, x) => terrainTile(getTile(map, x, y), x, y)),
     )
     const tilemap = this.make.tilemap({ data, tileWidth: ART_SIZE, tileHeight: ART_SIZE })
     const tileset = tilemap.addTilesetImage(ATLAS_KEY, ATLAS_KEY, ART_SIZE, ART_SIZE)!
     tilemap.createLayer(0, tileset, 0, 0)
+    this.terrainMap = tilemap
+  }
+
+  /** Redraws trees felled since the last tick drawn. Checked once per tick, not per frame. */
+  private updateTerrain(): void {
+    const { map, tick } = this.view.world
+    if (tick === this.terrainTick) return
+    this.terrainTick = tick
+    for (const index of changedTreeTiles(this.treeTiles, map.tiles)) {
+      const x = index % map.width
+      const y = (index - x) / map.width
+      this.terrainMap.putTileAt(terrainTile(map.tiles[index]!, x, y), x, y)
+    }
   }
 
   /** Humans build shelters (T-030b). Structures are only added, never moved or removed. */
@@ -201,13 +225,11 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
-  /** Bushes and wood trees change: an emptied bush loses its berries, a tree leaves a stump. */
+  /** Bushes change: an emptied bush loses its berries. */
   private drawResources(): void {
     for (const resource of listResources(this.view.world)) {
-      if (resource.kind === 'water') continue
-      const stocked = resource.amount > 0
-      let frame = stocked ? WOOD_TREE : COMPOSED.stump
-      if (resource.kind === 'food') frame = stocked ? COMPOSED.berryBush : EMPTY_BUSH
+      if (resource.kind !== 'food') continue
+      const frame = resource.amount > 0 ? COMPOSED.berryBush : EMPTY_BUSH
       this.resourceImage(resource.id, resource.pos).setFrame(frame)
     }
   }

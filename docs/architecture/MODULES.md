@@ -18,17 +18,17 @@ What each module does in V1. The design and the reasons are in `ARCHITECTURE.md`
 | `engine/config.ts` | `DEFAULT_CONFIG`: map size, rates, thresholds, radii, social and AI tuning. |
 | `engine/systems/animals.ts`, `world/animals.ts` | Deer: placement and wandering, own random stream; off unless `config.animals.enabled` (D-067). |
 | `ai/hunt.ts`, `world/hunting.ts` | Deciding to hunt, and taking a deer in the action phase (D-071). |
-| `engine/createWorld.ts` | Builds a world from a seed: map, resources, structures, humans; `addTrees` adds wood trees last (also to old saves, D-061). With `startingShelter` false there is no shelter, the map centre is the base and humans spawn anywhere (D-063). |
+| `engine/createWorld.ts` | Builds a world from a seed: map, resources, structures, humans. Wood lives in the `tree` terrain tiles (D-073), so there are no wood resources. With `startingShelter` false there is no shelter, the map centre is the base and humans spawn anywhere (D-063). |
 | `engine/tick.ts` | `tick(state)` runs the systems below in a fixed order and returns events. |
 | `engine/systems/needs.ts` | Drains needs; sets critical status and the starving penalty (D-008). |
 | `engine/systems/perception.ts` | Runs `perceive` for each human. |
 | `engine/systems/memory.ts` | Writes percepts into memory. |
 | `engine/systems/decision.ts` | Chooses a new activity for humans that need one. |
-| `engine/systems/action.ts` | Advances each activity one step: move, gather, gather wood, eat, drink, rest (shelter capacity), converse, build (D-062), share food (`social/sharing.ts`; decision in `ai/share.ts`, D-069). |
+| `engine/systems/action.ts` | Advances each activity one step: move, gather, chop wood (`treeToChop`, D-073), eat, drink, rest (shelter capacity), converse, build (D-062), share food (`social/sharing.ts`; decision in `ai/share.ts`, D-069). |
 | `engine/systems/answers.ts` | Holds a decline for one tick and writes it in the action phase (D-046). |
-| `engine/systems/resources.ts` | Regrows food (D-010) and wood (D-061). |
+| `engine/systems/resources.ts` | Regrows food (D-010). Felled trees do not regrow (D-073). |
 | `world/terrain.ts`, `structures.ts`, `validate.ts` | Terrain, lakes, shelter and groves; `worldAnchor` and `placeSpawnCluster` for worlds without a starting shelter (D-063, D-065); build sites (`buildSites`, `siteFits`, `blockArea`, D-062); reachability check and path carving. |
-| `world/trees.ts` | Picks wood tree tiles with its own random stream (D-061). |
+| `world/trees.ts` | `woodLeft` and `chopTree`: wood in a `tree` tile, partial wood in the sparse `WorldState.treeWood`, a felled tree becomes grass (D-073). |
 | `human/createHumans.ts` | Explorer, Settler and Social with seeded secondary traits. |
 | `human/activity.ts`, `movement.ts` | Activity kinds and interpolated tile movement. |
 | `perception/perceive.ts` | Percepts inside the vision radius. |
@@ -38,7 +38,7 @@ What each module does in V1. The design and the reasons are in `ARCHITECTURE.md`
 | `ai/priority.ts` | Priority rules for critical needs. |
 | `ai/utility.ts` | Utility AI for ordinary activities, including walking home when lonely (D-049). |
 | `ai/explore.ts` | Frontier choice with the home range by curiosity (D-049) and roaming (D-035). |
-| `ai/search.ts`, `targets.ts` | Path search over remembered tiles; choice of food, water and shelter targets (skipping shelters believed full); `treeRoute`, `gatherWoodPlan` (D-061); `buildAnchors` and `buildPlan` (D-062; a human that knows no shelter builds beside its position, D-063). `ai/explore.ts` `homeShelter` picks the home shelter: nearest centre, ties to the smaller id (D-063). |
+| `ai/search.ts`, `targets.ts` | Path search over remembered tiles; choice of food, water and shelter targets (skipping shelters believed full); `treeRoute` (remembered grass beside a remembered `tree` tile, via `besideTile` in `ai/explore.ts`) and `gatherWoodPlan` (D-073); `buildAnchors` and `buildPlan` (D-062; a human that knows no shelter builds beside its position, D-063). `ai/explore.ts` `homeShelter` picks the home shelter: nearest centre, ties to the smaller id (D-063). |
 | `ai/social.ts` | Partner choice and the answer to an invitation (D-045, D-046). |
 | `social/knowledge.ts` | Which fact each side tells, and storing it in the listener. |
 | `social/conversation.ts`, `affinity.ts`, `pairs.ts` | Invitation, chase, conversation and affinity changes. |
@@ -48,10 +48,10 @@ What each module does in V1. The design and the reasons are in `ARCHITECTURE.md`
 
 | File | Role |
 |---|---|
-| `scenes/WorldScene.ts` | One Phaser scene: terrain as a tilemap layer, resource, shelter and human sprites, draggable camera, click to select, camera follow. Reads snapshots only. |
+| `scenes/WorldScene.ts` | One Phaser scene: terrain as a tilemap layer built once, with felled trees redrawn as grass once per tick (`changedTreeTiles`, D-073), bush, shelter and human sprites, draggable camera, click to select, camera follow. Reads snapshots only. |
 | `scenes/DragTracker.ts` | Tells a drag from a click. |
 | `art/pixels.ts` | Pixel grids drawn in code: water, rock, berries, stump and humans. |
-| `art/sprites.ts` | Which tile or frame to show. |
+| `art/sprites.ts` | Which tile or frame to show; `changedTreeTiles` finds tree tiles felled since the last call (D-073). |
 | `art/textures.ts` | Builds the tile atlas and each human's walk sheet. |
 
 ## `src/ui`

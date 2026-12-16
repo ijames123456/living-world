@@ -6,7 +6,7 @@ import type { Facing } from './pixels'
 export const SHEET_COLUMNS = 12
 export const SHEET_TILES = 132
 
-const PACK = { grass: 0, grassTuft: 1, grassFlower: 2, bush: 5, autumnTree: 27, pine: 28, tree: 16 }
+const PACK = { grass: 0, grassTuft: 1, grassFlower: 2, bush: 5, pine: 28, tree: 16 }
 
 /** Tiles composed at load time, appended after the pack's own. */
 export const COMPOSED = {
@@ -14,8 +14,7 @@ export const COMPOSED = {
   rock: SHEET_TILES + 1,
   pine: SHEET_TILES + 2,
   berryBush: SHEET_TILES + 3,
-  stump: SHEET_TILES + 4,
-  deer: SHEET_TILES + 5,
+  deer: SHEET_TILES + 4,
 }
 
 /** Each composed tile as the pack tile under it and the code grid over it. */
@@ -24,12 +23,10 @@ export const RECIPES = {
   rock: { base: PACK.grass, over: 'rock' },
   pine: { base: PACK.grass, over: PACK.pine },
   berryBush: { base: PACK.bush, over: 'berries' },
-  stump: { base: null, over: 'stump' },
   deer: { base: null, over: 'deer' },
 } as const
 
 export const EMPTY_BUSH = PACK.bush
-export const WOOD_TREE = PACK.autumnTree
 
 /** A shelter's three columns by three rows: red roof over a wooden front with a door. */
 const SHELTER = [
@@ -54,6 +51,20 @@ export function shelterTile(dx: number, dy: number, size: number): number {
  */
 export function notDrawn<T extends { id: string }>(items: readonly T[], drawn: ReadonlySet<string>): T[] {
   return items.filter((item) => !drawn.has(item.id))
+}
+
+/**
+ * Tiles in `trees` (indices drawn as trees) that are no longer `tree` in `tiles`: trees felled
+ * since the last call (D-073). They are removed from `trees`, so each is returned once; a
+ * tile only ever changes from tree to grass.
+ */
+export function changedTreeTiles(trees: Set<number>, tiles: readonly Tile[]): number[] {
+  const changed: number[] = []
+  for (const index of trees) {
+    if (tiles[index] !== 'tree') changed.push(index)
+  }
+  for (const index of changed) trees.delete(index)
+  return changed
 }
 
 /** Ground picture of a map tile. Grass varies by position only, so it never flickers. */

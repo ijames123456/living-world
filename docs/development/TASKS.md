@@ -39,6 +39,7 @@
 | T-033 | Dev world log per world id, pruned after 24 h (D-058) | YELLOW | Done, merged (PR 8) |
 | T-034 | Log what each speaker told and the `storeHeard` result (D-059) | GREEN | Done, merged (PR 10) |
 | T-035 | V2 spec (`docs/specifications/V2_SPEC.md`) and v2.2 risk stub (`docs/architecture/V2_POPULATION_GENERATIONS.md`) | GREEN | Done, awaiting owner review |
+| T-036 | Choppable tree tiles: remove the `TreeNode` wood resource, chop the `tree` terrain tile, 3 wood a tree, felled tile becomes grass, no regrowth, save schema 11 (D-073) | RED | Approved by the owner; implemented on `feat/chop-trees`, not committed |
 
 ### T-031 plan (approved, stacked PRs)
 

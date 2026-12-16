@@ -6,8 +6,6 @@ import { listAnimals, listHumans, listResources, listStructures } from '../selec
 export interface Percepts {
   tiles: { index: number; tile: Tile }[]
   food: { id: string; pos: TilePos; amount: number }[]
-  /** Wood trees in view (T-030a). */
-  trees: { id: string; pos: TilePos; amount: number }[]
   shelters: { id: string; pos: TilePos; size: number }[]
   /** Others' activity is visible: what they do and whom they are with. */
   humans: SeenHuman[]
@@ -57,17 +55,17 @@ function seeTiles(map: WorldState['map'], center: TilePos, radius: number, visib
   return tiles
 }
 
-/** Food and trees in view. Water is seen as a tile, not as a resource. */
-function seeResources(resources: ResourceNode[], visible: IsVisible): Pick<Percepts, 'food' | 'trees'> {
+/**
+ * Bushes in view. Water and trees are seen as tiles, not as resources; how much wood a tree
+ * holds cannot be seen (D-073).
+ */
+function seeFood(resources: ResourceNode[], visible: IsVisible): Percepts['food'] {
   const food: Percepts['food'] = []
-  const trees: Percepts['trees'] = []
   for (const resource of resources) {
-    if (resource.kind === 'water' || !visible(resource.pos)) continue
-    const seen = { id: resource.id, pos: { ...resource.pos }, amount: resource.amount }
-    if (resource.kind === 'food') food.push(seen)
-    else trees.push(seen)
+    if (resource.kind !== 'food' || !visible(resource.pos)) continue
+    food.push({ id: resource.id, pos: { ...resource.pos }, amount: resource.amount })
   }
-  return { food, trees }
+  return food
 }
 
 /** A shelter is in view when its tile nearest to the human is. */
@@ -119,7 +117,7 @@ export function perceive(world: WorldState, human: Human, things: Visible = list
 
   return {
     tiles: seeTiles(world.map, human.position, radius, visible),
-    ...seeResources(things.resources, visible),
+    food: seeFood(things.resources, visible),
     shelters: seeShelters(things.structures, human.position, visible),
     humans: seeHumans(things.humans, human.id, visible, world.config.social.sharing),
     ...(things.animals ? { animals: seeAnimals(things.animals, visible) } : {}),

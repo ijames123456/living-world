@@ -204,10 +204,6 @@ function Knowledge({
         <span>พุ่มอาหารที่รู้จัก</span>
         <span className="tabular-nums">{knowledge.food}</span>
       </div>
-      <div className={row}>
-        <span>ต้นไม้ที่รู้จัก</span>
-        <span className="tabular-nums">{knowledge.trees}</span>
-      </div>
       <h3 className="pt-2 text-xs font-semibold text-slate-300">ได้ยินมา</h3>
       {heard.length === 0 ? (
         <p className="m-0 text-slate-400">ยังไม่เคยได้ยินอะไร</p>

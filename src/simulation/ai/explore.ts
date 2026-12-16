@@ -1,6 +1,6 @@
 import { nextFloat, nextInt, type RngState } from '../../shared/rng/rng'
 import { neighbors4, toIndex, type GridSize, type TilePos } from '../../shared/utils/grid'
-import type { Traits } from '../engine/types'
+import type { Tile, Traits } from '../engine/types'
 import { homeArea, type Memory } from '../memory/memory'
 import { pathTo, searchMatching, type Search } from './search'
 
@@ -51,21 +51,29 @@ function frontierAt({ width, height }: GridSize, tiles: Memory['tiles'], index: 
   )
 }
 
-/** Whether tile `index` has remembered water directly beside it: a drinking spot (D-023). */
-export function besideWater({ width, height }: GridSize, tiles: Memory['tiles'], index: number) {
+/**
+ * Whether tile `index` has a remembered `tile` directly beside it: water makes a drinking
+ * spot (D-023), a tree a chopping spot (D-073).
+ */
+export function besideTile(
+  { width, height }: GridSize,
+  tiles: Memory['tiles'],
+  index: number,
+  tile: Tile,
+): boolean {
   const x = index % width
   return (
-    (index >= width && tiles[index - width] === 'water') ||
-    (x < width - 1 && tiles[index + 1] === 'water') ||
-    (index < width * (height - 1) && tiles[index + width] === 'water') ||
-    (x > 0 && tiles[index - 1] === 'water')
+    (index >= width && tiles[index - width] === tile) ||
+    (x < width - 1 && tiles[index + 1] === tile) ||
+    (index < width * (height - 1) && tiles[index + width] === tile) ||
+    (x > 0 && tiles[index - 1] === tile)
   )
 }
 
 /** Whether the search reached a remembered drinking spot. */
 function reachesWater(size: GridSize, tiles: Memory['tiles'], { order, reached }: Search): boolean {
   for (let i = 0; i < reached; i++) {
-    if (besideWater(size, tiles, order[i]!)) return true
+    if (besideTile(size, tiles, order[i]!, 'water')) return true
   }
   return false
 }

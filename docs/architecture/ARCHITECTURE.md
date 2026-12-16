@@ -67,6 +67,7 @@ interface WorldState {
   structures: Record<StructureId, Structure>
   spawnPoints: TilePos[]        // chosen at generation
   animals?: Record<string, Animal>  // deer, absent when off (D-067)
+  treeWood?: Record<string, number> // wood left in chopped, standing tree tiles by tile index; absent until the first chop (D-073)
   animalRng?: RngState          // their own stream
   humans: Record<HumanId, Human>
   nextId: number                // id generator, ready for future births
@@ -86,7 +87,7 @@ interface Human {
   personality: Traits                 // archetype base + seeded secondary traits, 0..1 each
   needs: { hunger: number; thirst: number; energy: number; social: number }  // 0..100, 100 = satisfied
   position: TilePos
-  inventory: { food: number; wood: number }  // each capped by config; wood is spent on building (D-061, D-062)
+  inventory: { food: number; wood: number }  // each capped by config; wood is chopped from tree tiles (D-073) and spent on building (D-062)
   memory: Memory
   activity: Activity                  // current multi-tick action
   status: { critical: NeedKind[]; speedMultiplier: number }
@@ -104,8 +105,8 @@ Systems are plain functions `(state, ctx) => void` that run in a fixed order. `c
 | 3 | perception | compute what each human sees within vision radius |
 | 4 | memory | write observations into memory; age old entries |
 | 5 | decision | humans with no activity, or interrupted by a priority rule, choose a new activity |
-| 6 | action | advance each activity one step: move, gather, eat, drink, rest (shelter capacity, D-062), converse, build (D-062), share food (D-069) |
-| 7 | resources | regrow food (D-010) and wood (D-061), each at its own rate |
+| 6 | action | advance each activity one step: move, gather, chop wood from a tree tile beside the human (a felled tree becomes grass, D-073), eat, drink, rest (shelter capacity, D-062), converse, build (D-062), share food (D-069) |
+| 7 | resources | regrow food (D-010); felled trees do not regrow (D-073) |
 | 8 | events | flush events for the log |
 
 Humans are processed in sorted id order. Conflicts (two humans gathering the last food) resolve in that order. Seeded shuffling can replace it later if the bias shows.

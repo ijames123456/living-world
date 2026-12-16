@@ -4,13 +4,10 @@ import type { Discovery, Tile } from '../engine/types'
 import type { Percepts } from '../perception/perceive'
 
 /**
- * A remembered place. `tree` (T-030a) is stored but is not a `Discovery`: seeing one adds no
- * experience or event, and it is never told in conversation. Telling trees is deferred
- * (T-030b): it would add events and random draws. Finding a tree empty (`giveUp`) does store a
- * `found_empty` experience and event, as it does for a bush.
+ * A remembered place. Trees are not places: they are `tree` tiles in `tiles` (D-073).
  */
 export interface Place {
-  kind: 'food' | 'shelter' | 'tree'
+  kind: 'food' | 'shelter'
   pos: TilePos
   size?: number
   lastSeenTick: number
@@ -214,9 +211,6 @@ export function observe(
     ...observeShelters(memory, percepts.shelters, tick),
     ...observeFood(memory, percepts.food, tick),
   )
-  for (const { id, pos, amount } of percepts.trees) {
-    memory.places[id] = { kind: 'tree', pos, lastSeenTick: tick, lastKnownAmount: amount }
-  }
   const met = observeHumans(memory, percepts.humans, tick)
 
   for (const what of discoveries) {

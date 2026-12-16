@@ -185,8 +185,10 @@ describe('building a shelter (T-030b)', () => {
       run(world, DEFAULT_CONFIG.actions.buildWorkTicks)
       expect(listStructures(world)).toHaveLength(1)
     }
-    const tree = Object.values(world.resources).find((r) => r.kind === 'tree')!
-    startBuilding(world, builder, tree.pos, 3)
+    // A tree tile (D-073): the site must be grass.
+    const index = world.map.tiles.indexOf('tree')
+    const tree = { x: index % world.map.width, y: Math.floor(index / world.map.width) }
+    startBuilding(world, builder, tree, 3)
     run(world, DEFAULT_CONFIG.actions.buildWorkTicks)
     expect(listStructures(world)).toHaveLength(1)
   })
@@ -286,7 +288,7 @@ function input(memory: Memory, energy: number, wood = 0, tick = 100): DecisionIn
       status: { critical: [], speedMultiplier: 1 },
       activity: idle(0),
     },
-    percepts: { tiles: [], food: [], trees: [], shelters: [], humans: [] },
+    percepts: { tiles: [], food: [], shelters: [], humans: [] },
     memory,
     config: DEFAULT_CONFIG,
     tick,
@@ -362,9 +364,9 @@ describe('planning to rest and build (T-030b)', () => {
   it('gathers wood first, then walks to the nearest free remembered site', () => {
     const memory = field()
     memory.places['shelter-1']!.fullSeenTick = 90
-    memory.places['tree-1'] = { kind: 'tree', pos: { x: 2, y: 50 }, lastSeenTick: 90, lastKnownAmount: 3 }
+    memory.tiles[toIndex({ width: DEFAULT_CONFIG.mapSize, height: DEFAULT_CONFIG.mapSize }, { x: 2, y: 50 })] = 'tree'
     const anchors = buildAnchors(input(memory, 50))!
-    expect(buildPlan(input(memory, 50, 0), anchors)).toMatchObject({ kind: 'gather_wood', targetId: 'tree-1' })
+    expect(buildPlan(input(memory, 50, 0), anchors)).toMatchObject({ kind: 'gather_wood', targetId: null })
     const plan = buildPlan(input(memory, 50, 3), anchors)!
     expect(plan.kind).toBe('build')
     const site = { pos: plan.target!, size: 3 }
@@ -503,9 +505,9 @@ describe('building with no shelter known (T-030c)', () => {
 
   it('gathers wood first, then builds on a remembered site near its position', () => {
     const memory = bare()
-    memory.places['tree-1'] = { kind: 'tree', pos: { x: 2, y: 50 }, lastSeenTick: 90, lastKnownAmount: 3 }
+    memory.tiles[toIndex({ width: DEFAULT_CONFIG.mapSize, height: DEFAULT_CONFIG.mapSize }, { x: 2, y: 50 })] = 'tree'
     const anchors = buildAnchors(input(memory, 50))!
-    expect(buildPlan(input(memory, 50, 0), anchors)).toMatchObject({ kind: 'gather_wood', targetId: 'tree-1' })
+    expect(buildPlan(input(memory, 50, 0), anchors)).toMatchObject({ kind: 'gather_wood', targetId: null })
     const plan = buildPlan(input(memory, 50, 3), anchors)!
     expect(plan.kind).toBe('build')
     const centre = { x: plan.target!.x + 1, y: plan.target!.y + 1 }
