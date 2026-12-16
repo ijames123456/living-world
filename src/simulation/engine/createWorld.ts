@@ -14,9 +14,10 @@ import {
 } from '../world/structures'
 import { clearArea, generateTerrain } from '../world/terrain'
 import { placeAnimals } from '../world/animals'
+import { stampBush } from '../world/bushes'
 import { stampShelter } from '../world/shelters'
 import { ensureReachable, reachableFrom } from '../world/validate'
-import { DEFAULT_CONFIG, hasSolidShelters, hasStartingShelter, validateConfig, type SimConfig } from './config'
+import { DEFAULT_CONFIG, hasSolidBushes, hasSolidShelters, hasStartingShelter, validateConfig, type SimConfig } from './config'
 import type { TileMap, WorldState } from './types'
 
 export interface WorldConfig {
@@ -73,6 +74,15 @@ function placeHumansAndReach(
   return { spawnPoints, reached }
 }
 
+/** Tiles no solid bush may take: the starting shelter and its ring, or the base tile (D-081). */
+function aroundBase(map: TileMap, config: SimConfig, base: TilePos): Set<number> {
+  const blocked = new Set<number>()
+  if (!hasStartingShelter(config)) return blocked.add(toIndex(map, base))
+  const half = Math.floor(config.shelterSize / 2)
+  blockArea(blocked, map, { pos: { x: base.x - half, y: base.y - half }, size: config.shelterSize }, 1)
+  return blocked
+}
+
 export function createWorld({ seed, sim = DEFAULT_CONFIG }: WorldConfig): WorldState {
   const config = structuredClone(sim)
   validateConfig(config)
@@ -81,7 +91,8 @@ export function createWorld({ seed, sim = DEFAULT_CONFIG }: WorldConfig): WorldS
   const base = placeBase(layout, map, config)
   const lakes = placeLakes(layout, map, config, base)
   const centres = lakes.map((lake) => lake.centre)
-  const bushes = placeGroves(layout, map, config, base, centres).flat()
+  const keepClear = hasSolidBushes(config) ? aroundBase(map, config, base) : undefined
+  const bushes = placeGroves(layout, map, config, base, centres, keepClear).flat()
   const shores = lakes.map((lake) => shoreOf(map, lake))
   const { spawnPoints, reached } = placeHumansAndReach(seed, layout, map, config, base, bushes, shores)
 
@@ -134,6 +145,8 @@ export function createWorld({ seed, sim = DEFAULT_CONFIG }: WorldConfig): WorldS
       capacity: config.foodCapacity,
       regrowProgress: 0,
     }
+    // Stamped after spawns and reachability, which the ring of grass round each bush preserves.
+    if (hasSolidBushes(config)) stampBush(map, pos)
   }
   for (const human of createHumans(seed, config, spawnPoints, () => newId('human'))) {
     // With no shelter to gather at, the birthplace is home for everyone (D-066).

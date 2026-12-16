@@ -12,6 +12,7 @@ import {
 } from '../../shared/utils/grid'
 import type { SimConfig } from '../engine/config'
 import type { Structure, Tile, TileMap } from '../engine/types'
+import { bushFits } from './bushes'
 import { clearArea } from './terrain'
 
 const ATTEMPTS = 500
@@ -253,7 +254,9 @@ export function shoreOf(map: TileMap, lake: Lake): TilePos[] {
 /**
  * Clears food groves and returns the bush positions of each. The first
  * `nearCount` lie within reach of the shelter (or the map centre without one, T-030c); the
- * others are spread over the map.
+ * others are spread over the map. With `keepClear` (solid bushes, D-081) a bush goes only where
+ * `bushFits`, never beside another bush and never on a tile in `keepClear`; a grove may then
+ * hold fewer bushes than were drawn for it.
  */
 export function placeGroves(
   rng: RngState,
@@ -261,12 +264,14 @@ export function placeGroves(
   config: SimConfig,
   shelter: TilePos,
   lakes: TilePos[],
+  keepClear?: ReadonlySet<number>,
 ): TilePos[][] {
   const { count, nearCount, maxNearDistance, radius, minBushes, maxBushes } = config.groves
   const { minShelterDistance, minSpacing } = config.groves
   const minLakeDistance = config.lake.radius + radius + 2
   const centres: TilePos[] = []
   const groves: TilePos[][] = []
+  const closed = keepClear && new Set(keepClear)
   for (let i = 0; i < count; i++) {
     const near = i < nearCount
     const centre = sampleTile(
@@ -299,12 +304,37 @@ export function placeGroves(
     }
     const bushes: TilePos[] = []
     const wanted = nextInt(rng, minBushes, maxBushes)
-    while (bushes.length < wanted && free.length > 0) {
-      bushes.push(...free.splice(nextInt(rng, 0, free.length - 1), 1))
+    if (closed) pickApart(rng, map, free, wanted, closed, bushes)
+    else {
+      while (bushes.length < wanted && free.length > 0) {
+        bushes.push(...free.splice(nextInt(rng, 0, free.length - 1), 1))
+      }
     }
     groves.push(bushes)
   }
   return groves
+}
+
+/**
+ * Draws up to `wanted` solid bushes from `free` into `bushes` (D-081). Each closes its own tile
+ * and the eight round it in `closed`, for this grove and the later ones.
+ */
+function pickApart(
+  rng: RngState,
+  map: TileMap,
+  free: readonly TilePos[],
+  wanted: number,
+  closed: Set<number>,
+  bushes: TilePos[],
+): void {
+  const open = (pos: TilePos) => !closed.has(toIndex(map, pos)) && bushFits(map, map.tiles, pos)
+  let left = free.filter(open)
+  while (bushes.length < wanted && left.length > 0) {
+    const bush = left[nextInt(rng, 0, left.length - 1)]!
+    bushes.push(bush)
+    blockArea(closed, map, { pos: bush, size: 1 }, 1)
+    left = left.filter(open)
+  }
 }
 
 /**

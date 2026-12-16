@@ -14,7 +14,7 @@ export const LEGACY_SAVE_KEY = 'living-world:save:v1'
  * removed or renamed). Older saves are then dropped instead of crashing the page, unless
  * `OLDEST_UPGRADABLE_SCHEMA` covers them and `restoreWorld` upgrades them.
  */
-export const SAVE_SCHEMA = 15
+export const SAVE_SCHEMA = 16
 
 /**
  * Schemas 1 to 12 are upgraded, not dropped: 1 has no `Memory.heard` (V2, D-053); 2 may hold a
@@ -38,7 +38,9 @@ export const SAVE_SCHEMA = 15
  * neither, which means shelters are not solid, so it needs nothing. Older code drops a schema 14
  * save (one-way). Schema 15 (D-080, T-042 P5) adds the optional `config.exclusiveSpots`: an older
  * save has none, which means work tiles are not exclusive, so it needs nothing. Older code drops
- * a schema 15 save (one-way).
+ * a schema 15 save (one-way). Schema 16 (D-081) adds the optional `config.solidBushes` and the
+ * `bush` tile: an older save has neither, which means bushes are walked over, so it needs
+ * nothing. Older code drops a schema 16 save (one-way).
  */
 const OLDEST_UPGRADABLE_SCHEMA = 1
 

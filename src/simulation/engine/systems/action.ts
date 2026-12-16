@@ -11,14 +11,15 @@ import { entryOf, occupantsOf, ringFits, ringOf, shelterEnteredFrom, stampShelte
 import { blockArea, contains, siteFits } from '../../world/structures'
 import { chopTree, woodLeft } from '../../world/trees'
 import { createWorkSpots, type WorkSpots } from '../../world/workSpots'
-import { hasSolidShelters } from '../config'
+import { hasSolidBushes, hasSolidShelters } from '../config'
 import { wasDeclined } from './answers'
 import type { Human, SimEvent, Structure, WorldState } from '../types'
 
 /** Advances each activity one tick. This is where world truth decides what works. */
 export function actionSystem(world: WorldState, events: SimEvent[]): void {
   // Solid shelters (D-080): a step is checked against the map.
-  const walls = hasSolidShelters(world.config) ? { map: world.map, tick: world.tick } : undefined
+  const solid = hasSolidShelters(world.config) || hasSolidBushes(world.config)
+  const walls = solid ? { map: world.map, tick: world.tick } : undefined
   // One human per work tile (D-080): who holds which tile, rebuilt every tick.
   const spots = createWorkSpots(world)
   for (const human of listHumans(world)) {

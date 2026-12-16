@@ -69,6 +69,12 @@ export interface SimConfig {
    */
   solidShelters?: boolean
   /**
+   * Food bushes are solid (D-081): a bush tile is `bush`, nobody walks over it, and a bush needs
+   * grass on all eight tiles round it, so it never cuts a path. Absent means false, as in
+   * `DEFAULT_CONFIG` and older saves.
+   */
+  solidBushes?: boolean
+  /**
    * One human per work tile (D-080, T-042 P5): a human drinking, gathering, eating, resting
    * outside, talking, sharing, hunting or building holds its tile, and nobody else works there.
    * Absent means false, as in `DEFAULT_CONFIG` and older saves.
@@ -360,6 +366,11 @@ export function hasSolidShelters(config: SimConfig): boolean {
   return config.solidShelters === true
 }
 
+/** True only when the config turns solid food bushes on (D-081). */
+export function hasSolidBushes(config: SimConfig): boolean {
+  return config.solidBushes === true
+}
+
 /** True only when the config turns one human per work tile on (D-080, T-042 P5). */
 export function hasExclusiveSpots(config: SimConfig): boolean {
   return config.exclusiveSpots === true
@@ -369,6 +380,7 @@ export function hasExclusiveSpots(config: SimConfig): boolean {
 export function validateConfig(config: SimConfig): void {
   requireOptionalBoolean('startingShelter', config.startingShelter)
   requireOptionalBoolean('solidShelters', config.solidShelters)
+  requireOptionalBoolean('solidBushes', config.solidBushes)
   requireOptionalBoolean('exclusiveSpots', config.exclusiveSpots)
   validateWrap(config)
   const { woodInventoryCapacity, buildWoodCost } = config.actions
