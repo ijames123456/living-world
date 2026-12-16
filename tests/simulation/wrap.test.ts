@@ -161,7 +161,7 @@ describe('terrain on a joined map (D-075)', () => {
     expect(crossed).toBeGreaterThan(0)
   })
 
-  it('makes valid New Game worlds with no shelter straddling the seam', { timeout: 60_000 }, () => {
+  it('makes valid New Game worlds with no shelter straddling the seam', () => {
     for (let seed = 1; seed <= 5; seed++) {
       const world = createWorld({ seed, sim: toSimConfig(normalizeOptions({ seed })) })
       const { map } = world

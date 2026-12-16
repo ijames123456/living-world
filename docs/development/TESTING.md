@@ -1,6 +1,6 @@
 # Testing
 
-Vitest, Node environment. 49 files, 548 tests (2026-12-16); `replay` and `commandFuzz` are the slow ones, about 2 minutes together.
+Vitest, Node environment. 64 files, 676 tests (2026-12-17). Slow runs live in `*.long.test.ts`.
 
 ## Commands
 
@@ -9,7 +9,10 @@ Vitest, Node environment. 49 files, 548 tests (2026-12-16); `replay` and `comman
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run lint` | ESLint, including the layer import rules |
 | `npm test` | all tests (`vitest run`) |
+| `npm run test:quick` | all tests except `*.long.test.ts`, for use while writing code |
 | `npm run build` | typecheck, then the Vite build |
+
+`test:quick` skips the long determinism, replay, fuzz and survival runs, so it can miss an engine regression. Run `npm test` before every commit. Vitest runs files in parallel but the tests of one file one after another: put a new slow test in its own `*.long.test.ts` file.
 
 CI (`.github/workflows/ci.yml`) runs `npm test` in three shards (`--shard=1/3` to `3/3`), because one runner took over 13 minutes. The `test` job passes only when all three do.
 
@@ -27,8 +30,8 @@ Before a milestone: all four, then a browser check (`npm run dev`, speed 32×, s
 | `tests/simulation/tick.test.ts` | Determinism over 2 000 ticks, also after a JSON round trip; need drain; critical status. |
 | `tests/simulation/worldStatus.test.ts` | World totals are read-only and correct. |
 | `tests/simulation/commands.test.ts` | Each Creator command: effect, rejection reasons, log record, event (D-078). |
-| `tests/simulation/replay.test.ts` | A live run with commands and a replay from `world.creator` give identical JSON, default and New Game. |
-| `tests/simulation/commandFuzz.test.ts` | Random commands over 20 seeds x 2 000 ticks break no invariant. `commandScript.ts` is the shared helper. |
+| `tests/simulation/replay.long.test.ts` | A live run with commands and a replay from `world.creator` give identical JSON, default and New Game. `replay.test.ts` holds the replay limits. |
+| `tests/simulation/commandFuzz{A,B}.long.test.ts` | Random commands over 20 seeds x 2 000 ticks (10 per file) break no invariant. `commandInvariants.ts` and `commandScript.ts` are the shared helpers. |
 | `tests/human/creatorPerception.test.ts` | What inhabitants notice of an intervention, and nothing more. |
 | `tests/rendering/tileAt.test.ts` | World coordinates to tile: outside a map with hard edges is null; on a joined map (D-075) a position past an edge, or in a copy, folds onto the map. |
 | `tests/world/generation.test.ts` | Same seed gives the same world; 200 seeds are valid and reachable; path carving. |
@@ -40,7 +43,7 @@ Before a milestone: all four, then a browser check (`npm run dev`, speed 32×, s
 | `tests/human/exploration.test.ts` | Vision radius, no world access in decisions, walking only on remembered tiles, discovery events. |
 | `tests/human/search.test.ts` | `ai/search` finds the same paths as `grid.ts`. |
 | `tests/human/planning.test.ts` | Leaves for far water early; does not leave while thirst is high. |
-| `tests/human/survival.test.ts` | Priority rules, gather, eat, regrowth, knowledge boundary, long runs, archetype distance from home. |
+| `tests/human/survival.test.ts` | Priority rules, gather, eat, regrowth. `survivalBoundary.long.test.ts` is the knowledge boundary; `survival.long.test.ts` is the long run and archetype distance from home. |
 | `tests/human/homeRange.test.ts` | Home range by curiosity and walking home when lonely (D-049). |
 | `tests/human/wood.test.ts` | Chopping (D-073): rate, felling into grass, going on with the next tree, `treeToChop` order (chopped first, then `neighbors4` order), carry limit, no tree beside stops with no event, a walk stops once memory shows no tree beside the target, `gatherWoodPlan` (target id null), no human chops in the default 3-human world. |
 | `tests/human/build.test.ts` | Build sites (fit, order, determinism), building (work ticks, wood spent, memory, others learn by seeing, refused without wood, at `maxShelters`, on overlap), capacity 3 in id order, turned away rests outside, full memory kept, plans (`restPlan`, `buildAnchors`, `buildPlan`), crowded run: same seed same result, at most `maxShelters`, no overlap (D-062); failed build writes `buildFailedTick` and `blockedSites`, retry cooldown, blocked site skipped, old memory without the fields, `validateConfig` rejects wood capacity below build cost. With no shelter known (D-063): `buildAnchors` gives the human's position, wood first then a site near it, the shared-search site check picks the same site as plain routes; `homeShelter` is the nearest, ties to the smaller id, whatever the order learned; a walled pocket with more than 20 nearer sites does not hide a reachable site. |
@@ -54,7 +57,7 @@ Before a milestone: all four, then a browser check (`npm run dev`, speed 32×, s
 | `tests/app/saveGame.test.ts` | A saved world continues identically; corrupt, wrong-version and wrong-size saves are dropped; throwing storage; schema 3 saves get `inventory.wood` (D-061); schema 10 saves lose wood tree resources, remembered trees, the old config keys and a `gather_wood` activity but keep the wood carried, and felled tiles and `treeWood` round trip (D-073); built shelters and full memory round trip, schema 4 saves get the build config (D-062); a schema 5 save loads and a non-boolean `startingShelter` drops the save; a save without `startingShelter` loads as a world with a starting shelter, a New Game world without one round trips, `addTrees` puts its trees back around the map centre (D-063); a schema 11 save loads with hard edges, a joined New Game world round trips, the map's `wrap` follows the config and a non-boolean `wrap` drops the save (D-075); schema 13 adds an empty Creator log to saves 1 to 12 (also a joined schema 12 New Game save) and drops a malformed one (D-078). |
 | `tests/simulation/golden.test.ts` | Hashes of seeded runs: V1 behaviour with knowledge off, a joined New Game world (D-075; one hash with the D-080 flags and one without, as older saves run; the Creator log is left out, D-078, so commands change nothing in a run that has none), and the default world (wood left out of the hash, D-061, with `woodPerTree` and `treeWood` added for D-073 and `wrap` for D-075, not retaken; retaken for D-062 with behaviour unchanged). |
 | `tests/world/solidShelter.test.ts` | Solid shelters (D-080): door and entry tile, ring rule, walls and routes, humans inside hidden, building from the entry tile, same seed same world. |
-| `tests/world/workSpots.test.ts` | One human per work tile (D-080): who holds a tile, walkers pass through, stepping aside, entry tile never held, long runs with no shared work tile. |
+| `tests/world/workSpots.test.ts` | One human per work tile (D-080): who holds a tile, walkers pass through, stepping aside, entry tile never held, long runs with no shared work tile (`workSpotsA.long` and `workSpotsB.long`; `workSpotsHelpers.ts` is shared). |
 | `tests/rendering/animations.test.ts` | Pose and icon grids, which animation an activity plays, frame timing, facing and the progress bar (D-080). |
 | `tests/rendering/dragTracker.test.ts` | Drag against click. |
 | `tests/rendering/art.test.ts` | Pixel grids use palette colours; picture choice; `changedTreeTiles` reports each felled tree tile once (D-073). |
@@ -62,7 +65,7 @@ Before a milestone: all four, then a browser check (`npm run dev`, speed 32×, s
 
 ## Balance runs
 
-`tests/balance/` holds the balance harness (20 seeds × 10 000 ticks, about 5 minutes). It is not part of `npm test`: the file is `tests/balance/knowledge.balance.ts`, run by `npm run balance` (or `npm run balance:fast`, the same run split across processes, `BALANCE_SHARDS` sets how many) (config `vitest.balance.config.ts`). To save the numbers, set `BALANCE_OUT=file.json` (PowerShell: `$env:BALANCE_OUT='file.json'; npm run balance`; bash: `BALANCE_OUT=file.json npm run balance`). It is manual: no CI job runs it; add `BALANCE_OFF=1` for the V1 baseline (`knowledge.enabled` false). The balance run also checks M1 to M7 of `V2_KNOWLEDGE_TRANSFER.md` section 11.1 for the knowledge-on run. Add `BALANCE_NO_SHELTER=1` to measure New Game worlds without a starting shelter (D-063); those runs check only that no seed reaches 0, because the bands were measured with a starting shelter. The checks in `survival.test.ts` and `socialize.test.ts` are the fast subset.
+`tests/balance/` holds the balance harness (20 seeds × 10 000 ticks, about 5 minutes). It is not part of `npm test`: the file is `tests/balance/knowledge.balance.ts`, run by `npm run balance` (or `npm run balance:fast`, the same run split across processes, `BALANCE_SHARDS` sets how many) (config `vitest.balance.config.ts`). To save the numbers, set `BALANCE_OUT=file.json` (PowerShell: `$env:BALANCE_OUT='file.json'; npm run balance`; bash: `BALANCE_OUT=file.json npm run balance`). It is manual: no CI job runs it; add `BALANCE_OFF=1` for the V1 baseline (`knowledge.enabled` false). The balance run also checks M1 to M7 of `V2_KNOWLEDGE_TRANSFER.md` section 11.1 for the knowledge-on run. Add `BALANCE_NO_SHELTER=1` to measure New Game worlds without a starting shelter (D-063); those runs check only that no seed reaches 0, because the bands were measured with a starting shelter. The checks in `survival.long.test.ts` and `socialize.test.ts` are the fast subset.
 
 ## Known limitations
 

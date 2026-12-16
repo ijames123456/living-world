@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
+    "test:quick": "vitest run --exclude \"**/*.long.test.ts\"",
     "balance": "vitest run --config vitest.balance.config.ts",
     "balance:fast": "node tools/balance.mjs"
   },
