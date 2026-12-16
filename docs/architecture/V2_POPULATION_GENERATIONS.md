@@ -1,58 +1,481 @@
-# V2 Design (stub): Population Growth and Generations
+# V2 Design: Population, Birth, Aging, Death and Wolves
 
-Status: **Stub, not approved.** Theme 3 of V2 (`v2.2`, D-051). This file records known risks and options so that the real design can start from them. It chooses nothing. No code has changed.
+Status: **Approved by the owner (D-081), with all recommendations in section 17. Not implemented.** Theme 3 of V2 (`v2.2`, D-051). It changes a confirmed decision (D-008 "no death"), adds wolves to the D-051 scope, changes the save format and touches simulation, app, UI and rendering. No code has changed. Task T-043.
 
-Markers: **[verified]** = checked in the repository at the commit this file was written. **[unverified]** = estimate or assumption, not checked.
+Markers: **[verified]** = checked in code on `main` at `6eea399` (clean tree). **[unverified]** = assumption, estimate or result not checked in code or by a run. Measurements in section 2 were run by the owner's agent on `6eea399`; they are quoted, not re-run for this document.
 
-D-051 requires that a major architecture risk of this theme is written down before approval. This file is that record.
+Replaces the stub of T-035. The owner's requirements and the approved plan (chat) are written here as recommendations; where this design departs from that plan, section 18 says so and why.
 
-## 1. What the theme means
+## 0. Prerequisites
 
-Humans are born, age and die, so the world has generations. The V1 and V2.0 designs assume a small, fixed group with no death.
-
-## 2. Assumptions that break
-
-| # | Current fact | Why it matters |
+| # | Item | Why |
 |---|---|---|
-| B1 | No death (D-008). Critical hunger or thirst only slows a human. [verified] | Death, aging and births need new rules. This changes a confirmed decision, so it is RED. |
-| B2 | The human count is set when the world is created (`config.humanCount`, 1 to 30 in the New Game screen, D-055). `createWorld` throws if there are fewer spawn tiles than humans. [verified: `createWorld.ts:24-26`, `newGameOptions.ts`] | Births need spawning at run time, and a population cap. |
-| B3 | A 30-human world is about 11 MB of JSON. Saves moved to IndexedDB for this reason (D-055). [verified] | Growth beyond 30 makes saves and the dev log larger. Dead humans must either be kept (history) or dropped (loss of data). |
-| B4 | Humans are named by number and coloured by index (D-055). Archetype is picked by `i % ARCHETYPES.length` (three archetypes now; T-031 plans six). [verified: `createHumans.ts:54`] | A child needs a name, a colour and traits. Rules for inheritance are new. |
-| B5 | Relationships, memory and heard facts are stored per human, and relationships are per pair. [unverified: size growth with N not measured] | Cost and size may grow faster than linearly with population. |
-| B6 | Conversation partner choice and perception look at nearby humans. [unverified: complexity per tick not measured] | Tick time may grow with population. Needs a measurement at 30, 100 and 300 humans before any design. |
-| B7 | The knowledge boundary: decisions read only `DecisionInput` (V2_KNOWLEDGE_TRANSFER R5). [verified] | Inheritance of knowledge from parent to child must pass through memory or hearsay, not through shared state. |
-| B8 | Golden hashes and balance numbers are tied to the current seed streams (X4, X5 in `V2_SPEC.md`). [verified] | Population rules must be off by default, and must draw no random number while off. |
-| B9 | The Creator Intervention design recommends leaving add and remove human to this theme (its Q2, not yet answered by the owner). [verified] | The two themes share the "add or remove a human" code. Design theme 3 so that the same function serves both. |
+| P1 | Merge or close `feat/shelter-object` (T-042, solid shelters, one human per work tile). It sets `SAVE_SCHEMA` 15 (14 for solid shelters, 15 for `exclusiveSpots`) [verified: `git diff main...feat/shelter-object`, `saveGame.ts`]. | Same files (`types.ts`, `config.ts`, `targets.ts`, `action.ts`, `saveGame.ts`). Wolves and shelters interact: a human inside a solid shelter is hidden. |
+| P2 | Merge or close `fix/find-water-early` (adds `ai.searchWaterBelow`, 60 in New Game). | Changes New Game behaviour and the early thirst deaths that HP would turn into deaths (section 2.1). |
+| P3 | Id collisions to fix when merging: `feat/shelter-object` uses D-079 (taken on `main` by the V2.1 close); `fix/find-water-early` uses D-073 (taken by chop trees) and T-036 (taken by chop trees) [verified: branch diffs and `main` `DECISION_LOG.md`, `TASKS.md`]. | This design takes T-043. Its decision entry is D-081, so those branches take later numbers when merged. |
+| P4 | Repeat the Phase A measurements (section 2) on `main` after P1 and P2. | Both branches change behaviour and cost. |
 
-## 3. Options
+## 1. Requirements and assumptions
 
-Not ranked. Each needs a design and an owner decision.
+### 1.1 Requirements
 
-| Option | Idea | Main cost |
-|---|---|---|
-| P1 | Fixed cap. Births stop at `maxHumans`. Death is optional. | Smallest change. Still needs a life cycle and spawn rules. |
-| P2 | Full life cycle. Age, death by old age, births from pairs with high affinity, inheritance of traits with noise. | Changes D-008. New balance work. Save and tick cost grow. |
-| P3 | Same as P2, with a generation record (parents, birth tick, death tick, cause) kept apart from live humans. | Gives history for later theme work. Needs a save size plan. |
-
-## 4. Risks to settle in the design
-
-- Save size and speed with hundreds of humans. A plan is needed: compact stored form, archive of the dead, or a cap.
-- Tick time with large N. Measure first; spatial indexing may be needed.
-- Balance. Population growth can crash the food supply. The food model (D-010, D-047) was tuned for three to thirty humans.
-- Determinism. Births and deaths must use a derived RNG stream so old seeds do not move.
-- UI. The Inspector and Event Log are built for a short list of humans.
-- Death events need clear Event Log text, and the owner must decide whether the Creator sees the cause of death.
-
-## 5. Open questions for the owner
-
-| # | Question |
+| # | Requirement |
 |---|---|
-| Q1 | Is death in scope for `v2.2`, or only births under a cap (P1)? |
-| Q2 | Maximum population the world must support? |
-| Q3 | Do children inherit traits, knowledge, both or neither? |
-| Q4 | Are dead humans kept as records? |
-| Q5 | Should this wait for `v2.1`, so that add and remove human share one command? |
+| R1 | Every human has a sex, `male` or `female`, not tied to the archetype. |
+| R2 | A child is born only to a male-female pair whose affinity is high on both sides. Affinity is directed and stored per human (`Memory.humans[id].affinity`) [verified: `memory/memory.ts:24-35`]. |
+| R3 | Humans age and die of old age, starvation, dehydration or wolves. A health value (HP) drains while hunger or thirst is at 0, wolves damage it, and it regenerates while fed. |
+| R4 | The dead leave `world.humans`. A compact life record (parents, birth, death, cause) is kept. |
+| R5 | Wolves attack only humans resting outdoors and cannot enter shelters. |
+| R6 | The Creator can add and remove humans (deferred to `v2.2` by D-078, its Q2). The Inspector shows sex, age and HP. |
+| R7 | `v2.2` is New Game only. With the feature off (default config, `?seed=` worlds, old saves) there is no extra random draw and every golden hash is unchanged. |
+| R8 | Old saves load and are upgraded (next free schema, section 8). |
+| R9 | No reference to a dead human may crash the simulation, the store or the UI (section 6). |
+| R10 | The knowledge boundary holds: decisions read only `DecisionInput` [verified: `ai/decide.ts:15-29`]. A child inherits traits, never knowledge. |
 
-## 6. Next step
+### 1.2 Assumptions
 
-Owner answers Q1 to Q5. Then: measurement task (tick time and save size at 30, 100 and 300 humans, no `src` change), then a full design with requirements, state transitions, save schema, test plan and step plan, as in the two other V2 designs.
+| # | Assumption |
+|---|---|
+| A1 | 1 tick = 1 simulated minute, 1 440 ticks = 1 day [verified: `ui/time.ts:1-5`]. 1x = 1 tick per real second, max 256x, at most 256 ticks per frame [verified: `app/SimulationClock.ts:1-10`]. |
+| A2 | Names are numbers and colours come from the index (`String(i + 1)`, `humanColour(i)`), archetype is `ARCHETYPES[i % 6]`, ids come from `world.nextId` as `human-N` [verified: `human/createHumans.ts:79-86`, `engine/createWorld.ts:101`, `135`]. The archetype is only a label: no simulation code reads it [verified: grep, used only in `HumanInspector.tsx:126`]. |
+| A3 | Random streams are separate by label (`deriveSeed(seed, label)`); deer have their own `world.animalRng` and ids `deer-N` [verified: `shared/rng/rng.ts:38-45`, `world/animals.ts:10-24`]. |
+| A4 | Code that follows another human already survives a missing one: conversation, invitation, chase and food sharing fall back to idle [verified: `social/conversation.ts:66-67`, `86-89`, `152-155`; `social/sharing.ts:15-19`; `engine/systems/decision.ts:41-42`]. `interruptConversation` ends a running conversation as interrupted, with the normal `human.conversed` event [verified: `conversation.ts:188-201`]. |
+| A5 | The decision phase reads `percepts.get(id)!` for every human [verified: `systems/decision.ts:15`]. A human added between perception and decision would crash it. |
+| A6 | A human rests outdoors when its `rest` activity has `targetId` null [verified: `systems/action.ts:203-204`]. Shelter occupancy counts the humans in `world.humans` [verified: `action.ts:219-225`], so a removed human frees its place. |
+| A7 | `buildAnchors` returns null (no wish to build) when the human knows a shelter, none of the known shelters is believed full, or none within `maxShelterSteps` is reachable and full [verified: `ai/targets.ts:220-241`]. A human whose only known shelters are far away rests outdoors and never builds (DANGEROUS_ANIMALS F2). |
+| A8 | `Memory.tiles` is a `(Tile \| null)[]` of `mapSize²` = 65 536 entries per human, created at birth [verified: `memory/memory.ts:60`, `103-110`; `createHumans.ts:100`]. The IndexedDB save stores the world object itself; export is gzipped JSON [verified: `app/saveGame.ts:78-81`, `139-141`]. |
+| A9 | The scene destroys the sprite of a human that is gone and creates one for a new id on sight; a human with no previous position is drawn at its position [verified: `rendering/scenes/WorldScene.ts:297-325`]. |
+| A10 | Event Log names come from the live humans only; an unknown id is shown raw [verified: `ui/EventLog.tsx:68-70`]. `getHeard` and `getRelationships` fall back to the raw id too [verified: `simulation/selectors.ts:69`, `92`]. |
+| A11 | `mergeConfig` merges saved values over `DEFAULT_CONFIG`; an optional key absent from both stays absent [verified: `saveGame.ts:204-218`]. `solidShelters` on `feat/shelter-object` uses this pattern for an "absent means off" flag. |
+| A12 | The New Game golden hash builds its config with `toSimConfig(normalizeOptions({ seed }))` [verified: `tests/simulation/golden.test.ts:94`]. Anything `v2.2` turns on in New Game changes that hash. |
+| A13 | `restoreWorld` probes a loaded world with three ticks and a snapshot (`runsCleanly`) [verified: `saveGame.ts:285-297`]. |
+
+## 2. Measurements (Phase A)
+
+Run on `main` `6eea399`, New Game presets, headless Node. Must be repeated after P1 and P2 (P4).
+
+### 2.1 Behaviour: 6 humans, 20 seeds x 10 000 ticks (120 humans per preset)
+
+| Metric | `normal` | `hard` |
+|---|---|---|
+| Humans whose hunger reached 0 | 4, longest streak 266 ticks | 23, longest 2 193 (2 humans >= 1 440) |
+| Humans whose thirst reached 0 | 5, longest 387 | 28, longest 2 039 (12 humans >= 720) |
+| Simulated HP rule (section 3.4 values, no wolves) | 0 deaths; 1 human below HP 50 | 13 deaths of 120, in 6 of 20 seeds; 10 of them between tick 1 429 and 1 650 |
+| Affinity per unordered pair, min of both directions, tick 10 000 (300 pairs): median, p90, max | 4, 17, 40 | 4, 16, 32 |
+| Share of pairs >= 10 / >= 20 / >= 30 / >= 40 | 25% / 7.3% / 1.3% / 0.3% | 25% / 5% / 0.3% / 0% |
+| Seeds with a pair >= 10 (median first tick) | 20/20 (3 600 to 4 000) | 20/20 |
+| Seeds with a pair >= 20 (median first tick) | 16/20 (~9 000) | 14/20 (~9 000) |
+| Seeds with a pair >= 40 | 1/20 | 0/20 |
+| Outdoor rest, share of all ticks per human: median, max | 29%, 42% | 32%, 42% |
+| In-shelter rest, median share | 8% | 5% |
+| Humans never sheltered in the run | 6/120 | 11/120 |
+| Mean shelters per world | 1.6 | 1.25 |
+
+Readings:
+- The `hard` deaths cluster at about day 1, which looks like the first search for water. `fix/find-water-early` targets that case [unverified link].
+- A birth threshold of 40 would almost never fire. About 15 is recommended (not measured exactly at 15; between the p90 of 16 to 17 and the 25% share at 10). Only opposite-sex pairs count, so with 3 men and 3 women 9 of the 15 pairs are candidates.
+- Humans rest outdoors about a third of the time, so wolves will find targets often (section 12).
+
+### 2.2 Cost: `normal` preset, one seed, tick 4 000, `humanCount` set directly (the New Game screen clamps to 30)
+
+| Humans | Mean tick | p99 tick | Save JSON | `JSON.stringify` |
+|---|---|---|---|---|
+| 30 | 17 ms | 39 ms | 12.8 MB | 37 ms |
+| 60 | 34 ms | 65 ms | 25.3 MB | 77 ms |
+| 100 | 56 ms | 99 ms | 42.3 MB | 127 ms |
+
+Noisy machine, one seed. `Memory` is about 97% of the save. That fits A8: 65 536 entries of `null` or a tile name per human, about 400 KB of JSON each [verified structure; per-human size inferred from the totals].
+
+Consequences:
+- At 60 humans the world runs about 30 ticks per second, so the top speeds (64x to 256x) cannot be reached. One lifespan (30 days, 43 200 ticks) takes about 24 minutes of compute.
+- A multi-generation acceptance run (about 144 000 ticks, 20 seeds) at 60 humans is about 80 minutes per seed, 27 hours serial [unverified extrapolation].
+
+## 3. Rules
+
+### 3.1 Sex
+
+- `male` or `female`, fixed at birth.
+- Founders: a balanced list (half and half; with an odd count the extra one is drawn) shuffled with the population stream (section 7). Sex is therefore independent of the archetype, which is `i % 6` (A2). Using `i % 2` would make every explorer, social and caretaker male.
+- Children: 50/50 from the population stream.
+
+### 3.2 Age
+
+| Value | Recommendation |
+|---|---|
+| Adult at | 5 days (7 200 ticks) |
+| Lifespan | 30 days +/- 5, uniform, drawn at birth (36 000 to 50 400 ticks) |
+| Founders' age at tick 0 | Adult: 5 days plus 0 to 5 days, drawn (Q5). So all founders can have children at once and die between day 15 and 35. |
+
+Age is `tick - bornTick`; founders get a negative `bornTick`. Death of old age when `tick >= bornTick + lifespan`.
+
+### 3.3 Birth
+
+A birth happens at the end of a tick (section 5) for a pair that meets every condition:
+
+| # | Condition |
+|---|---|
+| B1 | One male, one female, both adult. |
+| B2 | Affinity of each towards the other >= `birthAffinity` (15, Q2). Read from each side's own memory (R2). |
+| B3 | Near each other: Manhattan distance <= 2. Neither rests inside a shelter. |
+| B4 | Neither has hunger or thirst critical (`status.critical`) [verified field: `engine/types.ts:82`]. |
+| B5 | Neither had a child in the last 3 days (`birthCooldownTicks` 4 320), checked on both, so one man cannot father every child. |
+| B6 | Live population < `maxPopulation` (Q3). |
+| B7 | Not kin: not parent and child, and not siblings or half-siblings (any shared parent). Founders have no parents. |
+
+No permanent couples, no pregnancy, no chance roll: an eligible pair has a child at once. Pace comes from B2 and B5. Pairs are scanned in id order (woman, then man), and each human takes part in at most one birth per tick.
+
+The child:
+- Appears on the first grass neighbour of the mother (`neighbors4` order) that is not inside a shelter and not a solid shelter's entry tile; failing that, on the mother's tile. No draw.
+- Id `human-<nextId>`; name the next number (`population.nextNumber`, founders take 1..n); colour `humanColour(number - 1)`. Names and colours stay unique (A2).
+- Traits: per trait, the parents' mean plus uniform noise in +/- 0.1, clamped to 0..1, drawn in the fixed order of `Traits`.
+- Archetype label: the archetype whose base traits are nearest to the child's (no draw; Q15).
+- Needs all 100, empty inventory, empty memory except `origin` = birth tile (birthplace is home, D-066). No knowledge (R10).
+- Generation: max of the parents' generations + 1; founders are generation 1.
+- Parent bond: each parent and the child start with affinity +10 towards each other (Q6). This is a relationship, not world knowledge, and kin are excluded from B7 anyway.
+- Can do everything a founder does, except have children before adulthood.
+
+### 3.4 HP and death
+
+| Value | Recommendation |
+|---|---|
+| HP | 0..100, starts at 100 |
+| Drain while hunger is 0 | 100 / 1 440 per tick (empty in 1 day) |
+| Drain while thirst is 0 | 100 / 720 per tick (empty in 12 hours); both at 0: 8 hours |
+| Regeneration | 100 / 4 320 per tick (full in 3 days) while neither hunger nor thirst is 0 |
+| Wolf hit | -30 |
+| Death | HP <= 0, or old age |
+
+The regeneration condition is the one used in Phase A ("neither is 0"). Full regeneration in 1 day made wolves almost unable to kill (owner's finding). HP changes nothing else in v2.2: no slowdown and no healing behaviour.
+
+Cause of death: `old_age`; otherwise the source of the last HP loss, `hunger`, `thirst` or `wolf`; `removed` for the Creator. When hunger and thirst are both 0 on the killing tick, `thirst` (the faster drain).
+
+### 3.5 Wolves
+
+Based on `DANGEROUS_ANIMALS.md`, with death allowed now.
+
+| Rule | Recommendation |
+|---|---|
+| Number | 6 (measure 6 and 12 in step D; Q8) |
+| Placement | Reachable grass outside shelters, at least 30 tiles from every spawn point, from the wolf stream |
+| Movement | One step every 2 ticks: towards the nearest human resting outdoors within 6 tiles, else a random step on grass outside shelters (as deer [verified: `systems/animals.ts:16-18`]). With solid shelters their tiles are not grass, so wolves cannot enter. |
+| Target | Only humans resting outdoors (A6). Humans inside a shelter are safe. |
+| Attack | When adjacent: HP -30, the rest ends (idle), event `human.attacked`, experience `attacked`. |
+| Repeat | The same human not again for 360 ticks; the wolf is sated for 720 ticks and walks at random (Q7, see section 12). |
+| Reaction | A human attacked in the last day accepts a longer walk to a shelter (`maxShelterSteps` x 2) and may build when none is in reach (DANGEROUS_ANIMALS rule, read from its own `attacked` experience). |
+| Not included | Humans seeing or fleeing wolves, fighting or hunting them, wolves hunting deer, wolf births. |
+| Prerequisite | The `buildAnchors` fix: a human with no known shelter in reach may build, still bounded by `maxShelters` (A7). Behind a flag on in New Game only, so the default config does not change. |
+
+Wolves live apart from deer (`world.wolves`, `world.wolfRng`, ids `wolf-N`), so hunting, which reads `percepts.animals`, never targets a wolf, and the deer stream does not move.
+
+## 4. Data model
+
+```ts
+// engine/types.ts
+export type Sex = 'male' | 'female'
+export type DeathCause = 'old_age' | 'hunger' | 'thirst' | 'wolf' | 'removed'
+
+export interface Life {
+  sex: Sex
+  /** Negative for founders who start older than 0. */
+  bornTick: number
+  lifespan: number
+  hp: number
+  generation: number
+  motherId: string | null
+  fatherId: string | null
+  lastBirthTick: number | null
+  /** Source of the last HP loss, for the cause of death. */
+  lastHarm?: 'hunger' | 'thirst' | 'wolf'
+  /** Last wolf attack, for the 360-tick rule. */
+  lastAttackedTick?: number
+}
+
+export interface Human {
+  // ...existing fields...
+  /** Present only while `config.population` is on (v2.2). */
+  life?: Life
+}
+
+/** Compact record of everyone ever born or created in a population world. */
+export interface LifeRecord {
+  id: string
+  name: string
+  sex: Sex
+  colour: number
+  archetype: Archetype
+  generation: number
+  motherId: string | null
+  fatherId: string | null
+  bornTick: number
+  diedTick: number | null
+  cause: DeathCause | null
+}
+
+export interface Population {
+  nextNumber: number
+  records: Record<string, LifeRecord>
+  rng: RngState
+}
+
+export interface Wolf { id: string; pos: TilePos; satedUntil: number }
+
+export interface WorldState {
+  // ...existing fields...
+  /** Absent unless `config.population` is on. */
+  population?: Population
+  /** Absent unless `config.wolves` is on. */
+  wolves?: Record<string, Wolf>
+  wolfRng?: RngState
+}
+```
+
+Config: optional blocks, absent from `DEFAULT_CONFIG`, set by `toSimConfig` (A11):
+
+```ts
+population?: {
+  adultAgeTicks: number          // 7 200
+  lifespanTicks: number          // 43 200
+  lifespanSpreadTicks: number    // 7 200
+  founderExtraAgeTicks: number   // 7 200
+  birthAffinity: number          // 15
+  birthDistance: number          // 2
+  birthCooldownTicks: number     // 4 320
+  maxPopulation: number          // 30 first, then 60 (Q3)
+  traitNoise: number             // 0.1
+  parentChildAffinity: number    // 10
+  hp: { hungerDrain: number; thirstDrain: number; regen: number; wolfDamage: number }
+}
+wolves?: { count; moveEveryTicks; senseRadius; humanCooldownTicks; satedTicks; minSpawnDistance }
+ai.buildWithoutShelterInReach?: boolean
+```
+
+Optional `life`, `population` and `wolves` follow the `animals?` pattern [verified: `engine/types.ts:201-204`]. An absent block means off, so the default config and old saves need no new keys and the default golden hashes need no new exclusion. `Experience` gains `attacked` and `child_born` (`withId` = child), so the Inspector can show them.
+
+The record holds every human of the world, live or dead, so a name can always be found (section 6). About 200 characters each [unverified]: 1 000 humans about 200 KB.
+
+## 5. Tick order and state transitions
+
+```text
+applyCommands, tick += 1                     (D-078)
+needsSystem
+lifeSystem (new)        HP drain/regen, old age; deaths
+perception, memory, decision, action
+birthSystem (new)       births of this tick
+resources, animals
+wolfSystem (new)        move, attack; deaths from wolves
+```
+
+- Deaths happen before perception or after action, and births after action, so no human appears or vanishes between perception and decision (A5). A newborn first perceives and decides on the next tick.
+- One function `removeHuman(world, id, cause, events)` serves old age, HP, wolves and the Creator's `remove_human`.
+- All systems iterate `listHumans` (id order) [verified: `selectors.ts:25-27`].
+
+Human life states:
+
+| From | Event | To |
+|---|---|---|
+| (none) | Founder made, Creator `add_human`, or birth | alive, child or adult |
+| child | age reaches `adultAgeTicks` | adult (may have children) |
+| alive | HP <= 0 or age reaches lifespan or `remove_human` | dead: removed from `world.humans`, record closed |
+
+World states: `running` while at least one human lives; `extinct` when the last dies (event `world.extinct`, once). An extinct world keeps ticking (bushes regrow, wolves walk); the store pauses the clock and the UI says so (Q11). A Creator `add_human` leaves the extinct state.
+
+## 6. Dangling references when a human dies
+
+| Reference | Handling |
+|---|---|
+| Running conversation | `removeHuman` calls `interruptConversation` first, so the partner gets the normal interrupted `human.conversed` (A4). It draws from `world.rng` as today. |
+| Partner in `socialize`, `converse`, `share_food` (`activity.targetId`) | Existing code goes idle (A4). |
+| `mustCloseConversation` | Returns false for a missing partner (A4). |
+| Declines held for the tick (`answers.ts`) | Keyed by id, outside the world, cleared each tick. No action. |
+| Shelter occupancy | Counts only live humans (A6). |
+| Wolf chasing the dead | Wolves pick a target each move; a missing id is ignored. |
+| Others' `memory.humans[deadId]`, `heard[...].fromId` | Kept: people remember the dead. Partner choice reads percepts only, so nobody approaches them [verified: `ai/social.ts:57-75` builds candidates from `percepts.humans`]. No grief or death notice in v2.2. |
+| Children's `motherId`, `fatherId` | Point into `population.records`. |
+| Selectors `getHeard`, `getRelationships` (A10) | New `nameOf(world, id)`: live name, else record name, else id. |
+| Store `previous` positions | Entries of removed ids are dropped after each run of ticks. |
+| Inspector selection, follow | When the selected human dies, the store turns follow off and the Inspector shows the record (name, sex, age, cause, parents). |
+| Event Log names (A10) | The snapshot carries names of records too. |
+| Creator commands naming the dead | Rejected as `unknown_human` [verified: `engine/commands.ts:91`, `112`, `132`]. A replay rejects the same command at the same point, since deaths are deterministic. Earlier records stay in the log. |
+| Dev world log (`worldLog.ts`) | Reads live humans only [verified: `app/worldLog.ts:76`, `84`]; the daily line gains live count, births and deaths. Death and birth events flow through the sinks as usual. |
+| Rendering | The sprite of a gone id is destroyed (A9). |
+
+## 7. Determinism
+
+| Hazard | Handling |
+|---|---|
+| New random draws | Population stream `deriveSeed(seed, 'population')` in `world.population.rng`: founder sexes, founder ages, lifespans, child sex and trait noise. Wolf stream `deriveSeed(seed, 'wolves')` in `world.wolfRng`: placement and random steps. Neither touches `world.rng`, `animalRng` or `nextId`'s other users, except that child and Creator-added ids take `nextId` (as placed bushes do). |
+| Feature off | No `population`, `wolves` or `life` keys, no stream created, systems return at once. No draw, golden hashes unchanged. |
+| Order | Births: pairs in id order, fixed draw order per birth (sex, lifespan, then traits in `Traits` order). Deaths: id order. Wolves: id order, nearest target ties to the smaller human id. |
+| Death in a conversation | Uses `endConversation` draws from `world.rng`, as `move_human` does (D-078). Part of world state, so replay stays exact. |
+| Floats | HP drain and regen are fixed per tick; trait noise is rounded to 2 decimals. |
+| Golden | Default and V1 hashes unchanged with no new exclusion (keys absent). The New Game golden changes when `toSimConfig` turns v2.2 on (A12): its test deletes `population`, `wolves` and the build flag from the config, so it proves the off path unchanged; a second New Game golden with v2.2 on is taken in step C4 and kept from then on. |
+
+## 8. Save schema and size
+
+`feat/shelter-object` takes 14 and 15 (P1). This design takes the next free schema per step that changes `WorldState` (likely 16 for C1, 17 for C3, 18 for C4, one-way as before).
+
+| From | Upgrade |
+|---|---|
+| Older than 16 | Existing steps; then nothing: an old save has no `population` or `wolves` config, so the feature is off and no new key is needed (A11). |
+| New step | Checks that `population` and `wolves`, when present, have the right shape and that every live human of a population world has `life`; drops the save otherwise. `runsCleanly` stays the last guard (A13). |
+
+Size plan (prerequisite C0, Q13): encode `Memory.tiles` compactly at the save boundary only, one character per tile with run-length coding, decoded in `restoreWorld`. The running world keeps its array, so no simulation code changes. Uncompressed one character per tile is 64 KB per human, 3.9 MB for 60 humans, against about 400 KB per human today (section 2.2). Run-length coding should shrink it further [unverified]. It also applies to the IndexedDB record, which stores the object itself (A8). Records and wolves add little.
+
+## 9. Performance plan
+
+Not profiled for this document. Candidates [unverified as the main cost]:
+
+| # | Candidate | Evidence |
+|---|---|---|
+| H1 | Path searches over the whole map in decisions: routes to water, food, shelters, frontiers, and up to 6 route searches for social partners | BFS buffers sized to `width * height` [verified: `ai/search.ts:31-50`]; `config.social.maxRouteSearches` 6 [verified: `config.ts:131`]. |
+| H2 | `memory.tiles.includes('water')` when water is in view: a linear scan of up to 65 536 entries per human and tick | [verified: `memory/memory.ts:159-160`]. `tileStats` already counts water tiles [verified: `selectors.ts:41`], so it could replace the scan. |
+| H3 | Perception filters every human, resource and deer for every human | [verified: `perception/perceive.ts:34-41`]. O(N²) in humans, small at 60 [unverified]. |
+
+Step C0 profiles a 60-human run (`node --cpu-prof`), fixes the top items without changing behaviour (golden hashes and `BALANCE_OUT` identical), and adds the save encoding.
+
+Targets on the Phase A machine, `normal`, tick 4 000:
+
+| Metric | 30 humans | 60 humans |
+|---|---|---|
+| Mean tick | <= 10 ms | <= 17 ms (today's 30-human cost) |
+| p99 tick | <= 25 ms | <= 40 ms |
+| Save (encoded JSON) | <= 3 MB | <= 6 MB |
+
+`maxPopulation` starts at 30 and rises to 60 only when the 60-human targets are met (Q3).
+
+Time constants stay as approved (Q4). Tests use a small accelerated config (adult 100 ticks, lifespan 400 +/- 50, cooldown 50) to exercise every transition within 2 000 ticks. That proves mechanics, not balance: affinity grows on the normal clock. Balance runs use the real values, sharded with `npm run balance:fast` [verified: `tools/balance.mjs`, `package.json:13`].
+
+## 10. Creator commands
+
+| Command | Parameters | Effect | Valid when |
+|---|---|---|---|
+| `add_human` | `pos`, `sex`, `archetype` | New adult (age 5 days), lifespan 30 days, traits = the archetype's base values, needs 100, generation 1, no parents, `origin` = `pos`. No random draw, as the D-078 rule asks. | Population on; live count < `maxPopulation`; same tile rules as `move_human` (grass, base region). |
+| `remove_human` | `humanId` | `removeHuman` with cause `removed`. | Population on; human exists. |
+
+Both are recorded and replayed like the D-078 commands. Events `creator.human_added`, `creator.human_removed`.
+
+## 11. UI and events
+
+| Event | Actors | Thai text |
+|---|---|---|
+| `human.born` | [child, mother, father] | `{C} เกิดแล้ว (แม่ {M}, พ่อ {F})` |
+| `human.died` | [human], data `cause`, `ageDays` | `{A} เสียชีวิตเพราะ{CAUSE} อายุ {d} วัน` |
+| `human.attacked` | [human], data `wolfId`, `hp` | `{A} ถูกหมาป่าโจมตี เหลือพลังชีวิต {hp}` |
+| `world.extinct` | none | `ไม่มีผู้อยู่อาศัยเหลืออยู่แล้ว` |
+| `creator.human_added` | [human] | `ผู้สร้างเพิ่ม {A} ที่ ({x}, {y})` |
+| `creator.human_removed` | [human] | `ผู้สร้างนำ {A} ออกจากโลก` |
+
+Labels: sex `ชาย`, `หญิง`; HP `พลังชีวิต`; causes `ชราภาพ`, `อดอาหาร`, `ขาดน้ำ`, `หมาป่า`, `ผู้สร้างนำออก`; wolf `หมาป่า`.
+
+| Place | Change |
+|---|---|
+| Inspector | Sex, age in days, HP (`<meter>`, AGENTS rule S6819), generation, parents' names. A dead selected human shows its record. |
+| World Status | Live count, births, deaths by cause, highest generation. |
+| Creator panel | Tool "add human" (tile pick, sex and archetype choice); "remove human" for the selected human, with a confirm step. |
+| New Game screen | Shows a note under 4 humans: few founders soon run out of non-kin partners (section 13). |
+| Scene | Wolves drawn in code (D-072), like deer. |
+| Extinct | Banner, clock paused by the store (Q11). |
+
+## 12. Wolf lethality
+
+Estimates [unverified], to be replaced by step D measurements.
+
+- Encounters: 6 wolves on 65 536 tiles. A resting human is within 6 tiles of a given wolf about 0.2% of the time, about 1% for six. Over a 400-tick outdoor rest a random-walking wolf sweeps perhaps 1 000 tiles, so roughly 10% of humans meet a wolf per day, about 0.6 attacks a day in a 6-human world.
+- One hit (-30) is regenerated in about 22 hours. A healthy human therefore dies of wolves only when hit about 4 times in 2 to 3 days.
+- The danger is a wolf that stays. After a hit the human goes idle, is still tired, and rests outdoors again at once (DANGEROUS_ANIMALS risk). A wolf still within 6 tiles comes back as soon as the 360-tick rule allows: about 3 hits a night, death in one or two nights.
+- With the 720-tick sated rule (Q7), one wolf hits a human at most about twice a day: -60 against +33 regenerated, so a human who keeps resting outdoors near one wolf dies in about 3 to 4 days, and shelter or moving saves it.
+- Combined with hunger or thirst at 0, a single hit can kill. On `hard` this is the likely main wolf effect.
+
+Conclusion: with the sated rule wolves are a real but slow danger, larger for the 5 to 9% of humans who never shelter. Measure 6 and 12 wolves with and without the `buildAnchors` fix; band in section 15.
+
+## 13. Risks
+
+| Risk | Effect | Mitigation |
+|---|---|---|
+| Extinction | 1 founder, or all of one sex, gives no births. With 2 founders all children are siblings, so the second generation cannot breed. | Balanced founder sexes; note under 4 humans; extinct state; Creator `add_human`. |
+| Children know nothing | A newborn must find water within about a day (16 hours of thirst, then 12 hours of HP). Founders on `hard` died at about day 1 (section 2.1). | Parent bond (Q6) makes talk with the parent likely, and talk passes water facts (v2.0). Metric M4. |
+| Population boom | 3 women, a child each every 3 days, can reach the cap within a generation; food and tick time suffer. | Cap; affinity threshold; measure. |
+| Tick time and save size | Section 2.2. | C0 targets; cap 30 first. |
+| Wolves too weak or too strong | Section 12. | Sated rule; measure counts. |
+| Golden hashes | New keys or a stream draw while off would move them. | Optional keys, own streams, tests. |
+| Unmerged branches | Conflicts in the same files and schema numbers. | P1, P2. |
+| Scope creep | Grief, inheritance of knowledge, couples, pregnancy, fleeing wolves. | Out of scope; each needs its own approval. |
+
+## 14. Test plan
+
+| Test file | What it proves |
+|---|---|
+| `tests/simulation/population.test.ts` (new) | Accelerated config: founders balanced by sex and independent of archetype; ages, adulthood and old age at the right tick; each birth condition B1 to B7 blocks a birth on its own; child id, name, colour, traits within noise, archetype label, generation, position beside the mother; HP drain, regen, death by each cause; extinction event once. |
+| `tests/simulation/death.test.ts` (new) | Death during conversation, invitation, food share, shelter rest and while selected: no throw, partner idle or interrupted, shelter place freed, names still resolve, `move_human` on the dead rejected. |
+| `tests/simulation/wolves.test.ts` (new) | Only outdoor resters attacked; none inside shelters (also solid); 360-tick rule; sated rule; deer and hunting unchanged; placement distance. |
+| `tests/human/buildAnchors.test.ts` (extend `build.test.ts`) | With the flag, a human whose shelters are out of reach builds, bounded by `maxShelters`; without it, unchanged. |
+| `tests/simulation/golden.test.ts` | Default hashes unchanged; New Game hash unchanged with v2.2 removed from the config; new v2.2 New Game hash from C4. |
+| `tests/simulation/determinism` (in `population.test.ts`) | Same seed, same JSON after 3 000 ticks, with births and deaths; `world.rng` and `animalRng` equal to a run with the feature off until the first death in a conversation. |
+| `tests/simulation/replay.test.ts` (extend) | Replay with `add_human` and `remove_human`. |
+| `tests/app/saveGame.test.ts` (extend) | Schemas 1, 13 and 15 upgrade; v2.2 round trip; compact tiles round trip equal to the array; malformed `population` dropped. |
+| `tests/app/store.test.ts` (extend) | Selected human dies: follow off, record shown; `previous` pruned. |
+| `tests/balance` | Step D runs (section 15). |
+
+Commands per step: `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`.
+
+## 15. Acceptance metrics
+
+| # | Metric | Pass |
+|---|---|---|
+| M1 | Golden hashes: default ones, and New Game with v2.2 removed | Unchanged |
+| M2 | Balance without v2.2 (default, `normal`, `hard`) | `BALANCE_OUT` identical to the base commit |
+| M3 | Generation 3 reached within 43 200 ticks, 20 seeds, `normal` | >= 15 of 20 seeds (`hard` reported, as D-070 left `hard` open) |
+| M4 | Children reaching adulthood, `normal` | >= 60% |
+| M5 | Extinct by tick 43 200, `normal` | <= 2 of 20 seeds |
+| M6 | Population alive at tick 100 800 (70 days, all founders dead), 5 seeds, `normal` | >= 4 of 5 seeds |
+| M7 | Wolf share of all deaths, `normal`, 20 seeds x 43 200 | Between 5% and 30%, and at least one wolf death in the run |
+| M8 | Tick time and save size at `maxPopulation` | Section 9 targets |
+| M9 | Manual (owner) | Births, deaths, wolves, Inspector, Creator add and remove, extinct banner, Thai texts |
+
+## 16. Step plan
+
+Each step ends green on typecheck, lint, tests and build.
+
+| Step | Work | Gate |
+|---|---|---|
+| C0 | After P1 and P2: repeat Phase A (P4); profile; fix the top cost items with identical behaviour; compact `Memory.tiles` at save time and its schema. | YELLOW |
+| C1 | Sex and age: `Life`, `Population`, founders, config blocks, population stream, Inspector sex and age, save schema. | RED part 1 |
+| C2 | Birth: `birthSystem`, inheritance, records, events, UI text. | RED part 2 |
+| C3 | HP and death: `lifeSystem`, `removeHuman`, section 6, extinction, Creator `add_human` and `remove_human`, save schema. | RED part 3 |
+| C4 | `buildAnchors` fix behind its flag (measured alone first), then wolves: placement, movement, attack, reaction, drawing, events, save schema, v2.2 New Game golden. | RED part 4 |
+| D | Multi-generation balance (M3 to M8), tuning within this design's values, cap 60 if M8 allows. | YELLOW |
+| E | Docs: ARCHITECTURE, MODULES, TESTING, V2_SPEC, decision log entry after approval; tag `v2.2` on the owner's word. | GREEN |
+
+At approval the decision entry amends D-008 (death allowed in New Game worlds with population on) and adds wolves to the D-051 scope of `v2.2`.
+
+## 17. Questions for the owner
+
+| # | Question | Recommendation |
+|---|---|---|
+| Q1 | Approve this design, the D-008 amendment and wolves inside `v2.2`? | Yes. |
+| Q2 | Birth threshold: affinity >= 15 on both sides? | Yes. 40 would almost never fire (section 2.1). Tune in D. |
+| Q3 | Population cap: 30 until the 60-human cost targets are met, then 60? | Yes. 60 today means about 30 ticks per second and 25 MB saves. |
+| Q4 | Keep adult 5 days, lifespan 30 +/- 5, cooldown 3 days? | Yes; tests use an accelerated config. |
+| Q5 | Founders start as adults aged 5 to 10 days? | Yes. Otherwise nobody can have a child for 5 days. |
+| Q6 | Parent and child start with affinity +10 towards each other? | Yes. Helps a child that knows nothing learn water from a parent. |
+| Q7 | A wolf that has attacked is sated for 720 ticks and walks at random? | Yes. Without it a wolf can kill a tired human in one or two nights (section 12). |
+| Q8 | 6 wolves, measured against 12 in step D? | Yes. |
+| Q9 | Humans do not see or flee wolves in `v2.2`; they only react after an attack? | Yes. |
+| Q10 | The living keep their memory of the dead, with no grief or death notice? | Yes. |
+| Q11 | Extinction: world keeps ticking, clock paused, banner, Creator may add humans? | Yes. |
+| Q12 | `add_human` takes sex and archetype from the Creator and draws nothing? | Yes. |
+| Q13 | Compact `Memory.tiles` encoding at save time in C0? | Yes. |
+| Q14 | `buildAnchors` fix behind a flag on in New Game only? | Yes. |
+| Q15 | A child's archetype label is the archetype nearest to its traits? | Yes. |
+| Q16 | Fewer than 4 founders with population on: a note only, no block? | Yes. |
+
+## 18. Where this design departs from the approved plan
+
+| Plan | This design | Why |
+|---|---|---|
+| Cap 60 | 30 first, 60 after C0 and M8 | Section 2.2 cost. |
+| Steps C1 to C4, D | C0 added first | Cost and save size must be fixed before the population can grow; Phase A must be repeated after P1 and P2. |
+| Save schema 15+ | 16+ | `feat/shelter-object` takes both 14 and 15. |
+| Wolf rules of DANGEROUS_ANIMALS | Adds the sated rule and drops the energy penalty | A wolf that stays kills a tired human within a night or two; HP is now the single penalty, so effects stay separable. |
+| "Feature off = unchanged golden hashes" | Also: the New Game golden runs with v2.2 removed, plus a new v2.2 golden | New Game turns v2.2 on, so its hash must move otherwise (A12). |
+| Child knows nothing | Kept, with a parent bond (Q6) | Without help children may die as often as `hard` founders on day 1. |

@@ -45,6 +45,7 @@
 | T-039 | Performance: publish snapshots at most 10 times a second and cache the tile counts behind `getKnowledge` (D-076) | YELLOW | Approved by the owner; implemented, PR #43 |
 | T-040 | Camera zoom (levels 1 to 4, default 2) and hiding copy cameras out of view (D-077) | YELLOW | Approved by the owner; implemented, PR #45 |
 | T-041 | V2.1 Creator intervention, steps T0 to T6 of the design (D-078) | RED | Design approved; T0 and T1 done on `feat/creator-commands`, T2 on `feat/creator-save`, T3 on `feat/creator-replay`, T4 on `feat/creator-store`, T5 on `feat/creator-ui`, T6 (docs) on `feat/creator-docs`; C2 passed on `886a95d` (`main` since moved to `f80bbe8`, camera zoom, no simulation change); merged (PRs #35 to #44); C8 run by the agent in headless Edge; done (D-079), tag `v2.1` |
+| T-043 | V2.2 design: population, birth, aging, death and wolves (`docs/architecture/V2_POPULATION_GENERATIONS.md`), Phase A measurements recorded | RED | Design approved (D-081) on branch `docs/v2.2-design`; implementation needs `feat/shelter-object` (T-042) and `fix/find-water-early` merged or closed first |
 
 ### T-031 plan (approved, stacked PRs)
 
