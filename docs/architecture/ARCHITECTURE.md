@@ -46,11 +46,14 @@ Rendering and UI never call simulation mutators. Clicking a human in Phaser sets
 ```ts
 createWorld(config: WorldConfig): WorldState
 tick(state: WorldState, commands?: Command[]): TickResult   // mutates state in place
+validateCommand(state, command): CommandError | null        // why it would be rejected now
+applyCommands(state, commands, events): number              // apply and log between ticks
 // TickResult = { events: SimEvent[] }
 ```
 
 - `tick` mutates in place for speed and simplicity. Snapshots for tests or debugging use `structuredClone`.
-- `Command` is the single entry point for outside influence. V1 defines the type and the queue but no commands, because the Creator only observes. Future Creator intervention adds command types, applied at the start of a tick, so interventions stay deterministic and logged.
+- `Command` is the single entry point for outside influence (V2.1, D-074): `place_food`, `set_food`, `move_human`, `set_need`, `set_trait`. Commands apply at the boundary between two ticks, before `world.tick` increments; `tick` passes its `commands` to `applyCommands`. A rejected command changes nothing and is not logged. There is no queue: the store applies a command at once, also while paused.
+- Each applied command is recorded in `world.creator` with its `seq` and tick and is saved with the world, so the same seed, config and commands replay to the same world. Position commands are accepted only in the base region (`world/base.ts`). Inhabitants get no Creator fact: they notice a change only through perception and their own body.
 - Pause and speed are not commands. They belong to the clock (section 5).
 
 ### 3.2 WorldState
@@ -70,7 +73,8 @@ interface WorldState {
   treeWood?: Record<string, number> // wood left in chopped, standing tree tiles by tile index; absent until the first chop (D-073)
   animalRng?: RngState          // their own stream
   humans: Record<HumanId, Human>
-  nextId: number                // id generator, ready for future births
+  nextId: number                // id generator, also used for placed bushes
+  creator: CreatorLog           // applied commands, `nextSeq`, `since` (D-074)
 }
 ```
 
@@ -100,7 +104,7 @@ Systems are plain functions `(state, ctx) => void` that run in a fixed order. `c
 
 | # | System | Work |
 |---|---|---|
-| 1 | commands | apply queued commands (empty in V1) |
+| 1 | commands | apply the commands passed in, before the tick counter increments (`engine/commands.ts`) |
 | 2 | needs | decay needs; set critical status (D-008) |
 | 3 | perception | compute what each human sees within vision radius |
 | 4 | memory | write observations into memory; age old entries |
@@ -186,6 +190,8 @@ Social event types. `actors[0]` does the verb, `actors[1]` is the other human.
 | `human.shared_food` | giver, receiver | none; one food changed hands (D-069) |
 | `human.hunted` | hunter | `animalId`; a deer became food (D-071) |
 
+Creator events (V2.1) have no actors, except `creator.human_moved`, `creator.need_set` and `creator.trait_set`, where `actors[0]` is the human: `creator.food_placed`, `creator.food_set`, `creator.human_moved`, `creator.need_set`, `creator.trait_set`.
+
 The store keeps the newest `EVENT_LOG_CAPACITY` (200) events, each with a sequence `id`.
 
 ## 5. Time (`app/SimulationClock`)
@@ -204,7 +210,8 @@ The store keeps the newest `EVENT_LOG_CAPACITY` (200) events, each with a sequen
 ## 7. UI and store (`ui/`, `app/`)
 
 - `SimulationStore`: owns `WorldState`, the clock, the event log buffer and `selectedHumanId`. React subscribes through `useSyncExternalStore`, refreshed once per tick, not per frame.
-- Panels: World View (hosts Phaser), Human Inspector, World Status, Event Log, Time Controls.
+- Panels: World View (hosts Phaser), Human Inspector, Creator (closed by default), World Status, Event Log, Time Controls.
+- Creator tools (V2.1): the store holds the tool mode (select, place food, move human). UI and the scene reach the world only through `issue`, `check`, `checkTile` and `pickTile`; they never mutate `WorldState`.
 - No state-management library.
 
 ## 8. Dependencies
@@ -234,7 +241,7 @@ Nothing else without approval: no noise, ECS, pathfinding or state libraries.
 | Future capability | V1 hook |
 |---|---|
 | Population growth, generations | id-keyed records, `nextId` |
-| Creator intervention | `Command` queue in `tick` |
+| Creator intervention | implemented in V2.1 (section 3.1, `V2_CREATOR_INTERVENTION.md`); more command types go through the same entry point |
 | Knowledge transfer, collective knowledge | memory as discrete facts |
 | Historical records | event stream |
 | Multiple worlds | no globals; `WorldState` is self-contained |
