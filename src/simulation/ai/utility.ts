@@ -14,6 +14,7 @@ import {
   bushRoute,
   explorePlan,
   knowsShelter,
+  mapSize,
   restPlan,
   waterRoute,
 } from './targets'
@@ -50,9 +51,10 @@ const travel = (path: unknown[]) => DISTANCE_COST * (path.length - 1)
  * the roam radius. Others are most often met near home (D-049, D-066). Null with no home.
  */
 function homeRoute(input: DecisionInput): TilePos[] | null {
-  const home = homeArea(input.memory, input.self.position)
+  const size = mapSize(input)
+  const home = homeArea(input.memory, size, input.self.position)
   if (!home) return null
-  if (distance(input.self.position, shelterCentre(home)) <= input.config.ai.roamRadius) return null
+  if (distance(size, input.self.position, shelterCentre(home)) <= input.config.ai.roamRadius) return null
   return areaRoute(input, home)
 }
 

@@ -22,6 +22,9 @@ describe('layer rules', () => {
     ['src/ui/x.ts', "import '../app/SimulationClock'", IMPORTS],
     ['src/simulation/ai/x.ts', 'export const x = Math.random()', 'no-restricted-properties'],
     ['src/simulation/ai/x.ts', 'export const x = Date.now()', 'no-restricted-globals'],
+    ['src/simulation/memory/x.ts', 'declare const memory: any\nmemory.tiles[0] = null', 'no-restricted-syntax'],
+    ['src/simulation/ai/x.ts', "declare const human: any\nhuman.memory.tiles[0] = 'grass'", 'no-restricted-syntax'],
+    ['src/simulation/ai/x.ts', 'declare const memory: any\nmemory.tiles.fill(null)', 'no-restricted-syntax'],
   ])('rejects in %s: %s', async (filePath, code, rule) => {
     expect(await ruleIds(filePath, code)).toContain(rule)
   })
@@ -34,6 +37,7 @@ describe('layer rules', () => {
       "import type { T } from '../../simulation/engine/types'\nexport type U = T",
     ],
     ['src/ui/x.ts', "import '../app/store'"],
+    ['src/simulation/world/x.ts', "declare const map: { tiles: string[] }\nmap.tiles[0] = 'grass'"],
   ])('allows in %s: %s', async (filePath, code) => {
     expect(await ruleIds(filePath, code)).toEqual([])
   })

@@ -1,4 +1,4 @@
-/** What inhabitants notice of a Creator command (V2.1 design section 3, D-074). */
+/** What inhabitants notice of a Creator command (V2.1 design section 3, D-077). */
 import { describe, expect, it } from 'vitest'
 import { normalizeOptions, PRESETS, toSimConfig } from '../../src/app/newGameOptions'
 import { distance, toIndex, type TilePos } from '../../src/shared/utils/grid'
@@ -37,7 +37,7 @@ function farTile(world: WorldState): TilePos {
     const pos = { x: i % width, y: Math.floor(i / width) }
     return (
       reached &&
-      humans.every((h) => distance(h.position, pos) > world.config.visionRadius + 3) &&
+      humans.every((h) => distance(world.map, h.position, pos) > world.config.visionRadius + 3) &&
       validateCommand(world, { type: 'place_food', pos, amount: 1 }) === null
     )
   })
@@ -96,7 +96,7 @@ describe('a moved human', () => {
     apply(world, { type: 'move_human', humanId: b.id, pos: nearTile(world, a.position) })
     const back = { ...b.position }
     tick(world)
-    expect(distance(a.memory.humans[b.id]!.lastSeenPos, back)).toBeLessThanOrEqual(1)
+    expect(distance(world.map, a.memory.humans[b.id]!.lastSeenPos, back)).toBeLessThanOrEqual(1)
   })
 
   it('does not leave an inviting human stuck', () => {
@@ -192,5 +192,45 @@ describe('a command in the way of an activity', () => {
     apply(world, { type: 'set_food', resourceId: bush.id, amount: 0 })
     expect(act(world).map((event) => event.type)).toContain('human.found_empty')
     expect(human.activity.kind).toBe('idle')
+  })
+})
+
+describe('position commands at the seam of a joined map (D-075)', () => {
+  /** A New Game world (edges joined) and a row whose first and last tiles can both take a bush. */
+  function seamWorld(): { world: WorldState; y: number } {
+    const world = createWorld({ seed: 1, sim: toSimConfig(normalizeOptions({ ...PRESETS.normal })) })
+    const { width, height } = world.map
+    const free = (pos: TilePos) => validateCommand(world, { type: 'place_food', pos, amount: 1 }) === null
+    for (let y = 0; y < height; y++) {
+      if (free({ x: 0, y }) && free({ x: width - 1, y })) return { world, y }
+    }
+    throw new Error('no free row at the seam')
+  }
+
+  it('accepts the first and last column and rejects coordinates past them', () => {
+    const { world, y } = seamWorld()
+    const { width } = world.map
+    expect(world.map.wrap).toBe(true)
+    const humanId = listHumans(world)[0]!.id
+    for (const x of [-1, width]) {
+      expect(validateCommand(world, { type: 'place_food', pos: { x, y }, amount: 1 })).toBe('out_of_map')
+      expect(validateCommand(world, { type: 'move_human', humanId, pos: { x, y } })).toBe('out_of_map')
+    }
+    expect(validateCommand(world, { type: 'move_human', humanId, pos: { x: 0, y } })).toBeNull()
+    expect(validateCommand(world, { type: 'move_human', humanId, pos: { x: width - 1, y } })).toBeNull()
+  })
+
+  it('a human moved to the last column sees a bush placed in the first one, across the seam', () => {
+    const { world, y } = seamWorld()
+    const { width } = world.map
+    tick(world)
+    const human = listHumans(world)[0]!
+    const id = `food-${world.nextId}`
+    apply(world, { type: 'place_food', pos: { x: 0, y }, amount: 2 })
+    apply(world, { type: 'move_human', humanId: human.id, pos: { x: width - 1, y } })
+    expect(human.position).toEqual({ x: width - 1, y })
+    expect(distance(world.map, human.position, { x: 0, y })).toBe(1)
+    tick(world)
+    expect(human.memory.places[id]).toMatchObject({ kind: 'food', pos: { x: 0, y }, lastKnownAmount: 2 })
   })
 })

@@ -40,7 +40,10 @@
 | T-034 | Log what each speaker told and the `storeHeard` result (D-059) | GREEN | Done, merged (PR 10) |
 | T-035 | V2 spec (`docs/specifications/V2_SPEC.md`) and v2.2 risk stub (`docs/architecture/V2_POPULATION_GENERATIONS.md`) | GREEN | Done, awaiting owner review |
 | T-036 | Choppable tree tiles: remove the `TreeNode` wood resource, chop the `tree` terrain tile, 3 wood a tree, felled tile becomes grass, no regrowth, save schema 11 (D-073) | RED | Approved by the owner; implemented on `feat/chop-trees`, not committed |
-| T-037 | V2.1 Creator intervention, steps T0 to T6 of the design (D-074) | RED | Design approved; T0 and T1 done on `feat/creator-commands`, T2 on `feat/creator-save`, T3 on `feat/creator-replay`, T4 on `feat/creator-store`; T5 and T6 open |
+| T-037 | Icon rail for the three right-side panels, closed on load, one open at a time (D-074) | YELLOW | Approved by the owner; implemented, PR #39 |
+| T-038 | Joined map edges (toroidal world): neighbour and distance maths centralised in `grid.ts`, `wrap` on the grid size and config (New Game only), wrap-aware movement, pathfinding, perception, memory, explore, social, hunting, sharing, deer and generation (periodic noise), endless seamless camera, save schema 12 (D-075) | RED | Approved by the owner; implemented on `feat/wrap-world` |
+| T-039 | Performance: publish snapshots at most 10 times a second and cache the tile counts behind `getKnowledge` (D-076) | YELLOW | Approved by the owner; implemented, PR #43 |
+| T-040 | V2.1 Creator intervention, steps T0 to T6 of the design (D-077) | RED | Design approved; T0 and T1 done on `feat/creator-commands`, T2 on `feat/creator-save`, T3 on `feat/creator-replay`, T4 on `feat/creator-store`; T5 and T6 open |
 
 ### T-031 plan (approved, stacked PRs)
 

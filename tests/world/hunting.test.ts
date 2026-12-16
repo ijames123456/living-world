@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { manhattan } from '../../src/simulation/social/pairs'
+import { manhattan } from '../../src/shared/utils/grid'
 import { advanceHunt } from '../../src/simulation/world/hunting'
 import { DEFAULT_CONFIG, validateConfig } from '../../src/simulation/engine/config'
 import { createWorld } from '../../src/simulation/engine/createWorld'
@@ -56,7 +56,7 @@ describe('hunting (T-031d)', () => {
     expect(human.inventory.food).toBe(world.config.animals.meatPerDeer)
     expect(human.activity.kind).toBe('idle')
     expect(listAnimals(world)).toHaveLength(1)
-    expect(manhattan(human.position, listAnimals(world)[0]!.pos)).toBeGreaterThan(world.config.visionRadius)
+    expect(manhattan(world.map, human.position, listAnimals(world)[0]!.pos)).toBeGreaterThan(world.config.visionRadius)
   })
 
   it('gets nothing from a deer that is no longer beside the hunter', () => {

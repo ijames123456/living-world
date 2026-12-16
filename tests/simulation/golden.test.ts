@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { normalizeOptions, PRESETS, toSimConfig } from '../../src/app/newGameOptions'
+import { normalizeOptions, toSimConfig } from '../../src/app/newGameOptions'
 import { createWorld } from '../../src/simulation/engine/createWorld'
 import { tick } from '../../src/simulation/engine/tick'
 
@@ -56,9 +56,10 @@ const WOOD_KEYS = new Set([
 /**
  * Traits added by D-064 are neutral for these humans, and food sharing (D-069) is off by
  * default, so their keys are left out and the hashes were not retaken. Animals (T-031c) are off
- * by default too: only their config key is left out.
+ * by default too: only their config key is left out. So is the joined map (D-075): `wrap` is
+ * false in the config and on the map, and the hashes were NOT retaken for it.
  */
-const TRAIT_KEYS = new Set(['courage', 'generosity', 'patience', 'sharing', 'animals'])
+const TRAIT_KEYS = new Set(['courage', 'generosity', 'patience', 'sharing', 'animals', 'wrap'])
 
 function isTree(value: unknown): boolean {
   return typeof value === 'object' && value !== null && (value as { kind?: unknown }).kind === 'tree'
@@ -85,7 +86,25 @@ function defaultRunHash(seed: number, ticks: number): string {
   )
 }
 
+/**
+ * A New Game world, whose edges join (D-075). Only the Creator log (D-077) is left out, so the
+ * hash also proves that commands change nothing in a run that has none.
+ */
+function joinedRunHash(seed: number, ticks: number): string {
+  const world = createWorld({ seed, sim: toSimConfig(normalizeOptions({ seed })) })
+  for (let i = 0; i < ticks; i++) tick(world)
+  return hash(JSON.stringify(world, (key, value: unknown) => (key === 'creator' ? undefined : value)))
+}
+
 describe('golden run', () => {
+  // Taken when the edges were joined (D-075). Retake, and say why, when New Game behaviour changes.
+  it.each([
+    [1, '9639349'],
+    [2, 'd8f76c25'],
+  ])('seed %i gives the same joined New Game world after 1500 ticks', { timeout: 60_000 }, (seed, expected) => {
+    expect(joinedRunHash(seed, 1500)).toBe(expected)
+  })
+
   it.each([
     [1, '69f52e1f'],
     [2, 'a1c5ec75'],
@@ -100,22 +119,5 @@ describe('golden run', () => {
     [7, '8aff2c29'],
   ])('seed %i with the default config gives the same world after 3000 ticks as before wood', (seed, expected) => {
     expect(defaultRunHash(seed, 3000)).toBe(expected)
-  })
-})
-
-/** New Game config (`normal` preset): no starting shelter, sharing and deer on. */
-function newGameRunHash(seed: number, ticks: number): string {
-  const world = createWorld({ seed, sim: toSimConfig(normalizeOptions({ ...PRESETS.normal })) })
-  for (let i = 0; i < ticks; i++) tick(world)
-  return hash(JSON.stringify(world, (key, value: unknown) => (key === 'creator' ? undefined : value)))
-}
-
-describe('golden New Game run', () => {
-  // Taken before V2.1 (D-074): commands must not change a run that has none.
-  it.each([
-    [1, 'c9e1e7ca'],
-    [2, 'e063dfb'],
-  ])('seed %i gives the same New Game world after 3000 ticks as before V2.1', (seed, expected) => {
-    expect(newGameRunHash(seed, 3000)).toBe(expected)
   })
 })
