@@ -100,7 +100,6 @@ export class WorldScene extends Phaser.Scene {
   private readonly drawnStructures = new Set<string>()
   /** The `n/max` label on each shelter's roof, by structure id (D-080). */
   private readonly countLabels = new Map<string, Phaser.GameObjects.Image>()
-  private countTick = -1
   private readonly resourceImages = new Map<string, Phaser.GameObjects.Image>()
   private readonly humanSprites = new Map<string, HumanSprite>()
   private readonly animalImages = new Map<string, Phaser.GameObjects.Image>()
@@ -366,7 +365,7 @@ export class WorldScene extends Phaser.Scene {
   ): void {
     const from = this.view.previousPosition(human.id) ?? human.position
     const moving = from.x !== human.position.x || from.y !== human.position.y
-    const animation = hidden ? null : animationFor(human, moving)
+    const animation = hidden ? null : animationFor(this.view.world, human, moving)
     sprite.facing = this.facing(human, sprite.facing, from, animation)
     sprite.image.setVisible(!hidden).setPosition(x, y)
     sprite.icon.setVisible(animation !== null)
@@ -489,11 +488,9 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
-  /** How many rest in each shelter, over its roof. Redrawn once per tick or for a new shelter. */
+  /** How many rest in each shelter, over its roof. Every frame: a command changes it while paused. */
   private updateCounts(): void {
     const { world } = this.view
-    if (world.tick === this.countTick && this.countLabels.size === this.drawnStructures.size) return
-    this.countTick = world.tick
     const occupancy = shelterOccupancy(world)
     for (const { id, pos, size } of listStructures(world)) {
       const { inside, capacity } = occupancy[id]!

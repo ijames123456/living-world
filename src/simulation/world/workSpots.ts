@@ -6,7 +6,7 @@
  * neither is a human resting in a shelter, whom the shelter's capacity handles. A solid shelter's
  * entry tile is never held, so the door always stays free.
  */
-import { neighbors4, toIndex, type TilePos } from '../../shared/utils/grid'
+import { manhattan, neighbors4, toIndex, type TilePos } from '../../shared/utils/grid'
 import { hasExclusiveSpots, hasSolidShelters } from '../engine/config'
 import type { Human, WorldState } from '../engine/types'
 import { idle, type Activity } from '../human/activity'
@@ -106,8 +106,9 @@ export class WorkSpots {
 
   /**
    * Takes the human's tile, or, when another holds it or it is a shelter's entry tile, steps to
-   * the first free neighbour in `neighbors4` order (up, right, down, left). With none free the
-   * human stops. Returns whether it may work now.
+   * a free tile: one that stays beside its partner if there is one, else the first free neighbour
+   * in `neighbors4` order (up, right, down, left). With none free the human stops. Returns whether
+   * it may work now.
    */
   claim(human: Human): boolean {
     const index = this.indexOf(human.position)
@@ -116,7 +117,9 @@ export class WorkSpots {
       this.holders.set(index, human)
       return true
     }
-    const free = neighbors4(this.world.map, human.position).find((pos) => this.isFree(pos))
+    const free =
+      this.besidePartner(human) ??
+      neighbors4(this.world.map, human.position).find((pos) => this.isFree(pos))
     if (!free) {
       human.activity = idle(this.world.tick)
       return false
@@ -128,6 +131,19 @@ export class WorkSpots {
     }
     this.holders.set(this.indexOf(free), human)
     return true
+  }
+
+  /**
+   * A free tile beside the partner or deer the human is next to, one diagonal step away. No
+   * neighbour of the human can be beside it: two tiles side by side share no neighbour.
+   */
+  private besidePartner({ position, activity }: Human): TilePos | undefined {
+    const id = activity.targetId ?? ''
+    const partner = this.world.humans[id]?.position ?? this.world.animals?.[id]?.pos
+    if (!partner || manhattan(this.world.map, position, partner) !== 1) return undefined
+    return neighbors4(this.world.map, partner).find(
+      (pos) => pos.x !== position.x && pos.y !== position.y && this.isFree(pos),
+    )
   }
 
   private isFree(pos: TilePos): boolean {

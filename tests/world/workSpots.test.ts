@@ -304,6 +304,19 @@ describe('shelter entry tiles (solid shelters)', () => {
     expect(a!.activity.kind).toBe('eat')
   })
 
+  it('a talker stepping off an entry tile stays beside its partner', () => {
+    const { w, entry } = solid()
+    const [a, b] = park(w)
+    const below = { x: entry.x, y: entry.y + 1 }
+    set(a!, entry, { kind: 'converse', targetId: b!.id, seeking: true, conversationTicks: 20 })
+    set(b!, below, { kind: 'converse', targetId: a!.id, conversationTicks: 20 })
+    step(w)
+    expect(same(a!.position, entry)).toBe(false)
+    expect(Math.abs(a!.position.x - below.x) + Math.abs(a!.position.y - below.y)).toBe(1)
+    expect(a!.activity.kind).toBe('converse')
+    expect(b!.activity.kind).toBe('converse')
+  })
+
   it('one turned away from a full shelter rests outside beside the door, not on it', () => {
     const { w, shelter, entry } = solid()
     const humans = park(w)

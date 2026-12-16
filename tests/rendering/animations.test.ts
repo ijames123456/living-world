@@ -42,13 +42,27 @@ describe('icons and bar', () => {
 })
 
 describe('activity animations', () => {
-  const drinking = { activity: { ...idle(0), kind: 'drink' as const } }
+  const drinking = { position: { x: 1, y: 1 }, activity: { ...idle(0), kind: 'drink' as const } }
 
   it('plays only once the human has arrived', () => {
-    expect(animationFor(drinking, false)).toBe(ANIMATIONS.drink)
-    expect(animationFor(drinking, true)).toBeNull()
-    expect(animationFor({ activity: { ...drinking.activity, path: [{ x: 1, y: 1 }] } }, false)).toBeNull()
-    expect(animationFor({ activity: idle(0) }, false)).toBeNull()
+    const world = createWorld({ seed: 1 })
+    expect(animationFor(world, drinking, false)).toBe(ANIMATIONS.drink)
+    expect(animationFor(world, drinking, true)).toBeNull()
+    expect(animationFor(world, { ...drinking, activity: { ...drinking.activity, path: [{ x: 1, y: 1 }] } }, false)).toBeNull()
+    expect(animationFor(world, { ...drinking, activity: idle(0) }, false)).toBeNull()
+  })
+
+  it('shows a partner activity only beside the partner', () => {
+    const world = createWorld({ seed: 1 })
+    const [human, partner] = Object.values(world.humans)
+    human!.position = { x: 5, y: 5 }
+    for (const kind of ['socialize', 'converse', 'share_food'] as const) {
+      human!.activity = { ...idle(0), kind, targetId: partner!.id }
+      partner!.position = { x: 8, y: 5 }
+      expect(animationFor(world, human!, false)).toBeNull()
+      partner!.position = { x: 6, y: 5 }
+      expect(animationFor(world, human!, false)).toBe(ANIMATIONS[kind])
+    }
   })
 
   it('cycles the frames by real time', () => {

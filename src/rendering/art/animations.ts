@@ -2,7 +2,7 @@
  * How each activity looks once the human has arrived (D-080). Rendering only: a new activity
  * needs one row in `ANIMATIONS`, and a new picture one grid in `pixels.ts`.
  */
-import { neighbors4, type TilePos } from '../../shared/utils/grid'
+import { manhattan, neighbors4, type TilePos } from '../../shared/utils/grid'
 import type { Human, Tile, WorldState } from '../../simulation/engine/types'
 import { getTile } from '../../simulation/selectors'
 import { BAR_STEPS, type IconName, type Pose } from './pixels'
@@ -61,10 +61,21 @@ export const ANIMATIONS: Readonly<Record<Human['activity']['kind'], AnimationDef
   build: { frames: work('hammer', 'reach'), frameMs: 300, face: 'target', progress: true },
 }
 
-/** The animation to play now, or null while walking or with nothing to show. */
-export function animationFor({ activity }: Pick<Human, 'activity'>, moving: boolean): AnimationDef | null {
+/**
+ * The animation to play now, or null while walking or with nothing to show. One aimed at a
+ * partner also waits until the two are side by side.
+ */
+export function animationFor(
+  world: WorldState,
+  human: Pick<Human, 'activity' | 'position'>,
+  moving: boolean,
+): AnimationDef | null {
+  const { activity, position } = human
   if (moving || activity.path.length > 0) return null
-  return ANIMATIONS[activity.kind]
+  const animation = ANIMATIONS[activity.kind]
+  if (animation?.face !== 'partner') return animation
+  const partner = world.humans[activity.targetId ?? '']
+  return partner && manhattan(world.map, position, partner.position) === 1 ? animation : null
 }
 
 export function frameAt({ frames, frameMs }: AnimationDef, timeMs: number): AnimationFrame {
