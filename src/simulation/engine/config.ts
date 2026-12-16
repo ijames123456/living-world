@@ -1,5 +1,39 @@
 import type { NeedKind } from './types'
 
+/**
+ * People with a sex, an age and a limited life (v2.2, D-081). The whole block is absent when the
+ * feature is off. It is not in `DEFAULT_CONFIG`, so `mergeConfig` cannot fill a key that a save
+ * lacks: every field is stored from the first version, the ones not yet used included.
+ */
+export interface PopulationConfig {
+  adultAgeTicks: number
+  lifespanTicks: number
+  lifespanSpreadTicks: number
+  /** Founders start this much past adulthood at most. */
+  founderExtraAgeTicks: number
+  birthAffinity: number
+  birthDistance: number
+  birthCooldownTicks: number
+  maxPopulation: number
+  traitNoise: number
+  parentChildAffinity: number
+  hp: { max: number; hungerDrain: number; thirstDrain: number; regen: number; wolfDamage: number }
+}
+
+export const POPULATION_CONFIG: PopulationConfig = {
+  adultAgeTicks: 7200,
+  lifespanTicks: 43_200,
+  lifespanSpreadTicks: 7200,
+  founderExtraAgeTicks: 7200,
+  birthAffinity: 15,
+  birthDistance: 2,
+  birthCooldownTicks: 4320,
+  maxPopulation: 30,
+  traitNoise: 0.1,
+  parentChildAffinity: 10,
+  hp: { max: 100, hungerDrain: 100 / 1440, thirstDrain: 100 / 720, regen: 100 / 4320, wolfDamage: 30 },
+}
+
 export interface AnimalConfig {
   /** False in `DEFAULT_CONFIG` and older saves: no animals exist. */
   enabled: boolean
@@ -80,6 +114,8 @@ export interface SimConfig {
    * Absent means false, as in `DEFAULT_CONFIG` and older saves.
    */
   exclusiveSpots?: boolean
+  /** Absent means nobody has a sex or an age, as in `DEFAULT_CONFIG` and older saves. */
+  population?: PopulationConfig
   animals: AnimalConfig
   humanCount: number
   visionRadius: number
@@ -382,6 +418,7 @@ export function validateConfig(config: SimConfig): void {
   requireOptionalBoolean('solidShelters', config.solidShelters)
   requireOptionalBoolean('solidBushes', config.solidBushes)
   requireOptionalBoolean('exclusiveSpots', config.exclusiveSpots)
+  validatePopulation(config.population)
   validateWrap(config)
   const { woodInventoryCapacity, buildWoodCost } = config.actions
   if (woodInventoryCapacity < buildWoodCost) {
@@ -395,6 +432,36 @@ export function validateConfig(config: SimConfig): void {
   requireInteger('animals.huntTicks', huntTicks, 1)
   requireInteger('animals.meatPerDeer', meatPerDeer, 1)
   requireInteger('woodPerTree', config.woodPerTree, 1)
+}
+
+function validatePopulation(population: PopulationConfig | undefined): void {
+  if (population === undefined) return
+  const integers = [
+    ['adultAgeTicks', 1],
+    ['lifespanTicks', 1],
+    ['lifespanSpreadTicks', 0],
+    ['founderExtraAgeTicks', 0],
+    ['birthAffinity', 0],
+    ['birthDistance', 0],
+    ['birthCooldownTicks', 0],
+    ['maxPopulation', 1],
+    ['parentChildAffinity', 0],
+  ] as const
+  for (const [key, min] of integers) requireInteger(`population.${key}`, population[key], min)
+  requireNumber('population.traitNoise', population.traitNoise, 0)
+  for (const key of ['max', 'hungerDrain', 'thirstDrain', 'regen', 'wolfDamage'] as const) {
+    requireNumber(`population.hp.${key}`, population.hp?.[key], 0)
+  }
+  const oldestFounder = population.adultAgeTicks + population.founderExtraAgeTicks
+  if (population.lifespanTicks - population.lifespanSpreadTicks <= oldestFounder) {
+    throw new Error(`population.lifespanTicks minus its spread must be more than the oldest founder's age (${oldestFounder})`)
+  }
+}
+
+function requireNumber(key: string, value: unknown, min: number): void {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < min) {
+    throw new Error(`${key} must be a number of at least ${min}, got ${String(value)}`)
+  }
 }
 
 /**

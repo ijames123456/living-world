@@ -10,7 +10,7 @@ import {
   toSimConfig,
   type PresetId,
 } from '../../src/app/newGameOptions'
-import { DEFAULT_CONFIG } from '../../src/simulation/engine/config'
+import { DEFAULT_CONFIG, POPULATION_CONFIG } from '../../src/simulation/engine/config'
 import { createWorld } from '../../src/simulation/engine/createWorld'
 import { tick } from '../../src/simulation/engine/tick'
 import { listHumans } from '../../src/simulation/selectors'
@@ -24,6 +24,7 @@ describe('newGameOptions', () => {
     expected.solidShelters = true
     expected.solidBushes = true
     expected.exclusiveSpots = true
+    expected.population = POPULATION_CONFIG
     expect(toSimConfig(DEFAULT_OPTIONS)).toEqual(expected)
     expect(toSimConfig(DEFAULT_OPTIONS)).not.toBe(DEFAULT_CONFIG)
   })

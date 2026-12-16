@@ -34,6 +34,7 @@ What each module does in V1. The design and the reasons are in `ARCHITECTURE.md`
 | `world/terrain.ts`, `structures.ts`, `validate.ts` | Terrain, lakes, shelter and groves; `worldAnchor` and `placeSpawnCluster` for worlds without a starting shelter (D-063, D-065); build sites (`buildSites`, `siteFits`, `blockArea`, D-062); reachability check and path carving. |
 | `world/trees.ts` | `woodLeft` and `chopTree`: wood in a `tree` tile, partial wood in the sparse `WorldState.treeWood`, a felled tree becomes grass (D-073). |
 | `human/createHumans.ts` | Explorer, Settler and Social with seeded secondary traits. |
+| `human/population.ts` | Sex, age, lifespan and life record of the founders in a population world (v2.2, T-043). |
 | `human/activity.ts`, `movement.ts` | Activity kinds and interpolated tile movement. |
 | `perception/perceive.ts` | Percepts inside the vision radius. With `exclusiveSpots`, `SeenHuman.busy` marks a human holding its tile (D-080). |
 | `memory/memory.ts` | Location, social and experience memory; `HeardFact` and `Memory.heard`. |

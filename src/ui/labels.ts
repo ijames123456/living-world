@@ -1,6 +1,6 @@
 /** Thai labels for simulation values (D-028). Frozen in Wave 1: change on main first. */
 import type { TileProblem } from '../app/store'
-import type { Activity, Archetype, Discovery, NeedKind, Traits } from '../simulation/engine/types'
+import type { Activity, Archetype, Discovery, NeedKind, Sex, Traits } from '../simulation/engine/types'
 
 export const ARCHETYPE_LABELS: Record<Archetype, string> = {
   explorer: 'นักสำรวจ',
@@ -9,6 +9,11 @@ export const ARCHETYPE_LABELS: Record<Archetype, string> = {
   hunter: 'นักล่า',
   caretaker: 'ผู้ดูแล',
   loner: 'ผู้รักสันโดษ',
+}
+
+export const SEX_LABELS: Record<Sex, string> = {
+  male: 'ชาย',
+  female: 'หญิง',
 }
 
 export const NEED_LABELS: Record<NeedKind, string> = {

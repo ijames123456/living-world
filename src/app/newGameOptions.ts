@@ -1,4 +1,4 @@
-import { DEFAULT_CONFIG, type SimConfig } from '../simulation/engine/config'
+import { DEFAULT_CONFIG, POPULATION_CONFIG, type SimConfig } from '../simulation/engine/config'
 
 /** What the Creator chooses before a world is made. Everything else stays at `DEFAULT_CONFIG`. */
 export interface NewGameOptions {
@@ -84,6 +84,7 @@ export function normalizeOptions(input: Partial<Record<keyof NewGameOptions, unk
  * starting shelter: humans spawn anywhere and build their own (T-030c, D-063), and share
  * food with the hungry (D-069) and hunt the deer (D-071). Its edges join (D-075). Shelters are
  * solid and each work tile takes one human (D-080). Food bushes are solid (D-082).
+ * Humans have a sex and an age (D-081).
  */
 export function toSimConfig(options: NewGameOptions): SimConfig {
   const config = structuredClone(DEFAULT_CONFIG)
@@ -98,6 +99,7 @@ export function toSimConfig(options: NewGameOptions): SimConfig {
   config.solidShelters = true
   config.solidBushes = true
   config.exclusiveSpots = true
+  config.population = structuredClone(POPULATION_CONFIG)
   return config
 }
 

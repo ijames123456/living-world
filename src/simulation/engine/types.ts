@@ -71,6 +71,52 @@ export interface Traits {
   patience: number
 }
 
+export type Sex = 'male' | 'female'
+
+export type DeathCause = 'old_age' | 'hunger' | 'thirst' | 'wolf' | 'removed'
+
+/** Sex, age and health of a human in a population world (v2.2, D-081). */
+export interface Life {
+  sex: Sex
+  /** Negative for founders, who start as adults. */
+  bornTick: number
+  /** Ticks from `bornTick` to death of old age. */
+  lifespan: number
+  hp: number
+  /** Founders are 1. */
+  generation: number
+  motherId: string | null
+  fatherId: string | null
+  lastBirthTick: number | null
+  /** Source of the last HP loss, for the cause of death. */
+  lastHarm?: 'hunger' | 'thirst' | 'wolf'
+  /** Last wolf attack. */
+  lastAttackedTick?: number
+}
+
+/** Compact record of everyone ever born or created in a population world. */
+export interface LifeRecord {
+  id: string
+  name: string
+  sex: Sex
+  colour: number
+  archetype: Archetype
+  generation: number
+  motherId: string | null
+  fatherId: string | null
+  bornTick: number
+  diedTick: number | null
+  cause: DeathCause | null
+}
+
+export interface Population {
+  /** The number that names the next human. */
+  nextNumber: number
+  records: Record<string, LifeRecord>
+  /** The population's own random stream, so it never moves `rng`. */
+  rng: RngState
+}
+
 export interface Human {
   id: string
   identity: { name: string; archetype: Archetype; appearance: { colour: number } }
@@ -82,6 +128,8 @@ export interface Human {
   memory: Memory
   activity: Activity
   status: { critical: NeedKind[]; speedMultiplier: number }
+  /** Present only in a population world (`config.population`). */
+  life?: Life
 }
 
 export type Discovery = 'water' | 'food' | 'shelter'
@@ -212,6 +260,8 @@ export interface WorldState {
    * (D-073). Sparse: a tree not listed holds `config.woodPerTree`. Absent until the first chop.
    */
   treeWood?: Record<string, number>
+  /** Absent unless `config.population` is set. */
+  population?: Population
   creator: CreatorLog
 }
 

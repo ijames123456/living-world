@@ -15,7 +15,7 @@ export const LEGACY_SAVE_KEY = 'living-world:save:v1'
  * removed or renamed). Older saves are then dropped instead of crashing the page, unless
  * `OLDEST_UPGRADABLE_SCHEMA` covers them and `restoreWorld` upgrades them.
  */
-export const SAVE_SCHEMA = 17
+export const SAVE_SCHEMA = 18
 
 /**
  * Schemas 1 to 12 are upgraded, not dropped: 1 has no `Memory.heard` (V2, D-053); 2 may hold a
@@ -43,7 +43,9 @@ export const SAVE_SCHEMA = 17
  * (`tileCodec.ts`): older saves hold arrays, which still load. Older code drops a schema 16 save
  * (one-way). Schema 17 (D-082) adds the optional `config.solidBushes` and the `bush` tile: an
  * older save has neither, which means bushes are walked over, so it needs nothing. Older code
- * drops a schema 17 save (one-way).
+ * drops a schema 17 save (one-way). Schema 18 (T-043 C1, D-081) adds the optional
+ * `config.population`, `world.population` and `human.life`: an older save has none, which means
+ * nobody has a sex or an age, so it needs nothing. Older code drops a schema 18 save (one-way).
  */
 const OLDEST_UPGRADABLE_SCHEMA = 1
 
@@ -205,7 +207,7 @@ export function restoreWorld(record: unknown): WorldState | null {
     // The map follows the config, the one place a New Game sets it (D-075).
     world.map.wrap = world.config.wrap
     if (file.schema < CREATOR_SCHEMA) upgradeToCreatorLog(world)
-    if (!hasCreatorLog(world)) return null
+    if (!hasCreatorLog(world) || !hasPopulation(world)) return null
     return runsCleanly(world) ? world : null
   } catch {
     return null
@@ -295,6 +297,22 @@ function upgradeToCreatorLog(world: WorldState): void {
 function hasCreatorLog(world: WorldState): boolean {
   const log: unknown = world.creator
   return isPlainObject(log) && Array.isArray(log.records) && Number.isSafeInteger(log.nextSeq) && Number.isSafeInteger(log.since)
+}
+
+function isLife(value: unknown): boolean {
+  if (!isPlainObject(value)) return false
+  const numbers = [value.bornTick, value.lifespan, value.hp, value.generation]
+  return (value.sex === 'male' || value.sex === 'female') && numbers.every((n) => Number.isFinite(n))
+}
+
+/** Ticks read none of the population data yet, so `runsCleanly` cannot catch it missing or malformed. */
+function hasPopulation(world: WorldState): boolean {
+  if (world.config.population === undefined) return true
+  const population: unknown = world.population
+  if (!isPlainObject(population) || !isPlainObject(population.records)) return false
+  const { records, rng, nextNumber } = population
+  if (!Number.isSafeInteger(nextNumber) || !Array.isArray(rng) || rng.length !== 4) return false
+  return Object.values(world.humans).every((human) => isLife(human.life) && isPlainObject(records[human.id]))
 }
 
 /** Runs a copy for a few ticks and builds a snapshot, so a save that is missing fields is caught here. */
