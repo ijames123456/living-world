@@ -1,5 +1,5 @@
 /**
- * The one way the world is changed from outside (V2.1, D-077). No Creator fact enters `memory`:
+ * The one way the world is changed from outside (V2.1, D-078). No Creator fact enters `memory`:
  * the only memory written is by `move_human` when it interrupts a conversation, which records
  * that talk for both partners as any interrupted conversation.
  */

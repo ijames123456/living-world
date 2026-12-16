@@ -26,6 +26,11 @@ export const FRAME_BUDGET_MS = 12
 /** While the clock runs, React gets at most one snapshot per this many milliseconds (D-076). */
 export const PUBLISH_INTERVAL_MS = 100
 
+/** Camera zoom levels are the whole numbers in this range, so pixel art stays sharp (D-077). */
+export const ZOOM_MIN = 1
+export const ZOOM_MAX = 4
+export const DEFAULT_ZOOM = 2
+
 /** A simulation event with the store's sequence number, for React keys. */
 export type LoggedEvent = SimEvent & { id: number }
 
@@ -50,6 +55,8 @@ export interface Snapshot {
   selectedHumanId: string | null
   /** The camera follows the selected human. */
   following: boolean
+  /** Camera zoom level, `ZOOM_MIN`..`ZOOM_MAX`. */
+  zoom: number
   /** Oldest first, at most the store's event capacity. */
   events: readonly LoggedEvent[]
   worldStatus: WorldSummary
@@ -62,6 +69,7 @@ export class SimulationStore {
   private readonly listeners = new Set<() => void>()
   private selected: string | null = null
   private follow = false
+  private zoomLevel = DEFAULT_ZOOM
   private readonly previous = new Map<string, TilePos>()
   private readonly events: LoggedEvent[] = []
   private nextEventId = 1
@@ -169,6 +177,19 @@ export class SimulationStore {
     this.publish()
   }
 
+  zoomIn = (): void => this.setZoom(this.zoomLevel + 1)
+
+  zoomOut = (): void => this.setZoom(this.zoomLevel - 1)
+
+  zoom = (): number => this.zoomLevel
+
+  private setZoom(level: number): void {
+    const next = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, level))
+    if (next === this.zoomLevel) return
+    this.zoomLevel = next
+    this.publish()
+  }
+
   selectedHumanId = (): string | null => this.selected
 
   isFollowing = (): boolean => this.follow
@@ -204,6 +225,7 @@ export class SimulationStore {
       }),
       selectedHumanId: this.selected,
       following: this.follow,
+      zoom: this.zoomLevel,
       events: [...this.events],
       worldStatus: summarizeWorld(this.world),
     }
