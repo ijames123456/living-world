@@ -34,6 +34,7 @@ What each module does in V1. The design and the reasons are in `ARCHITECTURE.md`
 | `perception/perceive.ts` | Percepts inside the vision radius. |
 | `memory/memory.ts` | Location, social and experience memory; `HeardFact` and `Memory.heard`. |
 | `memory/heard.ts` | Pure hearsay functions: key, confidence, store, confirm, refute, forget. |
+| `memory/tileStats.ts` | Cached counts of known and water tiles in memory; every memory tile write goes through `writeTile`. Not serialized. |
 | `ai/decide.ts` | Entry point; gets `DecisionInput`, never the world (knowledge boundary). |
 | `ai/priority.ts` | Priority rules for critical needs. |
 | `ai/utility.ts` | Utility AI for ordinary activities, including walking home when lonely (D-049). |
