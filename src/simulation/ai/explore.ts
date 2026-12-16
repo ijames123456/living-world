@@ -1,5 +1,12 @@
 import { nextFloat, nextInt, type RngState } from '../../shared/rng/rng'
-import { neighbors4, toIndex, type GridSize, type TilePos } from '../../shared/utils/grid'
+import {
+  besideValue,
+  distanceTo,
+  toIndex,
+  wrapAxis,
+  type GridSize,
+  type TilePos,
+} from '../../shared/utils/grid'
 import type { Tile, Traits } from '../engine/types'
 import { homeArea, type Memory } from '../memory/memory'
 import { pathTo, searchMatching, type Search } from './search'
@@ -17,10 +24,7 @@ const SEARCH_HOME_PULL = 1
 
 /** A remembered walkable tile next to one never seen. */
 export function isFrontier(size: GridSize, memory: Memory, pos: TilePos): boolean {
-  return (
-    memory.tiles[toIndex(size, pos)] === 'grass' &&
-    neighbors4(size, pos).some((next) => memory.tiles[toIndex(size, next)] === null)
-  )
+  return frontierAt(size, memory.tiles, toIndex(size, pos))
 }
 
 /** How many never-seen tiles would come into view from tile `index`. */
@@ -28,6 +32,9 @@ function unseenAround(size: GridSize, memory: Memory, index: number, radius: num
   const { width, height } = size
   const x = index % width
   const y = (index - x) / width
+  // Only a view that reaches a joined edge needs folding; inside, both give the same count.
+  const inside = x >= radius && y >= radius && x + radius < width && y + radius < height
+  if (size.wrap && !inside) return unseenAroundWrapped(size, memory, index, radius)
   let unseen = 0
   for (let ny = Math.max(0, y - radius); ny <= Math.min(height - 1, y + radius); ny++) {
     const dy = ny - y
@@ -39,35 +46,32 @@ function unseenAround(size: GridSize, memory: Memory, index: number, radius: num
   return unseen
 }
 
-/** `isFrontier` by tile index, without allocating. */
-function frontierAt({ width, height }: GridSize, tiles: Memory['tiles'], index: number): boolean {
-  if (tiles[index] !== 'grass') return false
+/** `unseenAround` where the view goes on across the joined edges (D-075). */
+function unseenAroundWrapped(size: GridSize, memory: Memory, index: number, radius: number): number {
+  const { width, height } = size
   const x = index % width
-  return (
-    (index >= width && tiles[index - width] === null) ||
-    (x < width - 1 && tiles[index + 1] === null) ||
-    (index < width * (height - 1) && tiles[index + width] === null) ||
-    (x > 0 && tiles[index - 1] === null)
-  )
+  const y = (index - x) / width
+  let unseen = 0
+  for (let dy = -radius; dy <= radius; dy++) {
+    const row = wrapAxis(y + dy, height) * width
+    for (let dx = -radius; dx <= radius; dx++) {
+      if (dx * dx + dy * dy <= radius * radius && memory.tiles[row + wrapAxis(x + dx, width)] === null) unseen++
+    }
+  }
+  return unseen
+}
+
+/** `isFrontier` by tile index, without allocating. */
+function frontierAt(size: GridSize, tiles: Memory['tiles'], index: number): boolean {
+  return tiles[index] === 'grass' && besideValue(size, tiles, index, null)
 }
 
 /**
  * Whether tile `index` has a remembered `tile` directly beside it: water makes a drinking
  * spot (D-023), a tree a chopping spot (D-073).
  */
-export function besideTile(
-  { width, height }: GridSize,
-  tiles: Memory['tiles'],
-  index: number,
-  tile: Tile,
-): boolean {
-  const x = index % width
-  return (
-    (index >= width && tiles[index - width] === tile) ||
-    (x < width - 1 && tiles[index + 1] === tile) ||
-    (index < width * (height - 1) && tiles[index + width] === tile) ||
-    (x > 0 && tiles[index - 1] === tile)
-  )
+export function besideTile(size: GridSize, tiles: Memory['tiles'], index: number, tile: Tile): boolean {
+  return besideValue(size, tiles, index, tile)
 }
 
 /** Whether the search reached a remembered drinking spot. */
@@ -90,10 +94,8 @@ function viewArea(radius: number): number {
 }
 
 /** The extra cost a `lure` adds to the frontier at (`x`, `y`); 0 without one. */
-function lurePull(lure: Lure | null, lurePerStep: number, x: number, y: number): number {
-  return lure
-    ? lurePerStep * lure.confidence * Math.max(Math.abs(lure.pos.x - x), Math.abs(lure.pos.y - y))
-    : 0
+function lurePull(size: GridSize, lure: Lure | null, lurePerStep: number, x: number, y: number): number {
+  return lure ? lurePerStep * lure.confidence * distanceTo(size, lure.pos, x, y) : 0
 }
 
 /** The cost per step away from home, and the farthest a frontier may be from home. */
@@ -114,8 +116,8 @@ function homeLimits(
 }
 
 /** The position of `homeArea`, or `from` with no home at all. */
-function homeOf(memory: Memory, from: TilePos): TilePos {
-  return homeArea(memory, from)?.pos ?? from
+function homeOf(size: GridSize, memory: Memory, from: TilePos): TilePos {
+  return homeArea(memory, size, from)?.pos ?? from
 }
 
 /** A random tile among `reachable` to roam to, or -1 if there is none. */
@@ -163,7 +165,7 @@ export function chooseExplorePath(
   const { tiles } = memory
   const search = given ?? searchMatching(size, from, tiles, 'grass')
   const { steps } = search
-  const home = homeOf(memory, from)
+  const home = homeOf(size, memory, from)
   // Until water can be walked to, everyone searches near home first: on a large map a
   // human who heads straight out can miss the nearby lakes and run dry far from any (D-031).
   const knowsWater = reachesWater(size, tiles, search)
@@ -184,11 +186,11 @@ export function chooseExplorePath(
     const walked = steps[index]!
     if (walked <= 0) continue
     const x = index % size.width
-    const away = Math.max(Math.abs(home.x - x), Math.abs(home.y - (index - x) / size.width))
+    const y = (index - x) / size.width
+    const away = distanceTo(size, home, x, y)
     if (away <= roamRadius) reachable.push(index)
     if (away > homeRange || !frontierAt(size, tiles, index)) continue
-    const y = (index - x) / size.width
-    const pull = lurePull(lure, lurePerStep, x, y)
+    const pull = lurePull(size, lure, lurePerStep, x, y)
     const known = walked + homePull * away + pull + nextFloat(rng) * NOISE_STEPS
     // Counting unseen tiles is the slow part: skip it if even a full view could not win.
     if (known - exploreGain * fullView >= best) continue

@@ -13,6 +13,8 @@ export type Tile = 'grass' | 'tree' | 'rock' | 'water'
 export interface TileMap extends GridSize {
   /** Row-major: index = y * width + x. */
   tiles: Tile[]
+  /** Copied from `config.wrap` when the world is made or loaded (D-075). */
+  wrap: boolean
 }
 
 export interface FoodNode {
@@ -121,7 +123,7 @@ export type SimEvent = { tick: number; actors: string[] } & (
   | { type: 'human.shared_food'; data: Record<string, never> }
   /** [builder]. A new shelter was finished (T-030b). */
   | { type: 'structure.built'; data: { structureId: string; pos: TilePos } }
-  // Creator events (V2.1, D-074). For the Creator's log only: inhabitants never read events.
+  // Creator events (V2.1, D-077). For the Creator's log only: inhabitants never read events.
   /** No actors. */
   | { type: 'creator.food_placed'; data: { resourceId: string; pos: TilePos; amount: number } }
   /** No actors. */
@@ -134,7 +136,7 @@ export type SimEvent = { tick: number; actors: string[] } & (
   | { type: 'creator.trait_set'; data: { trait: keyof Traits; from: number; to: number } }
 )
 
-/** Outside influence on the world (V2.1, D-074). Applied only between two ticks. */
+/** Outside influence on the world (V2.1, D-077). Applied only between two ticks. */
 export type Command =
   | { type: 'place_food'; pos: TilePos; amount: number }
   | { type: 'set_food'; resourceId: string; amount: number }

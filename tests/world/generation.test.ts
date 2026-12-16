@@ -31,14 +31,14 @@ describe('createWorld', () => {
       expect(map.tiles.length, where).toBe(256 * 256)
       expect(water.length, where).toBe(config.lake.count)
       for (const lake of water) expect(lake.accessTiles.length, where).toBeGreaterThan(0)
-      expect(distance(water[0]!.pos, centre), where).toBeLessThanOrEqual(
+      expect(distance(map, water[0]!.pos, centre), where).toBeLessThanOrEqual(
         config.lake.maxShelterDistance + 1,
       )
       expect(food.length, where).toBeGreaterThanOrEqual(
         config.groves.count * config.groves.minBushes,
       )
       const nearFood = food.filter(
-        (f) => distance(f.pos, centre) <= config.groves.maxNearDistance + config.groves.radius + 1,
+        (f) => distance(map, f.pos, centre) <= config.groves.maxNearDistance + config.groves.radius + 1,
       )
       expect(nearFood.length, where).toBeGreaterThanOrEqual(
         config.groves.nearCount * config.groves.minBushes,
@@ -55,11 +55,11 @@ describe('createWorld', () => {
         expect(reached[toIndex(map, pos)], `${where} at ${pos.x},${pos.y}`).toBe(true)
       }
       for (const bush of food) {
-        expect(distance(bush.pos, centre), where).toBeGreaterThan(1)
+        expect(distance(map, bush.pos, centre), where).toBeGreaterThan(1)
       }
       expect(Object.values(world.humans).length, where).toBe(3)
       for (const spawn of world.spawnPoints) {
-        expect(distance(spawn, centre), where).toBeLessThanOrEqual(3)
+        expect(distance(map, spawn, centre), where).toBeLessThanOrEqual(3)
       }
     }
   })
@@ -70,6 +70,7 @@ describe('ensureReachable', () => {
     width: 3,
     height: 1,
     tiles: ['grass', tile, 'grass'],
+    wrap: false,
   })
 
   it('carves through trees', () => {

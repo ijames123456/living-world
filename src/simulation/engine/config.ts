@@ -15,6 +15,12 @@ export interface AnimalConfig {
 
 export interface SimConfig {
   mapSize: number
+  /**
+   * The map's edges join (D-075): walking off one side comes back on the opposite side. False
+   * in `DEFAULT_CONFIG` and in older saves; New Game sets true. The map carries it as
+   * `TileMap.wrap`.
+   */
+  wrap: boolean
   /** Noise feature size in tiles, and the value above which the feature appears. */
   forest: { scale: number; threshold: number }
   rock: { scale: number; threshold: number }
@@ -215,6 +221,7 @@ export interface KnowledgeConfig {
 
 export const DEFAULT_CONFIG: SimConfig = {
   mapSize: 256,
+  wrap: false,
   forest: { scale: 7, threshold: 0.62 },
   rock: { scale: 4, threshold: 0.8 },
   lake: {
@@ -342,6 +349,7 @@ export function validateConfig(config: SimConfig): void {
   if (startingShelter !== undefined && typeof startingShelter !== 'boolean') {
     throw new TypeError(`startingShelter must be a boolean when set, got ${JSON.stringify(startingShelter)}`)
   }
+  validateWrap(config)
   const { woodInventoryCapacity, buildWoodCost } = config.actions
   if (woodInventoryCapacity < buildWoodCost) {
     throw new Error(
@@ -354,6 +362,17 @@ export function validateConfig(config: SimConfig): void {
   requireInteger('animals.huntTicks', huntTicks, 1)
   requireInteger('animals.meatPerDeer', meatPerDeer, 1)
   requireInteger('woodPerTree', config.woodPerTree, 1)
+}
+
+/**
+ * A joined map must be wider than a full view, so that no human sees the same tile twice or
+ * itself from behind (D-075).
+ */
+function validateWrap({ wrap, mapSize, visionRadius }: SimConfig): void {
+  if (typeof wrap !== 'boolean') throw new TypeError(`wrap must be a boolean, got ${JSON.stringify(wrap)}`)
+  if (wrap && mapSize <= 2 * visionRadius) {
+    throw new Error(`mapSize (${mapSize}) must be more than twice visionRadius (${visionRadius}) when wrap is on`)
+  }
 }
 
 function requireInteger(key: string, value: number, min: number): void {

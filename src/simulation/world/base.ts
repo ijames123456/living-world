@@ -30,7 +30,7 @@ export function invalidateBaseRegion(map: TileMap): void {
 }
 
 /**
- * The grass reachable from the base, by tile index (D-074). Generation puts every bush, a
+ * The grass reachable from the base, by tile index (D-077). Generation puts every bush, a
  * shore of every lake, all spawns and all deer in it. Empty when there is no base.
  */
 export function baseRegion(world: WorldState): readonly boolean[] {
