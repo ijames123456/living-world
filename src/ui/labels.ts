@@ -66,6 +66,8 @@ export const PROBLEM_LABELS: Record<TileProblem, string> = {
   in_shelter: 'อยู่ในที่พัก',
   shelter_entry: 'อยู่หน้าประตูที่พัก',
   occupied: 'มีพุ่มอาหารอยู่แล้ว',
+  bush_crowded: 'รอบพุ่มต้องเป็นหญ้าว่างทั้ง 8 ช่อง',
+  someone_there: 'มีคนหรือสัตว์ยืนอยู่',
   unknown_resource: 'ไม่พบพุ่มนี้',
   not_food: 'ไม่ใช่พุ่มอาหาร',
   unknown_human: 'ไม่พบตัวละครนี้',

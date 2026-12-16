@@ -7,9 +7,10 @@ import type { SimConfig } from './config'
 /**
  * Only grass is passable. A `tree` tile holds wood: a human beside it chops it, and the last
  * wood turns it into grass for good (D-073). `structure` is a tile under a solid shelter (D-080,
- * `config.solidShelters`); it never appears while that flag is off.
+ * `config.solidShelters`); it never appears while that flag is off. `bush` is the tile of a solid
+ * food bush (D-082, `config.solidBushes`), whether it has food or not.
  */
-export type Tile = 'grass' | 'tree' | 'rock' | 'water' | 'structure'
+export type Tile = 'grass' | 'tree' | 'rock' | 'water' | 'structure' | 'bush'
 
 export interface TileMap extends GridSize {
   /** Row-major: index = y * width + x. */
@@ -154,6 +155,8 @@ export type CommandError =
   | 'in_shelter'
   | 'shelter_entry'
   | 'occupied'
+  | 'bush_crowded'
+  | 'someone_there'
   | 'unknown_resource'
   | 'not_food'
   | 'unknown_human'

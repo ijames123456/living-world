@@ -5,7 +5,7 @@ import type { Tile, WorldState } from '../simulation/engine/types'
  * left out when it is 1. The running world keeps its array; a save of 65 536 entries per human
  * would otherwise be most of the file.
  */
-const CODES: Record<Tile, string> = { grass: 'g', tree: 't', rock: 'r', water: 'w', structure: 's' }
+const CODES: Record<Tile, string> = { grass: 'g', tree: 't', rock: 'r', water: 'w', structure: 's', bush: 'b' }
 const UNSEEN = '.'
 const TILES = new Map<string, Tile | null>([
   [UNSEEN, null],

@@ -89,13 +89,14 @@ function defaultRunHash(seed: number, ticks: number): string {
 /**
  * A New Game world, whose edges join (D-075). Only the Creator log (D-078) is left out, so the
  * hash also proves that commands change nothing in a run that has none.
- * `solid` false drops the D-080 flags, which is how a New Game save made before them runs.
+ * `solid` false drops the D-080 and D-082 flags, which is how a New Game save made before them runs.
  */
 function joinedRunHash(seed: number, ticks: number, solid: boolean): string {
   const sim = toSimConfig(normalizeOptions({ seed }))
   if (!solid) {
     delete sim.solidShelters
     delete sim.exclusiveSpots
+    delete sim.solidBushes
   }
   const world = createWorld({ seed, sim })
   for (let i = 0; i < ticks; i++) tick(world)
@@ -111,10 +112,10 @@ describe('golden run', () => {
     expect(joinedRunHash(seed, 1500, false)).toBe(expected)
   })
 
-  // Retaken for D-080: New Game now has solid shelters and one human per work tile.
+  // Retaken for D-080 (solid shelters, one human per work tile) and D-082 (solid food bushes).
   it.each([
-    [1, 'a8ba40de'],
-    [2, '85d962bc'],
+    [1, 'd71618ce'],
+    [2, '408d6582'],
   ])('seed %i gives the same joined New Game world after 1500 ticks', { timeout: 60_000 }, (seed, expected) => {
     expect(joinedRunHash(seed, 1500, true)).toBe(expected)
   })

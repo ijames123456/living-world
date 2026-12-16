@@ -5,13 +5,14 @@
  */
 import { toIndex, type TilePos } from '../../shared/utils/grid'
 import { idle } from '../human/activity'
-import { listResources, listStructures } from '../selectors'
+import { listAnimals, listHumans, listResources, listStructures } from '../selectors'
 import { interruptConversation } from '../social/conversation'
-import { baseRegion } from '../world/base'
+import { baseRegion, invalidateBaseRegion } from '../world/base'
+import { bushFits, stampBush } from '../world/bushes'
 import { shelterEnteredFrom } from '../world/shelters'
 import { contains } from '../world/structures'
 import { isPassable } from '../world/validate'
-import { hasSolidShelters } from './config'
+import { hasSolidBushes, hasSolidShelters } from './config'
 import { refreshStatus } from './systems/needs'
 import type { Command, CommandError, SimEvent, WorldState } from './types'
 
@@ -38,15 +39,28 @@ function isWholeUpTo(value: number, max: number): boolean {
   return Number.isInteger(value) && value >= 0 && value <= max
 }
 
+/** Why a solid bush (D-082) may not be put on `pos`, or null. */
+function solidBushError(world: WorldState, pos: TilePos): CommandError | null {
+  if (!bushFits(world.map, world.map.tiles, pos)) return 'bush_crowded'
+  const here = (other: TilePos) => other.x === pos.x && other.y === pos.y
+  const stoodOn =
+    listHumans(world).some((human) => here(human.position)) || listAnimals(world).some((animal) => here(animal.pos))
+  return stoodOn ? 'someone_there' : null
+}
+
 const placeFood: Handler<Of<'place_food'>> = {
   validate(world, { pos, amount }) {
+    const taken = listResources(world).some((r) => r.pos.x === pos.x && r.pos.y === pos.y)
+    // Before the tile check: a solid bush (D-082) is not grass, and 'occupied' says why.
+    if (taken && world.map.tiles[toIndex(world.map, pos)] === 'bush') return 'occupied'
     const error = positionError(world, pos)
     if (error) return error
     if (listStructures(world).some((structure) => contains(structure, pos))) return 'in_shelter'
     // A solid shelter's door must stay reachable and its entry tile is never worked (D-080).
     if (hasSolidShelters(world.config) && shelterEnteredFrom(world, pos)) return 'shelter_entry'
-    const taken = listResources(world).some((r) => r.pos.x === pos.x && r.pos.y === pos.y)
     if (taken) return 'occupied'
+    const solid = hasSolidBushes(world.config) ? solidBushError(world, pos) : null
+    if (solid) return solid
     return isWholeUpTo(amount, world.config.foodCapacity) ? null : 'out_of_range'
   },
   apply(world, { pos, amount }, events) {
@@ -58,6 +72,10 @@ const placeFood: Handler<Of<'place_food'>> = {
       amount,
       capacity: world.config.foodCapacity,
       regrowProgress: 0,
+    }
+    if (hasSolidBushes(world.config)) {
+      stampBush(world.map, pos)
+      invalidateBaseRegion(world.map)
     }
     events.push({
       tick: world.tick,

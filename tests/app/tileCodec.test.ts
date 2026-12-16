@@ -13,9 +13,9 @@ const worldAfter = (ticks: number) => {
 
 describe('tile codec', () => {
   it('round-trips every tile kind and unseen tiles', () => {
-    const tiles: (Tile | null)[] = [null, null, 'grass', 'tree', 'rock', 'water', 'water', 'structure', null]
-    expect(encodeTiles(tiles)).toBe('2.gtr2ws.')
-    expect(decodeTiles('2.gtr2ws.', tiles.length)).toEqual(tiles)
+    const tiles: (Tile | null)[] = [null, null, 'grass', 'tree', 'rock', 'water', 'water', 'structure', 'bush', null]
+    expect(encodeTiles(tiles)).toBe('2.gtr2wsb.')
+    expect(decodeTiles('2.gtr2wsb.', tiles.length)).toEqual(tiles)
   })
 
   it.each(['3g', '5g', '4x', '4', '0g4g', '2g 2g', '999999999g'])('rejects %s for four tiles', (text) => {

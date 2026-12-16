@@ -328,7 +328,7 @@ World states: `running` while at least one human lives; `extinct` when the last 
 
 ## 8. Save schema and size
 
-`feat/shelter-object` takes 14 and 15 (P1). This design takes the next free schema per step that changes `WorldState` (C0 took 16, so likely 17 for C1, 18 for C3, 19 for C4, one-way as before).
+`feat/shelter-object` takes 14 and 15 (P1). This design takes the next free schema per step that changes `WorldState` (C0 took 16 and solid bushes, D-082, took 17, so likely 18 for C1, 19 for C3, 20 for C4, one-way as before).
 
 | From | Upgrade |
 |---|---|
