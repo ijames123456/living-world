@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { PUBLISH_INTERVAL_MS, SimulationStore } from '../../src/app/store'
+import { DEFAULT_ZOOM, PUBLISH_INTERVAL_MS, SimulationStore, ZOOM_MAX, ZOOM_MIN } from '../../src/app/store'
 import { createWorld } from '../../src/simulation/engine/createWorld'
 import { tick } from '../../src/simulation/engine/tick'
 import type { SimEvent } from '../../src/simulation/engine/types'
@@ -73,7 +73,7 @@ describe('SimulationStore', () => {
     })
   })
 
-  describe('Creator commands (D-077)', () => {
+  describe('Creator commands (D-078)', () => {
     it('applies while paused, logs, feeds the sinks and publishes', () => {
       const store = new SimulationStore(createWorld({ seed: 1 }))
       store.setPaused(true)
@@ -321,5 +321,23 @@ describe('SimulationStore', () => {
       expect(view.experiences).not.toBe(memory.experiences)
     }
     expect(relationships).toBeGreaterThan(0)
+  })
+})
+
+describe('SimulationStore zoom', () => {
+  const make = () => new SimulationStore(createWorld({ seed: 3 }))
+
+  it('starts at the default', () => {
+    expect(make().getSnapshot().zoom).toBe(DEFAULT_ZOOM)
+  })
+
+  it('steps one level at a time and stops at both ends', () => {
+    const store = make()
+    for (let i = 0; i < 10; i++) store.zoomIn()
+    expect(store.getSnapshot().zoom).toBe(ZOOM_MAX)
+    for (let i = 0; i < 10; i++) store.zoomOut()
+    expect(store.getSnapshot().zoom).toBe(ZOOM_MIN)
+    store.zoomIn()
+    expect(store.zoom()).toBe(ZOOM_MIN + 1)
   })
 })

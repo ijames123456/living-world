@@ -10,6 +10,7 @@ import { HumanInspector, type TabId } from '../ui/HumanInspector'
 import { SideRail } from '../ui/SideRail'
 import { TimeControls } from '../ui/TimeControls'
 import { WorldStatus } from '../ui/WorldStatus'
+import { ZoomControls } from '../ui/ZoomControls'
 import { NewGameDialog } from './NewGameDialog'
 import { DEFAULT_OPTIONS, toSimConfig, type NewGameOptions } from './newGameOptions'
 import { createSaver, exportWorld, importWorld, indexedDbStore, loadWorld, migrateLegacySave } from './saveGame'
@@ -145,7 +146,7 @@ function Game({ store, onNewGame, onImport }: Readonly<GameProps>) {
   const snapshot = useSimulation(store)
   const [inspectorTab, setInspectorTab] = useState<TabId>('needs')
   const [openPanel, setOpenPanel] = useState<string | null>(null)
-  // Only the open Creator panel arms a tool: closed or switched away, clicks select again (D-077).
+  // Only the open Creator panel arms a tool: closed or switched away, clicks select again (D-078).
   const openRailPanel = (id: string | null) => {
     if (id !== CREATOR_PANEL) store.setTool('select')
     setOpenPanel(id)
@@ -184,7 +185,7 @@ function Game({ store, onNewGame, onImport }: Readonly<GameProps>) {
 
   useEffect(() => store.start(), [store])
 
-  // Esc ends the Creator's tool (V2.1, D-077). The rail has no key handling of its own.
+  // Esc ends the Creator's tool (V2.1, D-078). The rail has no key handling of its own.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') store.setTool('select')
@@ -277,6 +278,7 @@ function Game({ store, onNewGame, onImport }: Readonly<GameProps>) {
               onPause={store.setPaused}
               onSpeed={store.setSpeed}
             />
+            <ZoomControls zoom={snapshot.zoom} onZoomIn={store.zoomIn} onZoomOut={store.zoomOut} />
           </div>
         </header>
         <div className="flex min-h-0 flex-1 justify-end">

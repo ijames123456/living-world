@@ -19,7 +19,7 @@ const TOOLS: { id: ToolMode; label: string; hint: string }[] = [
   { id: 'move_human', label: 'ย้ายคน', hint: 'คลิกช่องปลายทางของตัวละครที่เลือก กด Esc เพื่อเลิก' },
 ]
 
-/** The Creator's controls (V2.1, D-077). Everything here goes through a command. */
+/** The Creator's controls (V2.1, D-078). Everything here goes through a command. */
 export function CreatorPanel({ tool, onTool, problem, human, bush, onIssue }: Readonly<Props>) {
   return (
     <div className="flex flex-col gap-3">
