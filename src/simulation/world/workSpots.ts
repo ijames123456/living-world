@@ -1,0 +1,155 @@
+/**
+ * One human per work tile (D-079, T-042 P5), behind `config.exclusiveSpots`. Who holds which tile
+ * is rebuilt at the start of every action phase from the humans themselves; nothing here is saved.
+ *
+ * Only working tiles are exclusive: walkers pass through others freely. Deer are not counted, and
+ * neither is a human resting in a shelter, whom the shelter's capacity handles. A solid shelter's
+ * entry tile is never held, so the door always stays free.
+ */
+import { neighbors4, toIndex, type TilePos } from '../../shared/utils/grid'
+import { hasExclusiveSpots, hasSolidShelters } from '../engine/config'
+import type { Human, WorldState } from '../engine/types'
+import { idle, type Activity } from '../human/activity'
+import { listHumans, listStructures } from '../selectors'
+import { entryOf } from './shelters'
+import { isPassable } from './validate'
+
+/** Activities that hold the tile they are done on. */
+const WORK_KINDS: ReadonlySet<Activity['kind']> = new Set<Activity['kind']>([
+  'drink',
+  'gather',
+  'gather_wood',
+  'eat',
+  'rest',
+  'socialize',
+  'converse',
+  'share_food',
+  'hunt',
+  'build',
+])
+
+/**
+ * Activities whose work needs the very tile reached: a human pushed off it stops instead of
+ * working from beside it. Others check their own place each tick (water, tree, partner, deer).
+ */
+const TILE_BOUND_KINDS: ReadonlySet<Activity['kind']> = new Set<Activity['kind']>(['gather', 'build'])
+
+/**
+ * Whether `human` holds the tile it stands on: it works there with nothing left to walk. A rest
+ * holds only once it is under way outside a shelter; on its first tick it may still get in.
+ */
+export function holdsSpot({ activity }: Pick<Human, 'activity'>): boolean {
+  const { kind, path, workTicks, targetId } = activity
+  if (path.length > 0 || !WORK_KINDS.has(kind)) return false
+  return kind !== 'rest' || (workTicks > 0 && targetId === null)
+}
+
+/** Whether `human` walks to a tile it will hold on arrival. A rest walks to a shelter, so never. */
+function walksToHold({ activity }: Pick<Human, 'activity'>): boolean {
+  return activity.path.length > 0 && activity.kind !== 'rest' && WORK_KINDS.has(activity.kind)
+}
+
+/** Map indexes of the entry tiles of solid shelters; empty while shelters are not solid. */
+export function entryTiles(world: WorldState): Set<number> {
+  const entries = new Set<number>()
+  if (!hasSolidShelters(world.config)) return entries
+  for (const structure of listStructures(world)) {
+    const entry = entryOf(world.map, structure)
+    if (entry) entries.add(toIndex(world.map, entry))
+  }
+  return entries
+}
+
+/** Who holds which tile during one action phase. */
+export class WorkSpots {
+  private readonly holders = new Map<number, Human>()
+  private readonly entries: ReadonlySet<number>
+
+  /**
+   * Of humans holding the same tile, the one whose activity started first keeps it; ties go to
+   * the smaller id. A newcomer is one that took up work on a tile another was already using.
+   */
+  constructor(private readonly world: WorldState) {
+    this.entries = entryTiles(world)
+    for (const human of listHumans(world)) {
+      if (!holdsSpot(human)) continue
+      const index = this.indexOf(human.position)
+      if (this.entries.has(index)) continue
+      const held = this.holders.get(index)
+      if (!held || human.activity.startedTick < held.activity.startedTick) this.holders.set(index, human)
+    }
+  }
+
+  /** Whether a walker must not take `next` as its last step: someone works there, or it is a door. */
+  blocks(human: Human, next: TilePos): boolean {
+    if (!walksToHold(human)) return false
+    const index = this.indexOf(next)
+    if (this.entries.has(index)) return true
+    const holder = this.holderOf(index)
+    return holder !== undefined && holder !== human
+  }
+
+  /** A walker that has just arrived takes its tile, so a later walker this tick stops before it. */
+  arrived(human: Human): void {
+    if (!holdsSpot(human)) return
+    const index = this.indexOf(human.position)
+    if (!this.entries.has(index) && !this.holderOf(index)) this.holders.set(index, human)
+  }
+
+  /**
+   * Before a human works this tick. Returns false when it must not work: it was pushed off a
+   * tile-bound job or had nowhere to step. Humans that hold nothing go on as before.
+   */
+  settle(human: Human): boolean {
+    return !holdsSpot(human) || this.claim(human)
+  }
+
+  /**
+   * Takes the human's tile, or, when another holds it or it is a shelter's entry tile, steps to
+   * the first free neighbour in `neighbors4` order (up, right, down, left). With none free the
+   * human stops. Returns whether it may work now.
+   */
+  claim(human: Human): boolean {
+    const index = this.indexOf(human.position)
+    const holder = this.holderOf(index)
+    if (!this.entries.has(index) && (holder === undefined || holder === human)) {
+      this.holders.set(index, human)
+      return true
+    }
+    const free = neighbors4(this.world.map, human.position).find((pos) => this.isFree(pos))
+    if (!free) {
+      human.activity = idle(this.world.tick)
+      return false
+    }
+    human.position = { ...free }
+    if (TILE_BOUND_KINDS.has(human.activity.kind)) {
+      human.activity = idle(this.world.tick)
+      return false
+    }
+    this.holders.set(this.indexOf(free), human)
+    return true
+  }
+
+  private isFree(pos: TilePos): boolean {
+    const index = this.indexOf(pos)
+    return isPassable(this.world.map, pos) && !this.entries.has(index) && this.holderOf(index) === undefined
+  }
+
+  /** The human holding tile `index` now; a claim whose holder stopped or left is dropped. */
+  private holderOf(index: number): Human | undefined {
+    const holder = this.holders.get(index)
+    if (!holder) return undefined
+    if (holdsSpot(holder) && this.indexOf(holder.position) === index) return holder
+    this.holders.delete(index)
+    return undefined
+  }
+
+  private indexOf(pos: TilePos): number {
+    return toIndex(this.world.map, pos)
+  }
+}
+
+/** The work tiles for this action phase, or undefined while `exclusiveSpots` is off. */
+export function createWorkSpots(world: WorldState): WorkSpots | undefined {
+  return hasExclusiveSpots(world.config) ? new WorkSpots(world) : undefined
+}

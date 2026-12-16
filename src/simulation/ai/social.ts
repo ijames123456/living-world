@@ -1,12 +1,12 @@
 /** Socialize decisions: whom to approach, how to keep walking, how to answer. Memory and percepts only. */
 import { nextFloat } from '../../shared/rng/rng'
-import { manhattan, type TilePos } from '../../shared/utils/grid'
+import { manhattan, toIndex, type TilePos } from '../../shared/utils/grid'
 import { idle, type Activity } from '../human/activity'
 import type { Percepts } from '../perception/perceive'
 import { compareIds } from '../social/pairs'
 import type { DecisionInput } from './decide'
 import { urgentNeeds } from './priority'
-import { begin, mapSize, route } from './targets'
+import { avoidTiles, begin, mapSize, route } from './targets'
 
 type SeenHuman = Percepts['humans'][number]
 
@@ -27,9 +27,11 @@ export function approachRoute(input: DecisionInput, pos: TilePos): TilePos[] | n
   const from = input.self.position
   const size = mapSize(input)
   if (manhattan(size, from, pos) - 1 > maxApproachSteps) return null
+  // Not to a tile where someone else works, nor to a door (D-079); empty unless `exclusiveSpots`.
+  const { all } = avoidTiles(input)
   const path = route(
     input,
-    (p) => manhattan(size, p, pos) === 1,
+    (p) => manhattan(size, p, pos) === 1 && (all.size === 0 || !all.has(toIndex(size, p))),
     (p) => manhattan(size, p, from) <= maxApproachSteps,
   )
   return path && path.length - 1 <= maxApproachSteps ? path : null

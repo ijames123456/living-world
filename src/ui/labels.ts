@@ -64,6 +64,7 @@ export const PROBLEM_LABELS: Record<TileProblem, string> = {
   not_grass: 'ต้องเป็นพื้นหญ้า',
   outside_base: 'เดินจากที่พักแรกไปไม่ถึง',
   in_shelter: 'อยู่ในที่พัก',
+  shelter_entry: 'อยู่หน้าประตูที่พัก',
   occupied: 'มีพุ่มอาหารอยู่แล้ว',
   unknown_resource: 'ไม่พบพุ่มนี้',
   not_food: 'ไม่ใช่พุ่มอาหาร',

@@ -152,6 +152,7 @@ export type CommandError =
   | 'not_grass'
   | 'outside_base'
   | 'in_shelter'
+  | 'shelter_entry'
   | 'occupied'
   | 'unknown_resource'
   | 'not_food'

@@ -68,6 +68,12 @@ export interface SimConfig {
    * saves.
    */
   solidShelters?: boolean
+  /**
+   * One human per work tile (D-079, T-042 P5): a human drinking, gathering, eating, resting
+   * outside, talking, sharing, hunting or building holds its tile, and nobody else works there.
+   * Absent means false, as in `DEFAULT_CONFIG` and older saves.
+   */
+  exclusiveSpots?: boolean
   animals: AnimalConfig
   humanCount: number
   visionRadius: number
@@ -354,10 +360,16 @@ export function hasSolidShelters(config: SimConfig): boolean {
   return config.solidShelters === true
 }
 
+/** True only when the config turns one human per work tile on (D-079, T-042 P5). */
+export function hasExclusiveSpots(config: SimConfig): boolean {
+  return config.exclusiveSpots === true
+}
+
 /** Throws a clear error for a config the simulation cannot run (T-030b review). */
 export function validateConfig(config: SimConfig): void {
   requireOptionalBoolean('startingShelter', config.startingShelter)
   requireOptionalBoolean('solidShelters', config.solidShelters)
+  requireOptionalBoolean('exclusiveSpots', config.exclusiveSpots)
   validateWrap(config)
   const { woodInventoryCapacity, buildWoodCost } = config.actions
   if (woodInventoryCapacity < buildWoodCost) {

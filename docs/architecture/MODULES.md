@@ -26,14 +26,15 @@ What each module does in V1. The design and the reasons are in `ARCHITECTURE.md`
 | `engine/systems/perception.ts` | Runs `perceive` for each human. |
 | `engine/systems/memory.ts` | Writes percepts into memory. |
 | `engine/systems/decision.ts` | Chooses a new activity for humans that need one. |
-| `engine/systems/action.ts` | Advances each activity one step: move, gather, chop wood (`treeToChop`, D-073), eat, drink, rest (shelter capacity), converse, build (D-062), share food (`social/sharing.ts`; decision in `ai/share.ts`, D-069). |
+| `engine/systems/action.ts` | Advances each activity one step: move, gather, chop wood (`treeToChop`, D-073), eat, drink, rest (shelter capacity), converse, build (D-062), share food (`social/sharing.ts`; decision in `ai/share.ts`, D-069). With `exclusiveSpots` it builds `WorkSpots` once per tick and lets them stop a walker before a held tile and move a newcomer off one (D-079). |
+| `world/workSpots.ts` | One human per work tile (D-079, T-042 P5), off unless `config.exclusiveSpots`. `holdsSpot`: a human working with an empty path (drink, gather, gather wood, eat, rest outside, socialize, converse, share food, hunt, build). `WorkSpots`, rebuilt every action phase and never saved: the earliest activity on a tile keeps it (ties to the smaller id); a walker's last step onto a held tile or a solid shelter's entry tile is not taken (it goes idle); a newcomer on a held or entry tile steps to the first free neighbour (`neighbors4` order), and a gatherer or builder pushed off stops. Deer and humans resting in a shelter are not counted. |
 | `engine/systems/answers.ts` | Holds a decline for one tick and writes it in the action phase (D-046). |
 | `engine/systems/resources.ts` | Regrows food (D-010). Felled trees do not regrow (D-073). |
 | `world/terrain.ts`, `structures.ts`, `validate.ts` | Terrain, lakes, shelter and groves; `worldAnchor` and `placeSpawnCluster` for worlds without a starting shelter (D-063, D-065); build sites (`buildSites`, `siteFits`, `blockArea`, D-062); reachability check and path carving. |
 | `world/trees.ts` | `woodLeft` and `chopTree`: wood in a `tree` tile, partial wood in the sparse `WorldState.treeWood`, a felled tree becomes grass (D-073). |
 | `human/createHumans.ts` | Explorer, Settler and Social with seeded secondary traits. |
 | `human/activity.ts`, `movement.ts` | Activity kinds and interpolated tile movement. |
-| `perception/perceive.ts` | Percepts inside the vision radius. |
+| `perception/perceive.ts` | Percepts inside the vision radius. With `exclusiveSpots`, `SeenHuman.busy` marks a human holding its tile (D-079). |
 | `memory/memory.ts` | Location, social and experience memory; `HeardFact` and `Memory.heard`. |
 | `memory/heard.ts` | Pure hearsay functions: key, confidence, store, confirm, refute, forget. |
 | `memory/tileStats.ts` | Cached counts of known and water tiles in memory; every memory tile write goes through `writeTile`. Not serialized. |
@@ -41,7 +42,7 @@ What each module does in V1. The design and the reasons are in `ARCHITECTURE.md`
 | `ai/priority.ts` | Priority rules for critical needs. |
 | `ai/utility.ts` | Utility AI for ordinary activities, including walking home when lonely (D-049). |
 | `ai/explore.ts` | Frontier choice with the home range by curiosity (D-049) and roaming (D-035). |
-| `ai/search.ts`, `targets.ts` | Path search over remembered tiles; choice of food, water and shelter targets (skipping shelters believed full); `treeRoute` (remembered grass beside a remembered `tree` tile, via `besideTile` in `ai/explore.ts`) and `gatherWoodPlan` (D-073); `buildAnchors` and `buildPlan` (D-062; a human that knows no shelter builds beside its position, D-063). `ai/explore.ts` `homeShelter` picks the home shelter: nearest centre, ties to the smaller id (D-063). |
+| `ai/search.ts`, `targets.ts` | Path search over remembered tiles; choice of food, water and shelter targets (skipping shelters believed full); `treeRoute` (remembered grass beside a remembered `tree` tile, via `besideTile` in `ai/explore.ts`) and `gatherWoodPlan` (D-073); `buildAnchors` and `buildPlan` (D-062; a human that knows no shelter builds beside its position, D-063). With `exclusiveSpots`, `avoidTiles` (busy tiles in view and remembered solid shelter entry tiles) keeps water, food, wood, approach and build goals off tiles someone works on; water and food fall back to a busy spot when no other is known, so the human waits beside it (D-079). `ai/explore.ts` `homeShelter` picks the home shelter: nearest centre, ties to the smaller id (D-063). |
 | `ai/social.ts` | Partner choice and the answer to an invitation (D-045, D-046). |
 | `social/knowledge.ts` | Which fact each side tells, and storing it in the listener. |
 | `social/conversation.ts`, `affinity.ts`, `pairs.ts` | Invitation, chase, conversation and affinity changes. |

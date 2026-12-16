@@ -9,6 +9,7 @@ import { advanceHunt } from '../../world/hunting'
 import { entryOf, occupantsOf, ringFits, ringOf, shelterEnteredFrom, stampShelter } from '../../world/shelters'
 import { blockArea, contains, siteFits } from '../../world/structures'
 import { chopTree, woodLeft } from '../../world/trees'
+import { createWorkSpots, type WorkSpots } from '../../world/workSpots'
 import { hasSolidShelters } from '../config'
 import { wasDeclined } from './answers'
 import type { Human, SimEvent, Structure, WorldState } from '../types'
@@ -17,6 +18,8 @@ import type { Human, SimEvent, Structure, WorldState } from '../types'
 export function actionSystem(world: WorldState, events: SimEvent[]): void {
   // Solid shelters (D-079): a step is checked against the map.
   const walls = hasSolidShelters(world.config) ? { map: world.map, tick: world.tick } : undefined
+  // One human per work tile (D-079): who holds which tile, rebuilt every tick.
+  const spots = createWorkSpots(world)
   for (const human of listHumans(world)) {
     if (gathering(human) && seenEmpty(human)) {
       giveUp(world, human, events)
@@ -25,11 +28,21 @@ export function actionSystem(world: WorldState, events: SimEvent[]): void {
     } else if (endLongChase(world, human) || endLongHunt(world, human)) {
       continue
     } else if (human.activity.path.length > 0) {
-      move(human, world.config.tilesPerTick, walls)
-    } else {
-      work(world, human, events)
+      walk(world, human, walls, spots)
+    } else if (!spots || spots.settle(human)) {
+      work(world, human, events, spots)
     }
   }
+}
+
+/** One tick of walking. With work tiles a walker stops before a held tile, and takes its own. */
+function walk(world: WorldState, human: Human, walls: Parameters<typeof move>[2], spots: WorkSpots | undefined): void {
+  if (!spots) {
+    move(human, world.config.tilesPerTick, walls)
+    return
+  }
+  move(human, world.config.tilesPerTick, walls, { blocked: (next) => spots.blocks(human, next), tick: world.tick })
+  if (human.activity.path.length === 0) spots.arrived(human)
 }
 
 /** A chase that never catches up is dropped, like a social one. */
@@ -81,7 +94,7 @@ function giveUp(world: WorldState, human: Human, events: SimEvent[]): void {
   human.activity = idle(world.tick)
 }
 
-function work(world: WorldState, human: Human, events: SimEvent[]): void {
+function work(world: WorldState, human: Human, events: SimEvent[], spots: WorkSpots | undefined): void {
   switch (human.activity.kind) {
     case 'drink':
       workDrink(world, human, events)
@@ -108,7 +121,7 @@ function work(world: WorldState, human: Human, events: SimEvent[]): void {
       advanceHunt(world, human, events)
       return
     case 'rest':
-      workRest(world, human, events)
+      workRest(world, human, events, spots)
       return
     case 'build':
       workBuild(world, human, events)
@@ -198,11 +211,11 @@ function workEat(world: WorldState, human: Human, events: SimEvent[]): void {
   if (inventory.food === 0 || needs.hunger >= actions.eatUntil) human.activity = idle(tick)
 }
 
-function workRest(world: WorldState, human: Human, events: SimEvent[]): void {
+function workRest(world: WorldState, human: Human, events: SimEvent[], spots: WorkSpots | undefined): void {
   const { activity, needs } = human
   const { actions } = world.config
   const { tick } = world
-  if (activity.workTicks === 0 && !enterShelter(world, human)) return
+  if (activity.workTicks === 0 && !startRest(world, human, spots)) return
   activity.workTicks += 1
   const sheltered = activity.targetId !== null
   const gain = sheltered ? actions.restInShelterPerTick : actions.restOutsidePerTick
@@ -210,6 +223,15 @@ function workRest(world: WorldState, human: Human, events: SimEvent[]): void {
   if (needs.energy < actions.restUntil) return
   events.push({ tick, type: 'human.rested', actors: [human.id], data: { sheltered } })
   human.activity = idle(tick)
+}
+
+/**
+ * The first rest tick: into a shelter if there is room. With work tiles (D-079) a human resting
+ * outside holds its tile, so one turned away at a door, or standing where another works, steps aside.
+ */
+function startRest(world: WorldState, human: Human, spots: WorkSpots | undefined): boolean {
+  if (!enterShelter(world, human)) return false
+  return !spots || human.activity.targetId !== null || spots.claim(human)
 }
 
 /** The structure covering `tile`, if any. Structures never overlap. */

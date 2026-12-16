@@ -1,7 +1,9 @@
 import { axisDelta, distanceSquared, indexAt, toIndex, type GridSize, type TilePos } from '../../shared/utils/grid'
 import type { Activity, Animal, Human, ResourceNode, Structure, Tile, WorldState } from '../engine/types'
 import { listAnimals, listHumans, listResources, listStructures } from '../selectors'
+import { hasExclusiveSpots } from '../engine/config'
 import { isInside } from '../world/shelters'
+import { holdsSpot } from '../world/workSpots'
 
 /** What one human sees this tick. */
 export interface Percepts {
@@ -21,6 +23,11 @@ export interface SeenHuman {
   targetId: string | null
   /** Looks hungry: hunger is low and it carries no food. Only set while food sharing is on (D-069). */
   hungry?: boolean
+  /**
+   * Works on its tile, so nobody else may work there (D-079). Only set while one human per work
+   * tile is on (`exclusiveSpots`).
+   */
+  busy?: boolean
 }
 
 /** The world's things in id order, listed once for every human that perceives this tick. */
@@ -114,6 +121,7 @@ function looksHungry(human: Human, sharing: WorldState['config']['social']['shar
 /** Others in view. A human inside a solid shelter is not seen (D-079). */
 function seeHumans(others: Human[], selfId: string, visible: IsVisible, world: WorldState): SeenHuman[] {
   const { sharing } = world.config.social
+  const spots = hasExclusiveSpots(world.config)
   const humans: SeenHuman[] = []
   for (const other of others) {
     if (other.id === selfId || !visible(other.position) || isInside(world, other)) continue
@@ -123,6 +131,7 @@ function seeHumans(others: Human[], selfId: string, visible: IsVisible, world: W
       activity: other.activity.kind,
       targetId: other.activity.targetId,
       ...(looksHungry(other, sharing) ? { hungry: true } : {}),
+      ...(spots && holdsSpot(other) ? { busy: true } : {}),
     })
   }
   return humans

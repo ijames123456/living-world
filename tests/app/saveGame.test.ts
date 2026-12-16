@@ -540,3 +540,35 @@ describe('solid shelters in saves (D-079)', () => {
     expect(restoreWorld({ schema: SAVE_SCHEMA, world: bad })).toBeNull()
   })
 })
+
+describe('one human per work tile in saves (D-079, T-042 P5)', () => {
+  it('loads a schema 14 save with work tiles not exclusive', async () => {
+    const store = fakeStore()
+    const world = createWorld({ seed: 9, sim: { ...structuredClone(DEFAULT_CONFIG), solidShelters: true } })
+    for (let i = 0; i < 50; i++) tick(world)
+    store.data.set(SAVE_RECORD, { schema: 14, world: structuredClone(world) })
+    const loaded = (await loadWorld(store))!
+    expect(loaded.config.exclusiveSpots).toBeUndefined()
+    expect(loaded).toEqual(world)
+    for (let i = 0; i < 50; i++) expect(tick(loaded).events).toEqual(tick(world).events)
+  })
+
+  it('keeps exclusive work tiles through a save and load, with the same result after', async () => {
+    const store = fakeStore()
+    const sim = { ...structuredClone(DEFAULT_CONFIG), solidShelters: true, exclusiveSpots: true, humanCount: 12 }
+    const world = createWorld({ seed: 4, sim })
+    for (let i = 0; i < 300; i++) tick(world)
+    expect(await saveWorld(store, world)).toBe(true)
+    const loaded = (await loadWorld(store))!
+    expect(loaded.config.exclusiveSpots).toBe(true)
+    expect(loaded).toEqual(world)
+    for (let i = 0; i < 300; i++) expect(tick(loaded).events).toEqual(tick(world).events)
+    expect(loaded).toEqual(world)
+  })
+
+  it('drops a save whose exclusiveSpots is not a boolean', () => {
+    const bad = structuredClone(createWorld({ seed: 9 })) as unknown as { config: Record<string, unknown> }
+    bad.config.exclusiveSpots = 1
+    expect(restoreWorld({ schema: SAVE_SCHEMA, world: bad })).toBeNull()
+  })
+})
