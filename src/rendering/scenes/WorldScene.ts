@@ -1,17 +1,20 @@
 import * as Phaser from 'phaser'
-import type { Human, Tile, WorldState } from '../../simulation/engine/types'
+import type { Human, WorldState } from '../../simulation/engine/types'
 import { getTile, listAnimals, listHumans, listResources, listStructures } from '../../simulation/selectors'
+import { ART_SIZE, WALK_FRAMES, type Facing } from '../art/pixels'
+import {
+  COMPOSED,
+  EMPTY_BUSH,
+  WOOD_TREE,
+  facingOf,
+  notDrawn,
+  shelterTile,
+  terrainTile,
+} from '../art/sprites'
+import { ATLAS_KEY, SHEET_KEY, buildAtlas, humanFrame, humanTexture } from '../art/textures'
 import { DragTracker } from './DragTracker'
 
-/** Placeholder art (D-012). */
-const TILE_COLOURS: Record<Tile, number> = {
-  grass: 0x5a9e4b,
-  tree: 0x23502a,
-  rock: 0x8a8a8a,
-  water: 0x3b7dd8,
-}
-
-export const TILE_PIXELS = 10
+export const TILE_PIXELS = ART_SIZE
 
 /** What the scene needs from the application. */
 export interface WorldView {
@@ -28,22 +31,21 @@ export interface WorldView {
 
 const centre = (tile: number) => (tile + 0.5) * TILE_PIXELS
 
-/** Shelter colour (placeholder art). */
-const SHELTER_COLOUR = 0x8b5a2b
+/** Drawing order: terrain is 0. */
+const DEPTH = { structure: 1, resource: 2, animal: 3, selection: 4, human: 5 }
 
-/** Deer colour (placeholder art). */
-const DEER_COLOUR = 0xffd23f
-/** Half the width of a deer's diamond: larger than a tile, so deer stand out on the map. */
-const DEER_RADIUS = TILE_PIXELS * 0.7
+interface HumanSprite {
+  readonly image: Phaser.GameObjects.Image
+  facing: Facing
+}
 
 export class WorldScene extends Phaser.Scene {
   private readonly view: WorldView
-  private structureLayer!: Phaser.GameObjects.Graphics
-  /** Structures drawn last time; the layer is redrawn only when this changes. */
-  private drawnStructures = -1
-  private foodLayer!: Phaser.GameObjects.Graphics
-  private animalLayer!: Phaser.GameObjects.Graphics
-  private humanLayer!: Phaser.GameObjects.Graphics
+  private readonly drawnStructures = new Set<string>()
+  private readonly resourceImages = new Map<string, Phaser.GameObjects.Image>()
+  private readonly humanSprites = new Map<string, HumanSprite>()
+  private readonly animalImages = new Map<string, Phaser.GameObjects.Image>()
+  private selectionRing!: Phaser.GameObjects.Graphics
   private readonly drag = new DragTracker()
 
   constructor(view: WorldView) {
@@ -51,12 +53,16 @@ export class WorldScene extends Phaser.Scene {
     this.view = view
   }
 
+  preload(): void {
+    this.load.image(SHEET_KEY, `${import.meta.env.BASE_URL}assets/tiny-town/tilemap_packed.png`)
+  }
+
   create(): void {
+    buildAtlas(this.textures)
     this.drawTerrain()
-    this.structureLayer = this.add.graphics()
-    this.foodLayer = this.add.graphics()
-    this.animalLayer = this.add.graphics()
-    this.humanLayer = this.add.graphics()
+    this.selectionRing = this.add.graphics().setDepth(DEPTH.selection)
+    this.selectionRing.lineStyle(2, 0xffffff)
+    this.selectionRing.strokeCircle(0, 0, TILE_PIXELS * 0.7)
     this.setUpCamera()
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => this.drag.start(pointer.x, pointer.y))
     this.input.on('pointermove', (pointer: Phaser.Input.Pointer) => {
@@ -96,42 +102,68 @@ export class WorldScene extends Phaser.Scene {
 
   update(): void {
     this.drawStructures()
-    this.drawFood()
+    this.drawResources()
     this.drawAnimals()
-    this.humanLayer.clear()
+    this.drawHumans()
+  }
+
+  private drawHumans(): void {
+    const alpha = this.view.alpha()
+    const gone = new Set(this.humanSprites.keys())
+    let selected = false
     for (const human of listHumans(this.view.world)) {
+      gone.delete(human.id)
       const { x, y } = this.drawnPosition(human)
-      if (this.view.isFollowing() && human.id === this.view.selectedHumanId()) {
-        this.cameras.main.centerOn(x, y)
-      }
-      this.humanLayer.fillStyle(human.identity.appearance.colour)
-      this.humanLayer.fillCircle(x, y, TILE_PIXELS * 0.5)
-      this.humanLayer.lineStyle(1, 0x000000)
-      this.humanLayer.strokeCircle(x, y, TILE_PIXELS * 0.5)
-      if (human.id === this.view.selectedHumanId()) {
-        this.humanLayer.lineStyle(2, 0xffffff)
-        this.humanLayer.strokeCircle(x, y, TILE_PIXELS)
-      }
+      const sprite = this.humanSprite(human)
+      const from = this.view.previousPosition(human.id) ?? human.position
+      const moving = from.x !== human.position.x || from.y !== human.position.y
+      sprite.facing = facingOf(from, human.position, sprite.facing)
+      const step = moving ? Math.floor(alpha * WALK_FRAMES) % WALK_FRAMES : 0
+      sprite.image.setPosition(x, y).setFrame(humanFrame(sprite.facing, step))
+      if (human.id !== this.view.selectedHumanId()) continue
+      selected = true
+      this.selectionRing.setPosition(x, y)
+      if (this.view.isFollowing()) this.cameras.main.centerOn(x, y)
+    }
+    this.selectionRing.setVisible(selected)
+    for (const id of gone) {
+      this.humanSprites.get(id)!.image.destroy()
+      this.humanSprites.delete(id)
     }
   }
 
-  /** Deer are diamonds, so they are not mistaken for humans, bushes, trees or shelters. */
+  private humanSprite({ id, identity }: Human): HumanSprite {
+    const existing = this.humanSprites.get(id)
+    if (existing) return existing
+    const key = humanTexture(this.textures, identity.appearance.colour)
+    const image = this.add.image(0, 0, key, 0).setDepth(DEPTH.human)
+    const sprite: HumanSprite = { image, facing: 'down' }
+    this.humanSprites.set(id, sprite)
+    return sprite
+  }
+
+  /** Deer face the way they last moved sideways; a hunted deer is removed (T-031d). */
   private drawAnimals(): void {
-    this.animalLayer.clear()
-    this.animalLayer.fillStyle(DEER_COLOUR)
-    this.animalLayer.lineStyle(2, 0x000000)
-    for (const { pos } of listAnimals(this.view.world)) {
+    const gone = new Set(this.animalImages.keys())
+    for (const { id, pos } of listAnimals(this.view.world)) {
+      gone.delete(id)
+      const image = this.animalImage(id, pos)
       const x = centre(pos.x)
-      const y = centre(pos.y)
-      const corners = [
-        new Phaser.Math.Vector2(x, y - DEER_RADIUS),
-        new Phaser.Math.Vector2(x + DEER_RADIUS, y),
-        new Phaser.Math.Vector2(x, y + DEER_RADIUS),
-        new Phaser.Math.Vector2(x - DEER_RADIUS, y),
-      ]
-      this.animalLayer.fillPoints(corners, true)
-      this.animalLayer.strokePoints(corners, true)
+      if (x !== image.x) image.setFlipX(x < image.x)
+      image.setPosition(x, centre(pos.y))
     }
+    for (const id of gone) {
+      this.animalImages.get(id)!.destroy()
+      this.animalImages.delete(id)
+    }
+  }
+
+  private animalImage(id: string, pos: { x: number; y: number }): Phaser.GameObjects.Image {
+    const existing = this.animalImages.get(id)
+    if (existing) return existing
+    const image = this.add.image(centre(pos.x), centre(pos.y), ATLAS_KEY, COMPOSED.deer)
+    this.animalImages.set(id, image.setDepth(DEPTH.animal))
+    return image
   }
 
   /** Pixel position, interpolated between the last two ticks. */
@@ -144,61 +176,47 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
-  /**
-   * Terrain never changes, so it is drawn once into a texture with one pixel per
-   * tile and scaled up. A graphics object with every tile would be redrawn each
-   * frame, which is too slow on a large map. Structures have their own layer.
-   */
+  /** Terrain never changes, so it is one tilemap layer built once; only visible tiles are drawn. */
   private drawTerrain(): void {
     const { map } = this.view.world
-    const texture = this.textures.createCanvas('terrain', map.width, map.height)!
-    const context = texture.getContext()
-    const fill = (colour: number, x: number, y: number, size: number) => {
-      context.fillStyle = `#${colour.toString(16).padStart(6, '0')}`
-      context.fillRect(x, y, size, size)
-    }
-    for (let y = 0; y < map.height; y++) {
-      for (let x = 0; x < map.width; x++) fill(TILE_COLOURS[getTile(map, x, y)], x, y, 1)
-    }
-    texture.refresh()
-    this.add.image(0, 0, 'terrain').setOrigin(0, 0).setScale(TILE_PIXELS)
+    const data = Array.from({ length: map.height }, (_, y) =>
+      Array.from({ length: map.width }, (_, x) => terrainTile(getTile(map, x, y), x, y)),
+    )
+    const tilemap = this.make.tilemap({ data, tileWidth: ART_SIZE, tileHeight: ART_SIZE })
+    const tileset = tilemap.addTilesetImage(ATLAS_KEY, ATLAS_KEY, ART_SIZE, ART_SIZE)!
+    tilemap.createLayer(0, tileset, 0, 0)
   }
 
-  /**
-   * Humans build shelters (T-030b), so structures have their own layer. Structures are only
-   * added, never moved or removed, so it is redrawn only when their number changes.
-   */
+  /** Humans build shelters (T-030b). Structures are only added, never moved or removed. */
   private drawStructures(): void {
-    const structures = listStructures(this.view.world)
-    if (structures.length === this.drawnStructures) return
-    this.drawnStructures = structures.length
-    this.structureLayer.clear()
-    this.structureLayer.fillStyle(SHELTER_COLOUR)
-    for (const { pos, size } of structures) {
-      this.structureLayer.fillRect(pos.x * TILE_PIXELS, pos.y * TILE_PIXELS, size * TILE_PIXELS, size * TILE_PIXELS)
+    for (const { id, pos, size } of notDrawn(listStructures(this.view.world), this.drawnStructures)) {
+      this.drawnStructures.add(id)
+      for (let dy = 0; dy < size; dy++) {
+        for (let dx = 0; dx < size; dx++) {
+          const x = centre(pos.x + dx)
+          const y = centre(pos.y + dy)
+          this.add.image(x, y, ATLAS_KEY, shelterTile(dx, dy, size)).setDepth(DEPTH.structure)
+        }
+      }
     }
   }
 
-  /**
-   * Bushes and wood trees change, so they have their own layer. An empty one is dimmed.
-   * A tree is a forest-coloured circle with a trunk-brown ring (T-030a).
-   */
-  private drawFood(): void {
-    this.foodLayer.clear()
+  /** Bushes and wood trees change: an emptied bush loses its berries, a tree leaves a stump. */
+  private drawResources(): void {
     for (const resource of listResources(this.view.world)) {
       if (resource.kind === 'water') continue
-      const alpha = resource.amount > 0 ? 1 : 0.25
-      const x = centre(resource.pos.x)
-      const y = centre(resource.pos.y)
-      if (resource.kind === 'food') {
-        this.foodLayer.fillStyle(0xd9365e, alpha)
-        this.foodLayer.fillCircle(x, y, TILE_PIXELS * 0.4)
-        continue
-      }
-      this.foodLayer.fillStyle(TILE_COLOURS.tree, alpha)
-      this.foodLayer.fillCircle(x, y, TILE_PIXELS * 0.45)
-      this.foodLayer.lineStyle(2, 0x8b5a2b, alpha)
-      this.foodLayer.strokeCircle(x, y, TILE_PIXELS * 0.45)
+      const stocked = resource.amount > 0
+      let frame = stocked ? WOOD_TREE : COMPOSED.stump
+      if (resource.kind === 'food') frame = stocked ? COMPOSED.berryBush : EMPTY_BUSH
+      this.resourceImage(resource.id, resource.pos).setFrame(frame)
     }
+  }
+
+  private resourceImage(id: string, pos: { x: number; y: number }): Phaser.GameObjects.Image {
+    const existing = this.resourceImages.get(id)
+    if (existing) return existing
+    const image = this.add.image(centre(pos.x), centre(pos.y), ATLAS_KEY, 0).setDepth(DEPTH.resource)
+    this.resourceImages.set(id, image)
+    return image
   }
 }
