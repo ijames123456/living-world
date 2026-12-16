@@ -46,7 +46,9 @@ export function copyOffsets(view: number, world: number): number[] {
  */
 export function copyInView(
   offset: number,
-  { scroll, view, zoom }: { scroll: number; view: number; zoom: number },
+  scroll: number,
+  view: number,
+  zoom: number,
   world: number,
   margin: number,
 ): boolean {

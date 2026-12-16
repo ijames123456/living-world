@@ -52,7 +52,7 @@ describe('drawing a joined map (D-075)', () => {
 
 describe('copyInView', () => {
   const shows = (scroll: number, zoom: number) =>
-    [0, 1].map((offset) => copyInView(offset, { scroll, view: 1920, zoom }, 4096, 32))
+    [0, 1].map((offset) => copyInView(offset, scroll, 1920, zoom, 4096, 32))
 
   it('needs only one copy away from the seam', () => {
     expect(shows(1000, 1)).toEqual([true, false])

@@ -203,8 +203,8 @@ export class WorldScene extends Phaser.Scene {
       camera.setScroll(main.scrollX - dx * world.width, main.scrollY - dy * world.height)
       camera.setZoom(main.zoom)
       camera.setVisible(
-        copyInView(dx, { scroll: main.scrollX, view: main.width, zoom: main.zoom }, world.width, COPY_MARGIN) &&
-          copyInView(dy, { scroll: main.scrollY, view: main.height, zoom: main.zoom }, world.height, COPY_MARGIN),
+        copyInView(dx, main.scrollX, main.width, main.zoom, world.width, COPY_MARGIN) &&
+          copyInView(dy, main.scrollY, main.height, main.zoom, world.height, COPY_MARGIN),
       )
     }
   }
