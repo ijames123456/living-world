@@ -9,6 +9,7 @@ import { HumanInspector, type TabId } from '../ui/HumanInspector'
 import { SideRail } from '../ui/SideRail'
 import { TimeControls } from '../ui/TimeControls'
 import { WorldStatus } from '../ui/WorldStatus'
+import { ZoomControls } from '../ui/ZoomControls'
 import { NewGameDialog } from './NewGameDialog'
 import { DEFAULT_OPTIONS, toSimConfig, type NewGameOptions } from './newGameOptions'
 import { createSaver, exportWorld, importWorld, indexedDbStore, loadWorld, migrateLegacySave } from './saveGame'
@@ -258,6 +259,7 @@ function Game({ store, onNewGame, onImport }: Readonly<GameProps>) {
               onPause={store.setPaused}
               onSpeed={store.setSpeed}
             />
+            <ZoomControls zoom={snapshot.zoom} onZoomIn={store.zoomIn} onZoomOut={store.zoomOut} />
           </div>
         </header>
         <div className="flex min-h-0 flex-1 justify-end">
