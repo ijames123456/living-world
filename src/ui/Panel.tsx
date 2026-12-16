@@ -8,14 +8,17 @@ interface Props {
   onToggle: () => void
   /** Keeps its full height when space is short; the others shrink and scroll. */
   fixed?: boolean
+  /** Keeps room for controls when space is short; the column scrolls instead. */
+  tall?: boolean
   children: ReactNode
 }
 
 /** An information panel whose body the Creator can open and close. */
-export function Panel({ title, icon: Icon, open, onToggle, fixed = false, children }: Readonly<Props>) {
+export function Panel({ title, icon: Icon, open, onToggle, fixed = false, tall = false, children }: Readonly<Props>) {
   // A closed panel is only its header. An open one that may shrink keeps a little body.
   const bodyId = useId()
-  const size = fixed || !open ? 'shrink-0' : 'min-h-20'
+  let size = tall ? 'min-h-72' : 'min-h-20'
+  if (fixed || !open) size = 'shrink-0'
   return (
     <section className={`flex ${size} flex-col rounded-lg border border-slate-700 bg-slate-900/90 text-slate-100 shadow-lg backdrop-blur`}>
       <h2 className="m-0 text-sm font-semibold">

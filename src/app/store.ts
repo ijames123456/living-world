@@ -15,6 +15,7 @@ import {
   getKnowledge,
   getRelationships,
   listHumans,
+  listResources,
   type HeardView,
   type Knowledge,
   type Relationship,
@@ -33,6 +34,16 @@ export const FRAME_BUDGET_MS = 12
 
 /** What a click on the map does: pick a human (`select`) or issue a Creator command (V2.1, D-074). */
 export type ToolMode = 'select' | 'place_food' | 'move_human'
+
+/** Why the tile under the pointer cannot take the current tool. */
+export type TileProblem = CommandError | 'no_human'
+
+/** The bush picked on the map, for the Creator's bush editor. */
+export interface BushView {
+  id: string
+  amount: number
+  capacity: number
+}
 
 /** A simulation event with the store's sequence number, for React keys. */
 export type LoggedEvent = SimEvent & { id: number }
@@ -57,6 +68,8 @@ export interface Snapshot {
   humans: HumanView[]
   selectedHumanId: string | null
   tool: ToolMode
+  tileProblem: TileProblem | null
+  bush: BushView | null
   /** The camera follows the selected human. */
   following: boolean
   /** Oldest first, at most the store's event capacity. */
@@ -72,6 +85,8 @@ export class SimulationStore {
   private selected: string | null = null
   private follow = false
   private tool: ToolMode = 'select'
+  private tileProblem: TileProblem | null = null
+  private bushId: string | null = null
   private readonly previous = new Map<string, TilePos>()
   private readonly events: LoggedEvent[] = []
   private nextEventId = 1
@@ -176,6 +191,7 @@ export class SimulationStore {
 
   selectHuman = (id: string | null): void => {
     this.selected = id
+    this.bushId = null
     if (id === null) this.follow = false
     this.publish()
   }
@@ -191,7 +207,33 @@ export class SimulationStore {
   setTool = (tool: ToolMode): void => {
     if (tool === this.tool) return
     this.tool = tool
+    this.tileProblem = null
     this.publish()
+  }
+
+  /**
+   * Whether the current tool can act on `tile`; null means the pointer is off the map. A new
+   * reason is published, so the panel can show it. Always true with the select tool.
+   */
+  checkTile = (tile: TilePos | null): boolean => {
+    const problem = tile && this.tool !== 'select' ? this.problemAt(tile) : null
+    if (problem !== this.tileProblem) {
+      this.tileProblem = problem
+      this.publish()
+    }
+    return problem === null
+  }
+
+  /** A click on `tile`: the current tool acts on it; with the select tool its bush is picked. */
+  pickTile = (tile: TilePos): void => {
+    if (this.tool === 'select') {
+      this.bushId = this.bushAt(tile)
+      this.publish()
+      return
+    }
+    const command = this.commandAt(tile)
+    if (command) this.issue(command)
+    this.checkTile(tile)
   }
 
   toolMode = (): ToolMode => this.tool
@@ -204,6 +246,29 @@ export class SimulationStore {
   previousPosition = (id: string): TilePos | undefined => this.previous.get(id)
 
   alpha = (): number => this.clock.alpha
+
+  private commandAt(pos: TilePos): Command | null {
+    if (this.tool === 'place_food') return { type: 'place_food', pos, amount: this.world.config.foodCapacity }
+    if (this.tool === 'move_human' && this.selected !== null) {
+      return { type: 'move_human', humanId: this.selected, pos }
+    }
+    return null
+  }
+
+  private problemAt(tile: TilePos): TileProblem | null {
+    const command = this.commandAt(tile)
+    return command ? this.check(command) : 'no_human'
+  }
+
+  private bushAt({ x, y }: TilePos): string | null {
+    const bush = listResources(this.world).find((r) => r.kind === 'food' && r.pos.x === x && r.pos.y === y)
+    return bush?.id ?? null
+  }
+
+  private bushView(): BushView | null {
+    const bush = this.bushId === null ? undefined : this.world.resources[this.bushId]
+    return bush?.kind === 'food' ? { id: bush.id, amount: bush.amount, capacity: bush.capacity } : null
+  }
 
   /** Puts events in the Event Log buffer and passes them to the sinks. */
   private record(batch: readonly SimEvent[]): void {
@@ -238,6 +303,8 @@ export class SimulationStore {
       }),
       selectedHumanId: this.selected,
       tool: this.tool,
+      tileProblem: this.tileProblem,
+      bush: this.bushView(),
       following: this.follow,
       events: [...this.events],
       worldStatus: summarizeWorld(this.world),

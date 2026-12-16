@@ -1,9 +1,10 @@
 import * as Phaser from 'phaser'
-import { Activity, ScrollText, User } from 'lucide-react'
+import { Activity, ScrollText, User, WandSparkles } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { WorldScene } from '../rendering/scenes/WorldScene'
 import { createWorld } from '../simulation/engine/createWorld'
 import type { WorldState } from '../simulation/engine/types'
+import { CreatorPanel } from '../ui/CreatorPanel'
 import { EventLog } from '../ui/EventLog'
 import { HumanInspector } from '../ui/HumanInspector'
 import { Panel } from '../ui/Panel'
@@ -47,7 +48,7 @@ async function bootWorld() {
  */
 let activeStore: SimulationStore | null = null
 
-type PanelId = 'inspector' | 'status' | 'log'
+type PanelId = 'inspector' | 'creator' | 'status' | 'log'
 
 export function App() {
   const [store, setStore] = useState<SimulationStore | null>(null)
@@ -143,6 +144,7 @@ function Game({ store, onNewGame, onImport }: Readonly<GameProps>) {
   const snapshot = useSimulation(store)
   const [open, setOpen] = useState<Record<PanelId, boolean>>({
     inspector: true,
+    creator: false,
     status: true,
     log: true,
   })
@@ -181,6 +183,21 @@ function Game({ store, onNewGame, onImport }: Readonly<GameProps>) {
   }
 
   useEffect(() => store.start(), [store])
+
+  // Esc ends the Creator's tool (V2.1, D-074).
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') store.setTool('select')
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [store])
+
+  // A closed Creator panel is the observe-only page, so no tool stays armed behind it.
+  const toggleCreator = () => {
+    if (open.creator) store.setTool('select')
+    toggle('creator')
+  }
 
   useEffect(() => {
     if (!autosaveEnabled) return
@@ -277,6 +294,16 @@ function Game({ store, onNewGame, onImport }: Readonly<GameProps>) {
                 onSelect={store.selectHuman}
                 following={snapshot.following}
                 onFollow={store.setFollowing}
+              />
+            </Panel>
+            <Panel title="ผู้สร้าง" icon={WandSparkles} open={open.creator} onToggle={toggleCreator} tall>
+              <CreatorPanel
+                tool={snapshot.tool}
+                onTool={store.setTool}
+                problem={snapshot.tileProblem}
+                human={snapshot.humans.find((human) => human.id === snapshot.selectedHumanId)}
+                bush={snapshot.bush}
+                onIssue={store.issue}
               />
             </Panel>
             <Panel
