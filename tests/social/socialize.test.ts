@@ -436,7 +436,7 @@ function handInput(
       status: { critical, speedMultiplier: 1 },
       activity,
     },
-    percepts: { tiles: [], food: [], trees: [], shelters: [], humans: seen },
+    percepts: { tiles: [], food: [], shelters: [], humans: seen },
     memory,
     config: DEFAULT_CONFIG,
     tick: 1000,

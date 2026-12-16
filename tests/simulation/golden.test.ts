@@ -34,6 +34,10 @@ const V2_KEYS = new Set(['heard', 'knowledge'])
  * adding wood changed nothing else in a run while no utility score uses it.
  */
 const WOOD_KEYS = new Set([
+  // D-073 replaced the wood trees with choppable tree tiles: `woodPerTree` and `treeWood`
+  // (absent unless a tree is chopped) are new. The hashes were NOT retaken for D-073.
+  'woodPerTree',
+  'treeWood',
   'treeCount',
   'treeNearCount',
   'treeNearDistance',

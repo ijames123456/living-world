@@ -7,6 +7,7 @@ import { advanceConversation, advanceSocialize, endLongChase } from '../../socia
 import { advanceShare } from '../../social/sharing'
 import { advanceHunt } from '../../world/hunting'
 import { blockArea, contains, siteFits } from '../../world/structures'
+import { chopTree, woodLeft } from '../../world/trees'
 import { wasDeclined } from './answers'
 import type { Human, SimEvent, Structure, WorldState } from '../types'
 
@@ -15,6 +16,8 @@ export function actionSystem(world: WorldState, events: SimEvent[]): void {
   for (const human of listHumans(world)) {
     if (gathering(human) && seenEmpty(human)) {
       giveUp(world, human, events)
+    } else if (treesGoneFromMemory(world, human)) {
+      human.activity = idle(world.tick)
     } else if (endLongChase(world, human) || endLongHunt(world, human)) {
       continue
     } else if (human.activity.path.length > 0) {
@@ -35,10 +38,21 @@ function endLongHunt(world: WorldState, human: Human): boolean {
 }
 
 function gathering({ activity }: Human): boolean {
-  return activity.kind === 'gather' || activity.kind === 'gather_wood'
+  return activity.kind === 'gather'
 }
 
-/** The target bush or tree has been seen empty since this trip began. */
+/**
+ * Walking to chop wood, but memory no longer shows a tree beside the chopping spot: someone
+ * felled it and the human has seen the grass (D-073). It stops with no event; a felled tree
+ * is not an empty place, it is gone.
+ */
+function treesGoneFromMemory(world: WorldState, { activity, memory }: Human): boolean {
+  if (activity.kind !== 'gather_wood' || activity.path.length === 0) return false
+  const { map } = world
+  return !neighbors4(map, activity.target!).some((pos) => memory.tiles[toIndex(map, pos)] === 'tree')
+}
+
+/** The target bush has been seen empty since this trip began. */
 function seenEmpty({ activity, memory }: Human): boolean {
   const place = memory.places[activity.targetId!]!
   return place.lastKnownAmount === 0 && place.lastSeenTick >= activity.startedTick
@@ -72,7 +86,7 @@ function work(world: WorldState, human: Human, events: SimEvent[]): void {
       workGather(world, human, events)
       return
     case 'gather_wood':
-      workGatherWood(world, human, events)
+      workGatherWood(world, human)
       return
     case 'eat':
       workEat(world, human, events)
@@ -130,26 +144,41 @@ function workGather(world: WorldState, human: Human, events: SimEvent[]): void {
   }
 }
 
-/** Like gathering food, with its own rate and carrying limit (T-030a). */
-function workGatherWood(world: WorldState, human: Human, events: SimEvent[]): void {
+/**
+ * The tree tile beside `pos` to chop (D-073): the first in `neighbors4` order that has
+ * already been chopped, otherwise the first tree. -1 when no tree stands beside `pos`.
+ */
+export function treeToChop(world: WorldState, pos: TilePos): number {
+  const { map } = world
+  let first = -1
+  for (const next of neighbors4(map, pos)) {
+    const index = toIndex(map, next)
+    if (map.tiles[index] !== 'tree') continue
+    if (woodLeft(world, index) < world.config.woodPerTree) return index
+    if (first < 0) first = index
+  }
+  return first
+}
+
+/**
+ * Chops a tree beside the human, like `workDrink` drinks beside water (D-073), at its own
+ * rate and up to its own carrying limit (T-030a). With no tree beside it, which happens when
+ * another human felled the last one first, the human stops. A felled tree becomes grass; the
+ * human goes on with another tree beside it, if any.
+ */
+function workGatherWood(world: WorldState, human: Human): void {
   const { activity, inventory } = human
   const { actions } = world.config
-  const tree = world.resources[activity.targetId!]!
-  if (tree.kind !== 'tree' || tree.amount === 0) {
-    giveUp(world, human, events)
-    return
-  }
-  if (inventory.wood >= actions.woodInventoryCapacity) {
+  const tree = treeToChop(world, human.position)
+  if (tree < 0 || inventory.wood >= actions.woodInventoryCapacity) {
     human.activity = idle(world.tick)
     return
   }
   activity.workTicks += 1
   if (activity.workTicks % actions.gatherWoodTicksPerUnit !== 0) return
-  tree.amount -= 1
+  chopTree(world, tree)
   inventory.wood += 1
-  if (tree.amount === 0 || inventory.wood >= actions.woodInventoryCapacity) {
-    human.activity = idle(world.tick)
-  }
+  if (inventory.wood >= actions.woodInventoryCapacity) human.activity = idle(world.tick)
 }
 
 function workEat(world: WorldState, human: Human, events: SimEvent[]): void {
@@ -227,7 +256,7 @@ function enterShelter(world: WorldState, human: Human): boolean {
 /**
  * Whether a shelter can be built on `site` now (T-030b): the world has fewer than
  * `maxShelters`, the builder carries the wood and stands on the site, and every site tile is
- * grass clear of other structures (with a one-tile gap), bushes and trees.
+ * grass clear of other structures (with a one-tile gap) and bushes.
  */
 function canBuild(world: WorldState, human: Human, site: TilePos): boolean {
   const { config, map } = world
@@ -238,7 +267,7 @@ function canBuild(world: WorldState, human: Human, site: TilePos): boolean {
   const blocked = new Set<number>()
   for (const structure of structures) blockArea(blocked, map, structure, 1)
   for (const resource of Object.values(world.resources)) {
-    if (resource.kind !== 'water' && contains(area, resource.pos)) return false
+    if (resource.kind === 'food' && contains(area, resource.pos)) return false
   }
   return siteFits(map, map.tiles, blocked, area)
 }

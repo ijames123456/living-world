@@ -17,8 +17,6 @@ export const PALETTE: Readonly<Record<string, string>> = {
   g: '#8b9bb4',
   d: '#5a6988',
   r: '#d9365e',
-  b: '#b86f50',
-  t: '#eaa57b',
   y: '#ffd23f',
   e: '#fff4d6',
 }
@@ -79,26 +77,6 @@ export const BERRIES: PixelGrid = [
   '................',
   '................',
   '................',
-  '................',
-]
-
-/** A wood tree with no wood left. */
-export const STUMP: PixelGrid = [
-  '................',
-  '................',
-  '................',
-  '................',
-  '................',
-  '................',
-  '................',
-  '................',
-  '.....oooooo.....',
-  '....ottttttto...',
-  '....obttttbbo...',
-  '....obbbbbbbo...',
-  '....obbbbbbbo...',
-  '...obbobbbobbo..',
-  '...oo.ooooo.oo..',
   '................',
 ]
 

@@ -89,7 +89,7 @@ describe('startingShelter (T-030c)', () => {
     expect(far).toBeGreaterThan(30)
   })
 
-  it('places lakes, groves and trees around the map centre', () => {
+  it('places lakes and groves around the map centre', () => {
     for (let seed = 0; seed < 20; seed++) {
       const world = noShelterWorld(seed)
       const { config } = world
@@ -97,13 +97,9 @@ describe('startingShelter (T-030c)', () => {
       const resources = listResources(world)
       const water = resources.filter((r) => r.kind === 'water')
       const food = resources.filter((r) => r.kind === 'food')
-      const trees = resources.filter((r) => r.kind === 'tree')
       expect(distance(water[0]!.pos, anchor)).toBeLessThanOrEqual(config.lake.maxShelterDistance + 1)
       const nearFood = food.filter((f) => distance(f.pos, anchor) <= config.groves.maxNearDistance + config.groves.radius + 1)
       expect(nearFood.length).toBeGreaterThanOrEqual(config.groves.nearCount * config.groves.minBushes)
-      expect(trees).toHaveLength(config.treeCount)
-      const nearTrees = trees.filter((t) => distance(t.pos, anchor) <= config.treeNearDistance)
-      expect(nearTrees.length).toBeGreaterThanOrEqual(config.treeNearCount)
     }
   })
 

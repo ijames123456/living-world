@@ -43,7 +43,7 @@ export function siteFits(
 export interface SiteSearch {
   /** Remembered tiles (AI) or the map's tiles (checks); null means unknown. */
   tiles: readonly (Tile | null)[]
-  /** Tiles a site must not cover: structures with a margin, bushes, trees. */
+  /** Tiles a site must not cover: structures with a margin and bushes. Tree tiles are not grass. */
   blocked: ReadonlySet<number>
   /** Centres of the shelters to build near. */
   anchors: readonly TilePos[]
@@ -285,7 +285,7 @@ function spawnTiles(
 }
 
 /**
- * The map centre: the base for lakes, groves, trees and reachability in a world with no
+ * The map centre: the base for lakes, groves and reachability in a world with no
  * starting shelter (T-030c, D-063). It draws no random number.
  */
 export function worldAnchor(grid: GridSize): TilePos {

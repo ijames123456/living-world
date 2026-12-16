@@ -4,7 +4,10 @@ import type { RngState } from '../../shared/rng/rng'
 import type { GridSize, TilePos } from '../../shared/utils/grid'
 import type { SimConfig } from './config'
 
-/** Only grass is passable. */
+/**
+ * Only grass is passable. A `tree` tile holds wood: a human beside it chops it, and the last
+ * wood turns it into grass for good (D-073).
+ */
 export type Tile = 'grass' | 'tree' | 'rock' | 'water'
 
 export interface TileMap extends GridSize {
@@ -22,21 +25,6 @@ export interface FoodNode {
   regrowProgress: number
 }
 
-/**
- * A tree that gives wood (T-030a). It runs out and regrows slowly, like a bush, but
- * its rules are kept apart from food. Not the impassable `tree` terrain tile: it
- * stands on grass, at a forest edge where possible.
- */
-export interface TreeNode {
-  id: string
-  kind: 'tree'
-  pos: TilePos
-  amount: number
-  capacity: number
-  /** Ticks counted towards the next regrown unit. */
-  regrowProgress: number
-}
-
 /** A lake. It never runs out (D-010). */
 export interface WaterNode {
   id: string
@@ -46,7 +34,7 @@ export interface WaterNode {
   accessTiles: TilePos[]
 }
 
-export type ResourceNode = FoodNode | TreeNode | WaterNode
+export type ResourceNode = FoodNode | WaterNode
 
 export interface Shelter {
   id: string
@@ -85,7 +73,7 @@ export interface Human {
   personality: Traits
   needs: Needs
   position: TilePos
-  /** `wood` is gathered from trees (T-030a) and spent on building a shelter (T-030b). */
+  /** `wood` is chopped from `tree` tiles (D-073) and spent on building a shelter (T-030b). */
   inventory: { food: number; wood: number }
   memory: Memory
   activity: Activity
@@ -165,6 +153,11 @@ export interface WorldState {
   animals?: Record<string, Animal>
   /** The animals' own random stream, so they never move `rng`. Present with `animals`. */
   animalRng?: RngState
+  /**
+   * Wood left in tree tiles that have been chopped but not felled, keyed by tile index
+   * (D-073). Sparse: a tree not listed holds `config.woodPerTree`. Absent until the first chop.
+   */
+  treeWood?: Record<string, number>
 }
 
 export type { Activity } from '../human/activity'

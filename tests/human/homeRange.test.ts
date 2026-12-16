@@ -50,7 +50,7 @@ function input(
       status: { critical, speedMultiplier: 1 },
       activity: idle(0),
     },
-    percepts: { tiles: [], food: [], trees: [], shelters: [], humans: [] },
+    percepts: { tiles: [], food: [], shelters: [], humans: [] },
     memory,
     config: DEFAULT_CONFIG,
     tick: 1000,

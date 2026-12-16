@@ -6,7 +6,7 @@ import type { HeardFact, Place } from '../memory/memory'
 import type { DecisionInput } from './decide'
 import { effectiveConfidence } from '../memory/heard'
 import { blockArea, buildSites } from '../world/structures'
-import { besideWater, chooseExplorePath, isFrontier, type Lure } from './explore'
+import { besideTile, chooseExplorePath, isFrontier, type Lure } from './explore'
 import { createSearchBuffers, findRoute, firstGoal, pathTo, searchMatching, type Search } from './search'
 
 const mapSize = ({ config }: DecisionInput) => ({ width: config.mapSize, height: config.mapSize })
@@ -124,7 +124,7 @@ export function begin(
 /** A drinking spot is remembered grass next to remembered water (D-023). */
 export function waterRoute(input: DecisionInput): TilePos[] | null {
   const size = mapSize(input)
-  return routeTo(input, (index) => besideWater(size, input.memory.tiles, index))
+  return routeTo(input, (index) => besideTile(size, input.memory.tiles, index, 'water'))
 }
 
 export function believedToHaveFood(place: Place, { tick, config }: DecisionInput): boolean {
@@ -144,31 +144,24 @@ export function bushRoute(input: DecisionInput): { path: TilePos[]; id: string }
   return path && { path, id: bushes.get(toIndex(size, path.at(-1)!))! }
 }
 
-export function believedToHaveWood(place: Place, { tick, config }: DecisionInput): boolean {
-  if (place.kind !== 'tree') return false
-  return place.lastKnownAmount! > 0 || tick - place.lastSeenTick >= config.woodRegrowTicks
-}
-
-/** The nearest reachable tree believed to have wood (T-030a). */
-export function treeRoute(input: DecisionInput): { path: TilePos[]; id: string } | null {
+/**
+ * A chopping spot is remembered grass next to a remembered `tree` tile (D-073). A tree that was
+ * felled out of sight is still remembered as a tree until the human sees the grass.
+ */
+export function treeRoute(input: DecisionInput): TilePos[] | null {
   const size = mapSize(input)
-  const trees = new Map<number, string>()
-  for (const [id, place] of Object.entries(input.memory.places)) {
-    if (believedToHaveWood(place, input)) trees.set(toIndex(size, place.pos), id)
-  }
-  if (trees.size === 0) return null
-  const path = routeTo(input, (index) => trees.has(index))
-  return path && { path, id: trees.get(toIndex(size, path.at(-1)!))! }
+  return routeTo(input, (index) => besideTile(size, input.memory.tiles, index, 'tree'))
 }
 
 /**
- * Walks to the nearest known tree to gather wood, or null if none is known or the human
- * already carries all it can. Only building asks for it (T-030b, `buildPlan`).
+ * Walks to the nearest chopping spot to gather wood, or null if no tree is known or the human
+ * already carries all it can. Only building asks for it (T-030b, `buildPlan`). There is no
+ * target id: the tree chopped is picked on arrival (D-073).
  */
 export function gatherWoodPlan(input: DecisionInput): Activity | null {
   if (input.self.inventory.wood >= input.config.actions.woodInventoryCapacity) return null
-  const tree = treeRoute(input)
-  return tree && begin(input, 'gather_wood', tree.path, tree.id)
+  const path = treeRoute(input)
+  return path && begin(input, 'gather_wood', path)
 }
 
 export function knowsShelter({ memory }: DecisionInput): boolean {
