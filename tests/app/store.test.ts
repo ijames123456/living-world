@@ -61,6 +61,76 @@ describe('SimulationStore', () => {
     })
   })
 
+  describe('Creator commands (D-074)', () => {
+    it('applies while paused, logs, feeds the sinks and publishes', () => {
+      const store = new SimulationStore(createWorld({ seed: 1 }))
+      store.setPaused(true)
+      const seen: SimEvent[] = []
+      store.addEventSink((events) => seen.push(...events))
+      let published = 0
+      store.subscribe(() => published++)
+      const humanId = store.getSnapshot().humans[0]!.id
+
+      expect(store.issue({ type: 'set_need', humanId, need: 'hunger', value: 40 })).toBeNull()
+
+      const snapshot = store.getSnapshot()
+      expect(published).toBe(1)
+      expect(snapshot.tick).toBe(0)
+      expect(snapshot.humans[0]!.needs.hunger).toBe(40)
+      expect(snapshot.events.map((event) => event.type)).toEqual(['creator.need_set'])
+      expect(seen.map((event) => event.type)).toEqual(['creator.need_set'])
+      expect(store.world.creator.records).toHaveLength(1)
+    })
+
+    it('moves the previous position with a moved human', () => {
+      const store = new SimulationStore(createWorld({ seed: 1 }))
+      store.runTicks(1)
+      const [first, second] = store.getSnapshot().humans
+      const pos = second!.position
+
+      expect(store.issue({ type: 'move_human', humanId: first!.id, pos })).toBeNull()
+
+      expect(store.previousPosition(first!.id)).toEqual(pos)
+    })
+
+    it('returns why a command is invalid and changes nothing', () => {
+      const store = new SimulationStore(createWorld({ seed: 1 }))
+      const before = store.getSnapshot()
+      const world = structuredClone(store.world)
+      const command = { type: 'move_human', humanId: 'human-999', pos: { x: 0, y: 0 } } as const
+
+      expect(store.check(command)).toBe('unknown_human')
+      expect(store.issue(command)).toBe('unknown_human')
+
+      expect(store.getSnapshot()).toBe(before)
+      expect(store.world).toEqual(world)
+    })
+
+    it('checks a valid command without applying it', () => {
+      const store = new SimulationStore(createWorld({ seed: 1 }))
+      const world = structuredClone(store.world)
+      const humanId = store.getSnapshot().humans[0]!.id
+
+      expect(store.check({ type: 'set_need', humanId, need: 'hunger', value: 40 })).toBeNull()
+
+      expect(store.world).toEqual(world)
+    })
+
+    it('starts with the select tool and publishes a change of tool once', () => {
+      const store = new SimulationStore(createWorld({ seed: 1 }))
+      expect(store.getSnapshot().tool).toBe('select')
+      let published = 0
+      store.subscribe(() => published++)
+
+      store.setTool('place_food')
+      store.setTool('place_food')
+
+      expect(published).toBe(1)
+      expect(store.getSnapshot().tool).toBe('place_food')
+      expect(store.toolMode()).toBe('place_food')
+    })
+  })
+
   it('has no effective speed before anything is measured or while paused', () => {
     const store = new SimulationStore(createWorld({ seed: 1 }))
     expect(store.getSnapshot().effectiveSpeed).toBeNull()
