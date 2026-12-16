@@ -17,16 +17,9 @@ import { perceive, type SeenHuman } from '../../src/simulation/perception/percei
 import { listHumans, listResources, listStructures } from '../../src/simulation/selectors'
 import { entryOf, stampShelter } from '../../src/simulation/world/shelters'
 import { holdsSpot } from '../../src/simulation/world/workSpots'
+import { world } from './workSpotsHelpers'
 
 const FULL = { hunger: 100, thirst: 100, energy: 100, social: 100 }
-
-function world(change: (sim: SimConfig) => void = () => {}, seed = 1): WorldState {
-  const sim = structuredClone(DEFAULT_CONFIG)
-  sim.exclusiveSpots = true
-  sim.humanCount = 6
-  change(sim)
-  return createWorld({ seed, sim })
-}
 
 function same(a: TilePos, b: TilePos): boolean {
   return a.x === b.x && a.y === b.y
@@ -463,73 +456,5 @@ describe('percepts and plans', () => {
     const path = approachRoute(input([busyAt('human-3', { x: 9, y: 12 })]), { x: 10, y: 12 })!
     expect(path.at(-1)).not.toEqual({ x: 9, y: 12 })
     expect(Math.abs(path.at(-1)!.x - 10) + Math.abs(path.at(-1)!.y - 12)).toBe(1)
-  })
-})
-
-/** Throws if two humans that hold a tile stand on the same one, or one holds an entry tile. */
-function expectOnePerTile(w: WorldState): void {
-  const held = new Set<number>()
-  const entries = new Set(
-    w.config.solidShelters ? listStructures(w).map((s) => toIndex(w.map, entryOf(w.map, s)!)) : [],
-  )
-  for (const human of listHumans(w)) {
-    if (!holdsSpot(human)) continue
-    const index = toIndex(w.map, human.position)
-    expect(held.has(index)).toBe(false)
-    expect(entries.has(index)).toBe(false)
-    held.add(index)
-  }
-}
-
-describe('a long run with one human per work tile', () => {
-  function newGame(seed: number, solidOn: boolean): WorldState {
-    const sim = toSimConfig(normalizeOptions({ seed, humanCount: 12 }))
-    sim.exclusiveSpots = true
-    if (solidOn) sim.solidShelters = true
-    return createWorld({ seed, sim })
-  }
-
-  /** Runs and checks every tick; returns the events and the longest run of ticks any human spent at 0 hunger or thirst. */
-  function run(w: WorldState, ticks: number): { events: SimEvent[]; longestZero: number } {
-    const events: SimEvent[] = []
-    const zero = new Map<string, number>()
-    let longestZero = 0
-    for (let i = 0; i < ticks; i++) {
-      events.push(...tick(w).events)
-      expectOnePerTile(w)
-      for (const human of listHumans(w)) {
-        const atZero = human.needs.hunger === 0 || human.needs.thirst === 0
-        const count = atZero ? (zero.get(human.id) ?? 0) + 1 : 0
-        zero.set(human.id, count)
-        longestZero = Math.max(longestZero, count)
-      }
-    }
-    return { events, longestZero }
-  }
-
-  it.each([
-    [1, false],
-    [2, true],
-    [3, false],
-    [4, true],
-  ])('seed %i, solid shelters %s: one per tile, nobody stuck at 0, same seed same result', { timeout: 300_000 }, (seed, solidOn) => {
-    const a = newGame(seed, solidOn)
-    const { events, longestZero } = run(a, 3000)
-    expect(longestZero).toBe(0)
-    expect(events.filter((e) => e.type === 'human.drank').length).toBeGreaterThan(50)
-    expect(events.filter((e) => e.type === 'human.ate').length).toBeGreaterThan(50)
-    expect(events.some((e) => e.type === 'human.conversed')).toBe(true)
-    const b = newGame(seed, solidOn)
-    for (let i = 0; i < 3000; i++) tick(b)
-    expect(b).toEqual(a)
-  })
-
-  it('a crowded run with solid shelters and a starting shelter keeps one per tile', { timeout: 300_000 }, () => {
-    const w = world((sim) => {
-      sim.solidShelters = true
-      sim.humanCount = 30
-    }, 9)
-    const { events } = run(w, 1000)
-    expect(events.some((e) => e.type === 'human.rested' && e.data.sheltered)).toBe(true)
   })
 })

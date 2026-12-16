@@ -5,8 +5,6 @@ import { listHumans } from '../../src/simulation/selectors'
 import { baseRegion } from '../../src/simulation/world/base'
 import { CONFIGS, liveRun } from './commandScript'
 
-const SEEDS = Array.from({ length: 20 }, (_, i) => i + 1)
-
 /** What is broken in the world now; empty when nothing is. */
 function broken(world: WorldState): string[] {
   const problems: string[] = []
@@ -25,16 +23,19 @@ function broken(world: WorldState): string[] {
   return problems
 }
 
-describe.each(CONFIGS)('random commands in a %s world', (_name, sim) => {
-  it.each(SEEDS)('keeps the invariants for seed %i', (seed) => {
-    const failures: string[] = []
-    liveRun(seed, sim, {
-      ticks: 2000,
-      every: 50,
-      onTick: (world) => {
-        if (failures.length === 0) failures.push(...broken(world).map((p) => `tick ${world.tick}: ${p}`))
-      },
+/** Random Creator commands over `seeds`, default and New Game, break no invariant (V2.1, D-078). */
+export function fuzzCommands(seeds: number[]): void {
+  describe.each(CONFIGS)('random commands in a %s world', (_name, sim) => {
+    it.each(seeds)('keeps the invariants for seed %i', (seed) => {
+      const failures: string[] = []
+      liveRun(seed, sim, {
+        ticks: 2000,
+        every: 50,
+        onTick: (world) => {
+          if (failures.length === 0) failures.push(...broken(world).map((p) => `tick ${world.tick}: ${p}`))
+        },
+      })
+      expect(failures).toEqual([])
     })
-    expect(failures).toEqual([])
   })
-})
+}
