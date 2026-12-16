@@ -56,7 +56,7 @@ What each module does in V1. The design and the reasons are in `ARCHITECTURE.md`
 
 ## `src/ui`
 
-React panels: `HumanInspector`, `WorldStatus`, `EventLog`, `TimeControls`, shared `Panel`, plus `labels.ts` (names for display) and `time.ts` (tick to clock text). They read snapshots and call store setters; they never change the world.
+React panels: `HumanInspector`, `WorldStatus`, `EventLog`, `TimeControls`, `SideRail` (icon buttons that open one panel at a time), plus `labels.ts` (names for display) and `time.ts` (tick to clock text). They read snapshots and call store setters; they never change the world.
 
 ## `src/app`
 
