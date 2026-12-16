@@ -7,8 +7,8 @@ What each module does in V1. The design and the reasons are in `ARCHITECTURE.md`
 | File | Role |
 |---|---|
 | `rng/rng.ts` | Seeded PRNG with serializable state; `deriveSeed` makes sub-seeds by label. |
-| `utils/grid.ts` | Tile positions, neighbours, 8-direction steps without corner cutting (D-042). |
-| `utils/noise.ts` | Seeded value noise for terrain. |
+| `utils/grid.ts` | Tile positions, neighbours (`neighbors4`, `besideValue`), 8-direction steps without corner cutting (D-042), distances (`distance`, `manhattan`, `distanceSquared`, `axisDelta`). The one place for neighbour and distance maths; on a joined map (`GridSize.wrap`, D-074) everything goes across the seam. |
+| `utils/noise.ts` | Seeded value noise for terrain; `periodicNoise` repeats every map width for a joined map (D-074). |
 
 ## `src/simulation`
 
@@ -48,7 +48,8 @@ What each module does in V1. The design and the reasons are in `ARCHITECTURE.md`
 
 | File | Role |
 |---|---|
-| `scenes/WorldScene.ts` | One Phaser scene: terrain as a tilemap layer built once, with felled trees redrawn as grass once per tick (`changedTreeTiles`, D-073), bush, shelter and human sprites, draggable camera, click to select, camera follow. Reads snapshots only. |
+| `scenes/WorldScene.ts` | One Phaser scene: terrain as a tilemap layer built once, with felled trees redrawn as grass once per tick (`changedTreeTiles`, D-073), bush, shelter and human sprites, draggable camera, click to select, camera follow. With hard edges the camera stays inside the map. On a joined map (D-074) it has no bounds: its scroll is folded back onto the map every frame and extra cameras draw the copies beside it (terrain cameras first, then object cameras, so no copy's terrain covers a sprite). Reads snapshots only. |
+| `scenes/wrapView.ts` | Pure maths for a joined map (D-074): folding, the short way round for interpolation and facing, how many copies a view needs, click distance. |
 | `scenes/DragTracker.ts` | Tells a drag from a click. |
 | `art/pixels.ts` | Pixel grids drawn in code: water, rock, berries, stump and humans. |
 | `art/sprites.ts` | Which tile or frame to show; `changedTreeTiles` finds tree tiles felled since the last call (D-073). |

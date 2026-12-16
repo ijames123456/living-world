@@ -5,7 +5,7 @@ import { tick } from '../../src/simulation/engine/tick'
 import type { WorldState } from '../../src/simulation/engine/types'
 import { listHumans } from '../../src/simulation/selectors'
 
-/** The New Game config: no starting shelter, 6 humans, animals and food sharing on. */
+/** The New Game config: no starting shelter, 6 humans, animals and food sharing on, edges joined. */
 function newGameWorld(seed: number): WorldState {
   return createWorld({ seed, sim: toSimConfig(normalizeOptions({ seed })) })
 }
@@ -19,7 +19,8 @@ function felled(start: readonly string[], world: WorldState): number[] {
   return out
 }
 
-describe('chopping in a New Game world (D-073)', () => {
+// New Game worlds join their edges (D-074): humans range further, so these long runs take longer.
+describe('chopping in a New Game world (D-073)', { timeout: 180_000 }, () => {
   it('gives the same world, felled trees included, for the same seed', () => {
     const run = () => {
       const world = newGameWorld(5)

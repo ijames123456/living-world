@@ -420,3 +420,41 @@ describe('saveGame', () => {
     })
   })
 })
+
+describe('joined map in saves (D-074)', () => {
+  it('loads a schema 11 save with hard edges: no wrap key in the config or on the map', async () => {
+    const store = fakeStore()
+    const world = createWorld({ seed: 9 })
+    for (let i = 0; i < 50; i++) tick(world)
+    const old = structuredClone(world) as unknown as { config: Record<string, unknown>; map: Record<string, unknown> }
+    delete old.config.wrap
+    delete old.map.wrap
+    store.data.set(SAVE_RECORD, { schema: 11, world: old })
+    const loaded = (await loadWorld(store))!
+    expect(loaded.config.wrap).toBe(false)
+    expect(loaded.map.wrap).toBe(false)
+    expect(loaded).toEqual(world)
+    for (let i = 0; i < 50; i++) expect(tick(loaded).events).toEqual(tick(world).events)
+  })
+
+  it('keeps a New Game world joined through a save and load', async () => {
+    const store = fakeStore()
+    const world = createWorld({ seed: 4, sim: toSimConfig(normalizeOptions({ seed: 4 })) })
+    expect(world.map.wrap).toBe(true)
+    for (let i = 0; i < 50; i++) tick(world)
+    expect(await saveWorld(store, world)).toBe(true)
+    const loaded = (await loadWorld(store))!
+    expect(loaded).toEqual(world)
+    for (let i = 0; i < 50; i++) expect(tick(loaded).events).toEqual(tick(world).events)
+  })
+
+  it('takes the map wrap from the config and drops a save with a bad wrap', () => {
+    const world = createWorld({ seed: 9 })
+    const mismatched = structuredClone(world)
+    mismatched.map.wrap = true
+    expect(restoreWorld({ schema: SAVE_SCHEMA, world: mismatched })!.map.wrap).toBe(false)
+    const bad = structuredClone(world) as unknown as { config: Record<string, unknown> }
+    bad.config.wrap = 'yes'
+    expect(restoreWorld({ schema: SAVE_SCHEMA, world: bad })).toBeNull()
+  })
+})

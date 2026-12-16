@@ -17,6 +17,8 @@ describe('balance baseline', () => {
     // BALANCE_PRESET=normal|hard measures the New Game screen's own config (6 humans, D-064).
     const preset = process.env.BALANCE_PRESET as PresetId | undefined
     const base = preset && toSimConfig(normalizeOptions({ ...PRESETS[preset] }))
+    // BALANCE_NO_WRAP=1 gives a preset world hard edges, to compare with the joined map (D-074).
+    if (base && process.env.BALANCE_NO_WRAP === '1') base.wrap = false
     const results = Array.from({ length: 20 }, (_, seed) =>
       measureSeed(seed, 10_000, knowledge, !preset && startingShelter, base),
     )

@@ -1,11 +1,22 @@
 import { nextFloat, nextInt, type RngState } from '../../shared/rng/rng'
-import { distance, inBounds, neighbors4, toIndex, type GridSize, type TilePos } from '../../shared/utils/grid'
+import {
+  distance,
+  distanceSquared,
+  inBounds,
+  neighbors4,
+  toIndex,
+  wrapAxis,
+  wrapPos,
+  type GridSize,
+  type TilePos,
+} from '../../shared/utils/grid'
 import type { SimConfig } from '../engine/config'
 import type { Structure, Tile, TileMap } from '../engine/types'
 import { clearArea } from './terrain'
 
 const ATTEMPTS = 500
 
+/** Whether `tile` lies in the square. Squares never straddle the seam of a joined map (D-074). */
 export function contains({ pos, size }: Pick<Structure, 'pos' | 'size'>, tile: TilePos): boolean {
   return tile.x >= pos.x && tile.y >= pos.y && tile.x < pos.x + size && tile.y < pos.y + size
 }
@@ -17,12 +28,16 @@ type Area = Pick<Structure, 'pos' | 'size'>
 export function blockArea(blocked: Set<number>, grid: GridSize, area: Area, margin: number): void {
   for (let y = area.pos.y - margin; y < area.pos.y + area.size + margin; y++) {
     for (let x = area.pos.x - margin; x < area.pos.x + area.size + margin; x++) {
-      if (inBounds(grid, { x, y })) blocked.add(toIndex(grid, { x, y }))
+      const tile = wrapPos(grid, { x, y })
+      if (tile) blocked.add(toIndex(grid, tile))
     }
   }
 }
 
-/** True when every tile of `area` is on the map, `grass` in `tiles` and not in `blocked`. */
+/**
+ * True when every tile of `area` is on the map, `grass` in `tiles` and not in `blocked`. A site
+ * never straddles the seam of a joined map (D-074): its tiles must lie within the raw coordinates.
+ */
 export function siteFits(
   grid: GridSize,
   tiles: readonly (Tile | null)[],
@@ -76,11 +91,12 @@ function addSitesAround(
   const half = Math.floor(size / 2)
   for (let cy = anchor.y - radius; cy <= anchor.y + radius; cy++) {
     for (let cx = anchor.x - radius; cx <= anchor.x + radius; cx++) {
-      const pos = { x: cx - half, y: cy - half }
+      const centre = wrapPos(grid, { x: cx, y: cy })
+      if (!centre) continue
+      const pos = { x: centre.x - half, y: centre.y - half }
       if (!inBounds(grid, pos) || found.has(toIndex(grid, pos))) continue
       if (!siteFits(grid, search.tiles, search.blocked, { pos, size })) continue
-      const centre = { x: cx, y: cy }
-      found.set(toIndex(grid, pos), { pos, d: Math.min(...anchors.map((a) => distance(centre, a))) })
+      found.set(toIndex(grid, pos), { pos, d: Math.min(...anchors.map((a) => distance(grid, centre, a))) })
     }
   }
 }
@@ -94,7 +110,8 @@ interface SampleArea {
 /**
  * Picks a random tile at least `edge` tiles from the border, inside `area` if
  * given. Returns the first candidate with a non-negative score, otherwise the
- * best one seen.
+ * best one seen. A joined map (D-074) has no border: `edge` is ignored and `area` may run
+ * across the seam.
  */
 function sampleTile(
   rng: RngState,
@@ -103,6 +120,7 @@ function sampleTile(
   score: (pos: TilePos) => number,
   area?: SampleArea,
 ): TilePos {
+  if (map.wrap) return sampleWrapped(rng, map, score, area)
   const low = (c: number) => Math.max(edge, area ? c - area.range : edge)
   const high = (c: number, size: number) =>
     Math.min(size - 1 - edge, area ? c + area.range : size - 1 - edge)
@@ -114,6 +132,30 @@ function sampleTile(
   let bestScore = -Infinity
   for (let i = 0; i < ATTEMPTS; i++) {
     const pos = { x: nextInt(rng, x0, x1), y: nextInt(rng, y0, y1) }
+    const value = score(pos)
+    if (value >= 0) return pos
+    if (value > bestScore) {
+      best = pos
+      bestScore = value
+    }
+  }
+  return best
+}
+
+/** `sampleTile` on a joined map: the same draws, folded back onto the map. */
+function sampleWrapped(rng: RngState, map: TileMap, score: (pos: TilePos) => number, area?: SampleArea): TilePos {
+  const span = (c: number, size: number) =>
+    area ? { low: c - area.range, high: c + area.range } : { low: 0, high: size - 1 }
+  const xs = span(area?.centre.x ?? 0, map.width)
+  const ys = span(area?.centre.y ?? 0, map.height)
+  const draw = (): TilePos => ({
+    x: wrapAxis(nextInt(rng, xs.low, xs.high), map.width),
+    y: wrapAxis(nextInt(rng, ys.low, ys.high), map.height),
+  })
+  let best: TilePos = { x: wrapAxis(xs.low, map.width), y: wrapAxis(ys.low, map.height) }
+  let bestScore = -Infinity
+  for (let i = 0; i < ATTEMPTS; i++) {
+    const pos = draw()
     const value = score(pos)
     if (value >= 0) return pos
     if (value > bestScore) {
@@ -159,11 +201,11 @@ export function placeLakes(
       map,
       radius + 2,
       (pos) => {
-        const d = distance(pos, shelter)
+        const d = distance(map, pos, shelter)
         return Math.min(
           d - minShelterDistance,
           near ? maxShelterDistance - d : Infinity,
-          ...lakes.map((other) => distance(pos, other.centre) - minSpacing),
+          ...lakes.map((other) => distance(map, pos, other.centre) - minSpacing),
         )
       },
       near ? { centre: shelter, range: maxShelterDistance } : undefined,
@@ -179,8 +221,8 @@ function digLake(rng: RngState, map: TileMap, centre: TilePos, radius: number): 
   for (let dy = -radius; dy <= radius; dy++) {
     for (let dx = -radius; dx <= radius; dx++) {
       const limit = radius - nextFloat(rng) * 1.5
-      const pos = { x: centre.x + dx, y: centre.y + dy }
-      if (dx * dx + dy * dy <= limit * limit && inBounds(map, pos)) water.push(pos)
+      const pos = wrapPos(map, { x: centre.x + dx, y: centre.y + dy })
+      if (dx * dx + dy * dy <= limit * limit && pos) water.push(pos)
     }
   }
   for (const pos of water) map.tiles[toIndex(map, pos)] = 'water'
@@ -229,12 +271,12 @@ export function placeGroves(
       map,
       radius + 1,
       (pos) => {
-        const d = distance(pos, shelter)
+        const d = distance(map, pos, shelter)
         return Math.min(
           d - minShelterDistance,
           near ? maxNearDistance - d : Infinity,
-          ...lakes.map((lake) => distance(pos, lake) - minLakeDistance),
-          ...centres.map((other) => distance(pos, other) - minSpacing),
+          ...lakes.map((lake) => distance(map, pos, lake) - minLakeDistance),
+          ...centres.map((other) => distance(map, pos, other) - minSpacing),
         )
       },
       near ? { centre: shelter, range: maxNearDistance } : undefined,
@@ -244,10 +286,12 @@ export function placeGroves(
     const free: TilePos[] = []
     for (let y = centre.y - radius; y <= centre.y + radius; y++) {
       for (let x = centre.x - radius; x <= centre.x + radius; x++) {
-        const index = toIndex(map, { x, y })
+        // Never null: on a map with edges a grove keeps `radius + 1` tiles from them.
+        const tile = wrapPos(map, { x, y })!
+        const index = toIndex(map, tile)
         if (map.tiles[index] === 'water') continue
         map.tiles[index] = 'grass'
-        free.push({ x, y })
+        free.push(tile)
       }
     }
     const bushes: TilePos[] = []
@@ -265,7 +309,6 @@ export function placeGroves(
  * free of bushes. Water, trees, rocks and bushes are skipped so a grown ring never spawns there.
  */
 function spawnTiles(
-  config: SimConfig,
   map: TileMap,
   shelter: TilePos,
   inner: number,
@@ -273,12 +316,16 @@ function spawnTiles(
   bushes: ReadonlySet<number>,
 ): TilePos[] {
   const tiles: TilePos[] = []
+  // A ring wider than a joined map (D-074) meets itself; each tile counts once.
+  const seen = new Set<number>()
   for (let y = shelter.y - reach; y <= shelter.y + reach; y++) {
     for (let x = shelter.x - reach; x <= shelter.x + reach; x++) {
-      if (x < 0 || y < 0 || x >= config.mapSize || y >= config.mapSize) continue
-      if (distance({ x, y }, shelter) <= inner) continue
-      const index = toIndex(map, { x, y })
-      if (map.tiles[index] === 'grass' && !bushes.has(index)) tiles.push({ x, y })
+      const tile = wrapPos(map, { x, y })
+      if (!tile || distance(map, tile, shelter) <= inner) continue
+      const index = toIndex(map, tile)
+      if (map.tiles[index] !== 'grass' || bushes.has(index) || seen.has(index)) continue
+      seen.add(index)
+      tiles.push(tile)
     }
   }
   return tiles
@@ -321,7 +368,7 @@ export function placeSpawnCluster(
   let near: TilePos[] = []
   for (let reach = radius; near.length < wanted; reach++) {
     // A circle, as vision is in `perceive`.
-    near = free.filter((pos) => (pos.x - first!.x) ** 2 + (pos.y - first!.y) ** 2 <= reach * reach)
+    near = free.filter((pos) => distanceSquared(map, pos, first!) <= reach * reach)
   }
   while (spawns.length < count && near.length > 0) {
     spawns.push(...near.splice(nextInt(rng, 0, near.length - 1), 1))
@@ -341,10 +388,10 @@ export function placeSpawns(
   const bushes = new Set(bushPositions.map((pos) => toIndex(map, pos)))
   // The ring grows only when it holds too few tiles, so small groups spawn as before.
   let reach = inner + 2
-  let free = spawnTiles(config, map, shelter, inner, reach, bushes)
+  let free = spawnTiles(map, shelter, inner, reach, bushes)
   while (free.length < config.humanCount && reach < config.mapSize) {
     reach++
-    free = spawnTiles(config, map, shelter, inner, reach, bushes)
+    free = spawnTiles(map, shelter, inner, reach, bushes)
   }
   const spawns: TilePos[] = []
   while (spawns.length < config.humanCount && free.length > 0) {

@@ -1,9 +1,9 @@
 /** Deciding to hunt a deer in view (T-031d). Memory and percepts only. */
 import { idle, type Activity } from '../human/activity'
-import { manhattan } from '../social/pairs'
+import { manhattan } from '../../shared/utils/grid'
 import type { DecisionInput } from './decide'
 import { approachRoute } from './social'
-import { begin } from './targets'
+import { begin, mapSize } from './targets'
 
 /** The deer in view with the shortest walk, ties to the first perceived, if food would fit. */
 export function huntTarget(input: DecisionInput): { id: string; path: NonNullable<ReturnType<typeof approachRoute>> } | null {
@@ -22,10 +22,10 @@ export function continueHunt(input: DecisionInput): Activity | null {
   const { activity } = self
   const seen = percepts.animals?.find((animal) => animal.id === activity.targetId)
   if (!seen) return idle(tick)
-  if (manhattan(self.position, seen.pos) <= 1) {
+  if (manhattan(mapSize(input), self.position, seen.pos) <= 1) {
     return activity.path.length > 0 ? { ...activity, path: [], target: { ...self.position } } : null
   }
-  if (activity.path.length > 0 && manhattan(activity.target!, seen.pos) === 1) return null
+  if (activity.path.length > 0 && manhattan(mapSize(input), activity.target!, seen.pos) === 1) return null
   const path = approachRoute(input, seen.pos)
   if (!path) return idle(tick)
   return { ...begin(input, 'hunt', path, seen.id), startedTick: activity.startedTick, reason: activity.reason }

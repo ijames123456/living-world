@@ -82,7 +82,7 @@ export function normalizeOptions(input: Partial<Record<keyof NewGameOptions, unk
 /**
  * A full config from the options. The result is a fresh copy. A New Game world has no
  * starting shelter: humans spawn anywhere and build their own (T-030c, D-063), and share
- * food with the hungry (D-069) and hunt the deer (D-071).
+ * food with the hungry (D-069) and hunt the deer (D-071). Its edges join (D-074).
  */
 export function toSimConfig(options: NewGameOptions): SimConfig {
   const config = structuredClone(DEFAULT_CONFIG)
@@ -93,6 +93,7 @@ export function toSimConfig(options: NewGameOptions): SimConfig {
   config.startingShelter = false
   config.social.sharing.enabled = true
   config.animals.enabled = true
+  config.wrap = true
   return config
 }
 

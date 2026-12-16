@@ -55,9 +55,10 @@ const WOOD_KEYS = new Set([
 /**
  * Traits added by D-064 are neutral for these humans, and food sharing (D-069) is off by
  * default, so their keys are left out and the hashes were not retaken. Animals (T-031c) are off
- * by default too: only their config key is left out.
+ * by default too: only their config key is left out. So is the joined map (D-074): `wrap` is
+ * false in the config and on the map, and the hashes were NOT retaken for it.
  */
-const TRAIT_KEYS = new Set(['courage', 'generosity', 'patience', 'sharing', 'animals'])
+const TRAIT_KEYS = new Set(['courage', 'generosity', 'patience', 'sharing', 'animals', 'wrap'])
 
 function isTree(value: unknown): boolean {
   return typeof value === 'object' && value !== null && (value as { kind?: unknown }).kind === 'tree'

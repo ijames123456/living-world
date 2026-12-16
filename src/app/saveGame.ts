@@ -14,7 +14,7 @@ export const LEGACY_SAVE_KEY = 'living-world:save:v1'
  * removed or renamed). Older saves are then dropped instead of crashing the page, unless
  * `OLDEST_UPGRADABLE_SCHEMA` covers them and `restoreWorld` upgrades them.
  */
-export const SAVE_SCHEMA = 11
+export const SAVE_SCHEMA = 12
 
 /**
  * Schemas 1 to 10 are upgraded, not dropped: 1 has no `Memory.heard` (V2, D-053); 2 may hold a
@@ -29,7 +29,9 @@ export const SAVE_SCHEMA = 11
  * (T-031c) adds animals in the same way: off by default, and `world.animals` stays absent. Schema 10
  * (T-031d) adds hunting: the config defaults are all an older save needs. Schema 11 (D-073)
  * replaces the wood trees with choppable `tree` tiles: see `upgradeToChoppableTrees`. Older
- * code drops a schema 11 save (one-way).
+ * code drops a schema 11 save (one-way). Schema 12 (D-074) adds `config.wrap` and `map.wrap`:
+ * an older save gets the config default (false), and the map always takes the config's value,
+ * so an older world keeps its hard edges. Older code drops a schema 12 save (one-way).
  */
 const OLDEST_UPGRADABLE_SCHEMA = 1
 
@@ -179,6 +181,8 @@ export function restoreWorld(record: unknown): WorldState | null {
     if (file.schema < WOOD_SCHEMA) upgradeToWood(world)
     if (file.schema < EXTRA_TRAITS_SCHEMA) upgradeToExtraTraits(world)
     if (file.schema < CHOPPABLE_TREES_SCHEMA) upgradeToChoppableTrees(world)
+    // The map follows the config, the one place a New Game sets it (D-074).
+    world.map.wrap = world.config.wrap
     return runsCleanly(world) ? world : null
   } catch {
     return null

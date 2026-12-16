@@ -1,5 +1,5 @@
 import { compareStrings } from '../../shared/utils/compare'
-import { distance, type TilePos } from '../../shared/utils/grid'
+import { distance, type GridSize, type TilePos } from '../../shared/utils/grid'
 import type { Discovery, Tile } from '../engine/types'
 import type { Percepts } from '../perception/perceive'
 
@@ -120,11 +120,11 @@ export function shelterCentre({ pos, size }: Pick<Place, 'pos' | 'size'>): TileP
  * smaller id, or null if no shelter is known. The choice does not depend on the order in which
  * shelters were learned (T-030c). With one shelter known it is that shelter, as before.
  */
-export function homeShelter(memory: Memory, from: TilePos): Place | null {
+export function homeShelter(memory: Memory, size: GridSize, from: TilePos): Place | null {
   let best: { id: string; place: Place; d: number } | null = null
   for (const [id, place] of Object.entries(memory.places)) {
     if (place.kind !== 'shelter') continue
-    const d = distance(from, shelterCentre(place))
+    const d = distance(size, from, shelterCentre(place))
     if (!best || d < best.d || (d === best.d && compareStrings(id, best.id) < 0)) best = { id, place, d }
   }
   return best?.place ?? null
@@ -134,8 +134,8 @@ export function homeShelter(memory: Memory, from: TilePos): Place | null {
  * The area a human calls home: the home shelter, or the place it was born while it knows no
  * shelter (D-066). Null with neither.
  */
-export function homeArea(memory: Memory, from: TilePos): { pos: TilePos; size: number } | null {
-  const shelter = homeShelter(memory, from)
+export function homeArea(memory: Memory, grid: GridSize, from: TilePos): { pos: TilePos; size: number } | null {
+  const shelter = homeShelter(memory, grid, from)
   if (shelter) return { pos: shelter.pos, size: shelter.size ?? 1 }
   return memory.origin ? { pos: memory.origin, size: 1 } : null
 }

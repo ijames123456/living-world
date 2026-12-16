@@ -1,4 +1,4 @@
-import { toIndex, type TilePos } from '../../shared/utils/grid'
+import { axisDelta, distanceSquared, indexAt, toIndex, type GridSize, type TilePos } from '../../shared/utils/grid'
 import type { Activity, Animal, Human, ResourceNode, Structure, Tile, WorldState } from '../engine/types'
 import { listAnimals, listHumans, listResources, listStructures } from '../selectors'
 
@@ -43,12 +43,26 @@ export function listVisible(world: WorldState): Visible {
 type IsVisible = (pos: TilePos) => boolean
 
 function seeTiles(map: WorldState['map'], center: TilePos, radius: number, visible: IsVisible): Percepts['tiles'] {
+  if (map.wrap) return seeTilesWrapped(map, center, radius)
   const tiles: Percepts['tiles'] = []
   const { x: cx, y: cy } = center
   for (let y = Math.max(0, cy - radius); y <= Math.min(map.height - 1, cy + radius); y++) {
     for (let x = Math.max(0, cx - radius); x <= Math.min(map.width - 1, cx + radius); x++) {
       if (!visible({ x, y })) continue
       const index = toIndex(map, { x, y })
+      tiles.push({ index, tile: map.tiles[index]! })
+    }
+  }
+  return tiles
+}
+
+/** `seeTiles` where the view goes on across the joined edges (D-074), row by row from the top. */
+function seeTilesWrapped(map: WorldState['map'], center: TilePos, radius: number): Percepts['tiles'] {
+  const tiles: Percepts['tiles'] = []
+  for (let dy = -radius; dy <= radius; dy++) {
+    for (let dx = -radius; dx <= radius; dx++) {
+      if (dx * dx + dy * dy > radius * radius) continue
+      const index = indexAt(map, center.x + dx, center.y + dy)
       tiles.push({ index, tile: map.tiles[index]! })
     }
   }
@@ -68,14 +82,25 @@ function seeFood(resources: ResourceNode[], visible: IsVisible): Percepts['food'
   return food
 }
 
+/** The tile of the square at `pos` nearest to `center`, the short way round on a joined map. */
+function nearestTile(grid: GridSize, center: TilePos, pos: TilePos, size: number): TilePos {
+  const clamp = (offset: number) => Math.min(Math.max(offset, 0), size - 1)
+  return {
+    x: pos.x + clamp(axisDelta(pos.x, center.x, grid.width, grid.wrap)),
+    y: pos.y + clamp(axisDelta(pos.y, center.y, grid.height, grid.wrap)),
+  }
+}
+
 /** A shelter is in view when its tile nearest to the human is. */
-function seeShelters(structures: Structure[], center: TilePos, visible: IsVisible): Percepts['shelters'] {
+function seeShelters(
+  grid: GridSize,
+  structures: Structure[],
+  center: TilePos,
+  visible: IsVisible,
+): Percepts['shelters'] {
   const shelters: Percepts['shelters'] = []
   for (const { id, pos, size } of structures) {
-    const nearest = {
-      x: Math.min(Math.max(center.x, pos.x), pos.x + size - 1),
-      y: Math.min(Math.max(center.y, pos.y), pos.y + size - 1),
-    }
+    const nearest = nearestTile(grid, center, pos, size)
     if (visible(nearest)) shelters.push({ id, pos: { ...pos }, size })
   }
   return shelters
@@ -112,13 +137,14 @@ function seeAnimals(animals: Animal[], visible: IsVisible): NonNullable<Percepts
 /** Vision is a circle around the human. There is no line of sight in V1. */
 export function perceive(world: WorldState, human: Human, things: Visible = listVisible(world)): Percepts {
   const radius = world.config.visionRadius
-  const { x: cx, y: cy } = human.position
-  const visible: IsVisible = ({ x, y }) => (x - cx) ** 2 + (y - cy) ** 2 <= radius * radius
+  const { map } = world
+  const center = human.position
+  const visible: IsVisible = (pos) => distanceSquared(map, center, pos) <= radius * radius
 
   return {
-    tiles: seeTiles(world.map, human.position, radius, visible),
+    tiles: seeTiles(map, center, radius, visible),
     food: seeFood(things.resources, visible),
-    shelters: seeShelters(things.structures, human.position, visible),
+    shelters: seeShelters(map, things.structures, center, visible),
     humans: seeHumans(things.humans, human.id, visible, world.config.social.sharing),
     ...(things.animals ? { animals: seeAnimals(things.animals, visible) } : {}),
   }

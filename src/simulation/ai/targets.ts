@@ -1,6 +1,6 @@
 /** Turns remembered places into activities. Nothing here reads the world. */
 import { compareStrings } from '../../shared/utils/compare'
-import { toIndex, type TilePos } from '../../shared/utils/grid'
+import { distance, toIndex, toPos, type GridSize, type TilePos } from '../../shared/utils/grid'
 import type { Activity } from '../human/activity'
 import type { HeardFact, Place } from '../memory/memory'
 import type { DecisionInput } from './decide'
@@ -9,7 +9,12 @@ import { blockArea, buildSites } from '../world/structures'
 import { besideTile, chooseExplorePath, isFrontier, type Lure } from './explore'
 import { createSearchBuffers, findRoute, firstGoal, pathTo, searchMatching, type Search } from './search'
 
-const mapSize = ({ config }: DecisionInput) => ({ width: config.mapSize, height: config.mapSize })
+/** The map's size as the human knows it: memory is indexed like the map, edges joined or not (D-074). */
+export const mapSize = ({ config }: DecisionInput): GridSize => ({
+  width: config.mapSize,
+  height: config.mapSize,
+  wrap: config.wrap,
+})
 
 /**
  * While a decision runs, its routes over remembered grass share one complete search from
@@ -76,8 +81,8 @@ export function route(
   isGoal: (pos: TilePos) => boolean,
   within?: (pos: TilePos) => boolean,
 ): TilePos[] | null {
-  const { width } = mapSize(input)
-  const at = (index: number) => ({ x: index % width, y: Math.floor(index / width) })
+  const size = mapSize(input)
+  const at = (index: number) => toPos(size, index)
   return routeTo(
     input,
     (index) => isGoal(at(index)),
@@ -263,7 +268,7 @@ export function buildPlan(input: DecisionInput, anchors: readonly TilePos[]): Ac
     }).find(
       (pos) =>
         !failed.some((f) => f.x === pos.x && f.y === pos.y) &&
-        areaReached(size.width, search, { pos, size: config.shelterSize }),
+        areaReached(size, search, { pos, size: config.shelterSize }),
     )
   // A human that knows no shelter is anchored at its birthplace; with no site there that it
   // can use, it builds where it stands (D-066).
@@ -275,10 +280,10 @@ export function buildPlan(input: DecisionInput, anchors: readonly TilePos[]): Ac
 }
 
 /** Whether a complete search reached any tile of the square `area`. Same answer as a route to it. */
-function areaReached(width: number, { steps }: Search, { pos, size }: { pos: TilePos; size: number }): boolean {
+function areaReached(grid: GridSize, { steps }: Search, { pos, size }: { pos: TilePos; size: number }): boolean {
   for (let y = pos.y; y < pos.y + size; y++) {
     for (let x = pos.x; x < pos.x + size; x++) {
-      if (steps[y * width + x]! >= 0) return true
+      if (steps[toIndex(grid, { x, y })]! >= 0) return true
     }
   }
   return false
@@ -307,11 +312,11 @@ function bestHeard(input: DecisionInput, kind: HeardFact['kind']): Lure | null {
     if (fact.kind !== kind) continue
     const confidence = effectiveConfidence(fact, tick, knowledge)
     if (confidence <= knowledge.minConfidence) continue
-    const distance = Math.max(Math.abs(fact.pos.x - self.position.x), Math.abs(fact.pos.y - self.position.y))
+    const away = distance(mapSize(input), fact.pos, self.position)
     // Keys are sorted, so a tie keeps the smaller key.
-    if (!best || confidence > best.confidence || (confidence === best.confidence && distance < bestDistance)) {
+    if (!best || confidence > best.confidence || (confidence === best.confidence && away < bestDistance)) {
       best = { pos: fact.pos, confidence }
-      bestDistance = distance
+      bestDistance = away
     }
   }
   return best
