@@ -28,7 +28,7 @@ What each module does in V1. The design and the reasons are in `ARCHITECTURE.md`
 | `engine/systems/decision.ts` | Chooses a new activity for humans that need one. |
 | `engine/systems/action.ts` | Advances each activity one step: move, gather, chop wood (`treeToChop`, D-073), eat, drink, rest (shelter capacity), converse, build (D-062), share food (`social/sharing.ts`; decision in `ai/share.ts`, D-069). With `exclusiveSpots` it builds `WorkSpots` once per tick and lets them stop a walker before a held tile and move a newcomer off one (D-080). |
 | `world/workSpots.ts` | One human per work tile (D-080, T-042 P5), off unless `config.exclusiveSpots`. `holdsSpot`: a human working with an empty path (drink, gather, gather wood, eat, rest outside, socialize, converse, share food, hunt, build). `WorkSpots`, rebuilt every action phase and never saved: the earliest activity on a tile keeps it (ties to the smaller id); a walker's last step onto a held tile or a solid shelter's entry tile is not taken (it goes idle); a newcomer on a held or entry tile steps to the first free neighbour (`neighbors4` order), and a gatherer or builder pushed off stops. Deer and humans resting in a shelter are not counted. |
-| `world/bushes.ts` | Solid food bushes (D-081), off unless `config.solidBushes`: where a bush fits (8 grass tiles round it), clearing that ring at world generation, stamping the `bush` tile. |
+| `world/bushes.ts` | Solid food bushes (D-082), off unless `config.solidBushes`: where a bush fits (8 grass tiles round it), clearing that ring at world generation, stamping the `bush` tile. |
 | `engine/systems/answers.ts` | Holds a decline for one tick and writes it in the action phase (D-046). |
 | `engine/systems/resources.ts` | Regrows food (D-010). Felled trees do not regrow (D-073). |
 | `world/terrain.ts`, `structures.ts`, `validate.ts` | Terrain, lakes, shelter and groves; `worldAnchor` and `placeSpawnCluster` for worlds without a starting shelter (D-063, D-065); build sites (`buildSites`, `siteFits`, `blockArea`, D-062); reachability check and path carving. |
@@ -75,3 +75,4 @@ React panels: `HumanInspector`, `CreatorPanel` (tools, refusal reason, bush, nee
 | `store.ts` | `SimulationStore`: owns `WorldState`, clock, event buffer (200), selection, follow, speed, Creator tool mode and `issue`/`check`; React reads it through `useSyncExternalStore`. |
 | `SimulationClock.ts` | Real time to ticks; pause, 1× to 32×, burst cap, `alpha` for interpolation. |
 | `saveGame.ts` | Save and load of `WorldState` in `localStorage` (D-050). |
+| `tileCodec.ts` | Run-length encoding of `Memory.tiles` in saves and exports, schema 16 (T-043). |

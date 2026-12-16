@@ -74,7 +74,7 @@ function placeHumansAndReach(
   return { spawnPoints, reached }
 }
 
-/** Tiles no solid bush may take: the starting shelter and its ring, or the base tile (D-081). */
+/** Tiles no solid bush may take: the starting shelter and its ring, or the base tile (D-082). */
 function aroundBase(map: TileMap, config: SimConfig, base: TilePos): Set<number> {
   const blocked = new Set<number>()
   if (!hasStartingShelter(config)) return blocked.add(toIndex(map, base))

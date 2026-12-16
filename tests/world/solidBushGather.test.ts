@@ -1,4 +1,4 @@
-/** Reaching and gathering solid food bushes (D-081, T-043 P2). */
+/** Reaching and gathering solid food bushes (D-082, T-044 P2). */
 import { describe, expect, it } from 'vitest'
 import { normalizeOptions, toSimConfig } from '../../src/app/newGameOptions'
 import { createRng } from '../../src/shared/rng/rng'
@@ -24,7 +24,7 @@ function bushesOf(world: WorldState): FoodNode[] {
   return listResources(world).filter((r): r is FoodNode => r.kind === 'food')
 }
 
-describe('routes to a solid bush (D-081)', () => {
+describe('routes to a solid bush (D-082)', () => {
   const size: GridSize = { width: DEFAULT_CONFIG.mapSize, height: DEFAULT_CONFIG.mapSize }
 
   /** Remembered grass on rows 10 to 14, x 0 to 20 and the last two columns; the human stands at (5, 12). */
@@ -143,7 +143,7 @@ function gatherAt(human: Human, pos: TilePos, bush: FoodNode, startedTick = 0): 
   human.memory.places[bush.id] = { kind: 'food', pos: { ...bush.pos }, lastKnownAmount: bush.amount, lastSeenTick: 0 }
 }
 
-describe('gathering a solid bush (D-081)', () => {
+describe('gathering a solid bush (D-082)', () => {
   const ticksPerUnit = DEFAULT_CONFIG.actions.gatherTicksPerUnit
 
   it('works from each of the four sides', () => {
@@ -231,7 +231,7 @@ function gatherersOf(world: WorldState, bushId: string): Human[] {
   )
 }
 
-describe('waiting for a taken bush (D-081)', () => {
+describe('waiting for a taken bush (D-082)', () => {
   it('a hungry human beside a bush another gathers waits, then gathers it, and never starves', () => {
     const world = newGame(5, true, (sim) => {
       sim.humanCount = 2
@@ -313,7 +313,7 @@ function run(world: WorldState, ticks: number): RunStats {
   return stats
 }
 
-describe('a long New Game run with solid bushes (D-081)', () => {
+describe('a long New Game run with solid bushes (D-082)', () => {
   it.each([1, 2, 3])('seed %i: nobody on a bush, one gatherer per bush, humans gather and eat, nobody stuck', { timeout: 300_000 }, (seed) => {
     const stats = run(newGame(seed, true), 3000)
     expect(stats.gathered).toBeGreaterThan(10)

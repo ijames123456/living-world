@@ -30,7 +30,7 @@ function expectBushesApart(world: WorldState): void {
   }
 }
 
-describe('solidBushes flag (D-081)', () => {
+describe('solidBushes flag (D-082)', () => {
   it('is off by default and rejects a value that is not a boolean', () => {
     expect(DEFAULT_CONFIG.solidBushes).toBeUndefined()
     expect(createWorld({ seed: 3 }).map.tiles).not.toContain('bush')
@@ -76,7 +76,7 @@ function tileAnswering(world: WorldState, error: string | null): TilePos {
   throw new Error(`No tile answers ${error}`)
 }
 
-describe('place_food with solid bushes (D-081)', () => {
+describe('place_food with solid bushes (D-082)', () => {
   it('stamps a bush tile', () => {
     const world = solidWorld(2)
     const pos = tileAnswering(world, null)
@@ -100,7 +100,7 @@ describe('place_food with solid bushes (D-081)', () => {
   })
 })
 
-describe('solid bushes in saves (D-081)', () => {
+describe('solid bushes in saves (D-082)', () => {
   it('keeps the flag and the bush tiles', () => {
     const world = solidWorld(4)
     const loaded = restoreWorld({ schema: SAVE_SCHEMA, world: structuredClone(world) })!

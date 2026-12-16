@@ -150,7 +150,7 @@ function workGather(world: WorldState, human: Human, events: SimEvent[]): void {
   const { activity, inventory } = human
   const { actions } = world.config
   const bush = world.resources[activity.targetId!]!
-  // A solid bush (D-081) is gathered from a tile directly beside it; from anywhere else the
+  // A solid bush (D-082) is gathered from a tile directly beside it; from anywhere else the
   // human stops with no event and decides again.
   if (hasSolidBushes(world.config) && manhattan(world.map, human.position, bush.pos) !== 1) {
     human.activity = idle(world.tick)

@@ -4,7 +4,7 @@
  *
  * Only working tiles are exclusive: walkers pass through others freely. Deer are not counted, and
  * neither is a human resting in a shelter, whom the shelter's capacity handles. A solid shelter's
- * entry tile is never held, so the door always stays free. A solid bush (D-081) is gathered from
+ * entry tile is never held, so the door always stays free. A solid bush (D-082) is gathered from
  * beside it, so it is held as well: one gatherer per bush, whichever side it stands on.
  */
 import { manhattan, neighbors4, toIndex, type TilePos } from '../../shared/utils/grid'
@@ -65,7 +65,7 @@ export function entryTiles(world: WorldState): Set<number> {
 export class WorkSpots {
   private readonly holders = new Map<number, Human>()
   private readonly entries: ReadonlySet<number>
-  /** Solid bushes only (D-081): who gathers which bush, by bush id. */
+  /** Solid bushes only (D-082): who gathers which bush, by bush id. */
   private readonly bushes = new Map<string, Human>()
   private readonly solidBushes: boolean
 
@@ -119,7 +119,7 @@ export class WorkSpots {
   }
 
   /**
-   * One gatherer per solid bush (D-081): a human gathering a bush that another gathers from
+   * One gatherer per solid bush (D-082): a human gathering a bush that another gathers from
    * another side stops where it stands, with no event, and decides again. Returns whether it may
    * work now.
    */
@@ -196,7 +196,7 @@ export class WorkSpots {
   }
 }
 
-/** The bush a working human gathers while bushes are `solid` (D-081), or null. */
+/** The bush a working human gathers while bushes are `solid` (D-082), or null. */
 function gatheredBush(human: Human, solid: boolean): string | null {
   const { kind, targetId } = human.activity
   return solid && kind === 'gather' && holdsSpot(human) ? targetId : null

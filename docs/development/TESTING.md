@@ -11,6 +11,8 @@ Vitest, Node environment. 49 files, 548 tests (2026-12-16); `replay` and `comman
 | `npm test` | all tests (`vitest run`) |
 | `npm run build` | typecheck, then the Vite build |
 
+CI (`.github/workflows/ci.yml`) runs `npm test` in three shards (`--shard=1/3` to `3/3`), because one runner took over 13 minutes. The `test` job passes only when all three do.
+
 Before a milestone: all four, then a browser check (`npm run dev`, speed 32×, select a human, drag the map, Save and New world). While `npm run dev` runs, each world writes `.logs/worlds/<worldId>.jsonl` (D-058): events, a daily summary, and a header with the knowledge config. The agent can read these instead of simulating. Logs unchanged for 24 h are deleted.
 
 ## Test files

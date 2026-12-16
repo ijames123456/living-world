@@ -71,7 +71,7 @@ describe('activity animations', () => {
     expect([at(0), at(animation.frameMs), at(2 * animation.frameMs)]).toEqual(['talk', 'talkQuiet', 'talk'])
   })
 
-  it('faces a bush gathered from beside, and keeps its way on the bush itself (D-081)', () => {
+  it('faces a bush gathered from beside, and keeps its way on the bush itself (D-082)', () => {
     const world = createWorld({ seed: 1 })
     const [human] = Object.values(world.humans)
     const bush = Object.values(world.resources).find((r) => r.kind === 'food')!

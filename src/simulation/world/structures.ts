@@ -254,7 +254,7 @@ export function shoreOf(map: TileMap, lake: Lake): TilePos[] {
 /**
  * Clears food groves and returns the bush positions of each. The first
  * `nearCount` lie within reach of the shelter (or the map centre without one, T-030c); the
- * others are spread over the map. With `keepClear` (solid bushes, D-081) a bush goes only where
+ * others are spread over the map. With `keepClear` (solid bushes, D-082) a bush goes only where
  * `bushCanClear`, never beside another bush and never on a tile in `keepClear`, and the trees
  * and rock round it are cleared; a grove may then hold fewer bushes than were drawn for it.
  */
@@ -316,7 +316,7 @@ export function placeGroves(
 }
 
 /**
- * Draws up to `wanted` solid bushes from `free` into `bushes` (D-081). Each closes its own tile
+ * Draws up to `wanted` solid bushes from `free` into `bushes` (D-082). Each closes its own tile
  * and the eight round it in `closed`, for this grove and the later ones.
  */
 function pickApart(

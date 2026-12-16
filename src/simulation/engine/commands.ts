@@ -39,7 +39,7 @@ function isWholeUpTo(value: number, max: number): boolean {
   return Number.isInteger(value) && value >= 0 && value <= max
 }
 
-/** Why a solid bush (D-081) may not be put on `pos`, or null. */
+/** Why a solid bush (D-082) may not be put on `pos`, or null. */
 function solidBushError(world: WorldState, pos: TilePos): CommandError | null {
   if (!bushFits(world.map, world.map.tiles, pos)) return 'bush_crowded'
   const here = (other: TilePos) => other.x === pos.x && other.y === pos.y
@@ -51,7 +51,7 @@ function solidBushError(world: WorldState, pos: TilePos): CommandError | null {
 const placeFood: Handler<Of<'place_food'>> = {
   validate(world, { pos, amount }) {
     const taken = listResources(world).some((r) => r.pos.x === pos.x && r.pos.y === pos.y)
-    // Before the tile check: a solid bush (D-081) is not grass, and 'occupied' says why.
+    // Before the tile check: a solid bush (D-082) is not grass, and 'occupied' says why.
     if (taken && world.map.tiles[toIndex(world.map, pos)] === 'bush') return 'occupied'
     const error = positionError(world, pos)
     if (error) return error

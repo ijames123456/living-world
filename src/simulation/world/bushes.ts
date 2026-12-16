@@ -1,4 +1,4 @@
-/** Where a solid food bush may stand (D-081). */
+/** Where a solid food bush may stand (D-082). */
 import { toIndex, type GridSize, type TilePos } from '../../shared/utils/grid'
 import type { Tile, TileMap } from '../engine/types'
 import { ringOf } from './shelters'

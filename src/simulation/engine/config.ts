@@ -69,7 +69,7 @@ export interface SimConfig {
    */
   solidShelters?: boolean
   /**
-   * Food bushes are solid (D-081): a bush tile is `bush`, nobody walks over it, and a bush needs
+   * Food bushes are solid (D-082): a bush tile is `bush`, nobody walks over it, and a bush needs
    * grass on all eight tiles round it, so it never cuts a path. Absent means false, as in
    * `DEFAULT_CONFIG` and older saves.
    */
@@ -366,7 +366,7 @@ export function hasSolidShelters(config: SimConfig): boolean {
   return config.solidShelters === true
 }
 
-/** True only when the config turns solid food bushes on (D-081). */
+/** True only when the config turns solid food bushes on (D-082). */
 export function hasSolidBushes(config: SimConfig): boolean {
   return config.solidBushes === true
 }

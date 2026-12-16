@@ -211,7 +211,7 @@ export function believedToHaveFood(place: Place, { tick, config }: DecisionInput
 
 /**
  * The nearest reachable bush believed to have food: a route onto it, or with solid bushes
- * (D-081) to a tile beside it.
+ * (D-082) to a tile beside it.
  */
 export function bushRoute(input: DecisionInput): { path: TilePos[]; id: string } | null {
   const size = mapSize(input)
@@ -226,7 +226,7 @@ export function bushRoute(input: DecisionInput): { path: TilePos[]; id: string }
 }
 
 /**
- * Solid bushes (D-081): a route to the nearest tile directly beside a bush in `bushes` (tile index
+ * Solid bushes (D-082): a route to the nearest tile directly beside a bush in `bushes` (tile index
  * to place id), never onto a bush. One gatherer per bush (D-080): a bush that a human in view is
  * gathering is a goal only when no free one can be reached, so a hungry human still walks to it
  * and waits beside it until it is free.

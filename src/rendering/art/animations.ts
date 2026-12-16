@@ -86,7 +86,7 @@ function besideTile(world: WorldState, from: TilePos, tile: Tile): TilePos | nul
   return neighbors4(world.map, from).find((p) => getTile(world.map, p.x, p.y) === tile) ?? null
 }
 
-/** The bush gathered from beside (D-081); null on the bush itself, as before solid bushes. */
+/** The bush gathered from beside (D-082); null on the bush itself, as before solid bushes. */
 function besideBush(world: WorldState, { activity, position }: Human): TilePos | null {
   const bush = world.resources[activity.targetId ?? '']
   return bush && manhattan(world.map, position, bush.pos) === 1 ? bush.pos : null

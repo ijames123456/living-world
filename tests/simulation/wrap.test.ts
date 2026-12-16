@@ -168,7 +168,7 @@ describe('terrain on a joined map (D-075)', () => {
       expect(map.wrap).toBe(true)
       const reached = reachableFrom(map, world.spawnPoints[0]!)
       for (const resource of Object.values(world.resources)) {
-        // A food bush is solid (D-081): it is gathered from a tile beside it.
+        // A food bush is solid (D-082): it is gathered from a tile beside it.
         if (resource.kind === 'food') expect(neighbors4(map, resource.pos).some((pos) => reached[toIndex(map, pos)])).toBe(true)
         else expect(resource.accessTiles.length).toBeGreaterThan(0)
       }
