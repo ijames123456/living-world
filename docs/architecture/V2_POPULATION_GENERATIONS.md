@@ -27,7 +27,7 @@ Replaces the stub of T-035. The owner's requirements and the approved plan (chat
 | R4 | The dead leave `world.humans`. A compact life record (parents, birth, death, cause) is kept. |
 | R5 | Wolves attack only humans resting outdoors and cannot enter shelters. |
 | R6 | The Creator can add and remove humans (deferred to `v2.2` by D-078, its Q2). The Inspector shows sex, age and HP. |
-| R7 | `v2.2` is New Game only. With the feature off (default config, `?seed=` worlds, old saves) there is no extra random draw and every golden hash is unchanged. |
+| R7 | `v2.2` is New Game only. With the feature off (default config, old saves; a `?seed=` world is a New Game world, so it has the feature on) there is no extra random draw and every golden hash is unchanged. |
 | R8 | Old saves load and are upgraded (next free schema, section 8). |
 | R9 | No reference to a dead human may crash the simulation, the store or the UI (section 6). |
 | R10 | The knowledge boundary holds: decisions read only `DecisionInput` [verified: `ai/decide.ts:15-29`]. A child inherits traits, never knowledge. |
