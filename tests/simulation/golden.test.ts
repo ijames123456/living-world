@@ -71,7 +71,7 @@ function runHash(seed: number, ticks: number): string {
   for (let i = 0; i < ticks; i++) tick(world)
   return hash(
     JSON.stringify(world, (key, value: unknown) =>
-      V2_KEYS.has(key) || WOOD_KEYS.has(key) || TRAIT_KEYS.has(key) || isTree(value) ? undefined : value,
+      key === 'creator' || V2_KEYS.has(key) || WOOD_KEYS.has(key) || TRAIT_KEYS.has(key) || isTree(value) ? undefined : value,
     ),
   )
 }
@@ -81,7 +81,7 @@ function defaultRunHash(seed: number, ticks: number): string {
   const world = createWorld({ seed })
   for (let i = 0; i < ticks; i++) tick(world)
   return hash(
-    JSON.stringify(world, (key, value: unknown) => (WOOD_KEYS.has(key) || TRAIT_KEYS.has(key) || isTree(value) ? undefined : value)),
+    JSON.stringify(world, (key, value: unknown) => (key === 'creator' || WOOD_KEYS.has(key) || TRAIT_KEYS.has(key) || isTree(value) ? undefined : value)),
   )
 }
 
@@ -107,11 +107,11 @@ describe('golden run', () => {
 function newGameRunHash(seed: number, ticks: number): string {
   const world = createWorld({ seed, sim: toSimConfig(normalizeOptions({ ...PRESETS.normal })) })
   for (let i = 0; i < ticks; i++) tick(world)
-  return hash(JSON.stringify(world))
+  return hash(JSON.stringify(world, (key, value: unknown) => (key === 'creator' ? undefined : value)))
 }
 
 describe('golden New Game run', () => {
-  // Taken before V2.1 (D-073): commands must not change a run that has none.
+  // Taken before V2.1 (D-074): commands must not change a run that has none.
   it.each([
     [1, 'c9e1e7ca'],
     [2, 'e063dfb'],

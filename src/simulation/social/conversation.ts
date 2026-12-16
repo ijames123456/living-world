@@ -184,6 +184,20 @@ export function advanceConversation(world: WorldState, human: Human, events: Sim
   }
 }
 
+/**
+ * Ends the conversation `human` is in, as interrupted (`move_human`, D-074). Does nothing
+ * when the two are not conversing with each other.
+ */
+export function interruptConversation(world: WorldState, human: Human, events: SimEvent[]): void {
+  const { kind, targetId, seeking } = human.activity
+  if (kind !== 'converse') return
+  const partner = world.humans[targetId!]
+  if (!partner || !aimedAt(partner, 'converse', human.id)) return
+  const [initiator, other] = seeking ? [human, partner] : [partner, human]
+  const length = plannedLength(initiator, world.config.social)
+  endConversation(world, initiator, other, initiator.activity.workTicks, length, false, events)
+}
+
 /** Applies the outcome to both memories, emits `human.conversed` and frees both humans. */
 function endConversation(
   world: WorldState,
