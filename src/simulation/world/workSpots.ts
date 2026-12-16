@@ -4,10 +4,11 @@
  *
  * Only working tiles are exclusive: walkers pass through others freely. Deer are not counted, and
  * neither is a human resting in a shelter, whom the shelter's capacity handles. A solid shelter's
- * entry tile is never held, so the door always stays free.
+ * entry tile is never held, so the door always stays free. A solid bush (D-081) is gathered from
+ * beside it, so it is held as well: one gatherer per bush, whichever side it stands on.
  */
 import { manhattan, neighbors4, toIndex, type TilePos } from '../../shared/utils/grid'
-import { hasExclusiveSpots, hasSolidShelters } from '../engine/config'
+import { hasExclusiveSpots, hasSolidBushes, hasSolidShelters } from '../engine/config'
 import type { Human, WorldState } from '../engine/types'
 import { idle, type Activity } from '../human/activity'
 import { listHumans, listStructures } from '../selectors'
@@ -64,6 +65,9 @@ export function entryTiles(world: WorldState): Set<number> {
 export class WorkSpots {
   private readonly holders = new Map<number, Human>()
   private readonly entries: ReadonlySet<number>
+  /** Solid bushes only (D-081): who gathers which bush, by bush id. */
+  private readonly bushes = new Map<string, Human>()
+  private readonly solidBushes: boolean
 
   /**
    * Of humans holding the same tile, the one whose activity started first keeps it; ties go to
@@ -71,13 +75,23 @@ export class WorkSpots {
    */
   constructor(private readonly world: WorldState) {
     this.entries = entryTiles(world)
+    this.solidBushes = hasSolidBushes(world.config)
     for (const human of listHumans(world)) {
       if (!holdsSpot(human)) continue
+      this.holdBush(human)
       const index = this.indexOf(human.position)
       if (this.entries.has(index)) continue
       const held = this.holders.get(index)
       if (!held || human.activity.startedTick < held.activity.startedTick) this.holders.set(index, human)
     }
+  }
+
+  /** Records a gatherer of a solid bush; of two, the one whose activity started first keeps it. */
+  private holdBush(human: Human): void {
+    const id = gatheredBush(human, this.solidBushes)
+    if (id === null) return
+    const held = this.bushes.get(id)
+    if (!held || human.activity.startedTick < held.activity.startedTick) this.bushes.set(id, human)
   }
 
   /** Whether a walker must not take `next` as its last step: someone works there, or it is a door. */
@@ -101,7 +115,24 @@ export class WorkSpots {
    * tile-bound job or had nowhere to step. Humans that hold nothing go on as before.
    */
   settle(human: Human): boolean {
-    return !holdsSpot(human) || this.claim(human)
+    return !holdsSpot(human) || (this.claim(human) && this.claimBush(human))
+  }
+
+  /**
+   * One gatherer per solid bush (D-081): a human gathering a bush that another gathers from
+   * another side stops where it stands, with no event, and decides again. Returns whether it may
+   * work now.
+   */
+  private claimBush(human: Human): boolean {
+    const id = gatheredBush(human, this.solidBushes)
+    if (id === null) return true
+    const holder = this.bushes.get(id)
+    if (holder === undefined || holder === human || gatheredBush(holder, true) !== id) {
+      this.bushes.set(id, human)
+      return true
+    }
+    human.activity = idle(this.world.tick)
+    return false
   }
 
   /**
@@ -163,6 +194,12 @@ export class WorkSpots {
   private indexOf(pos: TilePos): number {
     return toIndex(this.world.map, pos)
   }
+}
+
+/** The bush a working human gathers while bushes are `solid` (D-081), or null. */
+function gatheredBush(human: Human, solid: boolean): string | null {
+  const { kind, targetId } = human.activity
+  return solid && kind === 'gather' && holdsSpot(human) ? targetId : null
 }
 
 /** The work tiles for this action phase, or undefined while `exclusiveSpots` is off. */

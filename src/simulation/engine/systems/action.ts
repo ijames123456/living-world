@@ -1,4 +1,4 @@
-import { distance, neighbors4, toIndex, type TilePos } from '../../../shared/utils/grid'
+import { distance, manhattan, neighbors4, toIndex, type TilePos } from '../../../shared/utils/grid'
 import { idle } from '../../human/activity'
 import { move } from '../../human/movement'
 import { remember, rememberBuildFailure, rememberShelterTiles } from '../../memory/memory'
@@ -150,6 +150,12 @@ function workGather(world: WorldState, human: Human, events: SimEvent[]): void {
   const { activity, inventory } = human
   const { actions } = world.config
   const bush = world.resources[activity.targetId!]!
+  // A solid bush (D-081) is gathered from a tile directly beside it; from anywhere else the
+  // human stops with no event and decides again.
+  if (hasSolidBushes(world.config) && manhattan(world.map, human.position, bush.pos) !== 1) {
+    human.activity = idle(world.tick)
+    return
+  }
   if (bush.kind !== 'food' || bush.amount === 0) {
     giveUp(world, human, events)
     return

@@ -1,11 +1,11 @@
 /** Turns remembered places into activities. Nothing here reads the world. */
 import { compareStrings } from '../../shared/utils/compare'
-import { distance, toIndex, toPos, type GridSize, type TilePos } from '../../shared/utils/grid'
+import { distance, neighbors4, toIndex, toPos, type GridSize, type TilePos } from '../../shared/utils/grid'
 import type { Activity } from '../human/activity'
 import type { HeardFact, Place } from '../memory/memory'
 import type { DecisionInput } from './decide'
 import { effectiveConfidence } from '../memory/heard'
-import { hasExclusiveSpots, hasSolidShelters } from '../engine/config'
+import { hasExclusiveSpots, hasSolidBushes, hasSolidShelters } from '../engine/config'
 import { entryOf, ringFits } from '../world/shelters'
 import { blockArea, buildSites } from '../world/structures'
 import { besideTile, chooseExplorePath, isFrontier, type Lure } from './explore'
@@ -209,7 +209,10 @@ export function believedToHaveFood(place: Place, { tick, config }: DecisionInput
   return place.lastKnownAmount! > 0 || tick - place.lastSeenTick >= config.ai.emptyBushRecheckTicks
 }
 
-/** The nearest reachable bush believed to have food. */
+/**
+ * The nearest reachable bush believed to have food: a route onto it, or with solid bushes
+ * (D-081) to a tile beside it.
+ */
 export function bushRoute(input: DecisionInput): { path: TilePos[]; id: string } | null {
   const size = mapSize(input)
   const bushes = new Map<number, string>()
@@ -217,8 +220,61 @@ export function bushRoute(input: DecisionInput): { path: TilePos[]; id: string }
     if (believedToHaveFood(place, input)) bushes.set(toIndex(size, place.pos), id)
   }
   if (bushes.size === 0) return null
+  if (hasSolidBushes(input.config)) return besideBushRoute(input, bushes)
   const path = routeAvoiding(input, (index) => bushes.has(index))
   return path && { path, id: bushes.get(toIndex(size, path.at(-1)!))! }
+}
+
+/**
+ * Solid bushes (D-081): a route to the nearest tile directly beside a bush in `bushes` (tile index
+ * to place id), never onto a bush. One gatherer per bush (D-080): a bush that a human in view is
+ * gathering is a goal only when no free one can be reached, so a hungry human still walks to it
+ * and waits beside it until it is free.
+ */
+function besideBushRoute(
+  input: DecisionInput,
+  bushes: ReadonlyMap<number, string>,
+): { path: TilePos[]; id: string } | null {
+  const taken = takenBushes(input)
+  const free = besideBushes(input, bushes, (id) => !taken.has(id))
+  const path = routeAvoiding(input, (index) => free.has(index))
+  if (path || taken.size === 0) return path && { path, id: free.get(toIndex(mapSize(input), path.at(-1)!))! }
+  const any = besideBushes(input, bushes, () => true)
+  const wait = routeAvoiding(input, (index) => any.has(index))
+  return wait && { path: wait, id: any.get(toIndex(mapSize(input), wait.at(-1)!))! }
+}
+
+/**
+ * Tiles beside a bush in `bushes` whose id passes `keep`, mapped to that bush. A tile beside two
+ * bushes goes to the smaller id. A tile remembered as a bush's own tile is never a goal, even
+ * when memory there still shows grass.
+ */
+function besideBushes(
+  input: DecisionInput,
+  bushes: ReadonlyMap<number, string>,
+  keep: (id: string) => boolean,
+): Map<number, string> {
+  const size = mapSize(input)
+  const beside = new Map<number, string>()
+  for (const [index, id] of bushes) {
+    if (!keep(id)) continue
+    for (const next of neighbors4(size, toPos(size, index))) {
+      const at = toIndex(size, next)
+      const known = beside.get(at)
+      if (!bushes.has(at) && (known === undefined || compareStrings(id, known) < 0)) beside.set(at, id)
+    }
+  }
+  return beside
+}
+
+/** Ids of bushes that a human in view is gathering now (`SeenHuman.busy`); empty unless `exclusiveSpots`. */
+function takenBushes({ config, percepts }: DecisionInput): Set<string> {
+  const taken = new Set<string>()
+  if (!hasExclusiveSpots(config)) return taken
+  for (const seen of percepts.humans) {
+    if (seen.busy && seen.activity === 'gather' && seen.targetId !== null) taken.add(seen.targetId)
+  }
+  return taken
 }
 
 /**
