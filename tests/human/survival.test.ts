@@ -164,7 +164,7 @@ describe('long run', () => {
           if (status.critical.includes('energy')) count.energy++
           const total = stats.get(identity.archetype) ?? { away: 0, food: 0 }
           stats.set(identity.archetype, total)
-          total.away += distance(position, centre)
+          total.away += distance(world.map, position, centre)
           total.food += inventory.food
           const inRange = Object.values(needs).every((v) => v >= 0 && v <= 100)
           if (!inRange || needs.hunger === 0 || needs.thirst === 0) {

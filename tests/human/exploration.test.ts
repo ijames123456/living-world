@@ -34,7 +34,7 @@ function canDiscover({ map, config }: WorldState, human: Human): boolean {
   const steps = stepsFrom(map, human.position, (p) => human.memory.tiles[toIndex(map, p)] === 'grass')
   return steps.some((walked, i) => {
     const pos = { x: i % map.width, y: Math.floor(i / map.width) }
-    return walked >= 0 && distance(pos, home) <= range && isFrontier(map, human.memory, pos)
+    return walked >= 0 && distance(map, pos, home) <= range && isFrontier(map, human.memory, pos)
   })
 }
 

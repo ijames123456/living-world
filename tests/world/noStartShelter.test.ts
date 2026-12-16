@@ -9,6 +9,9 @@ import { listHumans, listResources } from '../../src/simulation/selectors'
 import { worldAnchor } from '../../src/simulation/world/structures'
 import { reachableFrom } from '../../src/simulation/world/validate'
 
+/** A map with hard edges, large enough for every position used here. */
+const PLAIN = { width: 256, height: 256 }
+
 /** A world with no starting shelter (T-030c, D-063). */
 function noShelterWorld(seed: number, change: (sim: SimConfig) => void = () => {}): WorldState {
   const sim = structuredClone(DEFAULT_CONFIG)
@@ -80,10 +83,10 @@ describe('startingShelter (T-030c)', () => {
   })
 
   it('puts the group at a random place, not around the centre', () => {
-    const anchor = worldAnchor({ width: 256, height: 256 })
+    const anchor = worldAnchor(PLAIN)
     let far = 0
     for (let seed = 0; seed < 20; seed++) {
-      for (const spawn of noShelterWorld(seed).spawnPoints) if (distance(spawn, anchor) > 40) far++
+      for (const spawn of noShelterWorld(seed).spawnPoints) if (distance(PLAIN, spawn, anchor) > 40) far++
     }
     // Uniform over 256 x 256, about 85% of spawns lie more than 40 tiles from the centre.
     expect(far).toBeGreaterThan(30)
@@ -97,8 +100,8 @@ describe('startingShelter (T-030c)', () => {
       const resources = listResources(world)
       const water = resources.filter((r) => r.kind === 'water')
       const food = resources.filter((r) => r.kind === 'food')
-      expect(distance(water[0]!.pos, anchor)).toBeLessThanOrEqual(config.lake.maxShelterDistance + 1)
-      const nearFood = food.filter((f) => distance(f.pos, anchor) <= config.groves.maxNearDistance + config.groves.radius + 1)
+      expect(distance(world.map, water[0]!.pos, anchor)).toBeLessThanOrEqual(config.lake.maxShelterDistance + 1)
+      const nearFood = food.filter((f) => distance(world.map, f.pos, anchor) <= config.groves.maxNearDistance + config.groves.radius + 1)
       expect(nearFood.length).toBeGreaterThanOrEqual(config.groves.nearCount * config.groves.minBushes)
     }
   })
@@ -134,10 +137,10 @@ describe('startingShelter (T-030c)', () => {
 
   it('counts the birthplace as home until a shelter is known (D-066)', () => {
     const memory = createMemory(1)
-    expect(homeArea(memory, { x: 0, y: 0 })).toBeNull()
+    expect(homeArea(memory, PLAIN, { x: 0, y: 0 })).toBeNull()
     memory.origin = { x: 4, y: 5 }
-    expect(homeArea(memory, { x: 0, y: 0 })).toEqual({ pos: { x: 4, y: 5 }, size: 1 })
+    expect(homeArea(memory, PLAIN, { x: 0, y: 0 })).toEqual({ pos: { x: 4, y: 5 }, size: 1 })
     memory.places['shelter-1'] = { kind: 'shelter', pos: { x: 90, y: 90 }, size: 3, lastSeenTick: 0 }
-    expect(homeArea(memory, { x: 0, y: 0 })).toEqual({ pos: { x: 90, y: 90 }, size: 3 })
+    expect(homeArea(memory, PLAIN, { x: 0, y: 0 })).toEqual({ pos: { x: 90, y: 90 }, size: 3 })
   })
 })

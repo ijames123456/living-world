@@ -23,6 +23,9 @@ export const EVENT_LOG_CAPACITY = 200
 /** How long one frame may spend on simulation ticks, leaving the rest for React and Phaser. */
 export const FRAME_BUDGET_MS = 12
 
+/** While the clock runs, React gets at most one snapshot per this many milliseconds (D-076). */
+export const PUBLISH_INTERVAL_MS = 100
+
 /** A simulation event with the store's sequence number, for React keys. */
 export type LoggedEvent = SimEvent & { id: number }
 
@@ -66,6 +69,9 @@ export class SimulationStore {
   private readonly now: () => number
   private readonly sinks = new Set<(events: readonly SimEvent[]) => void>()
   private snapshot: Snapshot
+  private publishedAt = -Infinity
+  /** True when the world moved on since the last snapshot. */
+  private stale = false
 
   constructor(
     world: WorldState,
@@ -86,9 +92,10 @@ export class SimulationStore {
       const elapsed = last === null ? 0 : now - last
       const ticks = this.clock.advance(elapsed)
       last = now
-      const ran = this.runTicks(ticks, FRAME_BUDGET_MS)
-      // A frame with no tick does not publish, so publish here when the ratio changed.
-      if (!this.clock.paused && this.runRatio.record(ticks, ran, elapsed) && ran === 0) this.publish()
+      const ran = this.runTicks(ticks, FRAME_BUDGET_MS, PUBLISH_INTERVAL_MS)
+      if (!this.clock.paused && this.runRatio.record(ticks, ran, elapsed)) this.stale = true
+      // Also sends what an earlier frame held back, when no later tick does.
+      if (this.stale) this.publishIfDue(PUBLISH_INTERVAL_MS)
       frame = requestAnimationFrame(loop)
     }
     frame = requestAnimationFrame(loop)
@@ -96,12 +103,13 @@ export class SimulationStore {
   }
 
   /**
-   * Advances the world, buffers its events and publishes once. Returns how many
-   * ticks ran. With a budget it stops once that many milliseconds are spent and
+   * Advances the world, buffers its events and publishes once, unless the last
+   * snapshot is younger than `publishEveryMs`. Returns how many ticks ran.
+   * With a budget it stops once that many milliseconds are spent and
    * drops the rest, so a slow world runs slower instead of freezing the UI. At
    * least one tick always runs, so the world keeps moving.
    */
-  runTicks(count: number, budgetMs: number = Infinity): number {
+  runTicks(count: number, budgetMs: number = Infinity, publishEveryMs: number = 0): number {
     const limited = budgetMs !== Infinity
     const deadline = limited ? this.now() + budgetMs : Infinity
     let ran = 0
@@ -117,7 +125,8 @@ export class SimulationStore {
     if (ran === 0) return 0
     this.events.splice(0, this.events.length - this.eventCapacity)
     for (const sink of this.sinks) sink(batch)
-    this.publish()
+    this.stale = true
+    this.publishIfDue(publishEveryMs)
     return ran
   }
 
@@ -200,7 +209,13 @@ export class SimulationStore {
     }
   }
 
+  private publishIfDue(everyMs: number): void {
+    if (everyMs === 0 || this.now() - this.publishedAt >= everyMs) this.publish()
+  }
+
   private publish(): void {
+    this.stale = false
+    this.publishedAt = this.now()
     this.snapshot = this.takeSnapshot()
     for (const listener of this.listeners) listener()
   }

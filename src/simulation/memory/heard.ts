@@ -1,6 +1,5 @@
-import type { GridSize, TilePos } from '../../shared/utils/grid'
 import { compareStrings } from '../../shared/utils/compare'
-import { toIndex } from '../../shared/utils/grid'
+import { besideValue, indexAt, toIndex, type GridSize, type TilePos } from '../../shared/utils/grid'
 import type { KnowledgeConfig } from '../engine/config'
 import type { Discovery } from '../engine/types'
 import type { HeardFact, Memory } from './memory'
@@ -32,15 +31,9 @@ export function confidenceFor(
   return Math.min(0.95, Math.max(0.05, baseConfidence + trustPerAffinity * affinity))
 }
 
+/** Whether remembered water lies directly beside `pos`: it is a drinking spot (D-023). */
 function besideRemembered(size: GridSize, tiles: Memory['tiles'], pos: TilePos): boolean {
-  const { width, height } = size
-  const { x, y } = pos
-  return (
-    (y > 0 && tiles[toIndex(size, { x, y: y - 1 })] === 'water') ||
-    (x < width - 1 && tiles[toIndex(size, { x: x + 1, y })] === 'water') ||
-    (y < height - 1 && tiles[toIndex(size, { x, y: y + 1 })] === 'water') ||
-    (x > 0 && tiles[toIndex(size, { x: x - 1, y })] === 'water')
-  )
+  return besideValue(size, tiles, toIndex(size, pos), 'water')
 }
 
 /** Whether the human already knows this fact from its own eyes. */
@@ -57,10 +50,8 @@ export function knownFirstHand(
   }
   for (let dy = -sameWaterRadius; dy <= sameWaterRadius; dy++) {
     for (let dx = -sameWaterRadius; dx <= sameWaterRadius; dx++) {
-      const nx = x + dx
-      const ny = y + dy
-      if (nx < 0 || ny < 0 || nx >= size.width || ny >= size.height) continue
-      if (memory.tiles[ny * size.width + nx] === 'water') return true
+      const index = indexAt(size, x + dx, y + dy)
+      if (index >= 0 && memory.tiles[index] === 'water') return true
     }
   }
   return false

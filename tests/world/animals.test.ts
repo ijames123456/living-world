@@ -67,7 +67,7 @@ describe('animals (T-031c)', () => {
       tick(world)
       const now = listAnimals(world).map((animal) => ({ ...animal.pos }))
       now.forEach((pos, n) => {
-        expect(distance(pos, before[n]!)).toBeLessThanOrEqual(1)
+        expect(distance(world.map, pos, before[n]!)).toBeLessThanOrEqual(1)
         expect(world.map.tiles[toIndex(world.map, pos)]).toBe('grass')
         for (const structure of Object.values(world.structures)) expect(contains(structure, pos)).toBe(false)
       })
