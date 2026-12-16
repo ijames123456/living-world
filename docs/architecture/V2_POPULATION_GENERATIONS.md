@@ -13,7 +13,7 @@ Replaces the stub of T-035. The owner's requirements and the approved plan (chat
 | P1 | `feat/shelter-object` (T-042, D-080, solid shelters, one human per work tile; `SAVE_SCHEMA` 15). | Merged (PR #47). Wolves and shelters interact: a human inside a solid shelter is hidden. |
 | P2 | `fix/find-water-early` (`ai.searchWaterBelow`). | Closed by the owner, not merged. The early thirst deaths of section 2.1 are not addressed by it. |
 | P3 | Ids. | This design takes T-043 and decision D-081. |
-| P4 | Repeat the Phase A measurements (section 2) on `main` after PR #47. | Open, part of C0. PR #47 changes behaviour and cost. |
+| P4 | Repeat the Phase A measurements (section 2) on `main` after PR #47. | Done in C0 (section 2.3). |
 
 ## 1. Requirements and assumptions
 
@@ -89,6 +89,22 @@ Noisy machine, one seed. `Memory` is about 97% of the save. That fits A8: 65 536
 Consequences:
 - At 60 humans the world runs about 30 ticks per second, so the top speeds (64x to 256x) cannot be reached. One lifespan (30 days, 43 200 ticks) takes about 24 minutes of compute.
 - A multi-generation acceptance run (about 144 000 ticks, 20 seeds) at 60 humans is about 80 minutes per seed, 27 hours serial [unverified extrapolation].
+
+### 2.3 C0 results (`main` after PR #47)
+
+Before the C0 changes, same method as 2.2:
+
+| Humans | Mean tick | p99 tick | Save JSON | Save JSON, encoded |
+|---|---|---|---|---|
+| 30 | 15.4 ms | 34.8 ms | 12.8 MB | 1.2 MB |
+| 60 | 27.9 ms | 55.9 ms | 25.2 MB | 2.1 MB |
+| 100 | 51.7 ms | 94.7 ms | 42.4 MB | 3.6 MB |
+
+- Save: the targets of section 9 are met (`Memory.tiles` run-length encoded at the save boundary, `SAVE_SCHEMA` 16).
+- Tick time: the targets are **not** met. A 60-human profile puts 92% of the time in `decisionSystem`, mostly frontier scoring and path search. H2 and H3 were not significant.
+- Tried and dropped, because a paired run (all variants in one process, alternating each tick) showed them slower: per-row prefix sums for unseen tiles (ratio 1.03 to 1.05 of base) and a rewritten `searchMatching` (1.06 to 1.08). Kept: an interior fast path in `besideValue` (0.95 to 0.96).
+- Timing on the measuring machine varies by up to about 60% between runs, so compare versions only with a paired run.
+- Result: the cap stays 30 (Q3).
 
 ## 3. Rules
 
@@ -312,18 +328,18 @@ World states: `running` while at least one human lives; `extinct` when the last 
 
 ## 8. Save schema and size
 
-`feat/shelter-object` takes 14 and 15 (P1). This design takes the next free schema per step that changes `WorldState` (likely 16 for C1, 17 for C3, 18 for C4, one-way as before).
+`feat/shelter-object` takes 14 and 15 (P1). This design takes the next free schema per step that changes `WorldState` (C0 took 16, so likely 17 for C1, 18 for C3, 19 for C4, one-way as before).
 
 | From | Upgrade |
 |---|---|
-| Older than 16 | Existing steps; then nothing: an old save has no `population` or `wolves` config, so the feature is off and no new key is needed (A11). |
+| Older than 17 | Existing steps; then nothing: an old save has no `population` or `wolves` config, so the feature is off and no new key is needed (A11). |
 | New step | Checks that `population` and `wolves`, when present, have the right shape and that every live human of a population world has `life`; drops the save otherwise. `runsCleanly` stays the last guard (A13). |
 
 Size plan (prerequisite C0, Q13): encode `Memory.tiles` compactly at the save boundary only, one character per tile with run-length coding, decoded in `restoreWorld`. The running world keeps its array, so no simulation code changes. Uncompressed one character per tile is 64 KB per human, 3.9 MB for 60 humans, against about 400 KB per human today (section 2.2). Run-length coding should shrink it further [unverified]. It also applies to the IndexedDB record, which stores the object itself (A8). Records and wolves add little.
 
 ## 9. Performance plan
 
-Not profiled for this document. Candidates [unverified as the main cost]:
+Candidates as written before profiling. C0 profiled them; results are in section 2.3:
 
 | # | Candidate | Evidence |
 |---|---|---|
