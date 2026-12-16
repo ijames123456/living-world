@@ -55,6 +55,7 @@ What each module does in V1. The design and the reasons are in `ARCHITECTURE.md`
 | `scenes/wrapView.ts` | Pure maths for a joined map (D-075): folding, the short way round for interpolation and facing, how many copies a view needs and which of them it reaches, click distance. |
 | `scenes/DragTracker.ts` | Tells a drag from a click. |
 | `scenes/WheelSteps.ts` | Turns mouse wheel events into single zoom steps (D-077). |
+| `art/animations.ts` | What each activity looks like once the human has arrived: pose frames, icon, facing rule, progress bar (D-079). |
 | `scenes/tileAt.ts` | World coordinates to tile position: null outside a map with hard edges, folded back onto a joined map (D-075). |
 | `art/pixels.ts` | Pixel grids drawn in code: water, rock, berries, stump and humans. |
 | `art/sprites.ts` | Which tile or frame to show; `changedTreeTiles` finds tree tiles felled since the last call (D-073). |

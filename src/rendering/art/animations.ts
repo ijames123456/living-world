@@ -1,0 +1,95 @@
+/**
+ * How each activity looks once the human has arrived (D-079). Rendering only: a new activity
+ * needs one row in `ANIMATIONS`, and a new picture one grid in `pixels.ts`.
+ */
+import { neighbors4, type TilePos } from '../../shared/utils/grid'
+import type { Human, Tile, WorldState } from '../../simulation/engine/types'
+import { getTile } from '../../simulation/selectors'
+import { BAR_STEPS, type IconName, type Pose } from './pixels'
+
+export interface AnimationFrame {
+  /** `stand` is the first walk frame. */
+  pose: Pose | 'stand'
+  icon: IconName
+}
+
+/** What the human turns to; `keep` leaves it as it walked in. */
+export type FaceRule = 'keep' | 'water' | 'tree' | 'target' | 'partner' | 'prey'
+
+export interface AnimationDef {
+  /** Shown one after another, over and over. */
+  frames: readonly AnimationFrame[]
+  /** Real time each frame shows, whatever the simulation speed. */
+  frameMs: number
+  face: FaceRule
+  /** Shows how far the shelter is built. */
+  progress?: boolean
+}
+
+const work = (icon: IconName, pose: Pose): AnimationFrame[] => [
+  { pose: 'stand', icon },
+  { pose, icon },
+]
+
+/** Null: nothing to show beyond walking and standing. */
+export const ANIMATIONS: Readonly<Record<Human['activity']['kind'], AnimationDef | null>> = {
+  idle: null,
+  explore: null,
+  drink: { frames: work('drop', 'bend'), frameMs: 450, face: 'water' },
+  gather: { frames: work('berry', 'bend'), frameMs: 400, face: 'keep' },
+  gather_wood: { frames: work('axe', 'reach'), frameMs: 300, face: 'tree' },
+  eat: { frames: work('bite', 'bend'), frameMs: 350, face: 'keep' },
+  rest: {
+    frames: [
+      { pose: 'bend', icon: 'zSmall' },
+      { pose: 'bend', icon: 'zBig' },
+    ],
+    frameMs: 800,
+    face: 'keep',
+  },
+  socialize: { frames: work('ask', 'reach'), frameMs: 600, face: 'partner' },
+  converse: {
+    frames: [
+      { pose: 'stand', icon: 'talk' },
+      { pose: 'stand', icon: 'talkQuiet' },
+    ],
+    frameMs: 500,
+    face: 'partner',
+  },
+  share_food: { frames: work('heart', 'reach'), frameMs: 450, face: 'partner' },
+  hunt: { frames: work('spear', 'reach'), frameMs: 300, face: 'prey' },
+  build: { frames: work('hammer', 'reach'), frameMs: 300, face: 'target', progress: true },
+}
+
+/** The animation to play now, or null while walking or with nothing to show. */
+export function animationFor({ activity }: Pick<Human, 'activity'>, moving: boolean): AnimationDef | null {
+  if (moving || activity.path.length > 0) return null
+  return ANIMATIONS[activity.kind]
+}
+
+export function frameAt({ frames, frameMs }: AnimationDef, timeMs: number): AnimationFrame {
+  return frames[Math.floor(timeMs / frameMs) % frames.length]!
+}
+
+function besideTile(world: WorldState, from: TilePos, tile: Tile): TilePos | null {
+  return neighbors4(world.map, from).find((p) => getTile(world.map, p.x, p.y) === tile) ?? null
+}
+
+const FACED: Readonly<Record<FaceRule, (world: WorldState, human: Human) => TilePos | null>> = {
+  keep: () => null,
+  water: (world, { position }) => besideTile(world, position, 'water'),
+  tree: (world, { position }) => besideTile(world, position, 'tree'),
+  target: (_, { activity }) => activity.target,
+  partner: (world, { activity }) => world.humans[activity.targetId ?? '']?.position ?? null,
+  prey: (world, { activity }) => world.animals?.[activity.targetId ?? '']?.pos ?? null,
+}
+
+/** The tile the human turns to while it works, or null to stay as it is. */
+export function facedTile(world: WorldState, human: Human, rule: FaceRule): TilePos | null {
+  return FACED[rule](world, human)
+}
+
+/** Pixels of the progress bar filled after `done` of `total` ticks. */
+export function barFill(done: number, total: number): number {
+  return Math.max(0, Math.min(BAR_STEPS, Math.floor((done / total) * BAR_STEPS)))
+}

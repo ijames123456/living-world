@@ -5,14 +5,20 @@ import {
   BERRIES,
   DEER,
   FACINGS,
+  ICONS,
   PALETTE,
+  POSES,
   ROCK,
   WALK_FRAMES,
   WATER,
+  barGrid,
   countGrid,
   humanGrid,
+  poseGrid,
   type Facing,
+  type IconName,
   type PixelGrid,
+  type Pose,
 } from './pixels'
 import { COMPOSED, RECIPES, SHEET_COLUMNS, SHEET_TILES } from './sprites'
 
@@ -74,19 +80,25 @@ export function buildAtlas(textures: Phaser.Textures.TextureManager): void {
 export const humanFrame = (facing: Facing, step: number) =>
   FACINGS.indexOf(facing) * WALK_FRAMES + step
 
+/** Pose frames follow the walk frames on the sheet. */
+export const poseFrame = (facing: Facing, pose: Pose) =>
+  FACINGS.length * WALK_FRAMES + FACINGS.indexOf(facing) * POSES.length + POSES.indexOf(pose)
+
 /** Texture key of a human's walk sheet, drawn on first use. */
 export function humanTexture(textures: Phaser.Textures.TextureManager, colour: number): string {
   const key = `human-${colour}`
   if (textures.exists(key)) return key
-  const sheet = textures.createCanvas(key, FACINGS.length * WALK_FRAMES * ART_SIZE, ART_SIZE)!
+  const frames = FACINGS.length * (WALK_FRAMES + POSES.length)
+  const sheet = textures.createCanvas(key, frames * ART_SIZE, ART_SIZE)!
   const context = sheet.getContext()
   const shirt = `#${colour.toString(16).padStart(6, '0')}`
+  const draw = (frame: number, grid: PixelGrid) => {
+    paint(context, grid, frame * ART_SIZE, 0, shirt)
+    sheet.add(frame, 0, frame * ART_SIZE, 0, ART_SIZE, ART_SIZE)
+  }
   for (const facing of FACINGS) {
-    for (let step = 0; step < WALK_FRAMES; step++) {
-      const frame = humanFrame(facing, step)
-      paint(context, humanGrid(facing, step), frame * ART_SIZE, 0, shirt)
-      sheet.add(frame, 0, frame * ART_SIZE, 0, ART_SIZE, ART_SIZE)
-    }
+    for (let step = 0; step < WALK_FRAMES; step++) draw(humanFrame(facing, step), humanGrid(facing, step))
+    for (const pose of POSES) draw(poseFrame(facing, pose), poseGrid(facing, pose))
   }
   sheet.refresh()
   return key
@@ -94,11 +106,24 @@ export function humanTexture(textures: Phaser.Textures.TextureManager, colour: n
 
 /** Texture key of a shelter's `inside/capacity` label, drawn on first use. */
 export function countTexture(textures: Phaser.Textures.TextureManager, inside: number, capacity: number): string {
-  const key = `count-${inside}-${capacity}`
+  return gridTexture(textures, `count-${inside}-${capacity}`, () => countGrid(inside, capacity))
+}
+
+export function iconTexture(textures: Phaser.Textures.TextureManager, icon: IconName): string {
+  return gridTexture(textures, `icon-${icon}`, () => ICONS[icon])
+}
+
+/** Texture key of a progress bar with `filled` pixels done. */
+export function barTexture(textures: Phaser.Textures.TextureManager, filled: number): string {
+  return gridTexture(textures, `bar-${filled}`, () => barGrid(filled))
+}
+
+/** A texture painted from one grid, drawn on first use. */
+function gridTexture(textures: Phaser.Textures.TextureManager, key: string, make: () => PixelGrid): string {
   if (textures.exists(key)) return key
-  const grid = countGrid(inside, capacity)
-  const label = textures.createCanvas(key, grid[0]!.length, grid.length)!
-  paint(label.getContext(), grid, 0, 0)
-  label.refresh()
+  const grid = make()
+  const texture = textures.createCanvas(key, grid[0]!.length, grid.length)!
+  paint(texture.getContext(), grid, 0, 0)
+  texture.refresh()
   return key
 }

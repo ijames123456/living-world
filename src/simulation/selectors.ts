@@ -19,6 +19,8 @@ export function listStructures(world: WorldState): Structure[] {
   return Object.values(world.structures).sort(byId)
 }
 
+export { isInside } from './world/shelters'
+
 export interface Occupancy {
   inside: number
   capacity: number
