@@ -74,3 +74,4 @@ React panels: `HumanInspector`, `CreatorPanel` (tools, refusal reason, bush, nee
 | `store.ts` | `SimulationStore`: owns `WorldState`, clock, event buffer (200), selection, follow, speed, Creator tool mode and `issue`/`check`; React reads it through `useSyncExternalStore`. |
 | `SimulationClock.ts` | Real time to ticks; pause, 1× to 32×, burst cap, `alpha` for interpolation. |
 | `saveGame.ts` | Save and load of `WorldState` in `localStorage` (D-050). |
+| `tileCodec.ts` | Run-length encoding of `Memory.tiles` in saves and exports, schema 16 (T-043). |

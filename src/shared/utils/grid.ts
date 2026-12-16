@@ -142,7 +142,17 @@ function sideIndex({ width, height, wrap }: GridSize, index: number, x: number, 
  * is grass beside water (D-023).
  */
 export function besideValue<T>(size: GridSize, cells: readonly T[], index: number, value: T): boolean {
-  const x = index % size.width
+  const { width, height } = size
+  const x = index % width
+  // Away from the edges, which is nearly every tile, no side needs folding or checking.
+  if (x > 0 && x < width - 1 && index >= width && index < width * (height - 1)) {
+    return (
+      cells[index - width] === value ||
+      cells[index + 1] === value ||
+      cells[index + width] === value ||
+      cells[index - 1] === value
+    )
+  }
   for (let side = 0; side < 4; side++) {
     const next = sideIndex(size, index, x, side)
     if (next >= 0 && cells[next] === value) return true
