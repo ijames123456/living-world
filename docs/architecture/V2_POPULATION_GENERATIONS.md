@@ -136,7 +136,7 @@ A birth happens at the end of a tick (section 5) for a pair that meets every con
 | B4 | Neither has hunger or thirst critical (`status.critical`) [verified field: `engine/types.ts:82`]. |
 | B5 | Neither had a child in the last 3 days (`birthCooldownTicks` 4 320), checked on both, so one man cannot father every child. |
 | B6 | Live population < `maxPopulation` (Q3). |
-| B7 | Not kin: not parent and child, and not siblings or half-siblings (any shared parent). Founders have no parents. |
+| B7 | Not kin: not parent and child, not grandparent and grandchild (added by the owner at C2, because a founder can outlive its grandchild's adulthood), and not siblings or half-siblings (any shared parent). Founders have no parents. |
 
 No permanent couples, no pregnancy, no chance roll: an eligible pair has a child at once. Pace comes from B2 and B5. Pairs are scanned in id order (woman, then man), and each human takes part in at most one birth per tick.
 

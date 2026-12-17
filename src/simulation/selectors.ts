@@ -38,6 +38,12 @@ export function listAnimals(world: WorldState): Animal[] {
   return Object.values(world.animals ?? {}).sort(byId)
 }
 
+/** A human of a population world that has not reached `adultAgeTicks` (v2.2, D-081). */
+export function isChild(world: Pick<WorldState, 'tick' | 'config'>, human: Pick<Human, 'life'>): boolean {
+  const adultAge = world.config.population?.adultAgeTicks
+  return adultAge !== undefined && human.life !== undefined && world.tick - human.life.bornTick < adultAge
+}
+
 export function listHumans(world: WorldState): Human[] {
   return Object.values(world.humans).sort(byId)
 }

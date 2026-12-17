@@ -2,6 +2,7 @@ import * as Phaser from 'phaser'
 import type { Human, WorldState } from '../../simulation/engine/types'
 import {
   getTile,
+  isChild,
   isInside,
   listAnimals,
   listHumans,
@@ -392,10 +393,15 @@ export class WorldScene extends Phaser.Scene {
     return facingOf(start, to, previous)
   }
 
-  private humanSprite({ id, identity, life }: Human): HumanSprite {
+  private humanSprite(human: Human): HumanSprite {
+    const { id, identity, life } = human
+    const key = humanTexture(this.textures, identity.appearance.colour, life?.sex, isChild(this.view.world, human))
     const existing = this.humanSprites.get(id)
-    if (existing) return existing
-    const key = humanTexture(this.textures, identity.appearance.colour, life?.sex)
+    if (existing) {
+      // A child grows up in place: the sheet changes, the frame is set again by `drawHuman`.
+      if (existing.image.texture.key !== key) existing.image.setTexture(key)
+      return existing
+    }
     const image = this.track(this.add.image(0, 0, key, 0).setDepth(DEPTH.human))
     const overlay = () =>
       this.track(this.add.image(0, 0, ATLAS_KEY, 0).setDepth(DEPTH.label).setVisible(false))

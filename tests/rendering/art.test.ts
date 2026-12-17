@@ -16,16 +16,19 @@ import {
 } from '../../src/rendering/art/pixels'
 import { COMPOSED, changedTreeTiles, facingOf, notDrawn, shelterTile, terrainTile } from '../../src/rendering/art/sprites'
 
-const framesOf = (sex?: 'female' | 'male'): [string, PixelGrid][] =>
+const framesOf = (sex?: 'female' | 'male', child = false): [string, PixelGrid][] =>
   FACINGS.flatMap((facing) => [
     ...Array.from({ length: WALK_FRAMES }, (_, step): [string, PixelGrid] => [
-      `${sex ?? 'no sex'} ${facing} ${step}`,
-      humanGrid(facing, step, sex),
+      `${sex ?? 'no sex'} ${child ? 'child ' : ''}${facing} ${step}`,
+      humanGrid(facing, step, sex, child),
     ]),
-    ...POSES.map((pose): [string, PixelGrid] => [`${sex ?? 'no sex'} ${facing} ${pose}`, poseGrid(facing, pose, sex)]),
+    ...POSES.map((pose): [string, PixelGrid] => [
+      `${sex ?? 'no sex'} ${child ? 'child ' : ''}${facing} ${pose}`,
+      poseGrid(facing, pose, sex, child),
+    ]),
   ])
 
-const humans = [...framesOf(), ...framesOf('female')]
+const humans = [...framesOf(), ...framesOf('female'), ...framesOf('male', true), ...framesOf('female', true)]
 
 describe('pixel grids', () => {
   it.each<[string, PixelGrid]>([['water', WATER], ['rock', ROCK], ['berries', BERRIES], ['deer', DEER], ...humans])(
@@ -52,6 +55,34 @@ describe('human sexes', () => {
 
   it('draws a human with no sex as a male', () => {
     expect(framesOf().map(([, grid]) => grid)).toEqual(framesOf('male').map(([, grid]) => grid))
+  })
+})
+
+describe('children', () => {
+  /** Index of the last row with a pixel in it: where the feet stand. */
+  const feetRow = (grid: PixelGrid) => grid.findLastIndex((row) => /[^.]/.test(row))
+  const headRow = (grid: PixelGrid) => grid.findIndex((row) => /[^.]/.test(row))
+
+  it.each([undefined, 'male', 'female'] as const)('draws a %s child shorter than an adult, on the same feet', (sex) => {
+    const adults = framesOf(sex)
+    framesOf(sex, true).forEach(([name, child], i) => {
+      const adult = adults[i]![1]
+      expect(child, name).not.toEqual(adult)
+      expect(feetRow(child), name).toBe(feetRow(adult))
+      expect(headRow(child), name).toBe(headRow(adult) + 2)
+    })
+  })
+
+  it('keeps the walk frames, the sexes and the poses apart in a child', () => {
+    for (const facing of FACINGS) {
+      expect(humanGrid(facing, 0, 'male', true)).not.toEqual(humanGrid(facing, 1, 'male', true))
+      expect(humanGrid(facing, 0, 'female', true)).not.toEqual(humanGrid(facing, 0, 'male', true))
+      expect(poseGrid(facing, 'bend', 'male', true)).not.toEqual(humanGrid(facing, 0, 'male', true))
+    }
+  })
+
+  it('dresses a female child in a skirt, with no trousers', () => {
+    for (const [, grid] of framesOf('female', true)) expect(grid.join('')).not.toContain('p')
   })
 })
 

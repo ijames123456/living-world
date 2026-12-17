@@ -225,8 +225,19 @@ function dressed(grid: PixelGrid, facing: Facing, sex: Sex | undefined, drop: nu
   return overlay(bare, { [WAIST_ROW + drop]: waist!, [WAIST_ROW + drop + 1]: hem! })
 }
 
-export function humanGrid(facing: Facing, step: number, sex?: Sex): PixelGrid {
-  return dressed([...bodiesOf(sex)[facing], ...LEGS[step]!], facing, sex, 0)
+/** Rows of torso a child lacks. Cut from the finished picture, so hair, skirt, arms and feet stay put. */
+const CHILD_CUT = 2
+const TORSO_ROW = 9
+
+/** A child is `CHILD_CUT` pixels shorter, with the same head; the feet stay on the ground. `drop` as in `dressed`. */
+function shrunk(grid: PixelGrid, child: boolean, drop: number): PixelGrid {
+  if (!child) return grid
+  const cut = TORSO_ROW + drop
+  return [...Array<string>(CHILD_CUT).fill('.'.repeat(ART_SIZE)), ...grid.slice(0, cut), ...grid.slice(cut + CHILD_CUT)]
+}
+
+export function humanGrid(facing: Facing, step: number, sex?: Sex, child = false): PixelGrid {
+  return shrunk(dressed([...bodiesOf(sex)[facing], ...LEGS[step]!], facing, sex, 0), child, 0)
 }
 
 /** Characters of the shelter counter, 3 x 5 pixels each. */
@@ -292,11 +303,12 @@ function reachGrid(facing: Facing, sex?: Sex): PixelGrid {
   return sex === 'female' ? overlay(raised, HAIR_BESIDE_ARMS) : raised
 }
 
-export function poseGrid(facing: Facing, pose: Pose, sex?: Sex): PixelGrid {
-  if (pose === 'reach') return reachGrid(facing, sex)
+export function poseGrid(facing: Facing, pose: Pose, sex?: Sex, child = false): PixelGrid {
+  if (pose === 'reach') return shrunk(reachGrid(facing, sex), child, 0)
   // Bent: the body one pixel lower on shorter legs; the feet stay where they stand.
   const [, shin, foot, gap] = LEGS[0]!
-  return dressed(['................', ...bodiesOf(sex)[facing], shin!, foot!, gap!], facing, sex, 1)
+  const bent = dressed(['................', ...bodiesOf(sex)[facing], shin!, foot!, gap!], facing, sex, 1)
+  return shrunk(bent, child, 1)
 }
 
 /** Small pictures over a human's head that say what it is doing. */

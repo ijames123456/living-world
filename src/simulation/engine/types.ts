@@ -171,6 +171,8 @@ export type SimEvent = { tick: number; actors: string[] } & (
   | { type: 'human.confirmed_knowledge'; data: { what: Discovery } }
   /** [giver, receiver]. One food changed hands (D-069). */
   | { type: 'human.shared_food'; data: Record<string, never> }
+  /** [child, mother, father]. A child was born (v2.2, D-081). */
+  | { type: 'human.born'; data: Record<string, never> }
   /** [builder]. A new shelter was finished (T-030b). */
   | { type: 'structure.built'; data: { structureId: string; pos: TilePos } }
   // Creator events (V2.1, D-078). For the Creator's log only: inhabitants never read events.
