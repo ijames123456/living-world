@@ -94,6 +94,11 @@ export type Experience = { tick: number } & (
   | { type: 'hunted' }
   /** A parent's memory of a child born to it (v2.2, D-081). */
   | { type: 'child_born'; withId: string }
+  /**
+   * A wolf bit the human (T-043 C4); `withId` is the wolf. For the story and the Inspector only:
+   * decisions read `life.lastAttackedTick`, which the experience cap cannot push out.
+   */
+  | { type: 'attacked'; withId: string }
   | { type: 'heard' | 'heard_confirmed' | 'heard_wrong'; fromId: string; what: Discovery }
 )
 

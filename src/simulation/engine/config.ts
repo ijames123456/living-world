@@ -34,6 +34,40 @@ export const POPULATION_CONFIG: PopulationConfig = {
   hp: { max: 100, hungerDrain: 100 / 1440, thirstDrain: 100 / 720, regen: 100 / 4320, wolfDamage: 30 },
 }
 
+/**
+ * Wolves (T-043 C4). The whole block is absent when the feature is off, as `population` is, and it
+ * needs `population`: a bite takes HP. Not in `DEFAULT_CONFIG`, so `mergeConfig` cannot fill it.
+ */
+export interface WolfConfig {
+  /** Wolves placed when the world is made; fewer when there is too little room. */
+  count: number
+  /** A wolf moves or bites once every this many ticks. */
+  moveEveryTicks: number
+  /** A wolf chases a human resting outdoors within this many orthogonal steps. */
+  senseRadius: number
+  /** A wolf starts at least this far (Chebyshev, across joined edges) from every spawn point. */
+  minSpawnDistance: number
+  /** The same human is not bitten again for this many ticks. */
+  humanCooldownTicks: number
+  /** A wolf that has bitten only wanders for this many ticks. */
+  satedTicks: number
+  /** For this many ticks after a bite a human is alarmed: it walks further to a shelter or builds one. */
+  alarmTicks: number
+  /** An alarmed human accepts `ai.maxShelterSteps` times this to reach a shelter. */
+  alarmShelterStepsFactor: number
+}
+
+export const WOLF_CONFIG: WolfConfig = {
+  count: 6,
+  moveEveryTicks: 2,
+  senseRadius: 6,
+  minSpawnDistance: 30,
+  humanCooldownTicks: 360,
+  satedTicks: 720,
+  alarmTicks: 1440,
+  alarmShelterStepsFactor: 2,
+}
+
 export interface AnimalConfig {
   /** False in `DEFAULT_CONFIG` and older saves: no animals exist. */
   enabled: boolean
@@ -116,6 +150,8 @@ export interface SimConfig {
   exclusiveSpots?: boolean
   /** Absent means nobody has a sex or an age, as in `DEFAULT_CONFIG` and older saves. */
   population?: PopulationConfig
+  /** Absent means no wolves, as in `DEFAULT_CONFIG` and older saves (T-043 C4). Needs `population`. */
+  wolves?: WolfConfig
   animals: AnimalConfig
   humanCount: number
   visionRadius: number
@@ -432,6 +468,7 @@ export function validateConfig(config: SimConfig): void {
   requireOptionalBoolean('exclusiveSpots', config.exclusiveSpots)
   requireOptionalBoolean('ai.buildWithoutReachableShelter', config.ai.buildWithoutReachableShelter)
   validatePopulation(config.population)
+  validateWolves(config)
   validateWrap(config)
   const { woodInventoryCapacity, buildWoodCost } = config.actions
   if (woodInventoryCapacity < buildWoodCost) {
@@ -469,6 +506,24 @@ function validatePopulation(population: PopulationConfig | undefined): void {
   if (population.lifespanTicks - population.lifespanSpreadTicks <= oldestFounder) {
     throw new Error(`population.lifespanTicks minus its spread must be more than the oldest founder's age (${oldestFounder})`)
   }
+}
+
+const WOLF_KEYS = [
+  'count',
+  'moveEveryTicks',
+  'senseRadius',
+  'minSpawnDistance',
+  'humanCooldownTicks',
+  'satedTicks',
+  'alarmTicks',
+  'alarmShelterStepsFactor',
+] as const
+
+/** Every wolf value is an integer of at least 1, and wolves need `population` (a bite takes HP). */
+function validateWolves({ wolves, population }: SimConfig): void {
+  if (wolves === undefined) return
+  if (population === undefined) throw new Error('wolves need population: a bite takes HP')
+  for (const key of WOLF_KEYS) requireInteger(`wolves.${key}`, wolves[key], 1)
 }
 
 function requireNumber(key: string, value: unknown, min: number): void {

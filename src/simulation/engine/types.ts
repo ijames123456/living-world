@@ -163,6 +163,8 @@ export type SimEvent = { tick: number; actors: string[] } & (
         told?: [ToldOutcome, ToldOutcome]
       }
     }
+  /** [human]. A wolf hit a human resting outdoors (T-043 C4). `hp` is what is left, maybe 0 or less. */
+  | { type: 'human.attacked'; data: { wolfId: string; hp: number } }
   /** [hunter]. A deer became food (D-071). */
   | { type: 'human.hunted'; data: { animalId: string } }
   /** [speaker, listener]. A new fact told in a conversation (V2, D-053). */
@@ -254,6 +256,18 @@ export interface Animal {
   pos: TilePos
 }
 
+/**
+ * A wolf (T-043 C4). It wanders, chases a human resting outdoors nearby and bites it. It picks
+ * its target again on every move, so it holds no target id.
+ */
+export interface Wolf {
+  /** `wolf-1` to `wolf-n`, not from `nextId`. */
+  id: string
+  pos: TilePos
+  /** Before this tick the wolf has eaten and only wanders; 0 for one that never bit. */
+  satedUntil: number
+}
+
 export interface WorldState {
   version: 1
   seed: number
@@ -277,6 +291,10 @@ export interface WorldState {
   treeWood?: Record<string, number>
   /** Absent unless `config.population` is set. */
   population?: Population
+  /** Absent unless `config.wolves` is set (T-043 C4). */
+  wolves?: Record<string, Wolf>
+  /** The wolves' own random stream, so they never move `rng` or `animalRng`. Present with `wolves`. */
+  wolfRng?: RngState
   creator: CreatorLog
 }
 
