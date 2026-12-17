@@ -36,13 +36,22 @@ const WORK_KINDS: ReadonlySet<Activity['kind']> = new Set<Activity['kind']>([
 const TILE_BOUND_KINDS: ReadonlySet<Activity['kind']> = new Set<Activity['kind']>(['gather', 'build'])
 
 /**
- * Whether `human` holds the tile it stands on: it works there with nothing left to walk. A rest
- * holds only once it is under way outside a shelter; on its first tick it may still get in.
+ * Whether `human` rests outdoors: a rest under way with no shelter. On its first tick a rest may
+ * still get into a shelter. A human inside a solid shelter stands on its entry tile, so this is
+ * judged by the activity, never by the position. Wolves bite only such a human (T-043 C4, A6).
  */
-export function holdsSpot({ activity }: Pick<Human, 'activity'>): boolean {
-  const { kind, path, workTicks, targetId } = activity
+export function restsOutdoors({ activity }: Pick<Human, 'activity'>): boolean {
+  return activity.kind === 'rest' && activity.workTicks > 0 && activity.targetId === null
+}
+
+/**
+ * Whether `human` holds the tile it stands on: it works there with nothing left to walk. A rest
+ * holds only once it is under way outside a shelter (`restsOutdoors`).
+ */
+export function holdsSpot(human: Pick<Human, 'activity'>): boolean {
+  const { kind, path } = human.activity
   if (path.length > 0 || !WORK_KINDS.has(kind)) return false
-  return kind !== 'rest' || (workTicks > 0 && targetId === null)
+  return kind !== 'rest' || restsOutdoors(human)
 }
 
 /** Whether `human` walks to a tile it will hold on arrival. A rest walks to a shelter, so never. */
