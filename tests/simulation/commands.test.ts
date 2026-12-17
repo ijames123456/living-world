@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { normalizeOptions, PRESETS, toSimConfig } from '../../src/app/newGameOptions'
+import type { SimConfig } from '../../src/simulation/engine/config'
 import { toIndex, type TilePos } from '../../src/shared/utils/grid'
 import { applyCommands, validateCommand } from '../../src/simulation/engine/commands'
 import { createWorld } from '../../src/simulation/engine/createWorld'
@@ -11,8 +12,14 @@ import { chopTree } from '../../src/simulation/world/trees'
 
 const WORLDS = [
   ['default', () => createWorld({ seed: 1 })],
-  ['New Game', () => createWorld({ seed: 1, sim: toSimConfig(normalizeOptions({ ...PRESETS.normal })) })],
+  ['New Game', () => createWorld({ seed: 1, sim: noWolves(toSimConfig(normalizeOptions({ ...PRESETS.normal }))) })],
 ] as const
+
+/** These tests are not about wolves (T-043 C4). */
+function noWolves(sim: SimConfig): SimConfig {
+  delete sim.wolves
+  return sim
+}
 
 function apply(world: WorldState, command: Command): SimEvent[] {
   const events: SimEvent[] = []

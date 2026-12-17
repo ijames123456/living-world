@@ -18,6 +18,8 @@ export function decisionSystem(world: WorldState, percepts: Map<string, Percepts
       tick: world.tick,
       rng: world.rng,
     }
+    const attackedTick = human.life?.lastAttackedTick
+    if (attackedTick !== undefined) input.attackedTick = attackedTick
     // Nobody can invite a human inside a solid shelter (D-080), so it has nothing to answer.
     const answer = isInside(world, human) ? null : answerInvitation(input)
     if (answer?.accept) {

@@ -49,6 +49,8 @@ function describe(event: SimEvent, nameOf: (id: string | undefined) => string): 
       return `${self} ให้อาหารแก่ ${other}`
     case 'human.hunted':
       return `${self} ล่ากวางได้`
+    case 'human.attacked':
+      return `${self} ถูกหมาป่าโจมตี เหลือพลังชีวิต ${Math.max(0, Math.round(event.data.hp))}`
     case 'human.born':
       return `${self} เกิดแล้ว (แม่ ${other}, พ่อ ${nameOf(event.actors[2])})`
     case 'human.died':

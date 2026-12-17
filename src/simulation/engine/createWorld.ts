@@ -15,6 +15,7 @@ import {
 } from '../world/structures'
 import { clearArea, generateTerrain } from '../world/terrain'
 import { placeAnimals } from '../world/animals'
+import { placeWolves } from '../world/wolves'
 import { stampBush } from '../world/bushes'
 import { stampShelter } from '../world/shelters'
 import { ensureReachable, reachableFrom } from '../world/validate'
@@ -156,17 +157,19 @@ export function createWorld({ seed, sim = DEFAULT_CONFIG }: WorldConfig): WorldS
     world.humans[human.id] = human
   }
   if (config.population) addFounders(world, config.population, founders)
-  if (config.animals.enabled) addAnimals(world, reached)
+  if (config.animals.enabled) placeAnimals(world, reached, animalBlocked(world))
+  // After the deer, from their own stream, so the deer are those of a world without wolves.
+  if (config.wolves) placeWolves(world, config.wolves, reached, animalBlocked(world))
   return world
 }
 
-/** Deer (T-031c) start away from shelters and bushes. */
-function addAnimals(world: WorldState, reached: readonly boolean[]): void {
+/** Tiles no animal starts on: shelters and bushes. Deer (T-031c) and wolves (T-043 C4) share it. */
+function animalBlocked(world: WorldState): Set<number> {
   const { map } = world
   const blocked = new Set<number>()
   for (const structure of listStructures(world)) blockArea(blocked, map, structure, 0)
   for (const resource of listResources(world)) {
     if (resource.kind === 'food') blocked.add(toIndex(map, resource.pos))
   }
-  placeAnimals(world, reached, blocked)
+  return blocked
 }

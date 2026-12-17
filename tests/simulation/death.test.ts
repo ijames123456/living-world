@@ -22,6 +22,8 @@ const FAST = {
 function newGame(seed = 1, humanCount = 4, population = FAST): WorldState {
   const sim = toSimConfig(normalizeOptions({ seed, humanCount }))
   sim.population = { ...population, hp: { ...population.hp } }
+  // Not about wolves (T-043 C4).
+  delete sim.wolves
   return createWorld({ seed, sim })
 }
 
@@ -135,6 +137,7 @@ describe('death (T-043 C3a)', () => {
 
   it('does nothing without a population', () => {
     const sim = toSimConfig(normalizeOptions({ seed: 1, humanCount: 3 }))
+    delete sim.wolves
     delete sim.population
     const world = createWorld({ seed: 1, sim })
     expect(life(world)).toEqual([])

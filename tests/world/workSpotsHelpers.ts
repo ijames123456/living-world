@@ -35,6 +35,8 @@ function expectOnePerTile(w: WorldState): void {
 
 function newGame(seed: number, solidOn: boolean): WorldState {
   const sim = toSimConfig(normalizeOptions({ seed, humanCount: 12 }))
+  // Not about wolves (T-043 C4).
+  delete sim.wolves
   sim.exclusiveSpots = true
   if (solidOn) sim.solidShelters = true
   return createWorld({ seed, sim })

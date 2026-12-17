@@ -314,10 +314,26 @@ export function believedFull(place: Place, { tick, config }: DecisionInput): boo
   return place.fullSeenTick !== undefined && tick - place.fullSeenTick < config.ai.fullShelterRecheckTicks
 }
 
+/**
+ * Whether a wolf bit the human less than `wolves.alarmTicks` ago (T-043 C4). An alarmed human
+ * walks further to a shelter and builds one when none is in reach. Read from
+ * `life.lastAttackedTick`, which the cap on experiences cannot push out.
+ */
+export function alarmed({ attackedTick, tick, config }: DecisionInput): boolean {
+  const wolves = config.wolves
+  return wolves !== undefined && attackedTick !== undefined && tick - attackedTick < wolves.alarmTicks
+}
+
+/** Most steps the human walks to a shelter: `maxShelterSteps`, times `alarmShelterStepsFactor` when alarmed. */
+function shelterSteps(input: DecisionInput): number {
+  const steps = input.config.ai.maxShelterSteps
+  return alarmed(input) ? steps * input.config.wolves!.alarmShelterStepsFactor : steps
+}
+
 /** Route into a remembered shelter, or null if it is unreachable or too far to walk tired. */
 function shelterRoute(input: DecisionInput, place: Place): TilePos[] | null {
   const path = enterRoute(input, { pos: place.pos, size: place.size! })
-  return path && path.length - 1 <= input.config.ai.maxShelterSteps ? path : null
+  return path && path.length - 1 <= shelterSteps(input) ? path : null
 }
 
 /**
@@ -346,7 +362,9 @@ const centreOf = ({ pos, size }: Place): TilePos => {
  * it away recently (it builds beside those). With `ai.buildWithoutReachableShelter` on (T-043
  * C4a, A7), a human with fewer than `maxShelters` known shelters, none of them near enough, also
  * wants to build: beside its birthplace, else where it stands (D-066), so the shelters of those
- * born together stay together. Off, such a human rests outdoors for ever.
+ * born together stay together. Off, such a human rests outdoors for ever, unless a wolf bit it
+ * less than `wolves.alarmTicks` ago (T-043 C4): then it builds as if the flag were on, and its
+ * reach to a shelter is `maxShelterSteps` times `alarmShelterStepsFactor`.
  * Only memory is read: the human cannot know how full a shelter is until it tries to get in,
  * nor whether a shelter exists that it never saw.
  */
@@ -361,7 +379,8 @@ export function buildAnchors(input: DecisionInput): TilePos[] | null {
   // birthplace, so the shelters of those born together end up together (D-066).
   if (shelters.length === 0) return [{ ...(input.memory.origin ?? self.position) }]
   if (shelters.length >= config.maxShelters) return null
-  const withoutReachable = buildsWithoutReachableShelter(config)
+  // An alarmed human (T-043 C4) builds when no shelter is in reach, even with the flag off.
+  const withoutReachable = buildsWithoutReachableShelter(config) || alarmed(input)
   // Cheap check first: with no shelter believed full there is always room or nothing near.
   // With the flag on, "nothing near" is a reason to build, so the routes below are needed.
   if (!withoutReachable && !shelters.some(([, place]) => believedFull(place, input))) return null

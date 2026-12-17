@@ -6,7 +6,10 @@ import { tick } from '../../src/simulation/engine/tick'
 import type { Human, WorldState } from '../../src/simulation/engine/types'
 
 function newGame(seed: number, humanCount = 6): WorldState {
-  return createWorld({ seed, sim: toSimConfig(normalizeOptions({ seed, humanCount })) })
+  const sim = toSimConfig(normalizeOptions({ seed, humanCount }))
+  // Not about wolves (T-043 C4).
+  delete sim.wolves
+  return createWorld({ seed, sim })
 }
 
 function founders(world: WorldState): Human[] {
@@ -65,6 +68,7 @@ describe('population: sex and age (T-043 C1)', () => {
 
   it('changes nothing else in a run', { timeout: 60_000 }, () => {
     const sim = toSimConfig(normalizeOptions({ seed: 4 }))
+    delete sim.wolves
     const on = createWorld({ seed: 4, sim })
     delete sim.population
     const off = createWorld({ seed: 4, sim })

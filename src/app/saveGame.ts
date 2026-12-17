@@ -15,7 +15,7 @@ export const LEGACY_SAVE_KEY = 'living-world:save:v1'
  * removed or renamed). Older saves are then dropped instead of crashing the page, unless
  * `OLDEST_UPGRADABLE_SCHEMA` covers them and `restoreWorld` upgrades them.
  */
-export const SAVE_SCHEMA = 18
+export const SAVE_SCHEMA = 19
 
 /**
  * Schemas 1 to 12 are upgraded, not dropped: 1 has no `Memory.heard` (V2, D-053); 2 may hold a
@@ -46,6 +46,9 @@ export const SAVE_SCHEMA = 18
  * drops a schema 17 save (one-way). Schema 18 (T-043 C1, D-081) adds the optional
  * `config.population`, `world.population` and `human.life`: an older save has none, which means
  * nobody has a sex or an age, so it needs nothing. Older code drops a schema 18 save (one-way).
+ * Schema 19 (T-043 C4) adds the optional `config.wolves`, `world.wolves`, `world.wolfRng` and
+ * `life.lastAttackedTick` in use: an older save has no wolf config, which means no wolves, so it
+ * needs nothing and its world stays wolf-free. Older code drops a schema 19 save (one-way).
  */
 const OLDEST_UPGRADABLE_SCHEMA = 1
 
@@ -207,7 +210,7 @@ export function restoreWorld(record: unknown): WorldState | null {
     // The map follows the config, the one place a New Game sets it (D-075).
     world.map.wrap = world.config.wrap
     if (file.schema < CREATOR_SCHEMA) upgradeToCreatorLog(world)
-    if (!hasCreatorLog(world) || !hasPopulation(world)) return null
+    if (!hasCreatorLog(world) || !hasPopulation(world) || !hasWolves(world)) return null
     return runsCleanly(world) ? world : null
   } catch {
     return null
@@ -303,7 +306,25 @@ function isLife(value: unknown): boolean {
   if (!isPlainObject(value)) return false
   const numbers = [value.bornTick, value.lifespan, value.hp, value.generation]
   const harm = [undefined, 'hunger', 'thirst', 'wolf'].includes(value.lastHarm as string | undefined)
-  return harm && (value.sex === 'male' || value.sex === 'female') && numbers.every((n) => Number.isFinite(n))
+  const attacked = value.lastAttackedTick === undefined || Number.isFinite(value.lastAttackedTick)
+  return harm && attacked && (value.sex === 'male' || value.sex === 'female') && numbers.every((n) => Number.isFinite(n))
+}
+
+/**
+ * Wolves (T-043 C4) are present exactly when `config.wolves` is: each one keyed by its id, on an
+ * integer tile of the map, with a finite `satedUntil`, and the wolf stream beside them. A bad
+ * position would not throw, only let a wolf stand off the map, so `runsCleanly` cannot catch it.
+ */
+function hasWolves(world: WorldState): boolean {
+  if (world.config.wolves === undefined) return !('wolves' in world) && !('wolfRng' in world)
+  const { wolves, wolfRng } = world as { wolves?: unknown; wolfRng?: unknown }
+  if (!isPlainObject(wolves) || !Array.isArray(wolfRng) || wolfRng.length !== 4) return false
+  const size = world.config.mapSize
+  const onMap = (n: unknown) => Number.isInteger(n) && (n as number) >= 0 && (n as number) < size
+  return Object.entries(wolves).every(([id, wolf]) => {
+    if (!isPlainObject(wolf) || wolf.id !== id || !isPlainObject(wolf.pos)) return false
+    return onMap(wolf.pos.x) && onMap(wolf.pos.y) && Number.isFinite(wolf.satedUntil)
+  })
 }
 
 /** Ticks read none of the population data yet, so `runsCleanly` cannot catch it missing or malformed. */

@@ -3,7 +3,7 @@ import { toIndex } from '../shared/utils/grid'
 import { effectiveConfidence } from './memory/heard'
 import { tileStats } from './memory/tileStats'
 import { occupantsOf } from './world/shelters'
-import type { Animal, Discovery, Human, ResourceNode,Structure, Tile, TileMap, WorldState } from './engine/types'
+import type { Animal, Discovery, Human, ResourceNode,Structure, Tile, TileMap, Wolf, WorldState } from './engine/types'
 
 export function getTile(map: TileMap, x: number, y: number): Tile {
   return map.tiles[toIndex(map, { x, y })]!
@@ -41,6 +41,11 @@ export function nameOf(world: Pick<WorldState, 'humans' | 'population'>, id: str
 
 export function listAnimals(world: WorldState): Animal[] {
   return Object.values(world.animals ?? {}).sort(byId)
+}
+
+/** Wolves in id order (T-043 C4); none while wolves are off. */
+export function listWolves(world: WorldState): Wolf[] {
+  return Object.values(world.wolves ?? {}).sort(byId)
 }
 
 /** A human of a population world that has not reached `adultAgeTicks` (v2.2, D-081). */

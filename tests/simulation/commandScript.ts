@@ -12,8 +12,14 @@ import { baseRegion } from '../../src/simulation/world/base'
 
 export const CONFIGS: [string, SimConfig][] = [
   ['default', DEFAULT_CONFIG],
-  ['New Game', toSimConfig(normalizeOptions({ ...PRESETS.normal }))],
+  ['New Game', noWolves(toSimConfig(normalizeOptions({ ...PRESETS.normal })))],
 ]
+
+/** The command scripts and fuzz runs are not about wolves (T-043 C4). */
+function noWolves(sim: SimConfig): SimConfig {
+  delete sim.wolves
+  return sim
+}
 
 const NEEDS: NeedKind[] = ['hunger', 'thirst', 'energy', 'social']
 const TRAITS: (keyof Traits)[] = [

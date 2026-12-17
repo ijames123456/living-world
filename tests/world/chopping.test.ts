@@ -7,7 +7,10 @@ import { listHumans } from '../../src/simulation/selectors'
 
 /** The New Game config: no starting shelter, 6 humans, animals and food sharing on, edges joined. */
 function newGameWorld(seed: number): WorldState {
-  return createWorld({ seed, sim: toSimConfig(normalizeOptions({ seed })) })
+  const sim = toSimConfig(normalizeOptions({ seed }))
+  // Not about wolves (T-043 C4).
+  delete sim.wolves
+  return createWorld({ seed, sim })
 }
 
 /** Tile indices that were a tree at the start and are grass now. */

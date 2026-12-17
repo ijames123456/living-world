@@ -44,7 +44,11 @@ describe('balance baseline', () => {
     // BALANCE_NO_WRAP=1 gives a preset world hard edges, to compare with the joined map (D-075).
     if (base && process.env.BALANCE_NO_WRAP === '1') base.wrap = false
     // BALANCE_POPULATION_OFF=1 drops v2.2 from a preset world, so it can be compared with a commit that has no births (D-081, M2).
-    if (base && process.env.BALANCE_POPULATION_OFF === '1') delete base.population
+    // Wolves need population (T-043 C4), so they go too.
+    if (base && process.env.BALANCE_POPULATION_OFF === '1') {
+      delete base.population
+      delete base.wolves
+    }
     const results = from
       ? await readParts(from)
       : seedRange(range).map((seed) => measureSeed(seed, 10_000, knowledge, !preset && startingShelter, base))

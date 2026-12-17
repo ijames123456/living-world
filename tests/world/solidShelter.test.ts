@@ -27,6 +27,8 @@ function solidWorld(seed: number, change: (sim: SimConfig) => void = () => {}): 
 /** A New Game world (joined edges, no starting shelter, deer) with solid shelters on. */
 function solidNewGame(seed: number, humanCount: number): WorldState {
   const sim = toSimConfig(normalizeOptions({ seed, humanCount }))
+  // Not about wolves (T-043 C4).
+  delete sim.wolves
   sim.solidShelters = true
   return createWorld({ seed, sim })
 }
