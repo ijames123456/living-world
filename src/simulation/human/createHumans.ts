@@ -26,6 +26,30 @@ const EXTRA_TRAITS: Partial<Record<Archetype, ExtraTraits>> = {
   loner: { courage: 0.65, generosity: 0.3, patience: 0.6 },
 }
 
+const NEUTRAL_EXTRA: ExtraTraits = { courage: 0.5, generosity: 0.5, patience: 0.5 }
+
+/** Traits in a fixed order, for scans and for the order a child's noise is drawn (D-081). */
+export const TRAIT_KEYS = ['curiosity', 'sociability', 'diligence', 'caution', 'courage', 'generosity', 'patience'] as const
+
+/**
+ * The archetype whose base traits are nearest to `traits` (squared distance over all seven; a tie
+ * goes to the earlier archetype). It draws nothing. A child's label only (D-081, Q15).
+ */
+export function nearestArchetype(traits: Traits): Archetype {
+  let best = ARCHETYPES[0]!
+  let bestDistance = Infinity
+  for (const archetype of ARCHETYPES) {
+    const base: Traits = { ...BASE_TRAITS[archetype], ...(EXTRA_TRAITS[archetype] ?? NEUTRAL_EXTRA) }
+    let distance = 0
+    for (const key of TRAIT_KEYS) distance += (traits[key] - base[key]) ** 2
+    if (distance < bestDistance) {
+      best = archetype
+      bestDistance = distance
+    }
+  }
+  return best
+}
+
 const TRAIT_VARIATION = 0.15
 
 /** Hue step that keeps neighbouring humans apart however many there are. */

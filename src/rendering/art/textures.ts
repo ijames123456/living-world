@@ -86,8 +86,8 @@ export const poseFrame = (facing: Facing, pose: Pose) =>
   FACINGS.length * WALK_FRAMES + FACINGS.indexOf(facing) * POSES.length + POSES.indexOf(pose)
 
 /** Texture key of a human's walk sheet, drawn on first use. */
-export function humanTexture(textures: Phaser.Textures.TextureManager, colour: number, sex?: Sex): string {
-  const key = sex === 'female' ? `human-${colour}-female` : `human-${colour}`
+export function humanTexture(textures: Phaser.Textures.TextureManager, colour: number, sex?: Sex, child = false): string {
+  const key = `human-${colour}${sex === 'female' ? '-female' : ''}${child ? '-child' : ''}`
   if (textures.exists(key)) return key
   const frames = FACINGS.length * (WALK_FRAMES + POSES.length)
   const sheet = textures.createCanvas(key, frames * ART_SIZE, ART_SIZE)!
@@ -98,8 +98,8 @@ export function humanTexture(textures: Phaser.Textures.TextureManager, colour: n
     sheet.add(frame, 0, frame * ART_SIZE, 0, ART_SIZE, ART_SIZE)
   }
   for (const facing of FACINGS) {
-    for (let step = 0; step < WALK_FRAMES; step++) draw(humanFrame(facing, step), humanGrid(facing, step, sex))
-    for (const pose of POSES) draw(poseFrame(facing, pose), poseGrid(facing, pose, sex))
+    for (let step = 0; step < WALK_FRAMES; step++) draw(humanFrame(facing, step), humanGrid(facing, step, sex, child))
+    for (const pose of POSES) draw(poseFrame(facing, pose), poseGrid(facing, pose, sex, child))
   }
   sheet.refresh()
   return key

@@ -35,6 +35,7 @@ What each module does in V1. The design and the reasons are in `ARCHITECTURE.md`
 | `world/trees.ts` | `woodLeft` and `chopTree`: wood in a `tree` tile, partial wood in the sparse `WorldState.treeWood`, a felled tree becomes grass (D-073). |
 | `human/createHumans.ts` | Explorer, Settler and Social with seeded secondary traits. |
 | `human/population.ts` | Sex, age, lifespan and life record of the founders in a population world (v2.2, T-043). |
+| `human/birth.ts` | `birthSystem` (v2.2 C2, T-043): runs after the actions; a woman and a man who meet B1 to B7 of D-081 (adult, affinity >= `birthAffinity` both ways, Manhattan distance <= `birthDistance`, not resting in a shelter, no critical hunger or thirst, cooldown, not kin: parent, child, grandparent, sibling) have a child at once. The child gets sex, lifespan and trait noise from the population stream, the nearest archetype label and a record; `nearestArchetype` is in `createHumans.ts`. |
 | `human/activity.ts`, `movement.ts` | Activity kinds and interpolated tile movement. |
 | `perception/perceive.ts` | Percepts inside the vision radius. With `exclusiveSpots`, `SeenHuman.busy` marks a human holding its tile (D-080). |
 | `memory/memory.ts` | Location, social and experience memory; `HeardFact` and `Memory.heard`. |
@@ -60,7 +61,7 @@ What each module does in V1. The design and the reasons are in `ARCHITECTURE.md`
 | `scenes/WheelSteps.ts` | Turns mouse wheel events into single zoom steps (D-077). |
 | `art/animations.ts` | What each activity looks like once the human has arrived: pose frames, icon, facing rule, progress bar (D-080). |
 | `scenes/tileAt.ts` | World coordinates to tile position: null outside a map with hard edges, folded back onto a joined map (D-075). |
-| `art/pixels.ts` | Pixel grids drawn in code: water, rock, berries, stump and humans. |
+| `art/pixels.ts` | Pixel grids drawn in code: water, rock, berries, stump and humans (a child is the adult picture with two torso rows cut, `child` argument). |
 | `art/sprites.ts` | Which tile or frame to show; `changedTreeTiles` finds tree tiles felled since the last call (D-073). |
 | `art/textures.ts` | Builds the tile atlas and each human's walk sheet. |
 

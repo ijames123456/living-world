@@ -49,6 +49,8 @@ function describe(event: SimEvent, nameOf: (id: string | undefined) => string): 
       return `${self} ให้อาหารแก่ ${other}`
     case 'human.hunted':
       return `${self} ล่ากวางได้`
+    case 'human.born':
+      return `${self} เกิดแล้ว (แม่ ${other}, พ่อ ${nameOf(event.actors[2])})`
     case 'structure.built':
       return `${self} สร้างที่พักใหม่เสร็จแล้ว`
     case 'creator.food_placed':

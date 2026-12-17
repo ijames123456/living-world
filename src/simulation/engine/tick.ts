@@ -1,5 +1,6 @@
 import type { Percepts } from '../perception/perceive'
 import { applyCommands } from './commands'
+import { birthSystem } from '../human/birth'
 import { actionSystem } from './systems/action'
 import { animalSystem } from './systems/animals'
 import { decisionSystem } from './systems/decision'
@@ -21,6 +22,7 @@ export function tick(world: WorldState, commands: readonly Command[] = []): Tick
   memorySystem(world, percepts, events)
   decisionSystem(world, percepts)
   actionSystem(world, events)
+  birthSystem(world, events)
   resourceSystem(world)
   animalSystem(world)
   return { events }

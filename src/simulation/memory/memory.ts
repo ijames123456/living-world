@@ -92,6 +92,8 @@ export type Experience = { tick: number } & (
   | { type: 'declined' | 'was_declined'; withId: string }
   | { type: 'gave_food' | 'received_food'; withId: string }
   | { type: 'hunted' }
+  /** A parent's memory of a child born to it (v2.2, D-081). */
+  | { type: 'child_born'; withId: string }
   | { type: 'heard' | 'heard_confirmed' | 'heard_wrong'; fromId: string; what: Discovery }
 )
 

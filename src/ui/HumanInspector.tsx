@@ -131,7 +131,12 @@ function Details({
       <p className="m-0 text-slate-300">{ARCHETYPE_LABELS[human.identity.archetype]}</p>
       {human.life && (
         <p className="m-0 text-slate-300">
-          เพศ{SEX_LABELS[human.life.sex]} · อายุ {ageInDays(human.life.bornTick, tick)} วัน
+          เพศ{SEX_LABELS[human.life.sex]} · อายุ {ageInDays(human.life.bornTick, tick)} วัน · รุ่นที่ {human.life.generation}
+        </p>
+      )}
+      {human.life?.motherId && human.life.fatherId && (
+        <p className="m-0 text-slate-300">
+          แม่ {nameOfHuman(humans, human.life.motherId)} · พ่อ {nameOfHuman(humans, human.life.fatherId)}
         </p>
       )}
       <p className="m-0">
@@ -363,6 +368,8 @@ function describeExperience(experience: Experience, nameOf: (id: string) => stri
       return `ได้รับอาหารจาก ${nameOf(experience.withId)}`
     case 'hunted':
       return 'ล่ากวางได้'
+    case 'child_born':
+      return `มีลูก ชื่อ ${nameOf(experience.withId)}`
     case 'heard':
       return `ได้ยินจาก ${nameOf(experience.fromId)} ว่ามี${DISCOVERY_LABELS[experience.what]}`
     case 'heard_confirmed':
@@ -370,6 +377,10 @@ function describeExperience(experience: Experience, nameOf: (id: string) => stri
     case 'heard_wrong':
       return `ไม่พบ${DISCOVERY_LABELS[experience.what]}ตามที่ ${nameOf(experience.fromId)} บอก`
   }
+}
+
+function nameOfHuman(humans: HumanView[], id: string): string {
+  return humans.find((human) => human.id === id)?.identity.name ?? id
 }
 
 function formatSigned(value: number): string {
