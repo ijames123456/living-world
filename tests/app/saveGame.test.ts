@@ -693,8 +693,10 @@ describe('wolf save data (T-043 C4)', () => {
   })
 
   it('a schema 18 New Game save loads with no wolves and stays wolf-free', () => {
-    const old = createWorld({ seed: 4, sim: toSimConfig(normalizeOptions({ seed: 4 })) })
-    delete old.config.wolves
+    // A schema 18 New Game world: population on, no wolf config.
+    const sim = toSimConfig(normalizeOptions({ seed: 4 }))
+    delete sim.wolves
+    const old = createWorld({ seed: 4, sim })
     const loaded = restoreWorld({ schema: 18, world: structuredClone(old) })!
     expect(loaded).toEqual(old)
     for (let i = 0; i < 10; i++) tick(loaded)

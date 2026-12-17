@@ -110,7 +110,10 @@ describe('wolf placement (T-043 C4)', () => {
   })
 
   it('off: no wolves and no wolf stream', () => {
-    const world = createWorld({ seed: 1, sim: toSimConfig(normalizeOptions({ seed: 1 })) })
+    const sim = toSimConfig(normalizeOptions({ seed: 1 }))
+    expect(sim.wolves).toEqual(WOLF_CONFIG)
+    delete sim.wolves
+    const world = createWorld({ seed: 1, sim })
     expect('wolves' in world).toBe(false)
     expect('wolfRng' in world).toBe(false)
     expect('wolves' in createWorld({ seed: 1 })).toBe(false)

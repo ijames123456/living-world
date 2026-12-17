@@ -108,6 +108,13 @@ function joinedRunHash(seed: number, ticks: number, solid: boolean): string {
   return hash(JSON.stringify(world, (key, value: unknown) => (key === 'creator' ? undefined : value)))
 }
 
+/** The full v2.2 New Game world (population and wolves on, T-043 C4); the Creator log left out. */
+function v22RunHash(seed: number, ticks: number): string {
+  const world = createWorld({ seed, sim: toSimConfig(normalizeOptions({ seed })) })
+  for (let i = 0; i < ticks; i++) tick(world)
+  return hash(JSON.stringify(world, (key, value: unknown) => (key === 'creator' ? undefined : value)))
+}
+
 describe('golden run', () => {
   // Taken when the edges were joined (D-075). Retake, and say why, when New Game behaviour changes.
   it.each([
@@ -123,6 +130,14 @@ describe('golden run', () => {
     [2, '408d6582'],
   ])('seed %i gives the same joined New Game world after 1500 ticks', { timeout: 60_000 }, (seed, expected) => {
     expect(joinedRunHash(seed, 1500, true)).toBe(expected)
+  })
+
+  // Taken when wolves were turned on in New Game (T-043 C4 PR 2). Retake, and say why, when v2.2 behaviour changes.
+  it.each([
+    [1, 'c2c6d81b'],
+    [2, '832bd61'],
+  ])('seed %i gives the same v2.2 New Game world (population and wolves) after 3000 ticks', { timeout: 180_000 }, (seed, expected) => {
+    expect(v22RunHash(seed, 3000)).toBe(expected)
   })
 
   it.each([
