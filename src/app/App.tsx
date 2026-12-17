@@ -319,6 +319,9 @@ function Game({ store, onNewGame, onImport }: Readonly<GameProps>) {
                   <CreatorPanel
                     tool={snapshot.tool}
                     onTool={store.setTool}
+                    newcomer={snapshot.newcomer}
+                    onNewcomer={store.setNewcomer}
+                    population={Object.keys(snapshot.records).length > 0}
                     problem={snapshot.tileProblem}
                     human={snapshot.humans.find((human) => human.id === snapshot.selectedHumanId)}
                     bush={snapshot.bush}

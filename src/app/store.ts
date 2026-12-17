@@ -2,11 +2,13 @@ import { useSyncExternalStore } from 'react'
 import { applyCommands, validateCommand } from '../simulation/engine/commands'
 import { tick } from '../simulation/engine/tick'
 import type {
+  Archetype,
   Command,
   CommandError,
   Experience,
   Human,
   LifeRecord,
+  Sex,
   SimEvent,
   WorldState,
 } from '../simulation/engine/types'
@@ -42,7 +44,13 @@ export const ZOOM_MAX = 4
 export const DEFAULT_ZOOM = 2
 
 /** What a click on the map does: pick a human (`select`) or issue a Creator command (V2.1, D-078). */
-export type ToolMode = 'select' | 'place_food' | 'move_human'
+export type ToolMode = 'select' | 'place_food' | 'move_human' | 'add_human'
+
+/** Sex and archetype of the next human the `add_human` tool puts on the map. */
+export interface Newcomer {
+  sex: Sex
+  archetype: Archetype
+}
 
 /** Why the tile under the pointer cannot take the current tool. */
 export type TileProblem = CommandError | 'no_human'
@@ -83,6 +91,7 @@ export interface Snapshot {
   names: Readonly<Record<string, string>>
   selectedHumanId: string | null
   tool: ToolMode
+  newcomer: Newcomer
   tileProblem: TileProblem | null
   bush: BushView | null
   /** The camera follows the selected human. */
@@ -103,6 +112,7 @@ export class SimulationStore {
   private follow = false
   private zoomLevel = DEFAULT_ZOOM
   private tool: ToolMode = 'select'
+  private newcomer: Newcomer = { sex: 'female', archetype: 'explorer' }
   private tileProblem: TileProblem | null = null
   private bushId: string | null = null
   private readonly previous = new Map<string, TilePos>()
@@ -260,6 +270,12 @@ export class SimulationStore {
     this.publish()
   }
 
+  setNewcomer = (newcomer: Newcomer): void => {
+    this.newcomer = { ...newcomer }
+    this.tileProblem = null
+    this.publish()
+  }
+
   /**
    * Whether the current tool can act on `tile`; null means the pointer is off the map. A new
    * reason is published, so the panel can show it. Always true with the select tool.
@@ -298,6 +314,7 @@ export class SimulationStore {
 
   private commandAt(pos: TilePos): Command | null {
     if (this.tool === 'place_food') return { type: 'place_food', pos, amount: this.world.config.foodCapacity }
+    if (this.tool === 'add_human') return { type: 'add_human', pos, ...this.newcomer }
     if (this.tool === 'move_human' && this.selected !== null) {
       return { type: 'move_human', humanId: this.selected, pos }
     }
@@ -369,6 +386,7 @@ export class SimulationStore {
       hpMax: this.world.config.population?.hp.max ?? 100,
       selectedHumanId: this.selected,
       tool: this.tool,
+      newcomer: { ...this.newcomer },
       tileProblem: this.tileProblem,
       bush: this.bushView(),
       following: this.follow,

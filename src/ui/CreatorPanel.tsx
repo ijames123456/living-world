@@ -1,11 +1,15 @@
 import { useState, type FormEvent } from 'react'
-import type { BushView, HumanView, TileProblem, ToolMode } from '../app/store'
-import type { Command, CommandError, NeedKind, Traits } from '../simulation/engine/types'
-import { NEED_LABELS, PROBLEM_LABELS, TRAIT_LABELS } from './labels'
+import type { BushView, HumanView, Newcomer, TileProblem, ToolMode } from '../app/store'
+import type { Archetype, Command, CommandError, NeedKind, Sex, Traits } from '../simulation/engine/types'
+import { ARCHETYPE_LABELS, NEED_LABELS, PROBLEM_LABELS, SEX_LABELS, TRAIT_LABELS } from './labels'
 
 interface Props {
   tool: ToolMode
   onTool: (tool: ToolMode) => void
+  newcomer: Newcomer
+  onNewcomer: (newcomer: Newcomer) => void
+  /** The world has a population (v2.2): humans can be added and removed. */
+  population: boolean
   problem: TileProblem | null
   /** The selected human, if any. */
   human: HumanView | undefined
@@ -17,14 +21,16 @@ const TOOLS: { id: ToolMode; label: string; hint: string }[] = [
   { id: 'select', label: 'เลือก', hint: 'คลิกตัวละครหรือพุ่มอาหารบนแผนที่' },
   { id: 'place_food', label: 'วางอาหาร', hint: 'คลิกพื้นหญ้าเพื่อวางพุ่มอาหารเต็มพุ่ม กด Esc เพื่อเลิก' },
   { id: 'move_human', label: 'ย้ายคน', hint: 'คลิกช่องปลายทางของตัวละครที่เลือก กด Esc เพื่อเลิก' },
+  { id: 'add_human', label: 'เพิ่มคน', hint: 'คลิกพื้นหญ้าเพื่อเพิ่มผู้ใหญ่คนใหม่ตามเพศและบุคลิกที่เลือก กด Esc เพื่อเลิก' },
 ]
 
 /** The Creator's controls (V2.1, D-078). Everything here goes through a command. */
-export function CreatorPanel({ tool, onTool, problem, human, bush, onIssue }: Readonly<Props>) {
+export function CreatorPanel({ tool, onTool, newcomer, onNewcomer, population, problem, human, bush, onIssue }: Readonly<Props>) {
+  const tools = TOOLS.filter(({ id }) => population || id !== 'add_human')
   return (
     <div className="flex flex-col gap-3">
       <fieldset aria-label="เครื่องมือ" className="m-0 flex flex-wrap gap-1 border-0 p-0">
-        {TOOLS.map(({ id, label }) => (
+        {tools.map(({ id, label }) => (
           <button
             type="button"
             key={id}
@@ -37,6 +43,7 @@ export function CreatorPanel({ tool, onTool, problem, human, bush, onIssue }: Re
         ))}
       </fieldset>
       <p className="m-0 text-slate-400">{TOOLS.find(({ id }) => id === tool)!.hint}</p>
+      {tool === 'add_human' && <NewcomerPicker newcomer={newcomer} onChange={onNewcomer} />}
       {problem && <output className="text-rose-300">{PROBLEM_LABELS[problem]}</output>}
       {bush && (
         <section aria-label="พุ่มอาหาร" className="flex flex-col gap-1">
@@ -52,7 +59,7 @@ export function CreatorPanel({ tool, onTool, problem, human, bush, onIssue }: Re
         </section>
       )}
       {human ? (
-        <HumanEditors key={human.id} human={human} onIssue={onIssue} />
+        <HumanEditors key={human.id} human={human} onIssue={onIssue} population={population} />
       ) : (
         <p className="m-0 text-slate-400">เลือกตัวละครเพื่อแก้ความต้องการและบุคลิก</p>
       )}
@@ -60,10 +67,46 @@ export function CreatorPanel({ tool, onTool, problem, human, bush, onIssue }: Re
   )
 }
 
-function HumanEditors({ human, onIssue }: Readonly<{ human: HumanView; onIssue: Props['onIssue'] }>) {
+function NewcomerPicker({ newcomer, onChange }: Readonly<{ newcomer: Newcomer; onChange: Props['onNewcomer'] }>) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      <select
+        aria-label="เพศ"
+        value={newcomer.sex}
+        onChange={(event) => onChange({ ...newcomer, sex: event.target.value as Sex })}
+        className="rounded-md bg-slate-700 px-2 py-1 text-xs"
+      >
+        {(Object.keys(SEX_LABELS) as Sex[]).map((sex) => (
+          <option key={sex} value={sex}>{SEX_LABELS[sex]}</option>
+        ))}
+      </select>
+      <select
+        aria-label="บุคลิกหลัก"
+        value={newcomer.archetype}
+        onChange={(event) => onChange({ ...newcomer, archetype: event.target.value as Archetype })}
+        className="rounded-md bg-slate-700 px-2 py-1 text-xs"
+      >
+        {(Object.keys(ARCHETYPE_LABELS) as Archetype[]).map((archetype) => (
+          <option key={archetype} value={archetype}>{ARCHETYPE_LABELS[archetype]}</option>
+        ))}
+      </select>
+    </div>
+  )
+}
+
+function HumanEditors({ human, onIssue, population }: Readonly<{ human: HumanView; onIssue: Props['onIssue']; population: boolean }>) {
   const humanId = human.id
   return (
     <>
+      {population && (
+        <button
+          type="button"
+          onClick={() => onIssue({ type: 'remove_human', humanId })}
+          className="cursor-pointer self-start rounded-md bg-rose-800 px-2 py-1 text-xs hover:bg-rose-700"
+        >
+          นำ {human.identity.name} ออกจากโลก
+        </button>
+      )}
       <section aria-label="ความต้องการ" className="flex flex-col gap-1">
         <h3 className="m-0 text-xs font-semibold text-slate-300">ความต้องการของ {human.identity.name} (0–100)</h3>
         {(Object.keys(NEED_LABELS) as NeedKind[]).map((need) => (

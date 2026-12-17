@@ -1,6 +1,9 @@
 import { createRng, deriveSeed, nextInt, type RngState } from '../../shared/rng/rng'
 import type { PopulationConfig } from '../engine/config'
-import type { Human, Life, Sex, WorldState } from '../engine/types'
+import type { Archetype, Human, Life, Sex, WorldState } from '../engine/types'
+import { createMemory } from '../memory/memory'
+import { idle } from './activity'
+import { baseTraits, humanColour } from './createHumans'
 
 /** Half of each sex, in a random order; with an odd count the extra one is drawn. */
 function founderSexes(rng: RngState, count: number): Sex[] {
@@ -55,4 +58,56 @@ export function addFounders(world: WorldState, config: PopulationConfig, founder
       cause: null,
     }
   }
+}
+
+/**
+ * A new adult for the Creator's `add_human` (D-081, Q12): the archetype's base traits, full needs
+ * and HP, generation 1, no parents. It draws nothing. The caller has checked that the world has a
+ * population.
+ */
+export function addAdult(
+  world: WorldState,
+  config: PopulationConfig,
+  choice: { pos: { x: number; y: number }; sex: Sex; archetype: Archetype },
+): Human {
+  const population = world.population!
+  const number = population.nextNumber++
+  const memory = createMemory(world.map.tiles.length)
+  memory.origin = { ...choice.pos }
+  const human: Human = {
+    id: `human-${world.nextId++}`,
+    identity: { name: String(number), archetype: choice.archetype, appearance: { colour: humanColour(number - 1) } },
+    personality: baseTraits(choice.archetype),
+    needs: { hunger: 100, thirst: 100, energy: 100, social: 100 },
+    position: { ...choice.pos },
+    inventory: { food: 0, wood: 0 },
+    memory,
+    activity: idle(world.tick),
+    status: { critical: [], speedMultiplier: 1 },
+    life: {
+      sex: choice.sex,
+      bornTick: world.tick - config.adultAgeTicks,
+      lifespan: config.lifespanTicks,
+      hp: config.hp.max,
+      generation: 1,
+      motherId: null,
+      fatherId: null,
+      lastBirthTick: null,
+    },
+  }
+  world.humans[human.id] = human
+  population.records[human.id] = {
+    id: human.id,
+    name: human.identity.name,
+    sex: choice.sex,
+    colour: human.identity.appearance.colour,
+    archetype: choice.archetype,
+    generation: 1,
+    motherId: null,
+    fatherId: null,
+    bornTick: human.life!.bornTick,
+    diedTick: null,
+    cause: null,
+  }
+  return human
 }

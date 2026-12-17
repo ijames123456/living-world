@@ -190,6 +190,10 @@ export type SimEvent = { tick: number; actors: string[] } & (
   | { type: 'creator.need_set'; data: { need: NeedKind; from: number; to: number } }
   /** [human]. */
   | { type: 'creator.trait_set'; data: { trait: keyof Traits; from: number; to: number } }
+  /** [human]. */
+  | { type: 'creator.human_added'; data: { pos: TilePos } }
+  /** [human]. The death itself is `human.died` with cause `removed`. */
+  | { type: 'creator.human_removed'; data: Record<string, never> }
 )
 
 /** Outside influence on the world (V2.1, D-078). Applied only between two ticks. */
@@ -199,10 +203,15 @@ export type Command =
   | { type: 'move_human'; humanId: string; pos: TilePos }
   | { type: 'set_need'; humanId: string; need: NeedKind; value: number }
   | { type: 'set_trait'; humanId: string; trait: keyof Traits; value: number }
+  | { type: 'add_human'; pos: TilePos; sex: Sex; archetype: Archetype }
+  | { type: 'remove_human'; humanId: string }
 
 /** Why a command is rejected. */
 export type CommandError =
   | 'unknown_command'
+  | 'population_off'
+  | 'population_full'
+  | 'bad_choice'
   | 'out_of_map'
   | 'not_grass'
   | 'outside_base'

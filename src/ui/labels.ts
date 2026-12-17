@@ -73,6 +73,9 @@ export const DISCOVERY_LABELS: Record<Discovery, string> = {
 /** Why a Creator command is refused (V2.1, D-078). */
 export const PROBLEM_LABELS: Record<TileProblem, string> = {
   unknown_command: 'ไม่รู้จักคำสั่ง',
+  population_off: 'โลกนี้ไม่มีระบบประชากร',
+  population_full: 'ประชากรเต็มแล้ว',
+  bad_choice: 'เพศหรือบุคลิกไม่ถูกต้อง',
   out_of_map: 'อยู่นอกแผนที่',
   not_grass: 'ต้องเป็นพื้นหญ้า',
   outside_base: 'เดินจากที่พักแรกไปไม่ถึง',

@@ -5,6 +5,8 @@
  */
 import { toIndex, type TilePos } from '../../shared/utils/grid'
 import { idle } from '../human/activity'
+import { addAdult } from '../human/population'
+import { removeHuman } from '../human/life'
 import { listAnimals, listHumans, listResources, listStructures } from '../selectors'
 import { interruptConversation } from '../social/conversation'
 import { baseRegion, invalidateBaseRegion } from '../world/base'
@@ -169,12 +171,43 @@ const setTrait: Handler<Of<'set_trait'>> = {
   },
 }
 
+const SEXES: readonly string[] = ['male', 'female']
+const ARCHETYPE_NAMES: readonly string[] = ['explorer', 'settler', 'social', 'hunter', 'caretaker', 'loner']
+
+const addHuman: Handler<Of<'add_human'>> = {
+  validate(world, { pos, sex, archetype }) {
+    const config = world.config.population
+    if (!config || !world.population) return 'population_off'
+    if (!SEXES.includes(sex) || !ARCHETYPE_NAMES.includes(archetype)) return 'bad_choice'
+    if (listHumans(world).length >= config.maxPopulation) return 'population_full'
+    return positionError(world, pos)
+  },
+  apply(world, { pos, sex, archetype }, events) {
+    const human = addAdult(world, world.config.population!, { pos, sex, archetype })
+    events.push({ tick: world.tick, type: 'creator.human_added', actors: [human.id], data: { pos: { ...pos } } })
+  },
+}
+
+const removeHumanCommand: Handler<Of<'remove_human'>> = {
+  validate(world, { humanId }) {
+    if (!world.population) return 'population_off'
+    return Object.hasOwn(world.humans, humanId) ? null : 'unknown_human'
+  },
+  apply(world, { humanId }, events) {
+    // The death record comes first, then the Creator's own line: both name the same human.
+    removeHuman(world, humanId, 'removed', events)
+    events.push({ tick: world.tick, type: 'creator.human_removed', actors: [humanId], data: {} })
+  },
+}
+
 const HANDLERS: { [T in Command['type']]: Handler<Of<T>> } = {
   place_food: placeFood,
   set_food: setFood,
   move_human: moveHuman,
   set_need: setNeed,
   set_trait: setTrait,
+  add_human: addHuman,
+  remove_human: removeHumanCommand,
 }
 
 function handlerFor(command: Command): Handler<Command> | null {
