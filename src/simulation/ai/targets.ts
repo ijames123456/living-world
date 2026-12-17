@@ -5,7 +5,7 @@ import type { Activity } from '../human/activity'
 import type { HeardFact, Place } from '../memory/memory'
 import type { DecisionInput } from './decide'
 import { effectiveConfidence } from '../memory/heard'
-import { hasExclusiveSpots, hasSolidBushes, hasSolidShelters } from '../engine/config'
+import { buildsWithoutReachableShelter, hasExclusiveSpots, hasSolidBushes, hasSolidShelters } from '../engine/config'
 import { entryOf, ringFits } from '../world/shelters'
 import { blockArea, buildSites } from '../world/structures'
 import { besideTile, chooseExplorePath, isFrontier, type Lure } from './explore'
@@ -343,8 +343,12 @@ const centreOf = ({ pos, size }: Place): TilePos => {
  * The tiles to build beside, or null when the human does not want to build (T-030b): it is
  * tired and either knows no shelter at all (T-030c: it builds beside its birthplace, D-066) or knows
  * fewer than `maxShelters` shelters and every remembered shelter near enough to rest in turned
- * it away recently (it builds beside those). Only memory is read: the human cannot know how
- * full a shelter is until it tries to get in, nor whether a shelter exists that it never saw.
+ * it away recently (it builds beside those). With `ai.buildWithoutReachableShelter` on (T-043
+ * C4a, A7), a human with fewer than `maxShelters` known shelters, none of them near enough, also
+ * wants to build: beside its birthplace, else where it stands (D-066), so the shelters of those
+ * born together stay together. Off, such a human rests outdoors for ever.
+ * Only memory is read: the human cannot know how full a shelter is until it tries to get in,
+ * nor whether a shelter exists that it never saw.
  */
 export function buildAnchors(input: DecisionInput): TilePos[] | null {
   const { self, config } = input
@@ -356,17 +360,20 @@ export function buildAnchors(input: DecisionInput): TilePos[] | null {
   // No shelter known (the start state without a starting shelter): the site is near the
   // birthplace, so the shelters of those born together end up together (D-066).
   if (shelters.length === 0) return [{ ...(input.memory.origin ?? self.position) }]
+  if (shelters.length >= config.maxShelters) return null
+  const withoutReachable = buildsWithoutReachableShelter(config)
   // Cheap check first: with no shelter believed full there is always room or nothing near.
-  if (shelters.length >= config.maxShelters || !shelters.some(([, place]) => believedFull(place, input))) {
-    return null
-  }
+  // With the flag on, "nothing near" is a reason to build, so the routes below are needed.
+  if (!withoutReachable && !shelters.some(([, place]) => believedFull(place, input))) return null
   const anchors: TilePos[] = []
   for (const [, place] of shelters) {
     if (!shelterRoute(input, place)) continue
     if (!believedFull(place, input)) return null
     anchors.push(centreOf(place))
   }
-  return anchors.length > 0 ? anchors : null
+  if (anchors.length > 0) return anchors
+  // No known shelter is near enough: with the flag on the site is near the birthplace (D-066).
+  return withoutReachable ? [{ ...(input.memory.origin ?? self.position) }] : null
 }
 
 /**
