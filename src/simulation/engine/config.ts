@@ -173,6 +173,13 @@ export interface SimConfig {
     fullShelterRecheckTicks: number
     /** After a build failed, the human does not plan to build again for this long (T-030b review). */
     buildRetryTicks: number
+    /**
+     * When true, a tired human whose known shelters are all out of reach (none within
+     * `maxShelterSteps` that is not believed full) builds beside its birthplace, else where it
+     * stands (T-043 C4a, A7, D-066).
+     * Absent means off: the default config, V1 and older saves keep the old rule.
+     */
+    buildWithoutReachableShelter?: boolean
   }
   social: {
     /** No Socialize while the social need is above this. */
@@ -412,12 +419,18 @@ export function hasExclusiveSpots(config: SimConfig): boolean {
   return config.exclusiveSpots === true
 }
 
+/** True only when the config lets a human with no reachable shelter build one (T-043 C4a, A7). */
+export function buildsWithoutReachableShelter(config: SimConfig): boolean {
+  return config.ai.buildWithoutReachableShelter === true
+}
+
 /** Throws a clear error for a config the simulation cannot run (T-030b review). */
 export function validateConfig(config: SimConfig): void {
   requireOptionalBoolean('startingShelter', config.startingShelter)
   requireOptionalBoolean('solidShelters', config.solidShelters)
   requireOptionalBoolean('solidBushes', config.solidBushes)
   requireOptionalBoolean('exclusiveSpots', config.exclusiveSpots)
+  requireOptionalBoolean('ai.buildWithoutReachableShelter', config.ai.buildWithoutReachableShelter)
   validatePopulation(config.population)
   validateWrap(config)
   const { woodInventoryCapacity, buildWoodCost } = config.actions

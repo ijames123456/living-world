@@ -106,6 +106,91 @@ Before the C0 changes, same method as 2.2:
 - Timing on the measuring machine varies by up to about 60% between runs, so compare versions only with a paired run.
 - Result: the cap stays 30 (Q3).
 
+### 2.4 Phase C4a results (`feat/v2.2-c4a`, flag `ai.buildWithoutReachableShelter`)
+
+**Decision (owner):** the A7 fix moves to C4 PR 2 and is turned on there together with the wolf reaction (section 3.5), still bounded by `maxShelters`. C4a keeps the flag, the `buildAnchors` code (birthplace anchor), its tests and the two balance harnesses as a tested option that is off everywhere: `toSimConfig` does not set it, so New Game, the default config, V1 and the golden hashes are those of `d299563`. Final result of C4a: two measurement rounds, both failed (below). Round 1 anchored at `self.position` and failed "outdoor rest halved"; round 2 anchored at the birthplace and failed "outdoor rest -20% (proposed)" and "births >= 90%". The world-wide `maxShelters` (5) caps how much outdoor rest any build rule can remove.
+
+Round 1, anchor `self.position`:
+
+New Game config from `toSimConfig` (population on, no wolves) with the flag set by the harness, 20 seeds (0 to 19) x 43 200 ticks per cell, the same seeds with the flag off (deleted from the config) and on. Harness `tests/balance/shelterRest.balance.ts`, 10 processes at once, off and on interleaved. Rest ticks count from the second rest tick (as `occupantsOf`).
+
+| Metric | `normal` off | `normal` on | `hard` off | `hard` on | Pass criterion | Result |
+|---|---|---|---|---|---|---|
+| Outdoor share of rest ticks | 43.1% | 42.6% | 51.9% | 46.8% | Drops by at least half | **Fail** (-1% and -10%) |
+| Outdoor / in-shelter rest, share of all human ticks | 15.5% / 20.5% | 15.4% / 20.7% | 19.0% / 17.6% | 17.0% / 19.3% | (reported) | |
+| Humans ever / never rested in a shelter | 375 / 16 | 263 / 4 | 343 / 28 | 274 / 21 | (reported) | |
+| Hunger + thirst deaths | 0 + 0 | 0 + 0 | 0 + 15 | 0 + 12 | Do not rise | Pass |
+| Old-age deaths; alive at the end | 121; 254 | 120; 143 | 108; 220 | 110; 152 | (reported) | |
+| Shelters per world at the end (mean); most at any tick | 3.75; 5 | 5.0; 5 | 3.45; 5 | 5.0; 5 | Never above `maxShelters` (5) | Pass |
+| Shelters built; wood chopped; wood spent | 75; 462; 225 | 100; 984; 300 | 69; 420; 207 | 100; 978; 300 | (reported) | |
+| Mean tick time | 8.14 ms | 5.33 ms | 3.64 ms | 3.11 ms | Rises by no more than 5% | Pass, but confounded (fewer humans) |
+| Tick time per living human | 774 us | 677 us | 394 us | 404 us (+2.6%) | (reported) | |
+
+Readings:
+- Every world with the flag on reaches `maxShelters` (5 shelters, 15 places), and from then on nobody can build. Outdoor rest stays because the world-wide cap binds, not because humans fail to want a shelter: humans who never rested in a shelter fall from 16 to 4 (`normal`) and 28 to 21 (`hard`).
+- With the flag on there are fewer births (humans ever 375 to 263, 343 to 274). This affects M3 and M5. Diagnosis below.
+- The tick time drop comes from the smaller population; per living human `hard` is 2.6% slower.
+- M1: default and V1 golden hashes unchanged; the New Game golden test deletes the flag and keeps its hashes. M2: default `npm run balance:fast` `BALANCE_OUT` byte-identical to base `d299563`. Both pass.
+- Per the C4a rule a failed criterion stops the step: no value was tuned. The owner decides the next move.
+
+#### C4a birth diagnosis
+
+Same seeds, ticks and configs; harness `tests/balance/births.balance.ts` (`BALANCE_BIRTHS=1`), which reads the B1 to B7 rules of `human/birth.ts` from outside. Births match the run above exactly. A fond pair is an adult woman and an adult man, not kin, each with affinity >= `birthAffinity` (15) for the other. Clause shares are per living-human tick, each clause counted on its own.
+
+| Metric | `normal` off | `normal` on | `hard` off | `hard` on |
+|---|---|---|---|---|
+| Births (20 seeds); median per seed | 255; 12 | 143; 8 | 223; 10.5 | 154; 8 |
+| `isReady` fails: child / cooldown / in shelter / critical | 19.2 / 21.5 / 20.8 / 0.0% | 14.6 / 16.0 / 20.9 / 0.0% | 18.9 / 21.8 / 17.9 / 0.8% | 15.7 / 17.5 / 19.5 / 0.5% |
+| Humans per tick blocked only by resting in a shelter | 1.34 (12.7%) | 1.17 (14.8%) | 1.00 (10.9%) | 1.04 (13.5%) |
+| Pairs ever fond | 111 | 80 | 96 | 85 |
+| Fond pair ticks | 1 309 685 | 826 573 | 1 273 451 | 868 739 |
+| Mean distance of a fond pair (tiles) | 34.0 | 51.1 | 51.2 | 72.2 |
+| Fond pair ticks within `birthDistance` (2) | 68 100 (5.2%) | 38 000 (4.6%) | 52 200 (4.1%) | 29 500 (3.4%) |
+| Births per 1 000 near fond-pair ticks | 3.7 | 3.8 | 4.3 | 5.2 |
+| Of near fond-pair ticks: a partner in cooldown / in a shelter | 97.7 / 69.4% | 96.0 / 62.6% | 98.6 / 65.5% | 93.2 / 65.8% |
+| Fond pairs that never rested in the same shelter at once | 3 of 111 (2.7%) | 8 of 80 (10%) | 3 of 96 (3.1%) | 10 of 85 (11.8%) |
+| Ticks at `maxPopulation` | 0 | 0 | 0 | 0 |
+
+Readings:
+- Rest in a shelter is not the cause: the "in shelter" clause fails as often with the flag on as off, and fewer humans per tick are blocked by it alone.
+- The cause is time together: fond pairs spend 43 to 44% fewer ticks within `birthDistance`. Births per near tick do not fall, so births fall with near time. Near time falls because there are fewer fond pairs (-28% `normal`, -11% `hard`) and they are about 1.5 times as far apart.
+- Mechanism [strongly indicated, not isolated]: a human builds where it stands, so shelters spread out and partners live apart: fond pairs that never share a shelter rise from about 3% to 10 to 12%. Fewer births also mean fewer adults later, which lowers the pair counts further (compounding).
+- Near fond pairs are almost always in cooldown (93 to 99%): a couple that has had a child stays together, so the limit is forming and meeting new pairs, not the cooldown.
+
+#### Round 2: C4a with the birthplace anchor (owner option 1)
+
+With the flag on and no known shelter near enough, the anchor is now `memory.origin ?? self.position` (D-066) instead of `self.position`, in both paths. Flag off is unchanged. Pass criteria, set before measuring (same seeds, ticks and configs):
+
+| # | Criterion |
+|---|---|
+| 1 | Outdoor share of rest falls by at least 20% relative to flag off, `normal` and `hard` (**proposed**: the owner has not confirmed 20%; the earlier "half" is retired because `maxShelters` 5 makes it unreachable) |
+| 2 | Births with the flag on are at least 90% of births with it off, `normal` and `hard`, summed over 20 seeds |
+| 3 | Hunger and thirst deaths do not rise |
+| 4 | Shelters never exceed `maxShelters` |
+| 5 | Tick time per living human rises by no more than 5% |
+| 6 | M1 and M2 unchanged: default and V1 golden hashes, default `BALANCE_OUT` byte-identical |
+
+Results (flag off reproduced the earlier off run exactly; the on cells are new):
+
+| Metric | `normal` off | `normal` on | `hard` off | `hard` on | Criterion | Result |
+|---|---|---|---|---|---|---|
+| Outdoor share of rest ticks | 43.1% | 41.4% (-3.9% rel.) | 51.9% | 49.6% (-4.5% rel.) | 1: at least -20% rel. | **Fail** |
+| Births (20 seeds) | 255 | 214 (84%) | 223 | 175 (78%) | 2: at least 90% | **Fail** |
+| Hunger + thirst deaths | 0 + 0 | 0 + 0 | 0 + 15 | 0 + 14 | 3: do not rise | Pass |
+| Most shelters at any tick (max 5); mean at the end | 5; 3.75 | 5; 5.0 | 5; 3.45 | 5; 4.8 | 4: never above 5 | Pass |
+| Tick time per living human | 456 us | 427 us (-6.4%) | 439 us | 440 us (+0.3%) | 5: at most +5% | Pass |
+| M1 golden; M2 default `BALANCE_OUT` | | | | | 6: unchanged | Pass (golden tests green; `BALANCE_OUT` byte-identical to `d299563`) |
+| Mean fond-pair distance (tiles) | 34.0 | 33.2 | 51.2 | 48.1 | (reported) | |
+| Fond pairs that never rest in the same shelter | 2.7% | 9.4% | 3.1% | 9.7% | (reported) | |
+| Pairs ever fond; fond pair ticks within 2 tiles | 111; 68 100 | 106; 43 200 | 96; 52 200 | 93; 33 300 | (reported) | |
+| Humans never rested in a shelter (of all ever) | 16 of 375 | 13 of 334 | 28 of 343 | 24 of 295 | (reported) | |
+| Shelters built; wood chopped | 75; 462 | 100; 756 | 69; 420 | 96; 675 | (reported) | |
+
+Readings:
+- The birthplace anchor brings fond pairs back to the flag-off distance and almost as many pairs form, but births are still 16 to 22% lower: near time within 2 tiles is still about 37% lower, and pairs that never share a shelter stay at about 10%. Distance alone does not explain it [cause not isolated].
+- Outdoor rest falls only about 4%: the world reaches `maxShelters` either way.
+- Criteria 1 and 2 fail, so the step stops here: nothing was tuned and no other anchor was tried.
+
 ## 3. Rules
 
 ### 3.1 Sex
@@ -179,7 +264,7 @@ Based on `DANGEROUS_ANIMALS.md`, with death allowed now.
 | Repeat | The same human not again for 360 ticks; the wolf is sated for 720 ticks and walks at random (Q7, see section 12). |
 | Reaction | A human attacked in the last day accepts a longer walk to a shelter (`maxShelterSteps` x 2) and may build when none is in reach (DANGEROUS_ANIMALS rule, read from its own `attacked` experience). |
 | Not included | Humans seeing or fleeing wolves, fighting or hunting them, wolves hunting deer, wolf births. |
-| Prerequisite | The `buildAnchors` fix: a human with no known shelter in reach may build, still bounded by `maxShelters` (A7). Behind a flag on in New Game only, so the default config does not change. |
+| Prerequisite | The `buildAnchors` fix: a human with no known shelter in reach may build, still bounded by `maxShelters` (A7). Built in C4a as the optional flag `ai.buildWithoutReachableShelter` (anchor `memory.origin ?? self.position`), off everywhere. Measured alone it failed its criteria (section 2.4), so it is turned on in C4 PR 2 together with the wolf reaction, not before. |
 
 Wolves live apart from deer (`world.wolves`, `world.wolfRng`, ids `wolf-N`), so hunting, which reads `percepts.animals`, never targets a wolf, and the deer stream does not move.
 
@@ -460,7 +545,7 @@ Each step ends green on typecheck, lint, tests and build.
 | C1 | Sex and age: `Life`, `Population`, founders, config blocks, population stream, Inspector sex and age, save schema. | RED part 1 |
 | C2 | Birth: `birthSystem`, inheritance, records, events, UI text. | RED part 2 |
 | C3 | HP and death: `lifeSystem`, `removeHuman`, section 6, extinction, Creator `add_human` and `remove_human`, save schema. | RED part 3 |
-| C4 | `buildAnchors` fix behind its flag (measured alone first), then wolves: placement, movement, attack, reaction, drawing, events, save schema, v2.2 New Game golden. | RED part 4 |
+| C4 | PR 1 (C4a, done): `buildAnchors` fix behind its flag, measured alone, left off in New Game (section 2.4). PR 2: wolves (placement, movement, attack, reaction, drawing, events, save schema), the A7 fix turned on in New Game together with the wolf reaction and bounded by `maxShelters`, v2.2 New Game golden. | RED part 4 |
 | D | Multi-generation balance (M3 to M8), tuning within this design's values, cap 60 if M8 allows. | YELLOW |
 | E | Docs: ARCHITECTURE, MODULES, TESTING, V2_SPEC, decision log entry after approval; tag `v2.2` on the owner's word. | GREEN |
 
