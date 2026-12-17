@@ -28,6 +28,11 @@ const EXTRA_TRAITS: Partial<Record<Archetype, ExtraTraits>> = {
 
 const NEUTRAL_EXTRA: ExtraTraits = { courage: 0.5, generosity: 0.5, patience: 0.5 }
 
+/** The unrolled traits of an archetype. It draws nothing (Creator `add_human`, D-081 Q12). */
+export function baseTraits(archetype: Archetype): Traits {
+  return { ...BASE_TRAITS[archetype], ...(EXTRA_TRAITS[archetype] ?? NEUTRAL_EXTRA) }
+}
+
 /** Traits in a fixed order, for scans and for the order a child's noise is drawn (D-081). */
 export const TRAIT_KEYS = ['curiosity', 'sociability', 'diligence', 'caution', 'courage', 'generosity', 'patience'] as const
 

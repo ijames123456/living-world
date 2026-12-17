@@ -65,6 +65,10 @@ function describe(event: SimEvent, nameOf: (id: string | undefined) => string): 
       return `ผู้สร้างย้าย ${self} ไปที่ (${event.data.to.x}, ${event.data.to.y})`
     case 'creator.need_set':
       return `ผู้สร้างตั้ง${NEED_LABELS[event.data.need]}ของ ${self} เป็น ${event.data.to}`
+    case 'creator.human_added':
+      return `ผู้สร้างเพิ่ม ${self} ที่ (${event.data.pos.x}, ${event.data.pos.y})`
+    case 'creator.human_removed':
+      return `ผู้สร้างนำ ${self} ออกจากโลก`
     case 'creator.trait_set':
       return `ผู้สร้างตั้ง${TRAIT_LABELS[event.data.trait]}ของ ${self} เป็น ${event.data.to}`
   }
