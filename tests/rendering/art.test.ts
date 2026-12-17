@@ -8,6 +8,7 @@ import {
   ROCK,
   WALK_FRAMES,
   WATER,
+  WOLF,
   countGrid,
   humanGrid,
   poseGrid,
@@ -31,7 +32,7 @@ const framesOf = (sex?: 'female' | 'male', child = false): [string, PixelGrid][]
 const humans = [...framesOf(), ...framesOf('female'), ...framesOf('male', true), ...framesOf('female', true)]
 
 describe('pixel grids', () => {
-  it.each<[string, PixelGrid]>([['water', WATER], ['rock', ROCK], ['berries', BERRIES], ['deer', DEER], ...humans])(
+  it.each<[string, PixelGrid]>([['water', WATER], ['rock', ROCK], ['berries', BERRIES], ['deer', DEER], ['wolf', WOLF], ...humans])(
     '%s is a full tile in palette colours',
     (_, grid) => {
       expect(grid).toHaveLength(ART_SIZE)

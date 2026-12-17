@@ -5,6 +5,7 @@ import {
   isChild,
   isInside,
   listAnimals,
+  listWolves,
   listHumans,
   listResources,
   listStructures,
@@ -104,6 +105,7 @@ export class WorldScene extends Phaser.Scene {
   private readonly resourceImages = new Map<string, Phaser.GameObjects.Image>()
   private readonly humanSprites = new Map<string, HumanSprite>()
   private readonly animalImages = new Map<string, Phaser.GameObjects.Image>()
+  private readonly wolfImages = new Map<string, Phaser.GameObjects.Image>()
   /**
    * Tile indices drawn as trees; a felled one is redrawn as grass (D-073). The one terrain layer
    * is drawn by every terrain camera, so a redraw shows in every copy of a joined map.
@@ -323,6 +325,7 @@ export class WorldScene extends Phaser.Scene {
     this.updateCounts()
     this.drawResources()
     this.drawAnimals()
+    this.drawWolves()
     this.drawHumans()
     this.drawTileHighlight()
     this.alignCopies()
@@ -429,11 +432,37 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private animalImage(id: string, pos: { x: number; y: number }): Phaser.GameObjects.Image {
-    const existing = this.animalImages.get(id)
+    return this.creatureImage(this.animalImages, id, pos, COMPOSED.deer)
+  }
+
+  private creatureImage(
+    images: Map<string, Phaser.GameObjects.Image>,
+    id: string,
+    pos: { x: number; y: number },
+    frame: number,
+  ): Phaser.GameObjects.Image {
+    const existing = images.get(id)
     if (existing) return existing
-    const image = this.track(this.add.image(centre(pos.x), centre(pos.y), ATLAS_KEY, COMPOSED.deer))
-    this.animalImages.set(id, image.setDepth(DEPTH.animal))
+    const image = this.track(this.add.image(centre(pos.x), centre(pos.y), ATLAS_KEY, frame))
+    images.set(id, image.setDepth(DEPTH.animal))
     return image
+  }
+
+  /** Wolves (T-043 C4) face the way they last moved sideways, like deer; read from the world only. */
+  private drawWolves(): void {
+    const gone = new Set(this.wolfImages.keys())
+    for (const { id, pos } of listWolves(this.view.world)) {
+      gone.delete(id)
+      const image = this.creatureImage(this.wolfImages, id, pos, COMPOSED.wolf)
+      const x = centre(pos.x)
+      const step = axisDelta(image.x, x, this.worldPixels.width, this.wrap)
+      if (step !== 0) image.setFlipX(step < 0)
+      image.setPosition(x, centre(pos.y))
+    }
+    for (const id of gone) {
+      this.wolfImages.get(id)!.destroy()
+      this.wolfImages.delete(id)
+    }
   }
 
   /**

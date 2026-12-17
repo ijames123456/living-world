@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { restoreWorld, SAVE_SCHEMA } from '../../src/app/saveGame'
 import { toIndex, type TilePos } from '../../src/shared/utils/grid'
 import { applyCommands, validateCommand } from '../../src/simulation/engine/commands'
-import { DEFAULT_CONFIG, validateConfig, type SimConfig } from '../../src/simulation/engine/config'
+import { DEFAULT_CONFIG, POPULATION_CONFIG, validateConfig, WOLF_CONFIG, type SimConfig } from '../../src/simulation/engine/config'
 import { createWorld } from '../../src/simulation/engine/createWorld'
 import type { FoodNode, WorldState } from '../../src/simulation/engine/types'
 import { listHumans, listResources } from '../../src/simulation/selectors'
@@ -97,6 +97,18 @@ describe('place_food with solid bushes (D-082)', () => {
     const human = listHumans(world)[0]!
     human.position = tileAnswering(world, null)
     expect(validateCommand(world, { type: 'place_food', pos: human.position, amount: 1 })).toBe('someone_there')
+  })
+
+  it('refuses a tile a wolf stands on (T-043 C4)', () => {
+    const world = solidWorld(2, (sim) => {
+      sim.population = structuredClone(POPULATION_CONFIG)
+      sim.wolves = structuredClone(WOLF_CONFIG)
+    })
+    const free = tileAnswering(world, null)
+    world.wolves = { 'wolf-1': { id: 'wolf-1', pos: { ...free }, satedUntil: 0 } }
+    expect(validateCommand(world, { type: 'place_food', pos: free, amount: 1 })).toBe('someone_there')
+    delete world.wolves!['wolf-1']
+    expect(validateCommand(world, { type: 'place_food', pos: free, amount: 1 })).toBeNull()
   })
 })
 

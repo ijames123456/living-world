@@ -87,6 +87,8 @@ export interface Snapshot {
   records: Readonly<Record<string, LifeRecord>>
   /** Most HP a human can have; 100 without a population. */
   hpMax: number
+  /** Ticks a human stays alarmed after a wolf bite; absent without wolves. */
+  alarmTicks?: number
   /** Names of the living and the dead, by id. */
   names: Readonly<Record<string, string>>
   selectedHumanId: string | null
@@ -384,6 +386,7 @@ export class SimulationStore {
       records: structuredClone(this.world.population?.records ?? {}),
       names: this.nameMap(),
       hpMax: this.world.config.population?.hp.max ?? 100,
+      ...(this.world.config.wolves && { alarmTicks: this.world.config.wolves.alarmTicks }),
       selectedHumanId: this.selected,
       tool: this.tool,
       newcomer: { ...this.newcomer },

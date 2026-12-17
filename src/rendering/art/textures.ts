@@ -11,6 +11,7 @@ import {
   ROCK,
   WALK_FRAMES,
   WATER,
+  WOLF,
   barGrid,
   countGrid,
   humanGrid,
@@ -26,7 +27,7 @@ import { COMPOSED, RECIPES, SHEET_COLUMNS, SHEET_TILES } from './sprites'
 export const SHEET_KEY = 'tiny-town'
 export const ATLAS_KEY = 'tiles'
 
-const GRIDS = { water: WATER, rock: ROCK, berries: BERRIES, deer: DEER }
+const GRIDS = { water: WATER, rock: ROCK, berries: BERRIES, deer: DEER, wolf: WOLF }
 
 function paint(
   context: CanvasRenderingContext2D,

@@ -21,6 +21,8 @@ export const PALETTE: Readonly<Record<string, string>> = {
   r: '#d9365e',
   y: '#ffd23f',
   e: '#fff4d6',
+  k: '#4b4f5c',
+  u: '#8a8f9e',
 }
 
 export const WATER: PixelGrid = [
@@ -99,6 +101,26 @@ export const DEER: PixelGrid = [
   '.oyo....oyoyo...',
   '.oyo....oyoyo...',
   '.ooo....ooooo...',
+  '................',
+]
+
+/** Dark grey, low and long-snouted, so a wolf is never mistaken for a deer. Faces right. */
+export const WOLF: PixelGrid = [
+  '................',
+  '................',
+  '..........o.o...',
+  '.........okokoo.',
+  '.........okkkkko',
+  '.o.......okkrkko',
+  '.oo.oooookkkkoo.',
+  '..okkkkkkkkkoo..',
+  'okkkkkkkkkkkko..',
+  'okkkkkkkkkkko...',
+  '.okkkkuuukkko...',
+  '..okkkkkkkkko...',
+  '..okok...okok...',
+  '..okok...okok...',
+  '..ooo....ooo....',
   '................',
 ]
 

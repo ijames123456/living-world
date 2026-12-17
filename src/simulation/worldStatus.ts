@@ -1,6 +1,6 @@
 /** Whole-world figures for the World Status panel. Read-only (D-013). */
 import type { DeathCause, FoodNode, WorldState } from './engine/types'
-import { listResources, shelterOccupancy, type Occupancy } from './selectors'
+import { listResources, listWolves, shelterOccupancy, type Occupancy } from './selectors'
 
 export interface WorldSummary {
   population: number
@@ -19,6 +19,8 @@ export interface WorldSummary {
   highestGeneration: number
   /** True when a population world has no human left. */
   extinct: boolean
+  /** Wolves alive; absent when the world has no wolves (T-043 C4). */
+  wolves?: number
   /** Every shelter with who rests inside, in id order (D-080). */
   shelters: (Occupancy & { id: string })[]
 }
@@ -30,7 +32,7 @@ export function summarizeWorld(world: WorldState): WorldSummary {
   const records = Object.values(world.population?.records ?? {})
   const deaths: Partial<Record<DeathCause, number>> = {}
   for (const { cause } of records) if (cause) deaths[cause] = (deaths[cause] ?? 0) + 1
-  return {
+  const summary: WorldSummary = {
     everLived: records.length,
     deaths,
     highestGeneration: records.reduce((best, record) => Math.max(best, record.generation), 0),
@@ -42,4 +44,6 @@ export function summarizeWorld(world: WorldState): WorldSummary {
     emptyBushes: bushes.filter((bush) => bush.amount === 0).length,
     shelters: Object.entries(shelterOccupancy(world)).map(([id, occupancy]) => ({ id, ...occupancy })),
   }
+  if (world.config.wolves) summary.wolves = listWolves(world).length
+  return summary
 }

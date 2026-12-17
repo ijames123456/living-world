@@ -12,7 +12,8 @@ import {
   SEX_LABELS,
   TRAIT_LABELS,
 } from './labels'
-import { ageInDays, formatTime } from './time'
+import { isAlarmed } from '../shared/utils/alarm'
+import { ageInDays, formatLastAttack, formatTime } from './time'
 
 const RECENT_EXPERIENCES = 10
 
@@ -21,6 +22,8 @@ interface Props {
   records: Readonly<Record<string, LifeRecord>>
   names: Readonly<Record<string, string>>
   hpMax: number
+  /** Ticks of alarm after a wolf bite; absent without wolves. */
+  alarmTicks?: number
   selectedId: string | null
   /** Current world tick, for ages. */
   tick: number
@@ -80,7 +83,7 @@ const METER_CRITICAL =
   '[&::-webkit-meter-optimum-value]:bg-rose-500 [&::-webkit-meter-suboptimum-value]:bg-rose-500 [&::-webkit-meter-even-less-good-value]:bg-rose-500 [&::-moz-meter-bar]:bg-rose-500'
 
 /** Body of the Human Inspector panel. */
-export function HumanInspector({ humans, records, names, hpMax, selectedId, tick, onSelect, following, onFollow, tab, onTab }: Readonly<Props>) {
+export function HumanInspector({ humans, records, names, hpMax, alarmTicks, selectedId, tick, onSelect, following, onFollow, tab, onTab }: Readonly<Props>) {
   const selected = humans.find((human) => human.id === selectedId)
   const record = selectedId === null ? undefined : records[selectedId]
   const departed = record?.diedTick === null ? undefined : record
@@ -109,7 +112,7 @@ export function HumanInspector({ humans, records, names, hpMax, selectedId, tick
           ตามกล้อง
         </button>
       </div>
-      {selected && <Details human={selected} tick={tick} names={names} hpMax={hpMax} tab={tab} onTab={onTab} />}
+      {selected && <Details human={selected} tick={tick} names={names} hpMax={hpMax} alarmTicks={alarmTicks} tab={tab} onTab={onTab} />}
       {!selected && departed && <Departed record={departed} names={names} />}
       {!selected && !departed && (
         <p className="mb-0 mt-3 text-slate-400">เลือกตัวละครจากปุ่มด้านบนหรือคลิกบนแผนที่</p>
@@ -123,12 +126,14 @@ function Details({
   tick,
   names,
   hpMax,
+  alarmTicks,
   tab,
   onTab,
 }: Readonly<{
   human: HumanView
   tick: number
   hpMax: number
+  alarmTicks?: number
   names: Readonly<Record<string, string>>
   tab: TabId
   onTab: (tab: TabId) => void
@@ -147,6 +152,7 @@ function Details({
           แม่ {nameIn(names, human.life.motherId)} · พ่อ {nameIn(names, human.life.fatherId)}
         </p>
       )}
+      <WolfAttack attackedTick={human.life?.lastAttackedTick} tick={tick} alarmTicks={alarmTicks} />
       <p className="m-0">
         {ACTIVITY_LABELS[human.activity.kind]}
         {human.activity.path.length > 0 && human.activity.kind !== 'explore' && ' (กำลังเดินไป)'}
@@ -185,6 +191,23 @@ function Details({
         {tabContent(tab, human, names, hpMax)}
       </div>
     </>
+  )
+}
+
+/** Last wolf bite and whether the human is alarmed now; nothing if it was never bitten. */
+function WolfAttack({
+  attackedTick,
+  tick,
+  alarmTicks,
+}: Readonly<{ attackedTick?: number; tick: number; alarmTicks?: number }>) {
+  const label = formatLastAttack(attackedTick, tick)
+  if (label === null) return null
+  const alarm = isAlarmed(attackedTick, tick, alarmTicks)
+  return (
+    <p className={`m-0 ${alarm ? 'text-rose-400' : 'text-slate-300'}`}>
+      {label}
+      {alarm && ' · ตื่นตัวระวังหมาป่า'}
+    </p>
   )
 }
 
