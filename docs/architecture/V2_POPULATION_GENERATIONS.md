@@ -41,7 +41,7 @@ Replaces the stub of T-035. The owner's requirements and the approved plan (chat
 | A3 | Random streams are separate by label (`deriveSeed(seed, label)`); deer have their own `world.animalRng` and ids `deer-N` [verified: `shared/rng/rng.ts:38-45`, `world/animals.ts:10-24`]. |
 | A4 | Code that follows another human already survives a missing one: conversation, invitation, chase and food sharing fall back to idle [verified: `social/conversation.ts:66-67`, `86-89`, `152-155`; `social/sharing.ts:15-19`; `engine/systems/decision.ts:41-42`]. `interruptConversation` ends a running conversation as interrupted, with the normal `human.conversed` event [verified: `conversation.ts:188-201`]. |
 | A5 | The decision phase reads `percepts.get(id)!` for every human [verified: `systems/decision.ts:15`]. A human added between perception and decision would crash it. |
-| A6 | A human rests outdoors when its `rest` activity has `targetId` null [verified: `systems/action.ts:203-204`]. Shelter occupancy counts the humans in `world.humans` [verified: `action.ts:219-225`], so a removed human frees its place. |
+| A6 | A human rests outdoors when its `rest` activity is under way (`workTicks` > 0) with `targetId` null [verified: `systems/action.ts:203-204`]. Corrected in C4 PR 2: `targetId` null alone also matches a rest on its first tick, which may still get into a shelter, and a human inside a solid shelter stands on the entry tile, so the rule is judged by the activity, never by the position (`restsOutdoors`, `world/workSpots.ts`, shared with `holdsSpot`). Shelter occupancy counts the humans in `world.humans` [verified: `action.ts:219-225`], so a removed human frees its place. |
 | A7 | `buildAnchors` returns null (no wish to build) when the human knows a shelter, none of the known shelters is believed full, or none within `maxShelterSteps` is reachable and full [verified: `ai/targets.ts:220-241`]. A human whose only known shelters are far away rests outdoors and never builds (DANGEROUS_ANIMALS F2). |
 | A8 | `Memory.tiles` is a `(Tile \| null)[]` of `mapSize²` = 65 536 entries per human, created at birth [verified: `memory/memory.ts:60`, `103-110`; `createHumans.ts:100`]. The IndexedDB save stores the world object itself; export is gzipped JSON [verified: `app/saveGame.ts:78-81`, `139-141`]. |
 | A9 | The scene destroys the sprite of a human that is gone and creates one for a new id on sight; a human with no previous position is drawn at its position [verified: `rendering/scenes/WorldScene.ts:297-325`]. |
@@ -108,7 +108,7 @@ Before the C0 changes, same method as 2.2:
 
 ### 2.4 Phase C4a results (`feat/v2.2-c4a`, flag `ai.buildWithoutReachableShelter`)
 
-**Decision (owner):** the A7 fix moves to C4 PR 2 and is turned on there together with the wolf reaction (section 3.5), still bounded by `maxShelters`. C4a keeps the flag, the `buildAnchors` code (birthplace anchor), its tests and the two balance harnesses as a tested option that is off everywhere: `toSimConfig` does not set it, so New Game, the default config, V1 and the golden hashes are those of `d299563`. Final result of C4a: two measurement rounds, both failed (below). Round 1 anchored at `self.position` and failed "outdoor rest halved"; round 2 anchored at the birthplace and failed "outdoor rest -20% (proposed)" and "births >= 90%". The world-wide `maxShelters` (5) caps how much outdoor rest any build rule can remove.
+**Decision (owner):** the A7 fix moves to C4 PR 2 and is turned on there together with the wolf reaction (section 3.5), still bounded by `maxShelters`. *Amended at C4 PR 2 (owner Q2): the flag stays off in New Game; only a human alarmed by a wolf bite uses the A7 rule (sections 2.5, 3.5).* C4a keeps the flag, the `buildAnchors` code (birthplace anchor), its tests and the two balance harnesses as a tested option that is off everywhere: `toSimConfig` does not set it, so New Game, the default config, V1 and the golden hashes are those of `d299563`. Final result of C4a: two measurement rounds, both failed (below). Round 1 anchored at `self.position` and failed "outdoor rest halved"; round 2 anchored at the birthplace and failed "outdoor rest -20% (proposed)" and "births >= 90%". The world-wide `maxShelters` (5) caps how much outdoor rest any build rule can remove.
 
 Round 1, anchor `self.position`:
 
@@ -191,6 +191,43 @@ Readings:
 - Outdoor rest falls only about 4%: the world reaches `maxShelters` either way.
 - Criteria 1 and 2 fail, so the step stops here: nothing was tuned and no other anchor was tried.
 
+### 2.5 C4 PR 2 results (`feat/v2.2-c4b`, wolves on in New Game)
+
+Wolves (section 3.5) and the alarmed-human reaction, owner answers Q1 to Q6 of the C4 PR 2 plan: the reaction reads `life.lastAttackedTick` (not the capped `attacked` experience); the C4a flag stays off in New Game and only an alarmed human uses the A7 rule and the doubled shelter reach; a wolf does one thing per move (bite, chase step or random step), adjacency is 4-neighbour, sense radius Manhattan 6, spawn distance wrap-aware Chebyshev 30; `SAVE_SCHEMA` 19. `toSimConfig` sets `config.wolves` (`WOLF_CONFIG`), so every New Game world and every `?seed=` world (`app/App.tsx`) has wolves.
+
+Criteria fixed before measuring. Harness `tests/balance/wolves.balance.ts` (`BALANCE_WOLVES=1`): seeds 0 to 4 x 43 200 ticks per preset, the same seed with wolves on and off (deleted from the config) in one process, alternating tick by tick. The wolf-on world runs the systems of `tick()` one by one so that `wolfSystem` can be timed alone (a test in the harness proves the same world as `tick()`).
+
+| Criterion | Measured | Result |
+|---|---|---|
+| M1: default, V1 and the 4 older New Game golden hashes unchanged (only the deletes in `joinedRunHash`) | Golden tests green after every step | Pass |
+| M2: default `balance:fast` `BALANCE_OUT` and the `BALANCE_PRESET=normal BALANCE_POPULATION_OFF=1` run byte-identical to `5229ad7` | Identical after steps 3, 5 and 6b | Pass |
+| M7 smoke `normal`: no crash | 5 of 5 seeds ran 43 200 ticks | Pass |
+| M7 smoke `normal`: at least 1 bite in at least 3 of 5 seeds | Bites per seed 4, 7, 5, 10, 2 (5 of 5) | Pass |
+| M7 smoke `normal`: hunger + thirst deaths stay 0 | 0 + 0 (off: 0 + 0) | Pass |
+| Tick time per living human (total ms / total human ticks, paired) at most +5% | `normal` 407 us on vs 416 us off (x0.978); `hard` 389 vs 398 us (x0.980) | Pass (see readings) |
+| `wolfSystem` alone under 2% of the tick | 0.24% (`normal`), 0.31% (`hard`) | Pass |
+
+Reported, not gated:
+
+| Metric | `normal` on | `normal` off | `hard` on | `hard` off |
+|---|---|---|---|---|
+| Bites (humans bitten) | 28 (23) | | 25 (21) | |
+| Deaths: old age / hunger / thirst / wolf | 30 / 0 / 0 / 0 | 30 / 0 / 0 / 0 | 28 / 0 / 4 / 0 | 28 / 0 / 2 / 0 |
+| Wolf share of deaths | 0% | | 0% | |
+| Births (5 seeds) | 75 | 72 | 47 | 51 |
+| Humans ever; alive at the end | 105; 75 | 102; 72 | 77; 45 | 81; 51 |
+| Rests begun into a shelter only the alarmed reach allows (humans) | 1 (1) | | 2 (2) | |
+| Build plans begun only because of the alarm (humans); shelters they finished | 24 (12); 7 | | 23 (11); 7 | |
+| Shelters built in all | 22 | | 19 | |
+
+Readings:
+- Wolves bite but do not kill within 30 days: no seed has a wolf death, so the M7 band of section 15 (5 to 30% of deaths) is not reached [step D measures 20 seeds and 6 against 12 wolves; nothing was tuned here].
+- Alarm effects are counted from outside, with no new code in `src/simulation`: before each tick, for each alarmed tired human, `restPlan` and `buildAnchors` are asked with and without `attackedTick`; both read only memory and config, not percepts. A plan counts when the human begins it on that tick and only the alarmed answer allows it. The answers are taken before `needsSystem` drains energy for the tick, so a human crossing `buildBelowEnergy` on that very tick may be missed [small, not measured].
+- The doubled shelter reach almost never matters (1 and 2 rests): an alarmed human rarely knows a shelter 26 to 50 steps away that it would not reach otherwise. Most of the reaction is building (12 and 11 humans).
+- Tick time: the worlds diverge after the first bite, so per-seed ratios spread widely (`normal` x0.63 to x1.08, `hard` x0.84 to x1.09) because the populations and their states differ, not because of wolf code. The pooled ratio is the criterion; the direct cost of wolves is the `wolfSystem` share (about 0.3%).
+- Births: +4% `normal`, -8% `hard` over 5 seeds; too few seeds to separate from noise.
+- Wolves and humans may share a tile (as deer and humans do): work tiles (`WorkSpots`) count only humans, so this changes nothing there. One gap found: the Creator `place_food` check for a solid bush (`someone_there`, `engine/commands.ts`) looks at humans and deer, not wolves, so the Creator can put a bush under a wolf; the wolf steps off on its next move (the bush ring is grass), but it stands on a `bush` tile until then. Left for PR 3 (scope).
+
 ## 3. Rules
 
 ### 3.1 Sex
@@ -257,14 +294,14 @@ Based on `DANGEROUS_ANIMALS.md`, with death allowed now.
 | Rule | Recommendation |
 |---|---|
 | Number | 6 (measure 6 and 12 in step D; Q8) |
-| Placement | Reachable grass outside shelters, at least 30 tiles from every spawn point, from the wolf stream |
-| Movement | One step every 2 ticks: towards the nearest human resting outdoors within 6 tiles, else a random step on grass outside shelters (as deer [verified: `systems/animals.ts:16-18`]). With solid shelters their tiles are not grass, so wolves cannot enter. |
+| Placement | Reachable grass outside shelters and bushes, at least 30 tiles (Chebyshev, across joined edges) from every spawn point, from the wolf stream; with too little room fewer wolves, even none |
+| Movement | One action every 2 ticks: bite a 4-adjacent human resting outdoors, else one step towards the nearest such human within 6 orthogonal steps (Manhattan, across joined edges; ties to the smaller human id; the neighbour in `neighbors4` order that most reduces the distance; no draw), else a random step on grass outside shelters (as deer [verified: `systems/animals.ts:16-18`], from the wolf stream). With solid shelters their tiles are not grass, so wolves cannot enter. A wolf on the human's own tile steps off it, then bites on its next move. |
 | Target | Only humans resting outdoors (A6). Humans inside a shelter are safe. |
 | Attack | When adjacent: HP -30, the rest ends (idle), event `human.attacked`, experience `attacked`. |
 | Repeat | The same human not again for 360 ticks; the wolf is sated for 720 ticks and walks at random (Q7, see section 12). |
-| Reaction | A human attacked in the last day accepts a longer walk to a shelter (`maxShelterSteps` x 2) and may build when none is in reach (DANGEROUS_ANIMALS rule, read from its own `attacked` experience). |
+| Reaction | A human attacked less than `wolves.alarmTicks` (1 440, one day) ago is alarmed: it accepts a longer walk to a shelter (`maxShelterSteps` x `alarmShelterStepsFactor`, 2) and builds when none is in reach (DANGEROUS_ANIMALS rule). Read from `life.lastAttackedTick` through `DecisionInput.attackedTick`, not from the `attacked` experience: experiences are capped at `experienceCapacity` (20, first in first out), so a busy human could lose the memory of a bite within the day (owner Q1, C4 PR 2). The experience is kept for the Inspector and the story only. |
 | Not included | Humans seeing or fleeing wolves, fighting or hunting them, wolves hunting deer, wolf births. |
-| Prerequisite | The `buildAnchors` fix: a human with no known shelter in reach may build, still bounded by `maxShelters` (A7). Built in C4a as the optional flag `ai.buildWithoutReachableShelter` (anchor `memory.origin ?? self.position`), off everywhere. Measured alone it failed its criteria (section 2.4), so it is turned on in C4 PR 2 together with the wolf reaction, not before. |
+| Prerequisite | The `buildAnchors` fix: a human with no known shelter in reach may build, still bounded by `maxShelters` (A7). Built in C4a as the optional flag `ai.buildWithoutReachableShelter` (anchor `memory.origin ?? self.position`). Measured alone it failed its criteria (section 2.4), so the flag stays **off** in New Game (owner Q2, C4 PR 2): `toSimConfig` does not set it. Only an alarmed human uses the A7 rule: `buildAnchors` builds when `buildsWithoutReachableShelter(config) \|\| alarmed(input)`. |
 
 Wolves live apart from deer (`world.wolves`, `world.wolfRng`, ids `wolf-N`), so hunting, which reads `percepts.animals`, never targets a wolf, and the deer stream does not move.
 
@@ -346,8 +383,17 @@ population?: {
   parentChildAffinity: number    // 10
   hp: { hungerDrain: number; thirstDrain: number; regen: number; wolfDamage: number }
 }
-wolves?: { count; moveEveryTicks; senseRadius; humanCooldownTicks; satedTicks; minSpawnDistance }
-ai.buildWithoutShelterInReach?: boolean
+wolves?: {                       // WolfConfig, WOLF_CONFIG; needs population
+  count: number                  // 6
+  moveEveryTicks: number         // 2
+  senseRadius: number            // 6 (Manhattan)
+  minSpawnDistance: number       // 30 (Chebyshev, wrap-aware)
+  humanCooldownTicks: number     // 360
+  satedTicks: number             // 720
+  alarmTicks: number             // 1 440
+  alarmShelterStepsFactor: number // 2
+}
+ai.buildWithoutReachableShelter?: boolean  // C4a; off in New Game
 ```
 
 Optional `life`, `population` and `wolves` follow the `animals?` pattern [verified: `engine/types.ts:201-204`]. An absent block means off, so the default config and old saves need no new keys and the default golden hashes need no new exclusion. `Experience` gains `attacked` and `child_born` (`withId` = child), so the Inspector can show them.
@@ -413,7 +459,7 @@ World states: `running` while at least one human lives; `extinct` when the last 
 
 ## 8. Save schema and size
 
-`feat/shelter-object` takes 14 and 15 (P1). This design takes the next free schema per step that changes `WorldState` (C0 took 16 and solid bushes, D-082, took 17, C1 took 18, so likely 19 for C3 and 20 for C4, one-way as before).
+`feat/shelter-object` takes 14 and 15 (P1). This design takes the next free schema per step that changes `WorldState` (C0 took 16 and solid bushes, D-082, took 17, C1 took 18; C2 and C3 needed none; C4 PR 2 takes 19 for wolves, one-way as before). Schema 19: `hasWolves` checks that `wolves` and `wolfRng` exist exactly when `config.wolves` does, each wolf keyed by its id on an integer tile of the map with a finite `satedUntil`; `isLife` accepts `lastAttackedTick` absent or finite. An older New Game save has no wolf config, so it loads and stays wolf-free.
 
 | From | Upgrade |
 |---|---|
@@ -545,7 +591,7 @@ Each step ends green on typecheck, lint, tests and build.
 | C1 | Sex and age: `Life`, `Population`, founders, config blocks, population stream, Inspector sex and age, save schema. | RED part 1 |
 | C2 | Birth: `birthSystem`, inheritance, records, events, UI text. | RED part 2 |
 | C3 | HP and death: `lifeSystem`, `removeHuman`, section 6, extinction, Creator `add_human` and `remove_human`, save schema. | RED part 3 |
-| C4 | PR 1 (C4a, done): `buildAnchors` fix behind its flag, measured alone, left off in New Game (section 2.4). PR 2: wolves (placement, movement, attack, reaction, drawing, events, save schema), the A7 fix turned on in New Game together with the wolf reaction and bounded by `maxShelters`, v2.2 New Game golden. | RED part 4 |
+| C4 | PR 1 (C4a, done): `buildAnchors` fix behind its flag, measured alone, left off in New Game (section 2.4). PR 2 (steps C4b to C4d): wolves (placement, movement, attack), the alarmed-human reaction (the A7 rule for alarmed humans only; the flag stays off, owner Q2), events, save schema 19, v2.2 New Game golden (section 2.5). PR 3: drawing, snapshot field, World Status wolf counts, Inspector last attack and alarm. | RED part 4 |
 | D | Multi-generation balance (M3 to M8), tuning within this design's values, cap 60 if M8 allows. | YELLOW |
 | E | Docs: ARCHITECTURE, MODULES, TESTING, V2_SPEC, decision log entry after approval; tag `v2.2` on the owner's word. | GREEN |
 
