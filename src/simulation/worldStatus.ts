@@ -1,5 +1,5 @@
 /** Whole-world figures for the World Status panel. Read-only (D-013). */
-import type { FoodNode, WorldState } from './engine/types'
+import type { DeathCause, FoodNode, WorldState } from './engine/types'
 import { listResources, shelterOccupancy, type Occupancy } from './selectors'
 
 export interface WorldSummary {
@@ -11,6 +11,14 @@ export interface WorldSummary {
   foodCapacity: number
   /** Bushes with `amount === 0`. */
   emptyBushes: number
+  /** Everyone ever born or created, living or dead. 0 without a population. */
+  everLived: number
+  /** Deaths by cause. */
+  deaths: Partial<Record<DeathCause, number>>
+  /** Highest generation reached. 0 without a population. */
+  highestGeneration: number
+  /** True when a population world has no human left. */
+  extinct: boolean
   /** Every shelter with who rests inside, in id order (D-080). */
   shelters: (Occupancy & { id: string })[]
 }
@@ -19,7 +27,14 @@ export function summarizeWorld(world: WorldState): WorldSummary {
   const bushes = listResources(world).filter(
     (resource): resource is FoodNode => resource.kind === 'food',
   )
+  const records = Object.values(world.population?.records ?? {})
+  const deaths: Partial<Record<DeathCause, number>> = {}
+  for (const { cause } of records) if (cause) deaths[cause] = (deaths[cause] ?? 0) + 1
   return {
+    everLived: records.length,
+    deaths,
+    highestGeneration: records.reduce((best, record) => Math.max(best, record.generation), 0),
+    extinct: world.population !== undefined && Object.keys(world.humans).length === 0,
     population: Object.keys(world.humans).length,
     bushes: bushes.length,
     foodUnits: bushes.reduce((sum, bush) => sum + bush.amount, 0),

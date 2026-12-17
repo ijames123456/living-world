@@ -173,7 +173,7 @@ describe('birth (T-043 C2)', () => {
 
 describe('births in a running world', () => {
   function run(seed: number, ticks: number): { world: WorldState; born: SimEvent[] } {
-    const world = newGame(seed, { ...FAST, birthAffinity: 3 })
+    const world = newGame(seed, { ...FAST, lifespanTicks: 100_000, birthAffinity: 3 })
     const events: SimEvent[] = []
     for (let i = 0; i < ticks; i++) events.push(...tick(world).events.filter((e) => e.type === 'human.born'))
     return { world, born: events }

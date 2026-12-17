@@ -1,10 +1,11 @@
 import { Crosshair } from 'lucide-react'
 import { type KeyboardEvent, type ReactNode } from 'react'
 import type { HumanView } from '../app/store'
-import type { Experience, NeedKind, Traits } from '../simulation/engine/types'
+import type { Experience, LifeRecord, NeedKind, Traits } from '../simulation/engine/types'
 import {
   ACTIVITY_LABELS,
   ARCHETYPE_LABELS,
+  CAUSE_LABELS,
   DISCOVERY_LABELS,
   isTreeId,
   NEED_LABELS,
@@ -17,6 +18,9 @@ const RECENT_EXPERIENCES = 10
 
 interface Props {
   humans: HumanView[]
+  records: Readonly<Record<string, LifeRecord>>
+  names: Readonly<Record<string, string>>
+  hpMax: number
   selectedId: string | null
   /** Current world tick, for ages. */
   tick: number
@@ -76,8 +80,10 @@ const METER_CRITICAL =
   '[&::-webkit-meter-optimum-value]:bg-rose-500 [&::-webkit-meter-suboptimum-value]:bg-rose-500 [&::-webkit-meter-even-less-good-value]:bg-rose-500 [&::-moz-meter-bar]:bg-rose-500'
 
 /** Body of the Human Inspector panel. */
-export function HumanInspector({ humans, selectedId, tick, onSelect, following, onFollow, tab, onTab }: Readonly<Props>) {
+export function HumanInspector({ humans, records, names, hpMax, selectedId, tick, onSelect, following, onFollow, tab, onTab }: Readonly<Props>) {
   const selected = humans.find((human) => human.id === selectedId)
+  const record = selectedId === null ? undefined : records[selectedId]
+  const departed = record?.diedTick === null ? undefined : record
   return (
     <div>
       <div className="flex flex-wrap gap-1">
@@ -103,9 +109,9 @@ export function HumanInspector({ humans, selectedId, tick, onSelect, following, 
           ตามกล้อง
         </button>
       </div>
-      {selected ? (
-        <Details human={selected} tick={tick} humans={humans} tab={tab} onTab={onTab} />
-      ) : (
+      {selected && <Details human={selected} tick={tick} names={names} hpMax={hpMax} tab={tab} onTab={onTab} />}
+      {!selected && departed && <Departed record={departed} names={names} />}
+      {!selected && !departed && (
         <p className="mb-0 mt-3 text-slate-400">เลือกตัวละครจากปุ่มด้านบนหรือคลิกบนแผนที่</p>
       )}
     </div>
@@ -115,13 +121,15 @@ export function HumanInspector({ humans, selectedId, tick, onSelect, following, 
 function Details({
   human,
   tick,
-  humans,
+  names,
+  hpMax,
   tab,
   onTab,
 }: Readonly<{
   human: HumanView
   tick: number
-  humans: HumanView[]
+  hpMax: number
+  names: Readonly<Record<string, string>>
   tab: TabId
   onTab: (tab: TabId) => void
 }>) {
@@ -136,7 +144,7 @@ function Details({
       )}
       {human.life?.motherId && human.life.fatherId && (
         <p className="m-0 text-slate-300">
-          แม่ {nameOfHuman(humans, human.life.motherId)} · พ่อ {nameOfHuman(humans, human.life.fatherId)}
+          แม่ {nameIn(names, human.life.motherId)} · พ่อ {nameIn(names, human.life.fatherId)}
         </p>
       )}
       <p className="m-0">
@@ -174,16 +182,16 @@ function Details({
         aria-labelledby={`human-tab-${tab}`}
         className="mt-2"
       >
-        {tabContent(tab, human, humans)}
+        {tabContent(tab, human, names, hpMax)}
       </div>
     </>
   )
 }
 
-function tabContent(tab: TabId, human: HumanView, humans: HumanView[]): ReactNode {
+function tabContent(tab: TabId, human: HumanView, names: Readonly<Record<string, string>>, hpMax: number): ReactNode {
   switch (tab) {
     case 'needs':
-      return <Needs human={human} />
+      return <Needs human={human} hpMax={hpMax} />
     case 'knowledge':
       return <Knowledge knowledge={human.knowledge} heard={human.heard} />
     case 'personality':
@@ -191,7 +199,7 @@ function tabContent(tab: TabId, human: HumanView, humans: HumanView[]): ReactNod
     case 'relationships':
       return <Relationships relationships={human.relationships} />
     case 'experiences':
-      return <Experiences experiences={human.experiences} humans={humans} />
+      return <Experiences experiences={human.experiences} names={names} />
   }
 }
 
@@ -239,9 +247,28 @@ function Knowledge({
   )
 }
 
-function Needs({ human }: Readonly<{ human: HumanView }>) {
+function Health({ life, max }: Readonly<{ life: NonNullable<HumanView['life']>; max: number }>) {
+  const hp = Math.max(0, Math.ceil(life.hp))
+  const low = hp < max * 0.3
+  return (
+    <div className={`${row} ${low ? 'font-semibold text-rose-400' : ''}`}>
+      <span className="w-28 shrink-0">พลังชีวิต</span>
+      <meter
+        aria-label="พลังชีวิต"
+        min={0}
+        max={max}
+        value={hp}
+        className={`${METER_BASE} ${low ? METER_CRITICAL : METER_OK}`}
+      />
+      <span className="w-8 text-right tabular-nums">{hp}</span>
+    </div>
+  )
+}
+
+function Needs({ human, hpMax }: Readonly<{ human: HumanView; hpMax: number }>) {
   return (
     <div className="space-y-1">
+      {human.life && <Health life={human.life} max={hpMax} />}
       {(Object.keys(NEED_LABELS) as NeedKind[]).map((need) => {
         const critical = human.status.critical.includes(need)
         return (
@@ -323,10 +350,10 @@ function keyExperiences(experiences: Experience[]): { key: string; experience: E
 
 function Experiences({
   experiences,
-  humans,
-}: Readonly<{ experiences: Experience[]; humans: HumanView[] }>) {
+  names,
+}: Readonly<{ experiences: Experience[]; names: Readonly<Record<string, string>> }>) {
   const recent = keyExperiences(experiences).slice(-RECENT_EXPERIENCES).reverse()
-  const nameOf = (id: string) => humans.find((human) => human.id === id)?.identity.name ?? id
+  const nameOf = (id: string) => names[id] ?? id
   return (
     <>
       {recent.length === 0 ? (
@@ -379,8 +406,33 @@ function describeExperience(experience: Experience, nameOf: (id: string) => stri
   }
 }
 
-function nameOfHuman(humans: HumanView[], id: string): string {
-  return humans.find((human) => human.id === id)?.identity.name ?? id
+function nameIn(names: Readonly<Record<string, string>>, id: string): string {
+  return names[id] ?? id
+}
+
+/** What is left of a human who died: the record only. */
+function Departed({
+  record,
+  names,
+}: Readonly<{ record: LifeRecord; names: Readonly<Record<string, string>> }>) {
+  return (
+    <>
+      <h3 className="mb-0 mt-3 text-base font-semibold">{record.name} (ตายแล้ว)</h3>
+      <p className="m-0 text-slate-300">{ARCHETYPE_LABELS[record.archetype]}</p>
+      <p className="m-0 text-slate-300">
+        เพศ{SEX_LABELS[record.sex]} · รุ่นที่ {record.generation}
+      </p>
+      {record.motherId && record.fatherId && (
+        <p className="m-0 text-slate-300">
+          แม่ {nameIn(names, record.motherId)} · พ่อ {nameIn(names, record.fatherId)}
+        </p>
+      )}
+      <p className="m-0">
+        {formatTime(record.diedTick ?? 0)}: {record.cause ? CAUSE_LABELS[record.cause] : 'ตาย'} อายุ{' '}
+        {ageInDays(record.bornTick, record.diedTick ?? 0)} วัน
+      </p>
+    </>
+  )
 }
 
 function formatSigned(value: number): string {

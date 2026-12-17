@@ -302,7 +302,8 @@ function hasCreatorLog(world: WorldState): boolean {
 function isLife(value: unknown): boolean {
   if (!isPlainObject(value)) return false
   const numbers = [value.bornTick, value.lifespan, value.hp, value.generation]
-  return (value.sex === 'male' || value.sex === 'female') && numbers.every((n) => Number.isFinite(n))
+  const harm = [undefined, 'hunger', 'thirst', 'wolf'].includes(value.lastHarm as string | undefined)
+  return harm && (value.sex === 'male' || value.sex === 'female') && numbers.every((n) => Number.isFinite(n))
 }
 
 /** Ticks read none of the population data yet, so `runsCleanly` cannot catch it missing or malformed. */
@@ -312,7 +313,24 @@ function hasPopulation(world: WorldState): boolean {
   if (!isPlainObject(population) || !isPlainObject(population.records)) return false
   const { records, rng, nextNumber } = population
   if (!Number.isSafeInteger(nextNumber) || !Array.isArray(rng) || rng.length !== 4) return false
-  return Object.values(world.humans).every((human) => isLife(human.life) && isPlainObject(records[human.id]))
+  const living = Object.values(world.humans).every((human) => isLife(human.life) && isOpenRecord(records[human.id]))
+  if (!living) return false
+  // Both ways: an open record has a human, a closed one has none.
+  return Object.entries(records).every(([id, record]) => isRecordOfTheDead(record) && isOpenRecord(record) === (id in world.humans))
+}
+
+const DEATH_CAUSES: readonly unknown[] = ['old_age', 'hunger', 'thirst', 'wolf', 'removed']
+
+function isOpenRecord(record: unknown): boolean {
+  return isPlainObject(record) && record.diedTick === null
+}
+
+/** A record is open (no death) or closed with a tick and a known cause. */
+function isRecordOfTheDead(record: unknown): boolean {
+  if (!isPlainObject(record)) return false
+  if (typeof record.name !== 'string' || !Number.isFinite(record.generation) || !Number.isFinite(record.bornTick)) return false
+  if (record.diedTick === null) return record.cause === null
+  return Number.isFinite(record.diedTick) && DEATH_CAUSES.includes(record.cause)
 }
 
 /** Runs a copy for a few ticks and builds a snapshot, so a save that is missing fields is caught here. */
