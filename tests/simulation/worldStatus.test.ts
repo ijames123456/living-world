@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { normalizeOptions, toSimConfig } from '../../src/app/newGameOptions'
+import { WOLF_CONFIG } from '../../src/simulation/engine/config'
 import { createWorld } from '../../src/simulation/engine/createWorld'
 import type { FoodNode } from '../../src/simulation/engine/types'
 import { listResources } from '../../src/simulation/selectors'
@@ -40,5 +42,16 @@ describe('summarizeWorld', () => {
       emptyBushes: 1,
     })
     expect(JSON.stringify(world)).toBe(before)
+  })
+})
+
+describe('summarizeWorld wolves (T-043 C4)', () => {
+  it('counts wolves only when the world has them', () => {
+    expect(summarizeWorld(createWorld({ seed: 1 }))).not.toHaveProperty('wolves')
+    const sim = toSimConfig(normalizeOptions({ seed: 1 }))
+    sim.wolves = structuredClone(WOLF_CONFIG)
+    const world = createWorld({ seed: 1, sim })
+    expect(summarizeWorld(world).wolves).toBe(Object.keys(world.wolves!).length)
+    expect(summarizeWorld(world).wolves).toBeGreaterThan(0)
   })
 })

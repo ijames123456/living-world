@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { formatEffectiveSpeed } from '../../src/ui/time'
+import { isAlarmed } from '../../src/shared/utils/alarm'
+import { formatEffectiveSpeed, formatLastAttack } from '../../src/ui/time'
 
 describe('formatEffectiveSpeed', () => {
   it('shows nothing when there is no measurement', () => {
@@ -18,5 +19,26 @@ describe('formatEffectiveSpeed', () => {
 
   it('shows <1× instead of rounding down to zero', () => {
     expect(formatEffectiveSpeed(256, 0.4)).toBe('ได้จริง <1×')
+  })
+})
+
+describe('formatLastAttack', () => {
+  it('shows nothing when never attacked', () => {
+    expect(formatLastAttack(undefined, 5000)).toBeNull()
+  })
+
+  it('shows minutes, hours, then days', () => {
+    expect(formatLastAttack(4990, 5000)).toBe('ถูกหมาป่ากัดล่าสุดเมื่อ 10 นาทีก่อน')
+    expect(formatLastAttack(5000 - 150, 5000)).toBe('ถูกหมาป่ากัดล่าสุดเมื่อ 2 ชั่วโมงก่อน')
+    expect(formatLastAttack(5000 - 3000, 5000)).toBe('ถูกหมาป่ากัดล่าสุดเมื่อ 2 วันก่อน')
+  })
+})
+
+describe('isAlarmed', () => {
+  it('holds for alarmTicks after the bite, not at exactly alarmTicks, and not without wolves', () => {
+    expect(isAlarmed(100, 1539, 1440)).toBe(true)
+    expect(isAlarmed(100, 1540, 1440)).toBe(false)
+    expect(isAlarmed(undefined, 1539, 1440)).toBe(false)
+    expect(isAlarmed(100, 200, undefined)).toBe(false)
   })
 })

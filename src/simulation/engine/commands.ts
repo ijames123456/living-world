@@ -7,7 +7,7 @@ import { toIndex, type TilePos } from '../../shared/utils/grid'
 import { idle } from '../human/activity'
 import { addAdult } from '../human/population'
 import { removeHuman } from '../human/life'
-import { listAnimals, listHumans, listResources, listStructures } from '../selectors'
+import { listAnimals, listHumans, listResources, listStructures, listWolves } from '../selectors'
 import { interruptConversation } from '../social/conversation'
 import { baseRegion, invalidateBaseRegion } from '../world/base'
 import { bushFits, stampBush } from '../world/bushes'
@@ -46,7 +46,9 @@ function solidBushError(world: WorldState, pos: TilePos): CommandError | null {
   if (!bushFits(world.map, world.map.tiles, pos)) return 'bush_crowded'
   const here = (other: TilePos) => other.x === pos.x && other.y === pos.y
   const stoodOn =
-    listHumans(world).some((human) => here(human.position)) || listAnimals(world).some((animal) => here(animal.pos))
+    listHumans(world).some((human) => here(human.position)) ||
+    listAnimals(world).some((animal) => here(animal.pos)) ||
+    listWolves(world).some((wolf) => here(wolf.pos))
   return stoodOn ? 'someone_there' : null
 }
 

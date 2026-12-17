@@ -300,6 +300,7 @@ function Game({ store, onNewGame, onImport }: Readonly<GameProps>) {
                     humans={snapshot.humans}
                     records={snapshot.records}
                     hpMax={snapshot.hpMax}
+                    alarmTicks={snapshot.alarmTicks}
                     names={snapshot.names}
                     selectedId={snapshot.selectedHumanId}
                     tick={snapshot.tick}

@@ -1,4 +1,5 @@
 /** Turns remembered places into activities. Nothing here reads the world. */
+import { isAlarmed } from '../../shared/utils/alarm'
 import { compareStrings } from '../../shared/utils/compare'
 import { distance, neighbors4, toIndex, toPos, type GridSize, type TilePos } from '../../shared/utils/grid'
 import type { Activity } from '../human/activity'
@@ -320,8 +321,7 @@ export function believedFull(place: Place, { tick, config }: DecisionInput): boo
  * `life.lastAttackedTick`, which the cap on experiences cannot push out.
  */
 export function alarmed({ attackedTick, tick, config }: DecisionInput): boolean {
-  const wolves = config.wolves
-  return wolves !== undefined && attackedTick !== undefined && tick - attackedTick < wolves.alarmTicks
+  return isAlarmed(attackedTick, tick, config.wolves?.alarmTicks)
 }
 
 /** Most steps the human walks to a shelter: `maxShelterSteps`, times `alarmShelterStepsFactor` when alarmed. */

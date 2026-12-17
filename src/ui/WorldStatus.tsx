@@ -39,6 +39,12 @@ export function WorldStatus({ tick, status }: Readonly<Props>) {
       <dd className="m-0 text-right tabular-nums">
         {status.emptyBushes} / {status.bushes}
       </dd>
+      {status.wolves !== undefined && (
+        <>
+          <dt>หมาป่า</dt>
+          <dd className="m-0 text-right tabular-nums">{status.wolves}</dd>
+        </>
+      )}
       {status.shelters.map(({ id, inside, capacity }, index) => (
         <Fragment key={id}>
           <dt>ที่พัก {index + 1}</dt>
