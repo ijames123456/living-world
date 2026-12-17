@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { normalizeOptions, toSimConfig } from '../../src/app/newGameOptions'
+import { restoreWorld, SAVE_SCHEMA } from '../../src/app/saveGame'
+import { packWorld } from '../../src/app/tileCodec'
 import { manhattan, toIndex } from '../../src/shared/utils/grid'
 import { WOLF_CONFIG, type SimConfig } from '../../src/simulation/engine/config'
 import { createWorld } from '../../src/simulation/engine/createWorld'
@@ -81,5 +83,17 @@ describe('wolves over long runs (T-043 C4)', () => {
     run(a, 3000)
     run(b, 3000)
     expect(JSON.stringify(a)).toBe(JSON.stringify(b))
+  })
+
+  it('a save at 1500 ticks, loaded and run 1500 more, equals an unbroken run', { timeout: 240_000 }, () => {
+    const unbroken = createWorld({ seed: 6, sim: newGameWolves(6) })
+    const saved = createWorld({ seed: 6, sim: newGameWolves(6) })
+    run(unbroken, 3000)
+    run(saved, 1500)
+    const file = JSON.parse(JSON.stringify({ schema: SAVE_SCHEMA, world: packWorld(saved) }))
+    const loaded = restoreWorld(file)!
+    expect(loaded).not.toBeNull()
+    run(loaded, 1500)
+    expect(JSON.stringify(loaded)).toBe(JSON.stringify(unbroken))
   })
 })

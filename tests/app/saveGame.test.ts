@@ -15,7 +15,7 @@ import {
   type SaveStore,
 } from '../../src/app/saveGame'
 import { toSimConfig, normalizeOptions } from '../../src/app/newGameOptions'
-import { DEFAULT_CONFIG, hasStartingShelter } from '../../src/simulation/engine/config'
+import { DEFAULT_CONFIG, hasStartingShelter, WOLF_CONFIG } from '../../src/simulation/engine/config'
 import { createWorld } from '../../src/simulation/engine/createWorld'
 import { tick } from '../../src/simulation/engine/tick'
 import type { Human, LifeRecord, WorldState } from '../../src/simulation/engine/types'
@@ -666,5 +666,59 @@ describe('population save data (T-043 C1)', () => {
     expect(load((bad) => closed(bad.population!.records[Object.keys(bad.humans)[0]!]!))).toBeNull()
     expect(load((bad) => Object.assign(bad.population!.records[Object.keys(bad.humans)[0]!]!, { diedTick: 5, cause: 'x' }))).toBeNull()
     expect(load((bad) => (Object.values(bad.humans)[0]!.life!.lastHarm = 'x' as 'wolf'))).toBeNull()
+  })
+})
+
+describe('wolf save data (T-043 C4)', () => {
+  const world = (ticks = 0) => {
+    const sim = toSimConfig(normalizeOptions({ seed: 4 }))
+    sim.wolves = structuredClone(WOLF_CONFIG)
+    const made = createWorld({ seed: 4, sim })
+    for (let i = 0; i < ticks; i++) tick(made)
+    return made
+  }
+  const load = (damage: (bad: WorldState) => void) => {
+    const bad = world()
+    damage(bad)
+    return restoreWorld({ schema: SAVE_SCHEMA, world: bad })
+  }
+
+  it('keeps wolves, their stream and the last bite through a save and load', async () => {
+    const store = fakeStore()
+    const saved = world(20)
+    Object.values(saved.humans)[0]!.life!.lastAttackedTick = 12
+    saved.wolves!['wolf-1']!.satedUntil = 700
+    expect(await saveWorld(store, saved)).toBe(true)
+    expect(await loadWorld(store)).toEqual(saved)
+  })
+
+  it('a schema 18 New Game save loads with no wolves and stays wolf-free', () => {
+    const old = createWorld({ seed: 4, sim: toSimConfig(normalizeOptions({ seed: 4 })) })
+    delete old.config.wolves
+    const loaded = restoreWorld({ schema: 18, world: structuredClone(old) })!
+    expect(loaded).toEqual(old)
+    for (let i = 0; i < 10; i++) tick(loaded)
+    expect('wolves' in loaded).toBe(false)
+    expect('wolfRng' in loaded).toBe(false)
+    expect(loaded.config.wolves).toBeUndefined()
+  })
+
+  it('drops a world with missing or malformed wolf data', () => {
+    expect(load(() => undefined)).not.toBeNull()
+    expect(load((bad) => (bad.wolves!['wolf-1']!.pos = { x: -1, y: 0 }))).toBeNull()
+    expect(load((bad) => (bad.wolves!['wolf-1']!.pos = { x: 0.5, y: 0 }))).toBeNull()
+    expect(load((bad) => (bad.wolves!['wolf-1']!.pos = { x: 0, y: bad.config.mapSize }))).toBeNull()
+    expect(load((bad) => (bad.wolves!['wolf-1']!.id = 'wolf-9'))).toBeNull()
+    expect(load((bad) => (bad.wolves!['wolf-1']!.satedUntil = Number.NaN))).toBeNull()
+    expect(load((bad) => delete bad.wolfRng)).toBeNull()
+    expect(load((bad) => delete bad.wolves)).toBeNull()
+    // Wolves with no wolf config, and a wolf config with no population.
+    expect(load((bad) => delete bad.config.wolves)).toBeNull()
+    expect(load((bad) => {
+      delete bad.config.population
+      delete bad.population
+      for (const human of Object.values(bad.humans)) delete human.life
+    })).toBeNull()
+    expect(load((bad) => (Object.values(bad.humans)[0]!.life!.lastAttackedTick = '5' as unknown as number))).toBeNull()
   })
 })
