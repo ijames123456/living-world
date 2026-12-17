@@ -26,6 +26,8 @@ export interface DecisionInput {
    * only in the action phase, so this keeps the same decision from inviting it back.
    */
   declinedId?: string
+  /** Tick of the last wolf bite (`life.lastAttackedTick`, T-043 C4); absent if never bitten. */
+  attackedTick?: number
 }
 
 /** Returns a new activity, or null to carry on with the current one. */

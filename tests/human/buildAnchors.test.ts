@@ -3,8 +3,8 @@ import { normalizeOptions, toSimConfig } from '../../src/app/newGameOptions'
 import { createRng } from '../../src/shared/rng/rng'
 import { toIndex } from '../../src/shared/utils/grid'
 import type { DecisionInput } from '../../src/simulation/ai/decide'
-import { buildAnchors, buildPlan } from '../../src/simulation/ai/targets'
-import { DEFAULT_CONFIG, validateConfig, type SimConfig } from '../../src/simulation/engine/config'
+import { alarmed, buildAnchors, buildPlan, restPlan } from '../../src/simulation/ai/targets'
+import { DEFAULT_CONFIG, validateConfig, WOLF_CONFIG, type SimConfig } from '../../src/simulation/engine/config'
 import { createWorld } from '../../src/simulation/engine/createWorld'
 import { tick } from '../../src/simulation/engine/tick'
 import { idle } from '../../src/simulation/human/activity'
@@ -166,5 +166,66 @@ describe('building with no reachable shelter (T-043 C4a, A7)', () => {
 
   it('the same seed gives the same New Game world with the flag on', { timeout: 120_000 }, () => {
     expect(newGameRun(5, 1500)).toBe(newGameRun(5, 1500))
+  })
+})
+
+// T-043 C4 PR 2: a human bitten by a wolf less than `wolves.alarmTicks` ago walks up to
+// `maxShelterSteps * alarmShelterStepsFactor` to a shelter, and builds when none is in reach, with
+// the C4a flag off. Read from `life.lastAttackedTick` through `DecisionInput.attackedTick`.
+describe('alarm after a wolf bite (T-043 C4)', () => {
+  const WOLVES: SimConfig = { ...DEFAULT_CONFIG, wolves: { ...WOLF_CONFIG } }
+  /** 29 steps from HERE: beyond `maxShelterSteps` (25), within twice it (50). */
+  const MIDDLE = { x: 34, y: 49 }
+  const TICK = 100
+
+  function bitten(memory: Memory, config: SimConfig, attackedTick: number | undefined): DecisionInput {
+    const base = input(memory, config)
+    return attackedTick === undefined ? base : { ...base, attackedTick }
+  }
+
+  it('is alarmed for alarmTicks after the bite, not at exactly alarmTicks, and only with wolves on', () => {
+    const memory = field()
+    expect(alarmed(bitten(memory, WOLVES, TICK - 1439))).toBe(true)
+    expect(alarmed(bitten(memory, WOLVES, TICK))).toBe(true)
+    expect(alarmed(bitten(memory, WOLVES, TICK - 1440))).toBe(false)
+    expect(alarmed(bitten(memory, WOLVES, undefined))).toBe(false)
+    expect(alarmed(bitten(memory, DEFAULT_CONFIG, TICK))).toBe(false)
+  })
+
+  it('alarmed: a shelter 26 to 50 steps away is used to rest in, and stops the wish to build', () => {
+    const memory = field()
+    addShelter(memory, 'shelter-1', MIDDLE)
+    const rest = restPlan(bitten(memory, WOLVES, TICK - 1439))
+    expect(rest.id).toBe('shelter-1')
+    expect(rest.path.length - 1).toBeGreaterThan(DEFAULT_CONFIG.ai.maxShelterSteps)
+    expect(rest.path.length - 1).toBeLessThanOrEqual(2 * DEFAULT_CONFIG.ai.maxShelterSteps)
+    expect(buildAnchors(bitten(memory, WOLVES, TICK - 1439))).toBeNull()
+    // Believed full, it is built beside, as a near full shelter always is.
+    memory.places['shelter-1']!.fullSeenTick = 90
+    expect(buildAnchors(bitten(memory, WOLVES, TICK - 1439))).toEqual([{ x: 35, y: 50 }])
+  })
+
+  it('not alarmed (exactly alarmTicks, never bitten, wolves off): the same shelter is out of reach', () => {
+    const memory = field()
+    addShelter(memory, 'shelter-1', MIDDLE)
+    for (const calm of [bitten(memory, WOLVES, TICK - 1440), bitten(memory, WOLVES, undefined), bitten(memory, DEFAULT_CONFIG, TICK)]) {
+      expect(restPlan(calm)).toEqual({ path: [HERE], id: null })
+      expect(buildAnchors(calm)).toBeNull()
+    }
+  })
+
+  it('alarmed with no shelter in reach: builds beside its birthplace with the C4a flag off', () => {
+    const memory = field()
+    addShelter(memory, 'shelter-1', FAR)
+    memory.origin = { ...BIRTHPLACE }
+    expect(buildAnchors(bitten(memory, WOLVES, TICK - 1439))).toEqual([BIRTHPLACE])
+    expect(buildAnchors(bitten(memory, WOLVES, TICK - 1440))).toBeNull()
+    expect(buildAnchors(bitten(memory, WOLVES, undefined))).toBeNull()
+  })
+
+  it('alarmed: maxShelters known shelters still stop building', () => {
+    const memory = field()
+    for (let i = 1; i <= DEFAULT_CONFIG.maxShelters; i++) addShelter(memory, `shelter-${i}`, { x: FAR.x + 4 * i, y: FAR.y })
+    expect(buildAnchors(bitten(memory, WOLVES, TICK))).toBeNull()
   })
 })
