@@ -135,6 +135,8 @@ function countTick(world: WorldState, m: BirthMetrics, state: PairState): void {
 
 function measure(seed: number, ticks: number, preset: PresetId, flag: boolean): BirthMetrics {
   const sim = toSimConfig(normalizeOptions({ seed, ...PRESETS[preset] }))
+  // The C4a measurement, without wolves (T-043 C4).
+  delete sim.wolves
   if (flag) sim.ai.buildWithoutReachableShelter = true
   else delete sim.ai.buildWithoutReachableShelter
   const world = createWorld({ seed, sim })

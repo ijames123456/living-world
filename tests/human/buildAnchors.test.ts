@@ -58,6 +58,8 @@ function input(memory: Memory, config: SimConfig, energy = 50, wood = 0): Decisi
 /** A New Game config with the flag turned on (`toSimConfig` leaves it off until C4 PR 2). */
 function newGameWithFlag(seed: number): SimConfig {
   const sim = toSimConfig(normalizeOptions({ seed }))
+  // The C4a flag alone, without wolves (T-043 C4).
+  delete sim.wolves
   sim.ai.buildWithoutReachableShelter = true
   return sim
 }

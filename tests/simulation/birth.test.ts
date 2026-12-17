@@ -21,6 +21,8 @@ const FAST = {
 function newGame(seed: number, population = FAST, humanCount = 6): WorldState {
   const sim = toSimConfig(normalizeOptions({ seed, humanCount }))
   sim.population = { ...population }
+  // Not about wolves (T-043 C4).
+  delete sim.wolves
   return createWorld({ seed, sim })
 }
 

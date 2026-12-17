@@ -26,6 +26,8 @@ function panel(store: SimulationStore): string {
 describe('Creator population tools (T-043 C3b)', () => {
   it('adds a human by click and removes the selected one', () => {
     const sim = toSimConfig(normalizeOptions({ seed: 1, humanCount: 4 }))
+    // Not about wolves (T-043 C4).
+    delete sim.wolves
     const store = new SimulationStore(createWorld({ seed: 1, sim }), 100_000)
     expect(panel(store)).toContain('เพิ่มคน')
 

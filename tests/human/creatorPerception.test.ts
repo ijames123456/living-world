@@ -1,6 +1,7 @@
 /** What inhabitants notice of a Creator command (V2.1 design section 3, D-078). */
 import { describe, expect, it } from 'vitest'
 import { normalizeOptions, PRESETS, toSimConfig } from '../../src/app/newGameOptions'
+import type { SimConfig } from '../../src/simulation/engine/config'
 import { distance, toIndex, type TilePos } from '../../src/shared/utils/grid'
 import { applyCommands, validateCommand } from '../../src/simulation/engine/commands'
 import { createWorld } from '../../src/simulation/engine/createWorld'
@@ -11,6 +12,13 @@ import { idle } from '../../src/simulation/human/activity'
 import { listAnimals, listHumans, listResources, listStructures } from '../../src/simulation/selectors'
 import { baseRegion } from '../../src/simulation/world/base'
 import { blockArea, siteFits } from '../../src/simulation/world/structures'
+
+/** The `normal` New Game config without wolves, which these tests are not about (T-043 C4). */
+function newGameSim(): SimConfig {
+  const sim = toSimConfig(normalizeOptions({ ...PRESETS.normal }))
+  delete sim.wolves
+  return sim
+}
 
 const world1 = () => createWorld({ seed: 1 })
 
@@ -80,7 +88,7 @@ describe('a placed bush', () => {
 
 describe('a moved human', () => {
   it('keeps what it remembers, and others learn the new position only on sight', () => {
-    const world = createWorld({ seed: 1, sim: toSimConfig(normalizeOptions({ ...PRESETS.normal })) })
+    const world = createWorld({ seed: 1, sim: newGameSim() })
     tick(world)
     const [a, b] = listHumans(world) as [Human, Human]
     const seenAt = { ...a.memory.humans[b.id]!.lastSeenPos }
@@ -140,7 +148,7 @@ describe('a moved human', () => {
   })
 
   it.each(['hunt', 'share_food'] as const)('ends %s and the world goes on', (kind) => {
-    const world = createWorld({ seed: 1, sim: toSimConfig(normalizeOptions({ ...PRESETS.normal })) })
+    const world = createWorld({ seed: 1, sim: newGameSim() })
     const [a, b] = listHumans(world) as [Human, Human]
     a.inventory.food = 1
     const targetId = kind === 'hunt' ? listAnimals(world)[0]!.id : b.id
@@ -198,7 +206,7 @@ describe('a command in the way of an activity', () => {
 describe('position commands at the seam of a joined map (D-075)', () => {
   /** A New Game world (edges joined) and a row whose first and last tiles can both take a bush. */
   function seamWorld(): { world: WorldState; y: number } {
-    const world = createWorld({ seed: 1, sim: toSimConfig(normalizeOptions({ ...PRESETS.normal })) })
+    const world = createWorld({ seed: 1, sim: newGameSim() })
     const { width, height } = world.map
     const free = (pos: TilePos) => validateCommand(world, { type: 'place_food', pos, amount: 1 }) === null
     for (let y = 0; y < height; y++) {

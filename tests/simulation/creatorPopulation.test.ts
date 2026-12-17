@@ -12,7 +12,10 @@ import { baseRegion } from '../../src/simulation/world/base'
 import { replay } from './commandScript'
 
 function populationSim(seed: number): SimConfig {
-  return toSimConfig(normalizeOptions({ seed, humanCount: 4 }))
+  const sim = toSimConfig(normalizeOptions({ seed, humanCount: 4 }))
+  // Not about wolves (T-043 C4).
+  delete sim.wolves
+  return sim
 }
 
 function newGame(seed = 1): WorldState {

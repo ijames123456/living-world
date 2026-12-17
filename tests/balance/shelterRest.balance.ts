@@ -77,6 +77,8 @@ function countHumans(world: WorldState, m: RestMetrics, seen: Map<string, { wood
 
 function measure(seed: number, ticks: number, preset: PresetId, flag: boolean): RestMetrics {
   const sim = toSimConfig(normalizeOptions({ seed, ...PRESETS[preset] }))
+  // The C4a measurement, without wolves (T-043 C4).
+  delete sim.wolves
   if (flag) sim.ai.buildWithoutReachableShelter = true
   else delete sim.ai.buildWithoutReachableShelter
   const world = createWorld({ seed, sim })

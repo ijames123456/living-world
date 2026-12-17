@@ -219,6 +219,8 @@ describe('gathering a solid bush (D-082)', () => {
 /** New Game settings with solid bushes, as P4 will turn them on. */
 function newGame(seed: number, solidBushes: boolean, change: (sim: SimConfig) => void = () => {}): WorldState {
   const sim = toSimConfig(normalizeOptions({ seed, humanCount: 12 }))
+  // Not about wolves (T-043 C4).
+  delete sim.wolves
   if (solidBushes) sim.solidBushes = true
   change(sim)
   return createWorld({ seed, sim })

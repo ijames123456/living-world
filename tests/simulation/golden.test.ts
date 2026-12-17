@@ -93,7 +93,10 @@ function defaultRunHash(seed: number, ticks: number): string {
  */
 function joinedRunHash(seed: number, ticks: number, solid: boolean): string {
   const sim = toSimConfig(normalizeOptions({ seed }))
-  // C1 (D-081) only adds data: without it the run must be what it was.
+  // C1 (D-081) only adds data: without it the run must be what it was. Wolves (T-043 C4) need
+  // population and go with it; the C4a flag is off in New Game, deleted only to state the intent.
+  delete sim.wolves
+  delete sim.ai.buildWithoutReachableShelter
   delete sim.population
   if (!solid) {
     delete sim.solidShelters

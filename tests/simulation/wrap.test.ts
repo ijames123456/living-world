@@ -163,7 +163,10 @@ describe('terrain on a joined map (D-075)', () => {
 
   it('makes valid New Game worlds with no shelter straddling the seam', () => {
     for (let seed = 1; seed <= 5; seed++) {
-      const world = createWorld({ seed, sim: toSimConfig(normalizeOptions({ seed })) })
+      const sim = toSimConfig(normalizeOptions({ seed }))
+      // Not about wolves (T-043 C4).
+      delete sim.wolves
+      const world = createWorld({ seed, sim })
       const { map } = world
       expect(map.wrap).toBe(true)
       const reached = reachableFrom(map, world.spawnPoints[0]!)
