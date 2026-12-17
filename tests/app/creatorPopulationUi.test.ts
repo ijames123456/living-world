@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest'
 import { normalizeOptions, toSimConfig } from '../../src/app/newGameOptions'
 import { SimulationStore } from '../../src/app/store'
 import { createWorld } from '../../src/simulation/engine/createWorld'
-import { listHumans } from '../../src/simulation/selectors'
 import { CreatorPanel } from '../../src/ui/CreatorPanel'
 
 function panel(store: SimulationStore): string {
@@ -33,14 +32,12 @@ describe('Creator population tools (T-043 C3b)', () => {
     store.setTool('add_human')
     store.setNewcomer({ sex: 'male', archetype: 'loner' })
     expect(panel(store)).toContain('aria-label="เพศ"')
-    const first = listHumans(store.world)[0]!.position
     // A tile next to a human is grass in the base region in practice; find one the check accepts.
     const { width, height } = store.world.map
     let tile = { x: 0, y: 0 }
     for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
       if (store.check({ type: 'add_human', pos: { x, y }, sex: 'male', archetype: 'loner' }) === null) tile = { x, y }
     }
-    expect(first).toBeDefined()
     store.pickTile(tile)
     const added = store.getSnapshot().humans.find((human) => human.identity.name === '5')!
     expect(added).toMatchObject({ identity: { archetype: 'loner' } })
