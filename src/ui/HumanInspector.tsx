@@ -20,6 +20,7 @@ interface Props {
   humans: HumanView[]
   records: Readonly<Record<string, LifeRecord>>
   names: Readonly<Record<string, string>>
+  hpMax: number
   selectedId: string | null
   /** Current world tick, for ages. */
   tick: number
@@ -79,7 +80,7 @@ const METER_CRITICAL =
   '[&::-webkit-meter-optimum-value]:bg-rose-500 [&::-webkit-meter-suboptimum-value]:bg-rose-500 [&::-webkit-meter-even-less-good-value]:bg-rose-500 [&::-moz-meter-bar]:bg-rose-500'
 
 /** Body of the Human Inspector panel. */
-export function HumanInspector({ humans, records, names, selectedId, tick, onSelect, following, onFollow, tab, onTab }: Readonly<Props>) {
+export function HumanInspector({ humans, records, names, hpMax, selectedId, tick, onSelect, following, onFollow, tab, onTab }: Readonly<Props>) {
   const selected = humans.find((human) => human.id === selectedId)
   const record = selectedId === null ? undefined : records[selectedId]
   const departed = record?.diedTick === null ? undefined : record
@@ -108,7 +109,7 @@ export function HumanInspector({ humans, records, names, selectedId, tick, onSel
           ตามกล้อง
         </button>
       </div>
-      {selected && <Details human={selected} tick={tick} names={names} tab={tab} onTab={onTab} />}
+      {selected && <Details human={selected} tick={tick} names={names} hpMax={hpMax} tab={tab} onTab={onTab} />}
       {!selected && departed && <Departed record={departed} names={names} />}
       {!selected && !departed && (
         <p className="mb-0 mt-3 text-slate-400">เลือกตัวละครจากปุ่มด้านบนหรือคลิกบนแผนที่</p>
@@ -121,11 +122,13 @@ function Details({
   human,
   tick,
   names,
+  hpMax,
   tab,
   onTab,
 }: Readonly<{
   human: HumanView
   tick: number
+  hpMax: number
   names: Readonly<Record<string, string>>
   tab: TabId
   onTab: (tab: TabId) => void
@@ -179,16 +182,16 @@ function Details({
         aria-labelledby={`human-tab-${tab}`}
         className="mt-2"
       >
-        {tabContent(tab, human, names)}
+        {tabContent(tab, human, names, hpMax)}
       </div>
     </>
   )
 }
 
-function tabContent(tab: TabId, human: HumanView, names: Readonly<Record<string, string>>): ReactNode {
+function tabContent(tab: TabId, human: HumanView, names: Readonly<Record<string, string>>, hpMax: number): ReactNode {
   switch (tab) {
     case 'needs':
-      return <Needs human={human} />
+      return <Needs human={human} hpMax={hpMax} />
     case 'knowledge':
       return <Knowledge knowledge={human.knowledge} heard={human.heard} />
     case 'personality':
@@ -244,16 +247,16 @@ function Knowledge({
   )
 }
 
-function Health({ life }: Readonly<{ life: NonNullable<HumanView['life']> }>) {
+function Health({ life, max }: Readonly<{ life: NonNullable<HumanView['life']>; max: number }>) {
   const hp = Math.max(0, Math.ceil(life.hp))
-  const low = hp < 30
+  const low = hp < max * 0.3
   return (
     <div className={`${row} ${low ? 'font-semibold text-rose-400' : ''}`}>
       <span className="w-28 shrink-0">พลังชีวิต</span>
       <meter
         aria-label="พลังชีวิต"
         min={0}
-        max={100}
+        max={max}
         value={hp}
         className={`${METER_BASE} ${low ? METER_CRITICAL : METER_OK}`}
       />
@@ -262,10 +265,10 @@ function Health({ life }: Readonly<{ life: NonNullable<HumanView['life']> }>) {
   )
 }
 
-function Needs({ human }: Readonly<{ human: HumanView }>) {
+function Needs({ human, hpMax }: Readonly<{ human: HumanView; hpMax: number }>) {
   return (
     <div className="space-y-1">
-      {human.life && <Health life={human.life} />}
+      {human.life && <Health life={human.life} max={hpMax} />}
       {(Object.keys(NEED_LABELS) as NeedKind[]).map((need) => {
         const critical = human.status.critical.includes(need)
         return (

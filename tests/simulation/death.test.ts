@@ -211,4 +211,28 @@ describe('death (T-043 C3a)', () => {
     expect(snapshot.following).toBe(false)
     expect(snapshot.selectedHumanId).toBe(human.id)
   })
+
+  it('does not switch follow on for a human who is gone', () => {
+    const world = newGame(1, 3)
+    const human = listHumans(world)[0]!
+    const store = new SimulationStore(world)
+    store.selectHuman(human.id)
+    removeHuman(world, human.id, 'removed', [])
+    store.setFollowing(true)
+    expect(store.getSnapshot().following).toBe(false)
+  })
+
+  it('keeps an extinct world stopped when play is pressed', () => {
+    const world = newGame(1, 2)
+    for (const human of listHumans(world)) removeHuman(world, human.id, 'removed', [])
+    const store = new SimulationStore(world)
+    store.setPaused(false)
+    expect(store.getSnapshot().paused).toBe(true)
+  })
+
+  it('reports the maximum HP of the config', () => {
+    const world = newGame()
+    world.config.population!.hp.max = 200
+    expect(new SimulationStore(world).getSnapshot().hpMax).toBe(200)
+  })
 })

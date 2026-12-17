@@ -77,6 +77,8 @@ export interface Snapshot {
   humans: HumanView[]
   /** Everyone ever born or created, by id. Empty without a population. */
   records: Readonly<Record<string, LifeRecord>>
+  /** Most HP a human can have; 100 without a population. */
+  hpMax: number
   /** Names of the living and the dead, by id. */
   names: Readonly<Record<string, string>>
   selectedHumanId: string | null
@@ -210,6 +212,8 @@ export class SimulationStore {
   getSnapshot = (): Snapshot => this.snapshot
 
   setPaused = (paused: boolean): void => {
+    // Nobody is left to watch: the world stays stopped until a new one starts.
+    if (!paused && this.isExtinct()) return
     this.clock.paused = paused
     this.runRatio.reset()
     this.publish()
@@ -230,7 +234,7 @@ export class SimulationStore {
 
   /** Following needs a selected human; with none, it stays off. */
   setFollowing = (following: boolean): void => {
-    const next = following && this.selected !== null
+    const next = following && this.selected !== null && this.selected in this.world.humans
     if (next === this.follow) return
     this.follow = next
     this.publish()
@@ -362,6 +366,7 @@ export class SimulationStore {
       }),
       records: structuredClone(this.world.population?.records ?? {}),
       names: this.nameMap(),
+      hpMax: this.world.config.population?.hp.max ?? 100,
       selectedHumanId: this.selected,
       tool: this.tool,
       tileProblem: this.tileProblem,

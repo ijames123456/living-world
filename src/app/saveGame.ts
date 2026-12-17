@@ -314,7 +314,9 @@ function hasPopulation(world: WorldState): boolean {
   const { records, rng, nextNumber } = population
   if (!Number.isSafeInteger(nextNumber) || !Array.isArray(rng) || rng.length !== 4) return false
   const living = Object.values(world.humans).every((human) => isLife(human.life) && isOpenRecord(records[human.id]))
-  return living && Object.values(records).every(isRecordOfTheDead)
+  if (!living) return false
+  // Both ways: an open record has a human, a closed one has none.
+  return Object.entries(records).every(([id, record]) => isRecordOfTheDead(record) && isOpenRecord(record) === (id in world.humans))
 }
 
 const DEATH_CAUSES: readonly unknown[] = ['old_age', 'hunger', 'thirst', 'wolf', 'removed']

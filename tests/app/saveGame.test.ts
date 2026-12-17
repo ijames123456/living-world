@@ -18,7 +18,7 @@ import { toSimConfig, normalizeOptions } from '../../src/app/newGameOptions'
 import { DEFAULT_CONFIG, hasStartingShelter } from '../../src/simulation/engine/config'
 import { createWorld } from '../../src/simulation/engine/createWorld'
 import { tick } from '../../src/simulation/engine/tick'
-import type { Human, WorldState } from '../../src/simulation/engine/types'
+import type { Human, LifeRecord, WorldState } from '../../src/simulation/engine/types'
 import { idle } from '../../src/simulation/human/activity'
 import { baseRegion } from '../../src/simulation/world/base'
 import { footprintOf } from '../../src/simulation/world/shelters'
@@ -646,5 +646,25 @@ describe('population save data (T-043 C1)', () => {
     expect(load((bad) => delete Object.values(bad.humans)[0]!.life)).toBeNull()
     expect(load((bad) => (Object.values(bad.humans)[0]!.life!.hp = Number.NaN))).toBeNull()
     expect(load((bad) => (bad.population!.records = {}))).toBeNull()
+  })
+
+  it('checks the records of the dead both ways (T-043 C3a)', () => {
+    const load = (damage: (bad: WorldState) => void) => {
+      const bad = world()
+      damage(bad)
+      return restoreWorld({ schema: SAVE_SCHEMA, world: bad })
+    }
+    const closed = (record: LifeRecord) => Object.assign(record, { diedTick: 10, cause: 'hunger' as const })
+    // A closed record of a human who is gone is fine.
+    expect(load((bad) => {
+      const id = Object.keys(bad.humans)[0]!
+      delete bad.humans[id]
+      closed(bad.population!.records[id]!)
+    })).not.toBeNull()
+    // An open record with no human, a closed record of a living human, a bad cause: not fine.
+    expect(load((bad) => delete bad.humans[Object.keys(bad.humans)[0]!])).toBeNull()
+    expect(load((bad) => closed(bad.population!.records[Object.keys(bad.humans)[0]!]!))).toBeNull()
+    expect(load((bad) => Object.assign(bad.population!.records[Object.keys(bad.humans)[0]!]!, { diedTick: 5, cause: 'x' }))).toBeNull()
+    expect(load((bad) => (Object.values(bad.humans)[0]!.life!.lastHarm = 'x' as 'wolf'))).toBeNull()
   })
 })
