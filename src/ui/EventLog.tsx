@@ -1,12 +1,12 @@
-import type { HumanView, LoggedEvent } from '../app/store'
+import type { LoggedEvent } from '../app/store'
 import type { SimEvent } from '../simulation/engine/types'
-import { DISCOVERY_LABELS, isTreeId, NEED_LABELS, TRAIT_LABELS } from './labels'
+import { CAUSE_LABELS, DISCOVERY_LABELS, isTreeId, NEED_LABELS, TRAIT_LABELS } from './labels'
 import { formatTime } from './time'
 
 interface Props {
   /** Oldest first. */
   events: readonly LoggedEvent[]
-  humans: HumanView[]
+  names: Readonly<Record<string, string>>
 }
 
 /** No default case: a missing event type fails typecheck. */
@@ -51,6 +51,10 @@ function describe(event: SimEvent, nameOf: (id: string | undefined) => string): 
       return `${self} ล่ากวางได้`
     case 'human.born':
       return `${self} เกิดแล้ว (แม่ ${other}, พ่อ ${nameOf(event.actors[2])})`
+    case 'human.died':
+      return `${self} เสียชีวิตเพราะ${CAUSE_LABELS[event.data.cause]} อายุ ${event.data.ageDays} วัน`
+    case 'world.extinct':
+      return 'ไม่มีผู้อยู่อาศัยเหลืออยู่แล้ว'
     case 'structure.built':
       return `${self} สร้างที่พักใหม่เสร็จแล้ว`
     case 'creator.food_placed':
@@ -67,9 +71,8 @@ function describe(event: SimEvent, nameOf: (id: string | undefined) => string): 
 }
 
 /** Body of the Event Log panel, newest first. */
-export function EventLog({ events, humans }: Readonly<Props>) {
-  const names = new Map(humans.map((human) => [human.id, human.identity.name]))
-  const nameOf = (id: string | undefined = '') => names.get(id) ?? id
+export function EventLog({ events, names }: Readonly<Props>) {
+  const nameOf = (id: string | undefined = '') => names[id] ?? id
 
   if (events.length === 0) return <p className="m-0 text-slate-400">ยังไม่มีเหตุการณ์</p>
   return (

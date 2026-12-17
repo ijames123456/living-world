@@ -81,6 +81,8 @@ export function createWorldLog(worldId: string, world: WorldState, send: LogSend
     type: 'world.daily',
     day: Math.floor(world.tick / TICKS_PER_DAY) + 1,
     tick: world.tick,
+    alive: Object.keys(world.humans).length,
+    everLived: Object.keys(world.population?.records ?? {}).length,
     humans: Object.values(world.humans).map((human) => ({
       id: human.id,
       heard: getHeard(world, human).map(({ kind, fromId, heardTick, confidence }) => ({ kind, fromId, heardTick, confidence })),

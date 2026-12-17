@@ -227,6 +227,11 @@ function Game({ store, onNewGame, onImport }: Readonly<GameProps>) {
   return (
     <main className="relative h-full w-full overflow-hidden font-sans text-slate-100">
       <div ref={container} className="absolute inset-0 cursor-grab active:cursor-grabbing" />
+      {snapshot.worldStatus.extinct && (
+        <output className="pointer-events-none absolute inset-x-0 top-1/3 z-10 mx-auto block w-fit rounded-lg border border-rose-500 bg-slate-900/95 px-6 py-4 text-center text-lg font-semibold text-rose-300 shadow-lg">
+          ไม่มีผู้อยู่อาศัยเหลืออยู่แล้ว
+        </output>
+      )}
       <div className="pointer-events-none absolute inset-0 flex flex-col gap-2 p-3">
         <header className="flex shrink-0">
           <div className="pointer-events-auto flex max-w-full flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-slate-700 bg-slate-900/90 px-3 py-2 shadow-lg backdrop-blur">
@@ -293,6 +298,8 @@ function Game({ store, onNewGame, onImport }: Readonly<GameProps>) {
                 content: (
                   <HumanInspector
                     humans={snapshot.humans}
+                    records={snapshot.records}
+                    names={snapshot.names}
                     selectedId={snapshot.selectedHumanId}
                     tick={snapshot.tick}
                     onSelect={store.selectHuman}
@@ -328,7 +335,7 @@ function Game({ store, onNewGame, onImport }: Readonly<GameProps>) {
                 id: 'log',
                 title: 'บันทึกเหตุการณ์',
                 icon: ScrollText,
-                content: <EventLog events={snapshot.events} humans={snapshot.humans} />,
+                content: <EventLog events={snapshot.events} names={snapshot.names} />,
               },
             ]}
           />

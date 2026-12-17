@@ -34,6 +34,11 @@ export function shelterOccupancy(world: WorldState): Record<string, Occupancy> {
   )
 }
 
+/** A human's name: alive, else from the record of the dead, else the id. */
+export function nameOf(world: Pick<WorldState, 'humans' | 'population'>, id: string): string {
+  return world.humans[id]?.identity.name ?? world.population?.records[id]?.name ?? id
+}
+
 export function listAnimals(world: WorldState): Animal[] {
   return Object.values(world.animals ?? {}).sort(byId)
 }
@@ -88,7 +93,7 @@ export function getHeard(world: WorldState, human: Human): HeardView[] {
       key,
       kind: fact.kind,
       fromId: fact.fromId,
-      fromName: world.humans[fact.fromId]?.identity.name ?? fact.fromId,
+      fromName: nameOf(world, fact.fromId),
       heardTick: fact.heardTick,
       confidence: Math.max(0, effectiveConfidence(fact, world.tick, world.config.social.knowledge)),
     }))
@@ -111,7 +116,7 @@ export function getRelationships(world: WorldState, human: Human): Relationship[
     .sort(([a], [b]) => (a < b ? -1 : 1))
     .map(([humanId, known]) => ({
       humanId,
-      name: world.humans[humanId]?.identity.name ?? humanId,
+      name: nameOf(world, humanId),
       affinity: known.affinity,
       familiarity: known.familiarity,
       lastInteractionTick: known.lastInteractionTick,

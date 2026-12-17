@@ -6,6 +6,7 @@ import type {
   CommandError,
   Experience,
   Human,
+  LifeRecord,
   SimEvent,
   WorldState,
 } from '../simulation/engine/types'
@@ -74,6 +75,10 @@ export interface Snapshot {
   /** Ticks per second the world really runs, in units of 1x. Null while paused or not measured yet. */
   effectiveSpeed: number | null
   humans: HumanView[]
+  /** Everyone ever born or created, by id. Empty without a population. */
+  records: Readonly<Record<string, LifeRecord>>
+  /** Names of the living and the dead, by id. */
+  names: Readonly<Record<string, string>>
   selectedHumanId: string | null
   tool: ToolMode
   tileProblem: TileProblem | null
@@ -117,6 +122,8 @@ export class SimulationStore {
     this.world = world
     this.eventCapacity = eventCapacity
     this.now = now
+    // A saved world with nobody left starts stopped.
+    if (this.isExtinct()) this.clock.paused = true
     this.snapshot = this.takeSnapshot()
   }
 
@@ -154,8 +161,16 @@ export class SimulationStore {
       this.rememberPositions()
       batch.push(...tick(this.world).events)
       ran++
+      if (this.isExtinct()) {
+        // Nobody is left to watch: stop the clock at once, not at the end of the batch.
+        this.clock.paused = true
+        this.runRatio.reset()
+        break
+      }
     }
     if (ran === 0) return 0
+    // The camera cannot follow someone who is gone; the selection stays to show the record.
+    if (this.selected !== null && !(this.selected in this.world.humans)) this.follow = false
     this.record(batch)
     this.stale = true
     this.publishIfDue(publishEveryMs)
@@ -307,10 +322,24 @@ export class SimulationStore {
     for (const sink of this.sinks) sink(batch)
   }
 
+  private isExtinct(): boolean {
+    return this.world.population !== undefined && Object.keys(this.world.humans).length === 0
+  }
+
   private rememberPositions(): void {
+    for (const id of this.previous.keys()) {
+      if (!(id in this.world.humans)) this.previous.delete(id)
+    }
     for (const human of listHumans(this.world)) {
       this.previous.set(human.id, { ...human.position })
     }
+  }
+
+  private nameMap(): Record<string, string> {
+    const names: Record<string, string> = {}
+    for (const record of Object.values(this.world.population?.records ?? {})) names[record.id] = record.name
+    for (const human of listHumans(this.world)) names[human.id] = human.identity.name
+    return names
   }
 
   private takeSnapshot(): Snapshot {
@@ -331,6 +360,8 @@ export class SimulationStore {
           experiences: structuredClone(human.memory.experiences),
         }
       }),
+      records: structuredClone(this.world.population?.records ?? {}),
+      names: this.nameMap(),
       selectedHumanId: this.selected,
       tool: this.tool,
       tileProblem: this.tileProblem,

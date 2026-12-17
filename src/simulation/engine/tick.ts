@@ -1,6 +1,7 @@
 import type { Percepts } from '../perception/perceive'
 import { applyCommands } from './commands'
 import { birthSystem } from '../human/birth'
+import { lifeSystem } from '../human/life'
 import { actionSystem } from './systems/action'
 import { animalSystem } from './systems/animals'
 import { decisionSystem } from './systems/decision'
@@ -18,6 +19,7 @@ export function tick(world: WorldState, commands: readonly Command[] = []): Tick
   world.tick += 1
   // Systems run in a fixed order (D-018).
   needsSystem(world, events)
+  lifeSystem(world, events)
   const percepts: Map<string, Percepts> = perceptionSystem(world)
   memorySystem(world, percepts, events)
   decisionSystem(world, percepts)

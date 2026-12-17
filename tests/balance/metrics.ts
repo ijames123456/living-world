@@ -74,6 +74,8 @@ export function measureSeed(seed: number, ticks: number, knowledge = true, start
       else if (event.type === 'human.hunted') hunted++
     }
     for (const human of humans) {
+      // A human who died stops counting: its needs would stay at zero for ever.
+      if (!(human.id in world.humans)) continue
       const { hunger, thirst } = human.needs
       if (hunger <= 0 || thirst <= 0) reachedZero = true
       if (human.status.critical.includes('hunger') || human.status.critical.includes('thirst')) {

@@ -14,6 +14,10 @@ describe('summarizeWorld', () => {
     const capacity = bushes.length * world.config.foodCapacity
     expect(summarizeWorld(world)).toEqual({
       population: Object.keys(world.humans).length,
+      everLived: 0,
+      deaths: {},
+      highestGeneration: 0,
+      extinct: false,
       bushes: bushes.length,
       foodUnits: capacity,
       foodCapacity: capacity,
