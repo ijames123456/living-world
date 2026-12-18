@@ -15,7 +15,7 @@ import {
   type SaveStore,
 } from '../../src/app/saveGame'
 import { toSimConfig, normalizeOptions } from '../../src/app/newGameOptions'
-import { DEFAULT_CONFIG, hasStartingShelter, WOLF_CONFIG } from '../../src/simulation/engine/config'
+import { DEFAULT_CONFIG, hasStartingShelter, SHELTER_ACCESS_CONFIG, WOLF_CONFIG } from '../../src/simulation/engine/config'
 import { createWorld } from '../../src/simulation/engine/createWorld'
 import { tick } from '../../src/simulation/engine/tick'
 import type { Human, LifeRecord, WorldState } from '../../src/simulation/engine/types'
@@ -722,5 +722,86 @@ describe('wolf save data (T-043 C4)', () => {
       for (const human of Object.values(bad.humans)) delete human.life
     })).toBeNull()
     expect(load((bad) => (Object.values(bad.humans)[0]!.life!.lastAttackedTick = '5' as unknown as number))).toBeNull()
+  })
+})
+
+describe('shelter owners (SHELTER_ACCESS.md PR 1, schema 20)', () => {
+  function world(withFeature = false, ticks = 5): WorldState {
+    const sim = toSimConfig(normalizeOptions({ seed: 4 }))
+    delete sim.wolves
+    if (withFeature) sim.shelterAccess = structuredClone(SHELTER_ACCESS_CONFIG)
+    const made = createWorld({ seed: 4, sim })
+    for (let i = 0; i < ticks; i++) tick(made)
+    return made
+  }
+  const withShelter = (made: WorldState, builderId: string | null) => {
+    made.structures['shelter-90'] = { id: 'shelter-90', kind: 'shelter', pos: { x: 3, y: 3 }, size: 3, builderId, level: 0 }
+  }
+  const load = (made: WorldState, damage: (bad: WorldState) => void) => {
+    const bad = structuredClone(made)
+    damage(bad)
+    return restoreWorld({ schema: SAVE_SCHEMA, world: bad })
+  }
+
+  it('is schema 20', () => {
+    expect(SAVE_SCHEMA).toBe(20)
+  })
+
+  it('gives a schema 19 shelter no owner and level 0, so it stays open', () => {
+    const old = createWorld({ seed: 4 })
+    for (const structure of Object.values(old.structures)) {
+      delete (structure as Partial<typeof structure>).builderId
+      delete (structure as Partial<typeof structure>).level
+    }
+    const loaded = restoreWorld({ schema: 19, world: structuredClone(old) })!
+    expect(loaded).not.toBeNull()
+    for (const structure of Object.values(loaded.structures)) expect(structure).toMatchObject({ builderId: null, level: 0 })
+    for (let i = 0; i < 10; i++) tick(loaded)
+    expect(loaded.config.shelterAccess).toBeUndefined()
+  })
+
+  it('keeps an owner and the feature through a save and load, and goes on tick for tick', async () => {
+    const store = fakeStore()
+    const saved = world(true)
+    const builder = Object.keys(saved.humans)[0]!
+    withShelter(saved, builder)
+    expect(await saveWorld(store, saved)).toBe(true)
+    const loaded = (await loadWorld(store))!
+    expect(loaded).toEqual(saved)
+    expect(loaded.structures['shelter-90']).toMatchObject({ builderId: builder, level: 0 })
+    for (let i = 0; i < 30; i++) {
+      tick(saved)
+      tick(loaded)
+    }
+    expect(loaded).toEqual(saved)
+  })
+
+  it('drops a shelter with a bad builderId or level', () => {
+    const made = world()
+    withShelter(made, null)
+    expect(load(made, () => undefined)).not.toBeNull()
+    expect(load(made, (bad) => ((bad.structures['shelter-90'] as { builderId: unknown }).builderId = 5))).toBeNull()
+    expect(load(made, (bad) => ((bad.structures['shelter-90'] as { builderId: unknown }).builderId = undefined))).toBeNull()
+    expect(load(made, (bad) => (bad.structures['shelter-90']!.level = -1))).toBeNull()
+    expect(load(made, (bad) => (bad.structures['shelter-90']!.level = 0.5))).toBeNull()
+  })
+
+  it('with the feature on, drops an owner that has no life record', () => {
+    const made = world(true)
+    withShelter(made, 'human-ghost')
+    expect(load(made, () => undefined)).toBeNull()
+    withShelter(made, Object.keys(made.humans)[0]!)
+    expect(load(made, () => undefined)).not.toBeNull()
+  })
+
+  it('a schema 18 save still loads', () => {
+    const sim = toSimConfig(normalizeOptions({ seed: 4 }))
+    delete sim.wolves
+    const old = createWorld({ seed: 4, sim })
+    for (const structure of Object.values(old.structures)) {
+      delete (structure as Partial<typeof structure>).builderId
+      delete (structure as Partial<typeof structure>).level
+    }
+    expect(restoreWorld({ schema: 18, world: structuredClone(old) })).not.toBeNull()
   })
 })

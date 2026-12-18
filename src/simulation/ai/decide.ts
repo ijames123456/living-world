@@ -28,6 +28,12 @@ export interface DecisionInput {
   declinedId?: string
   /** Tick of the last wolf bite (`life.lastAttackedTick`, T-043 C4); absent if never bitten. */
   attackedTick?: number
+  /**
+   * Ids of the shelters this human may not rest in (`config.shelterAccess`, SHELTER_ACCESS.md R3).
+   * Family knowledge, given at once, not something it sees. Absent when the feature is off, which
+   * means none is barred. The world is not read here: `decisionSystem` works it out.
+   */
+  barredShelters?: ReadonlySet<string>
 }
 
 /** Returns a new activity, or null to carry on with the current one. */

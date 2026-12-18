@@ -14,7 +14,7 @@ import {
   bushRoute,
   enterRoute,
   explorePlan,
-  knowsShelter,
+  knowsUsableShelter,
   mapSize,
   restPlan,
   waterRoute,
@@ -153,7 +153,7 @@ function considerRest(
     urgency(needs.energy) *
       // Without a known shelter a rest is outside and slower, so it waits longer; in a world
       // with no starting shelter this is the start state, and building can win first (T-030c).
-      (knowsShelter(input) ? 1 : 0.6) *
+      (knowsUsableShelter(input) ? 1 : 0.6) *
       (0.8 + 0.4 * personality.caution) *
       (ready ? 1 : 0.3) -
     travel(rest.path)

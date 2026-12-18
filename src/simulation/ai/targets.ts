@@ -303,6 +303,16 @@ export function knowsShelter({ memory }: DecisionInput): boolean {
   return Object.values(memory.places).some((place) => place.kind === 'shelter')
 }
 
+/** The shelter's owner and kin bar this human (`config.shelterAccess`); false when the feature is off. */
+function isBarred(input: DecisionInput, shelterId: string): boolean {
+  return input.barredShelters?.has(shelterId) === true
+}
+
+/** Knows a shelter it may rest in. The same as `knowsShelter` when nothing is barred. */
+export function knowsUsableShelter(input: DecisionInput): boolean {
+  return knownShelters(input).some(([id]) => !isBarred(input, id))
+}
+
 /** Remembered shelters in id order. */
 function knownShelters({ memory }: DecisionInput): [string, Place][] {
   return Object.entries(memory.places)
@@ -343,7 +353,7 @@ function shelterRoute(input: DecisionInput, place: Place): TilePos[] | null {
 export function restPlan(input: DecisionInput): { path: TilePos[]; id: string | null } {
   let best: { path: TilePos[]; id: string } | null = null
   for (const [id, place] of knownShelters(input)) {
-    if (believedFull(place, input)) continue
+    if (isBarred(input, id) || believedFull(place, input)) continue
     const path = shelterRoute(input, place)
     if (path && (!best || path.length < best.path.length)) best = { path, id }
   }
@@ -374,11 +384,17 @@ export function buildAnchors(input: DecisionInput): TilePos[] | null {
   // A build failed not long ago: the human cannot tell why, so it waits before trying again.
   const failed = input.memory.buildFailedTick
   if (failed !== undefined && input.tick - failed < config.ai.buildRetryTicks) return null
-  const shelters = knownShelters(input)
+  const known = knownShelters(input)
+  const birthplace = (): TilePos[] => [{ ...(input.memory.origin ?? self.position) }]
   // No shelter known (the start state without a starting shelter): the site is near the
   // birthplace, so the shelters of those born together end up together (D-066).
-  if (shelters.length === 0) return [{ ...(input.memory.origin ?? self.position) }]
-  if (shelters.length >= config.maxShelters) return null
+  if (known.length === 0) return birthplace()
+  // The cap counts every known shelter, whoever may use it.
+  if (known.length >= config.maxShelters) return null
+  // Every shelter it knows bars it (`config.shelterAccess`): it builds its own, as if it knew none.
+  // Without the feature nothing is barred, so `shelters` is `known`.
+  const shelters = known.filter(([id]) => !isBarred(input, id))
+  if (shelters.length === 0) return birthplace()
   // An alarmed human (T-043 C4) builds when no shelter is in reach, even with the flag off.
   const withoutReachable = buildsWithoutReachableShelter(config) || alarmed(input)
   // Cheap check first: with no shelter believed full there is always room or nothing near.
@@ -436,7 +452,7 @@ export function buildPlan(input: DecisionInput, anchors: readonly TilePos[]): Ac
     )
   // A human that knows no shelter is anchored at its birthplace; with no site there that it
   // can use, it builds where it stands (D-066).
-  const fromBirthplace = memory.origin !== undefined && !knowsShelter(input)
+  const fromBirthplace = memory.origin !== undefined && !knowsUsableShelter(input)
   const site = siteNear(anchors) ?? (fromBirthplace ? siteNear([self.position]) : undefined)
   if (!site) return null
   const path = enterRoute(input, { pos: site, size: config.shelterSize }, avoid)

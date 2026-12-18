@@ -34,6 +34,13 @@ const V2_KEYS = new Set(['heard', 'knowledge'])
  * resources and remembered trees. The hashes were NOT retaken for T-030a, so they prove that
  * adding wood changed nothing else in a run while no utility score uses it.
  */
+/**
+ * Shelter owners (SHELTER_ACCESS.md PR 1): `builderId` and `level` are data on every shelter and
+ * nothing reads them while `config.shelterAccess` is off, so they are left out of the hashes and
+ * the constants were NOT retaken. They prove the run itself did not change.
+ */
+const SHELTER_KEYS = new Set(['builderId', 'level'])
+
 const WOOD_KEYS = new Set([
   // D-073 replaced the wood trees with choppable tree tiles: `woodPerTree` and `treeWood`
   // (absent unless a tree is chopped) are new. The hashes were NOT retaken for D-073.
@@ -72,7 +79,7 @@ function runHash(seed: number, ticks: number): string {
   for (let i = 0; i < ticks; i++) tick(world)
   return hash(
     JSON.stringify(world, (key, value: unknown) =>
-      key === 'creator' || V2_KEYS.has(key) || WOOD_KEYS.has(key) || TRAIT_KEYS.has(key) || isTree(value) ? undefined : value,
+      key === 'creator' || SHELTER_KEYS.has(key) || V2_KEYS.has(key) || WOOD_KEYS.has(key) || TRAIT_KEYS.has(key) || isTree(value) ? undefined : value,
     ),
   )
 }
@@ -82,7 +89,7 @@ function defaultRunHash(seed: number, ticks: number): string {
   const world = createWorld({ seed })
   for (let i = 0; i < ticks; i++) tick(world)
   return hash(
-    JSON.stringify(world, (key, value: unknown) => (key === 'creator' || WOOD_KEYS.has(key) || TRAIT_KEYS.has(key) || isTree(value) ? undefined : value)),
+    JSON.stringify(world, (key, value: unknown) => (key === 'creator' || SHELTER_KEYS.has(key) || WOOD_KEYS.has(key) || TRAIT_KEYS.has(key) || isTree(value) ? undefined : value)),
   )
 }
 
@@ -105,14 +112,14 @@ function joinedRunHash(seed: number, ticks: number, solid: boolean): string {
   }
   const world = createWorld({ seed, sim })
   for (let i = 0; i < ticks; i++) tick(world)
-  return hash(JSON.stringify(world, (key, value: unknown) => (key === 'creator' ? undefined : value)))
+  return hash(JSON.stringify(world, (key, value: unknown) => (key === 'creator' || SHELTER_KEYS.has(key) ? undefined : value)))
 }
 
 /** The full v2.2 New Game world (population and wolves on, T-043 C4); the Creator log left out. */
 function v22RunHash(seed: number, ticks: number): string {
   const world = createWorld({ seed, sim: toSimConfig(normalizeOptions({ seed })) })
   for (let i = 0; i < ticks; i++) tick(world)
-  return hash(JSON.stringify(world, (key, value: unknown) => (key === 'creator' ? undefined : value)))
+  return hash(JSON.stringify(world, (key, value: unknown) => (key === 'creator' || SHELTER_KEYS.has(key) ? undefined : value)))
 }
 
 describe('golden run', () => {
