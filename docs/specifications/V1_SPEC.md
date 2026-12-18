@@ -27,7 +27,7 @@ Food, Water, Shelter. Each has real simulation state and consequences.
 
 - Food can be depleted and regrows over time (D-010).
 - Water does not run out (D-010).
-- Shelter is a pre-placed structure; resting inside restores Energy faster (D-009). After V1, humans can also build shelters from wood, at most 5, each holding 3 resting humans (D-062, T-030b). Since T-030c a New Game world has no starting shelter and humans spawn anywhere on reachable grass (D-063); seeded test worlds made from the default config keep it.
+- Shelter is a pre-placed structure; resting inside restores Energy faster (D-009). After V1, humans can also build shelters from wood, at most 5, each holding 3 resting humans (D-062, T-030b). With the optional `shelterAccess` setting a built shelter belongs to its builder: only the builder, the builder's kin and, once all of them are dead, anyone may rest in it (D-083); off by default. Since T-030c a New Game world has no starting shelter and humans spawn anywhere on reachable grass (D-063); seeded test worlds made from the default config keep it.
 - In a New Game world shelters are solid (D-080): their tiles cannot be walked through, a human enters only from the tile outside the south door, the roof shows how many are inside (n/max), and those inside are hidden and cannot be invited, talked to or given food. Only one human works on a tile at a time; walkers pass through. Each activity has its own animation. Older saves keep the earlier behaviour.
 - Gathered food goes into a small personal inventory (D-007).
 

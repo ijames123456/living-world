@@ -15,7 +15,7 @@ export const LEGACY_SAVE_KEY = 'living-world:save:v1'
  * removed or renamed). Older saves are then dropped instead of crashing the page, unless
  * `OLDEST_UPGRADABLE_SCHEMA` covers them and `restoreWorld` upgrades them.
  */
-export const SAVE_SCHEMA = 19
+export const SAVE_SCHEMA = 20
 
 /**
  * Schemas 1 to 12 are upgraded, not dropped: 1 has no `Memory.heard` (V2, D-053); 2 may hold a
@@ -49,6 +49,10 @@ export const SAVE_SCHEMA = 19
  * Schema 19 (T-043 C4) adds the optional `config.wolves`, `world.wolves`, `world.wolfRng` and
  * `life.lastAttackedTick` in use: an older save has no wolf config, which means no wolves, so it
  * needs nothing and its world stays wolf-free. Older code drops a schema 19 save (one-way).
+ * Schema 20 (SHELTER_ACCESS.md PR 1) adds `Shelter.builderId` and `Shelter.level` and the optional
+ * `config.shelterAccess`: older shelters get `null` and 0, so they stay open to everyone, and an
+ * older save has no config block, which means the feature is off. See `upgradeToShelterOwners`.
+ * Older code drops a schema 20 save (one-way).
  */
 const OLDEST_UPGRADABLE_SCHEMA = 1
 
@@ -70,6 +74,9 @@ const OBSOLETE_TREE_KEYS = ['treeCount', 'treeNearCount', 'treeNearDistance', 'w
 
 /** Saves before schema 13 have no Creator log (D-078). */
 const CREATOR_SCHEMA = 13
+
+/** Saves before schema 20 have no shelter owners (SHELTER_ACCESS.md). */
+const SHELTER_OWNERS_SCHEMA = 20
 
 /** Saves before schema 7 lack `courage`, `generosity` and `patience` (D-064). */
 const EXTRA_TRAITS_SCHEMA = 7
@@ -210,7 +217,8 @@ export function restoreWorld(record: unknown): WorldState | null {
     // The map follows the config, the one place a New Game sets it (D-075).
     world.map.wrap = world.config.wrap
     if (file.schema < CREATOR_SCHEMA) upgradeToCreatorLog(world)
-    if (!hasCreatorLog(world) || !hasPopulation(world) || !hasWolves(world)) return null
+    if (file.schema < SHELTER_OWNERS_SCHEMA) upgradeToShelterOwners(world)
+    if (!hasCreatorLog(world) || !hasPopulation(world) || !hasWolves(world) || !hasShelterOwners(world)) return null
     return runsCleanly(world) ? world : null
   } catch {
     return null
@@ -300,6 +308,36 @@ function upgradeToCreatorLog(world: WorldState): void {
 function hasCreatorLog(world: WorldState): boolean {
   const log: unknown = world.creator
   return isPlainObject(log) && Array.isArray(log.records) && Number.isSafeInteger(log.nextSeq) && Number.isSafeInteger(log.since)
+}
+
+/**
+ * Older shelters have no owner and no level: they stay open to everyone (SHELTER_ACCESS.md R1).
+ * A shape it does not know is left alone, for `hasShelterOwners` to refuse.
+ */
+function upgradeToShelterOwners(world: WorldState): void {
+  for (const structure of Object.values(world.structures ?? {})) {
+    if (!isPlainObject(structure)) continue
+    structure.builderId ??= null
+    structure.level ??= 0
+  }
+}
+
+/**
+ * Every shelter has a `builderId` that is null or a string and an integer `level` of at least 0.
+ * `undefined` would not equal null, so it would silently make a shelter owned by nobody and
+ * barred to all, and `runsCleanly` cannot catch that. With the feature on, an owner needs a
+ * life record, where kin are read from.
+ */
+function hasShelterOwners(world: WorldState): boolean {
+  const records: unknown = world.population?.records
+  const needsRecord = world.config.shelterAccess !== undefined
+  return Object.values(world.structures).every((structure) => {
+    const { builderId, level } = structure as { builderId: unknown; level: unknown }
+    if (!Number.isSafeInteger(level) || (level as number) < 0) return false
+    if (builderId === null) return true
+    if (typeof builderId !== 'string') return false
+    return !needsRecord || (isPlainObject(records) && isPlainObject(records[builderId]))
+  })
 }
 
 function isLife(value: unknown): boolean {

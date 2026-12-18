@@ -269,7 +269,7 @@ describe('wolf moves (T-043 C4)', () => {
 
   it('never bites a human inside a solid shelter, who stands on the entry tile', () => {
     const { world, a } = field()
-    const shelter = { id: 'shelter-1', kind: 'shelter' as const, pos: { x: 100, y: 100 }, size: 3 }
+    const shelter = { id: 'shelter-1', kind: 'shelter' as const, pos: { x: 100, y: 100 }, size: 3, builderId: null, level: 0 }
     world.structures['shelter-1'] = shelter
     stampShelter(world.map, shelter)
     const entry = entryOf(world.map, shelter)!
