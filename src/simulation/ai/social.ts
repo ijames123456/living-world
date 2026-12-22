@@ -10,7 +10,12 @@ import { avoidTiles, begin, mapSize, route } from './targets'
 
 type SeenHuman = Percepts['humans'][number]
 
-/** Doing something that cannot be interrupted, or seeking someone else. */
+/**
+ * Doing something that cannot be interrupted, or seeking someone else.
+ * @param seen - The human in view.
+ * @param selfId - The id of the human looking.
+ * @returns True if it is not free to talk to this human.
+ */
 export function occupied(seen: SeenHuman, selfId: string): boolean {
   const { activity, targetId } = seen
   if (activity === 'converse' || activity === 'drink' || activity === 'eat') return true
@@ -21,6 +26,9 @@ export function occupied(seen: SeenHuman, selfId: string): boolean {
  * Route over remembered grass to a tile beside `pos`, if it is short enough.
  * The search never leaves the area such a route could cover, so a far or cut-off
  * partner costs a small search instead of one over the whole remembered map.
+ * @param input - What the human knows and perceives this tick.
+ * @param pos - The tile to get beside.
+ * @returns The route, or null if there is none within `maxApproachSteps`.
  */
 export function approachRoute(input: DecisionInput, pos: TilePos): TilePos[] | null {
   const { maxApproachSteps } = input.config.social
@@ -37,6 +45,12 @@ export function approachRoute(input: DecisionInput, pos: TilePos): TilePos[] | n
   return path && path.length - 1 <= maxApproachSteps ? path : null
 }
 
+/**
+ * Whether enough time has passed since the last interaction with a human to approach it again.
+ * @param input - What the human knows and perceives this tick.
+ * @param id - The other human's id.
+ * @returns True if never met or `social.retryAfterTicks` have passed.
+ */
 export function cooledDown({ memory, tick, config }: DecisionInput, id: string): boolean {
   const last = memory.humans[id]?.lastInteractionTick ?? null
   return last === null || tick - last >= config.social.retryAfterTicks
@@ -46,17 +60,23 @@ export function cooledDown({ memory, tick, config }: DecisionInput, id: string):
  * Partners worth approaching: humans in view who are free to talk, not recently met,
  * not just declined by this human (`declinedId`), and reachable within
  * `maxApproachSteps`. The result is ordered by id.
- *
  * Cost is bounded by distance, not affinity: free humans are tried nearest first (ties
  * by id) until `maxCandidates` have a route or `maxRouteSearches` searches are spent.
  * Unreachable humans do not use up a candidate slot, but nearer reachable strangers
  * can leave a farther friend out.
+ * @param input - What the human knows and perceives this tick.
+ * @returns Each partner's id, route and affinity.
  */
 export function socializeTargets(
   input: DecisionInput,
 ): { id: string; path: TilePos[]; affinity: number }[] {
   const { self, config } = input
   const size = mapSize(input)
+  /**
+   * The distance from this human to a tile.
+   * @param pos - The tile.
+   * @returns The Manhattan distance.
+   */
   const near = (pos: TilePos) => manhattan(size, self.position, pos)
   const candidates = input.percepts.humans
     .filter(
@@ -81,6 +101,8 @@ export function socializeTargets(
 /**
  * The initiator on its way or waiting for an answer. Returns null to carry on,
  * a new route when the partner has moved, or idle to give up.
+ * @param input - What the human knows and perceives this tick.
+ * @returns The changed activity, idle, or null.
  */
 export function continueSocialize(input: DecisionInput): Activity | null {
   const { self, percepts, tick } = input
@@ -91,6 +113,10 @@ export function continueSocialize(input: DecisionInput): Activity | null {
   if (seen.activity === 'converse' && towardsMe) return null
   if (occupied(seen, self.id)) return idle(tick)
 
+  /**
+   * Stops walking where the human stands.
+   * @returns The activity without a path, or null if it has none left.
+   */
   const stop = (): Activity | null =>
     activity.path.length > 0 ? { ...activity, path: [], target: { ...self.position } } : null
   // In a mutual invitation the higher id waits for the lower id to come over.
@@ -182,7 +208,12 @@ function answerScore(input: DecisionInput, inviterId: string): number {
   )
 }
 
-/** The activity of a human who accepted: conversing where it stands. */
+/**
+ * The activity of a human who accepted: conversing where it stands.
+ * @param input - What the human knows and perceives this tick.
+ * @param initiatorId - The id of the human who invited.
+ * @returns The converse activity.
+ */
 export function acceptInvitation(input: DecisionInput, initiatorId: string): Activity {
   return begin(input, 'converse', [input.self.position], initiatorId, false)
 }
