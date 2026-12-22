@@ -1,7 +1,7 @@
 import { createRng, deriveSeed, nextInt, type RngState } from '../../shared/rng/rng'
 import { letterName } from '../../shared/utils/letterName'
 import type { PopulationConfig } from '../engine/config'
-import type { Archetype, Human, Life, Sex, WorldState } from '../engine/types'
+import type { Archetype, Human, Life, LifeRecord, Sex, WorldState } from '../engine/types'
 import { createMemory } from '../memory/memory'
 import { idle } from './activity'
 import { baseTraits, humanColour } from './createHumans'
@@ -62,9 +62,56 @@ export function addFounders(world: WorldState, config: PopulationConfig, founder
 }
 
 /**
+ * The record of a living human, taken from its identity and life: no death yet.
+ * @param human A human with a `life`.
+ * @returns A new record for `world.population.records`.
+ */
+export function lifeRecordOf(human: Human): LifeRecord {
+  const life = human.life!
+  return {
+    id: human.id,
+    name: human.identity.name,
+    sex: life.sex,
+    colour: human.identity.appearance.colour,
+    archetype: human.identity.archetype,
+    generation: life.generation,
+    motherId: life.motherId,
+    fatherId: life.fatherId,
+    bornTick: life.bornTick,
+    diedTick: null,
+    cause: null,
+  }
+}
+
+/**
+ * The life of a Creator-added adult: just of adult age now, the base lifespan, full HP,
+ * generation 1 and no parents.
+ * @param world The world, for the current tick.
+ * @param config The population settings.
+ * @param sex The chosen sex.
+ * @returns The new life.
+ */
+function adultLife(world: WorldState, config: PopulationConfig, sex: Sex): Life {
+  return {
+    sex,
+    bornTick: world.tick - config.adultAgeTicks,
+    lifespan: config.lifespanTicks,
+    hp: config.hp.max,
+    generation: 1,
+    motherId: null,
+    fatherId: null,
+    lastBirthTick: null,
+  }
+}
+
+/**
  * A new adult for the Creator's `add_human` (D-081, Q12): the archetype's base traits, full needs
  * and HP, generation 1, no parents. It draws nothing. The caller has checked that the world has a
  * population.
+ * @param world The world to add the human to; its id counter and population number move on.
+ * @param config The population settings.
+ * @param choice Where the human stands, its sex and its archetype.
+ * @returns The new human, already in the world and the records.
  */
 export function addAdult(
   world: WorldState,
@@ -85,30 +132,9 @@ export function addAdult(
     memory,
     activity: idle(world.tick),
     status: { critical: [], speedMultiplier: 1 },
-    life: {
-      sex: choice.sex,
-      bornTick: world.tick - config.adultAgeTicks,
-      lifespan: config.lifespanTicks,
-      hp: config.hp.max,
-      generation: 1,
-      motherId: null,
-      fatherId: null,
-      lastBirthTick: null,
-    },
+    life: adultLife(world, config, choice.sex),
   }
   world.humans[human.id] = human
-  population.records[human.id] = {
-    id: human.id,
-    name: human.identity.name,
-    sex: choice.sex,
-    colour: human.identity.appearance.colour,
-    archetype: choice.archetype,
-    generation: 1,
-    motherId: null,
-    fatherId: null,
-    bornTick: human.life!.bornTick,
-    diedTick: null,
-    cause: null,
-  }
+  population.records[human.id] = lifeRecordOf(human)
   return human
 }

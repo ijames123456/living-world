@@ -2,12 +2,13 @@ import { nextFloat, nextInt, type RngState } from '../../shared/rng/rng'
 import { manhattan, neighbors4, toIndex, type TilePos } from '../../shared/utils/grid'
 import { letterName } from '../../shared/utils/letterName'
 import type { PopulationConfig } from '../engine/config'
-import type { Human, SimEvent, Traits, WorldState } from '../engine/types'
+import type { Human, Life, SimEvent, Traits, WorldState } from '../engine/types'
 import { createMemory, knowHuman, remember } from '../memory/memory'
 import { listHumans } from '../selectors'
 import { footprintOf, shelterEnteredFrom } from '../world/shelters'
 import { humanColour, nearestArchetype, TRAIT_KEYS } from './createHumans'
 import { idle } from './activity'
+import { lifeRecordOf } from './population'
 
 const round2 = (value: number) => Math.round(value * 100) / 100
 
@@ -91,7 +92,42 @@ function bond(self: Human, other: Human, affinity: number, tick: number): void {
   known.affinity = affinity
 }
 
-/** Makes the child and enters it in the world and the records. Draws: sex, lifespan, traits. */
+/**
+ * The life of a newborn: born now, full HP, one generation past the later of its parents.
+ * @param world The world, for the current tick.
+ * @param config The population settings.
+ * @param drawn The sex and lifespan already drawn for the child.
+ * @param mother The mother.
+ * @param father The father.
+ * @returns The new life.
+ */
+function childLife(
+  world: WorldState,
+  config: PopulationConfig,
+  drawn: Pick<Life, 'sex' | 'lifespan'>,
+  mother: Human,
+  father: Human,
+): Life {
+  return {
+    sex: drawn.sex,
+    bornTick: world.tick,
+    lifespan: drawn.lifespan,
+    hp: config.hp.max,
+    generation: Math.max(mother.life!.generation, father.life!.generation) + 1,
+    motherId: mother.id,
+    fatherId: father.id,
+    lastBirthTick: null,
+  }
+}
+
+/**
+ * Makes the child and enters it in the world and the records. Draws: sex, lifespan, traits.
+ * @param world The world; its id counter and population number move on.
+ * @param config The population settings.
+ * @param mother The mother.
+ * @param father The father.
+ * @returns The newborn.
+ */
 function bear(world: WorldState, config: PopulationConfig, mother: Human, father: Human): Human {
   const population = world.population!
   const { rng } = population
@@ -112,31 +148,10 @@ function bear(world: WorldState, config: PopulationConfig, mother: Human, father
     memory,
     activity: idle(world.tick),
     status: { critical: [], speedMultiplier: 1 },
-    life: {
-      sex,
-      bornTick: world.tick,
-      lifespan,
-      hp: config.hp.max,
-      generation: Math.max(mother.life!.generation, father.life!.generation) + 1,
-      motherId: mother.id,
-      fatherId: father.id,
-      lastBirthTick: null,
-    },
+    life: childLife(world, config, { sex, lifespan }, mother, father),
   }
   world.humans[child.id] = child
-  population.records[child.id] = {
-    id: child.id,
-    name: child.identity.name,
-    sex,
-    colour: child.identity.appearance.colour,
-    archetype: child.identity.archetype,
-    generation: child.life!.generation,
-    motherId: mother.id,
-    fatherId: father.id,
-    bornTick: world.tick,
-    diedTick: null,
-    cause: null,
-  }
+  population.records[child.id] = lifeRecordOf(child)
   return child
 }
 
