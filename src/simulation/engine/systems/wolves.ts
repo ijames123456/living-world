@@ -25,6 +25,9 @@ interface Pack {
  * hungry wolf beside a human resting outdoors bites it; else it steps towards the nearest such
  * human within `senseRadius`; else, like a deer, it steps at random or stays. Only the wolf
  * stream is drawn from, and only for the random step.
+ *
+ * @param world - The world; wolves and bitten humans change.
+ * @param events - Receives attacks and what a death emits.
  */
 export function wolfSystem(world: WorldState, events: SimEvent[]): void {
   const config = world.config.wolves
@@ -40,6 +43,10 @@ export function wolfSystem(world: WorldState, events: SimEvent[]): void {
 /**
  * A live human resting outdoors that has not been bitten within `humanCooldownTicks`. A human
  * just bitten has stopped resting, so two wolves never bite the same human on one tick.
+ *
+ * @param pack - The world and wolf settings.
+ * @param human - The human to check.
+ * @returns False also for a human without `life`.
  */
 function isFairGame({ world, config }: Pack, human: Human): boolean {
   const life = human.life
@@ -47,6 +54,12 @@ function isFairGame({ world, config }: Pack, human: Human): boolean {
   return world.tick - (life.lastAttackedTick ?? -Infinity) >= config.humanCooldownTicks
 }
 
+/**
+ * Does the one thing of a wolf: bite, chase or random step. A sated wolf only steps at random.
+ *
+ * @param pack - The data of this move tick.
+ * @param wolf - The wolf; it may move or become sated.
+ */
 function moveWolf(pack: Pack, wolf: Wolf): void {
   const { world } = pack
   const hungry = world.tick >= wolf.satedUntil
@@ -65,7 +78,13 @@ function moveWolf(pack: Pack, wolf: Wolf): void {
   randomStep(pack, wolf)
 }
 
-/** The nearest fair game within `senseRadius` orthogonal steps; ties go to the smaller id. */
+/**
+ * The nearest fair game within `senseRadius` orthogonal steps; ties go to the smaller id.
+ *
+ * @param pack - The data of this move tick.
+ * @param wolf - The hunting wolf.
+ * @returns The human, or null.
+ */
 function nearestPrey(pack: Pack, wolf: Wolf): Human | null {
   const { world, config } = pack
   let best: { human: Human; d: number } | null = null
@@ -77,7 +96,13 @@ function nearestPrey(pack: Pack, wolf: Wolf): Human | null {
   return best?.human ?? null
 }
 
-/** Grass outside every shelter: where deer and wolves may stand. */
+/**
+ * Grass outside every shelter: where deer and wolves may stand.
+ *
+ * @param pack - The world and its structures.
+ * @param pos - The tile.
+ * @returns True when a wolf may stand there.
+ */
 function canStand({ world, structures }: Pack, pos: TilePos): boolean {
   return world.map.tiles[toIndex(world.map, pos)] === 'grass' && !structures.some((s) => contains(s, pos))
 }
@@ -86,6 +111,10 @@ function canStand({ world, structures }: Pack, pos: TilePos): boolean {
  * One step to the neighbour nearest the prey (`neighbors4` order breaks ties), when it is nearer
  * than the wolf is now. A wolf standing on the prey's own tile steps off it, to bite on its next
  * move. No random draw.
+ *
+ * @param pack - The data of this move tick.
+ * @param wolf - The wolf; its position may change.
+ * @param prey - The human chased.
  */
 function chaseStep(pack: Pack, wolf: Wolf, prey: Human): void {
   const { map } = pack.world
@@ -99,14 +128,25 @@ function chaseStep(pack: Pack, wolf: Wolf, prey: Human): void {
   if (best && (best.d < here || here === 0)) wolf.pos = best.pos
 }
 
-/** As a deer: a neighbouring standing tile, or one past the last means stay. */
+/**
+ * As a deer: a neighbouring standing tile, or one past the last means stay.
+ *
+ * @param pack - The data of this move tick; one draw is taken from its stream.
+ * @param wolf - The wolf; its position may change.
+ */
 function randomStep(pack: Pack, wolf: Wolf): void {
   const steps = neighbors4(pack.world.map, wolf.pos).filter((pos) => canStand(pack, pos))
   const next = steps[nextInt(pack.rng, 0, steps.length)]
   if (next) wolf.pos = next
 }
 
-/** The bite: HP lost, the rest ends, the human remembers it, and the wolf is sated. */
+/**
+ * The bite: HP lost, the rest ends, the human remembers it, and the wolf is sated.
+ *
+ * @param pack - The world, wolf settings and events; a human left without HP is removed.
+ * @param wolf - The biting wolf.
+ * @param human - The bitten human, which has `life`.
+ */
 function bite({ world, config, events }: Pack, wolf: Wolf, human: Human): void {
   const life = human.life!
   const { tick } = world

@@ -32,6 +32,11 @@ export interface WorldConfig {
  * The base that lakes, groves and reachability are placed around: the starting
  * shelter's centre, or the map centre in a world without one (T-030c, D-063). The map centre
  * is made grass so that reachability can start there; it draws no random number.
+ *
+ * @param layout - Layout stream, drawn from only with a starting shelter.
+ * @param map - The map; the ground at the base is cleared.
+ * @param config - The sim config.
+ * @returns The base tile.
  */
 function placeBase(layout: RngState, map: TileMap, config: SimConfig): TilePos {
   if (hasStartingShelter(config)) return placeShelter(layout, map, config)
@@ -45,6 +50,16 @@ function placeBase(layout: RngState, map: TileMap, config: SimConfig): TilePos {
  * the layout stream picks them, as before T-030c. Without one, they spawn together at a random
  * place on the reachable grass (D-065), from their own stream (`deriveSeed(seed, 'spawns')`), once every bush and
  * lake shore has been made reachable.
+ *
+ * @param seed - The world seed.
+ * @param layout - Layout stream, drawn from only with a starting shelter.
+ * @param map - The map; paths are carved in it so that targets are reachable.
+ * @param config - The sim config.
+ * @param base - The tile reachability starts from.
+ * @param bushes - Bush tiles.
+ * @param shores - Shore tiles of each lake; the first of each is made reachable.
+ * @returns The spawn tiles and, by tile index, what is reachable from the base.
+ * @throws Error when there are fewer spawn tiles than humans.
  */
 function placeHumansAndReach(
   seed: number,
@@ -77,7 +92,14 @@ function placeHumansAndReach(
   return { spawnPoints, reached }
 }
 
-/** Tiles no solid bush may take: the starting shelter and its ring, or the base tile (D-082). */
+/**
+ * Tiles no solid bush may take: the starting shelter and its ring, or the base tile (D-082).
+ *
+ * @param map - The map.
+ * @param config - The sim config.
+ * @param base - The base tile.
+ * @returns A new set of tile indexes.
+ */
 function aroundBase(map: TileMap, config: SimConfig, base: TilePos): Set<number> {
   const blocked = new Set<number>()
   if (!hasStartingShelter(config)) return blocked.add(toIndex(map, base))
@@ -260,7 +282,12 @@ export function createWorld({ seed, sim = DEFAULT_CONFIG }: WorldConfig): WorldS
   return world
 }
 
-/** Tiles no animal starts on: shelters and bushes. Deer (T-031c) and wolves (T-043 C4) share it. */
+/**
+ * Tiles no animal starts on: shelters and bushes. Deer (T-031c) and wolves (T-043 C4) share it.
+ *
+ * @param world - The world with its shelters and bushes placed.
+ * @returns A new set of tile indexes.
+ */
 function animalBlocked(world: WorldState): Set<number> {
   const { map } = world
   const blocked = new Set<number>()

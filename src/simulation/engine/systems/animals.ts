@@ -7,6 +7,8 @@ import type { WorldState } from '../types'
 /**
  * Each deer steps to a neighbouring grass tile outside any shelter, or stays. Grass next to
  * reachable grass is reachable, so a deer never leaves the region it started in.
+ *
+ * @param world - The world; on a move tick each deer draws once from `animalRng`.
  */
 export function animalSystem(world: WorldState): void {
   const { animalRng, map, tick } = world

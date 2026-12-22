@@ -13,7 +13,13 @@ import { resourceSystem } from './systems/resources'
 import { wolfSystem } from './systems/wolves'
 import type { Command, SimEvent, TickResult, WorldState } from './types'
 
-/** Advances the world by one simulated minute, mutating it in place (D-014). */
+/**
+ * Advances the world by one simulated minute, mutating it in place (D-014).
+ *
+ * @param world - The world.
+ * @param commands - Creator commands applied before the minute starts.
+ * @returns The events of the commands and of the tick, in order.
+ */
 export function tick(world: WorldState, commands: readonly Command[] = []): TickResult {
   const events: SimEvent[] = []
   // Commands apply between two ticks, before this one starts (D-078).
