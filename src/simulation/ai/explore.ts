@@ -22,12 +22,25 @@ export interface Lure {
 /** The least home pull while no water can be walked to: that of the most cautious human. */
 const SEARCH_HOME_PULL = 1
 
-/** A remembered walkable tile next to one never seen. */
+/**
+ * A remembered walkable tile next to one never seen.
+ * @param size - The map's size.
+ * @param memory - The human's memory of tiles.
+ * @param pos - The tile checked.
+ * @returns True if it is a frontier.
+ */
 export function isFrontier(size: GridSize, memory: Memory, pos: TilePos): boolean {
   return frontierAt(size, memory.tiles, toIndex(size, pos))
 }
 
-/** How many never-seen tiles would come into view from tile `index`. */
+/**
+ * How many never-seen tiles would come into view from tile `index`.
+ * @param size - The map's size.
+ * @param memory - The human's memory of tiles.
+ * @param index - The tile index viewed from.
+ * @param radius - The view radius.
+ * @returns The number of never-seen tiles within the radius.
+ */
 function unseenAround(size: GridSize, memory: Memory, index: number, radius: number): number {
   const { width, height } = size
   const x = index % width
@@ -46,7 +59,14 @@ function unseenAround(size: GridSize, memory: Memory, index: number, radius: num
   return unseen
 }
 
-/** `unseenAround` where the view goes on across the joined edges (D-075). */
+/**
+ * `unseenAround` where the view goes on across the joined edges (D-075).
+ * @param size - The map's size.
+ * @param memory - The human's memory of tiles.
+ * @param index - The tile index viewed from.
+ * @param radius - The view radius.
+ * @returns The number of never-seen tiles within the radius.
+ */
 function unseenAroundWrapped(size: GridSize, memory: Memory, index: number, radius: number): number {
   const { width, height } = size
   const x = index % width
@@ -61,7 +81,13 @@ function unseenAroundWrapped(size: GridSize, memory: Memory, index: number, radi
   return unseen
 }
 
-/** `isFrontier` by tile index, without allocating. */
+/**
+ * `isFrontier` by tile index, without allocating.
+ * @param size - The map's size.
+ * @param tiles - The remembered tiles.
+ * @param index - The tile index checked.
+ * @returns True if it is a frontier.
+ */
 function frontierAt(size: GridSize, tiles: Memory['tiles'], index: number): boolean {
   return tiles[index] === 'grass' && besideValue(size, tiles, index, null)
 }
@@ -69,12 +95,23 @@ function frontierAt(size: GridSize, tiles: Memory['tiles'], index: number): bool
 /**
  * Whether tile `index` has a remembered `tile` directly beside it: water makes a drinking
  * spot (D-023), a tree a chopping spot (D-073).
+ * @param size - The map's size.
+ * @param tiles - The remembered tiles.
+ * @param index - The tile index checked.
+ * @param tile - The kind of neighbour looked for.
+ * @returns True if such a neighbour is remembered.
  */
 export function besideTile(size: GridSize, tiles: Memory['tiles'], index: number, tile: Tile): boolean {
   return besideValue(size, tiles, index, tile)
 }
 
-/** Whether the search reached a remembered drinking spot. */
+/**
+ * Whether the search reached a remembered drinking spot.
+ * @param size - The map's size.
+ * @param tiles - The remembered tiles.
+ * @param search - The search whose reached tiles are checked.
+ * @returns True if any reached tile is beside water.
+ */
 function reachesWater(size: GridSize, tiles: Memory['tiles'], { order, reached }: Search): boolean {
   for (let i = 0; i < reached; i++) {
     if (besideTile(size, tiles, order[i]!, 'water')) return true
@@ -82,7 +119,11 @@ function reachesWater(size: GridSize, tiles: Memory['tiles'], { order, reached }
   return false
 }
 
-/** How many tiles a full view of `radius` covers. */
+/**
+ * How many tiles a full view of `radius` covers.
+ * @param radius - The view radius.
+ * @returns The number of tiles within the radius.
+ */
 function viewArea(radius: number): number {
   let fullView = 0
   for (let dy = -radius; dy <= radius; dy++) {
@@ -93,12 +134,27 @@ function viewArea(radius: number): number {
   return fullView
 }
 
-/** The extra cost a `lure` adds to the frontier at (`x`, `y`); 0 without one. */
+/**
+ * The extra cost a `lure` adds to the frontier at (`x`, `y`); 0 without one.
+ * @param size - The map's size.
+ * @param lure - The heard place pulled toward, or null.
+ * @param lurePerStep - The cost per unit of distance at full confidence.
+ * @param x - The frontier's column.
+ * @param y - The frontier's row.
+ * @returns The added cost.
+ */
 function lurePull(size: GridSize, lure: Lure | null, lurePerStep: number, x: number, y: number): number {
   return lure ? lurePerStep * lure.confidence * distanceTo(size, lure.pos, x, y) : 0
 }
 
-/** The cost per step away from home, and the farthest a frontier may be from home. */
+/**
+ * The cost per step away from home, and the farthest a frontier may be from home.
+ * @param personality - The human's traits.
+ * @param knowsWater - Whether a remembered drinking spot can be walked to.
+ * @param roamRadius - The base home range.
+ * @param homeRangePerCuriosity - How much the range grows with curiosity.
+ * @returns The home pull, and the home range, infinite while no water is known.
+ */
 function homeLimits(
   personality: Traits,
   knowsWater: boolean,
@@ -115,12 +171,23 @@ function homeLimits(
   return { homePull, homeRange }
 }
 
-/** The position of `homeArea`, or `from` with no home at all. */
+/**
+ * The position of `homeArea`, or `from` with no home at all.
+ * @param size - The map's size.
+ * @param memory - The human's memory.
+ * @param from - The human's tile.
+ * @returns The position treated as home.
+ */
 function homeOf(size: GridSize, memory: Memory, from: TilePos): TilePos {
   return homeArea(memory, size, from)?.pos ?? from
 }
 
-/** A random tile among `reachable` to roam to, or -1 if there is none. */
+/**
+ * A random tile among `reachable` to roam to, or -1 if there is none.
+ * @param rng - The random stream; one value is drawn unless `reachable` is empty.
+ * @param reachable - The candidate tile indexes.
+ * @returns The chosen tile index, or -1.
+ */
 function roamTarget(rng: RngState, reachable: number[]): number {
   return reachable.length > 0 ? reachable[nextInt(rng, 0, reachable.length - 1)]! : -1
 }

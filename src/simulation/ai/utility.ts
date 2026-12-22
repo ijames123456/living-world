@@ -46,13 +46,25 @@ const ASK_WEIGHT = 0.6
 /** Weight of hunting with no food and neutral courage (T-031d): about an eager explore. */
 const HUNT_WEIGHT = 0.7
 
+/**
+ * How pressing a need is, growing with the square of what is missing.
+ * @param need - The need level, 0..100.
+ * @returns The urgency, 0..1.
+ */
 const urgency =(need: number) => (1 - need / 100) ** 2
 
+/**
+ * The score cost of walking a path.
+ * @param path - The path, including the current tile.
+ * @returns The cost.
+ */
 const travel = (path: unknown[]) => DISTANCE_COST * (path.length - 1)
 
 /**
  * The way back into the home area (`homeArea`), if the human is farther from its centre than
  * the roam radius. Others are most often met near home (D-049, D-066). Null with no home.
+ * @param input - What the human knows and perceives this tick.
+ * @returns The route, or null.
  */
 function homeRoute(input: DecisionInput): TilePos[] | null {
   const size = mapSize(input)
@@ -69,10 +81,20 @@ interface Picker {
   consider: (score: number, activity: Activity) => void
 }
 
+/**
+ * Creates a picker with no activity yet.
+ * @param rng - The random stream the noise is drawn from.
+ * @returns The picker.
+ */
 function createPicker(rng: RngState): Picker {
   let bestScore = -Infinity
   const picker: Picker = {
     best: null,
+    /**
+     * Keeps `activity` if its noisy score beats the best so far; a tie keeps the earlier one.
+     * @param score - The score before noise.
+     * @param activity - The activity offered.
+     */
     consider: (score, activity) => {
       const noisy = score + (nextFloat(rng) * 2 - 1) * NOISE
       if (noisy <= bestScore) return
@@ -85,7 +107,12 @@ function createPicker(rng: RngState): Picker {
 
 type Rest = ReturnType<typeof restPlan>
 
-/** Ticks spent walking to and finishing `rest`; 0 without one. */
+/**
+ * Ticks spent walking to and finishing `rest`; 0 without one.
+ * @param input - What the human knows and perceives this tick.
+ * @param rest - The rest planned, or null.
+ * @returns The number of ticks, possibly fractional.
+ */
 function restDuration({ self, config }: DecisionInput, rest: Rest | null): number {
   const { actions } = config
   const restGain = rest?.id ? actions.restInShelterPerTick : actions.restOutsidePerTick
@@ -95,8 +122,15 @@ function restDuration({ self, config }: DecisionInput, rest: Rest | null): numbe
     : 0
 }
 
-// True once the walk to the nearest known source, after any rest, would use up the time
-// left before the need turns critical. On a large map, waiting for the emergency is too late.
+/**
+ * True once the walk to the nearest known source, after any rest, would use up the time
+ * left before the need turns critical. On a large map, waiting for the emergency is too late.
+ * @param input - What the human knows and perceives this tick.
+ * @param restTicks - Ticks of rest spent first.
+ * @param need - The need the source serves.
+ * @param path - The route to the source.
+ * @returns True if the walk must start now.
+ */
 function mustLeave(
   { self, config }: DecisionInput,
   restTicks: number,
@@ -109,7 +143,13 @@ function mustLeave(
   )
 }
 
-/** Offers a drink. Returns whether the walk to water must start now. */
+/**
+ * Offers a drink. Returns whether the walk to water must start now.
+ * @param input - What the human knows and perceives this tick.
+ * @param picker - The picker the drink is offered to.
+ * @param restTicks - Ticks of rest spent first.
+ * @returns True if the walk must start now.
+ */
 function considerWater(input: DecisionInput, picker: Picker, restTicks: number): boolean {
   const { needs } = input.self
   const water = needs.thirst < input.config.actions.drinkUntil ? waterRoute(input) : null
@@ -124,7 +164,13 @@ function considerWater(input: DecisionInput, picker: Picker, restTicks: number):
   return leaveForWater
 }
 
-/** Offers gathering. Returns whether the walk to food must start now. */
+/**
+ * Offers gathering. Returns whether the walk to food must start now.
+ * @param input - What the human knows and perceives this tick.
+ * @param picker - The picker gathering is offered to.
+ * @param restTicks - Ticks of rest spent first.
+ * @returns True if the walk must start now.
+ */
 function considerGather(input: DecisionInput, picker: Picker, restTicks: number): boolean {
   const { needs, personality, inventory } = input.self
   const { actions } = input.config
@@ -143,6 +189,14 @@ function considerGather(input: DecisionInput, picker: Picker, restTicks: number)
   return leaveForFood
 }
 
+/**
+ * Offers a rest, scored lower while thirst or hunger is pressing.
+ * @param input - What the human knows and perceives this tick.
+ * @param picker - The picker the rest is offered to.
+ * @param rest - The rest planned.
+ * @param leaveForWater - Whether the walk to water must start now.
+ * @param leaveForFood - Whether the walk to food must start now.
+ */
 function considerRest(
   input: DecisionInput,
   picker: Picker,
@@ -163,6 +217,12 @@ function considerRest(
   picker.consider(score, begin(input, 'rest', rest.path, rest.id))
 }
 
+/**
+ * Offers approaching the most attractive partner in view, ties to the lowest id; with none,
+ * walking back home when far from it.
+ * @param input - What the human knows and perceives this tick.
+ * @param picker - The picker the activity is offered to.
+ */
 function considerSocial(input: DecisionInput, picker: Picker): void {
   const { needs, personality } = input.self
   const { social } = input.config
@@ -185,7 +245,12 @@ function considerSocial(input: DecisionInput, picker: Picker): void {
   }
 }
 
-/** Offers giving food to the most liked hungry human in view; ties go to the lowest id (D-069). */
+/**
+ * Offers giving food to the hungry human in view that scores best on liking and distance (D-069).
+ * Ties go to the lowest id.
+ * @param input - What the human knows and perceives this tick.
+ * @param picker - The picker the gift is offered to.
+ */
 function considerShare(input: DecisionInput, picker: Picker): void {
   const { generosity } = input.self.personality
   let best: { score: number; activity: Activity } | null = null
@@ -198,8 +263,10 @@ function considerShare(input: DecisionInput, picker: Picker): void {
 }
 
 /**
- * Offers asking the best host in view for leave to rest in its shelter. Ties go to the lowest id.
+ * Offers asking the best host in view for leave to rest in its shelter. Ties go to the nearer host, then the lowest id.
  * Nothing is offered with `config.shelterAccess` off.
+ * @param input - What the human knows and perceives this tick.
+ * @param picker - The picker the request is offered to.
  */
 function considerAsk(input: DecisionInput, picker: Picker): void {
   const { sociability } = input.self.personality
@@ -212,7 +279,12 @@ function considerAsk(input: DecisionInput, picker: Picker): void {
   if (best) picker.consider(best.score, best.activity)
 }
 
-/** Offers hunting; courage sets the wish, and it fades as the inventory fills (T-031d). */
+/**
+ * Offers hunting; courage sets the wish, and it fades as the inventory fills (T-031d).
+ * @param input - What the human knows and perceives this tick.
+ * @param picker - The picker the hunt is offered to.
+ * @param leaveForWater - Whether the walk to water must start now, which rules hunting out.
+ */
 function considerHunt(input: DecisionInput, picker: Picker, leaveForWater: boolean): void {
   // A chase must not delay a walk to water that has to start now.
   const prey = leaveForWater ? null : huntTarget(input)
@@ -223,7 +295,11 @@ function considerHunt(input: DecisionInput, picker: Picker, leaveForWater: boole
   picker.consider(score, begin(input, 'hunt', prey.path, prey.id))
 }
 
-/** Offers gathering wood or building, only while the human wants a new shelter (T-030b, T-030c). */
+/**
+ * Offers gathering wood or building, only while the human wants a new shelter (T-030b, T-030c).
+ * @param input - What the human knows and perceives this tick.
+ * @param picker - The picker the plan is offered to.
+ */
 function considerBuild(input: DecisionInput, picker: Picker): void {
   const anchors = buildAnchors(input)
   const plan = anchors && buildPlan(input, anchors)
@@ -234,6 +310,11 @@ function considerBuild(input: DecisionInput, picker: Picker): void {
   picker.consider(score, plan)
 }
 
+/**
+ * Offers exploring, weighted up while no water or food place is known and down for a roam.
+ * @param input - What the human knows and perceives this tick.
+ * @param picker - The picker the trip is offered to.
+ */
 function considerExplore(input: DecisionInput, picker: Picker): void {
   const { memory } = input
   const { personality } = input.self
@@ -248,7 +329,11 @@ function considerExplore(input: DecisionInput, picker: Picker): void {
   }
 }
 
-/** Scores every feasible action from memory and returns the best one. */
+/**
+ * Scores every feasible action from memory and returns the best one. Draws from `input.rng`.
+ * @param input - What the human knows and perceives this tick.
+ * @returns The best activity, or null if none was offered.
+ */
 export function decideByUtility(input: DecisionInput): Activity | null {
   const { self, config, rng } = input
   const { needs, inventory, position } = self

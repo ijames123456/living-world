@@ -2,7 +2,7 @@ import { interruptConversation } from '../social/conversation'
 import { listHumans } from '../selectors'
 import type { DeathCause, Human, SimEvent, WorldState } from '../engine/types'
 
-const TICKS_PER_DAY = 1440 // Same as `ageInDays` in `ui/time.ts`.
+export const TICKS_PER_DAY = 1440 // Same as `ageInDays` in `ui/time.ts`.
 
 /**
  * Takes a human out of the world: ends its conversation, closes its record and reports the
