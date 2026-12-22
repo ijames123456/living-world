@@ -255,7 +255,7 @@ const TORSO_ROW = 9
 function shrunk(grid: PixelGrid, child: boolean, drop: number): PixelGrid {
   if (!child) return grid
   const cut = TORSO_ROW + drop
-  return [...Array<string>(CHILD_CUT).fill('.'.repeat(ART_SIZE)), ...grid.slice(0, cut), ...grid.slice(cut + CHILD_CUT)]
+  return [...new Array<string>(CHILD_CUT).fill('.'.repeat(ART_SIZE)), ...grid.slice(0, cut), ...grid.slice(cut + CHILD_CUT)]
 }
 
 export function humanGrid(facing: Facing, step: number, sex?: Sex, child = false): PixelGrid {

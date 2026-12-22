@@ -295,7 +295,8 @@ export class WorldScene extends Phaser.Scene {
     const offset = (human: Human) => wrappedDistance(point, this.drawnPosition(human), this.worldPixels, this.wrap)
     // A human inside a shelter is not on the map to be clicked; the character bar selects it.
     const inView = listHumans(this.view.world).filter((human) => !isInside(this.view.world, human))
-    const nearest = inView.sort((a, b) => offset(a) - offset(b))[0]
+    inView.sort((a, b) => offset(a) - offset(b))
+    const nearest = inView[0]
     if (!nearest || offset(nearest) > TILE_PIXELS) return false
     this.view.selectHuman(nearest.id)
     return true

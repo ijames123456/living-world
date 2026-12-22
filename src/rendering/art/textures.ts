@@ -108,24 +108,29 @@ export function humanTexture(textures: Phaser.Textures.TextureManager, colour: n
 
 /** Texture key of a shelter's `inside/capacity` label, drawn on first use. */
 export function countTexture(textures: Phaser.Textures.TextureManager, inside: number, capacity: number): string {
-  return gridTexture(textures, `count-${inside}-${capacity}`, () => countGrid(inside, capacity))
+  const key = `count-${inside}-${capacity}`
+  ensureGridTexture(textures, key, () => countGrid(inside, capacity))
+  return key
 }
 
 export function iconTexture(textures: Phaser.Textures.TextureManager, icon: IconName): string {
-  return gridTexture(textures, `icon-${icon}`, () => ICONS[icon])
+  const key = `icon-${icon}`
+  ensureGridTexture(textures, key, () => ICONS[icon])
+  return key
 }
 
 /** Texture key of a progress bar with `filled` pixels done. */
 export function barTexture(textures: Phaser.Textures.TextureManager, filled: number): string {
-  return gridTexture(textures, `bar-${filled}`, () => barGrid(filled))
+  const key = `bar-${filled}`
+  ensureGridTexture(textures, key, () => barGrid(filled))
+  return key
 }
 
 /** A texture painted from one grid, drawn on first use. */
-function gridTexture(textures: Phaser.Textures.TextureManager, key: string, make: () => PixelGrid): string {
-  if (textures.exists(key)) return key
+function ensureGridTexture(textures: Phaser.Textures.TextureManager, key: string, make: () => PixelGrid): void {
+  if (textures.exists(key)) return
   const grid = make()
   const texture = textures.createCanvas(key, grid[0]!.length, grid.length)!
   paint(texture.getContext(), grid, 0, 0)
   texture.refresh()
-  return key
 }

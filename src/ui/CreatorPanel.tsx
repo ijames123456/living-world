@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type SyntheticEvent } from 'react'
 import type { BushView, HumanView, Newcomer, TileProblem, ToolMode } from '../app/store'
 import type { Archetype, Command, CommandError, NeedKind, Sex, Traits } from '../simulation/engine/types'
 import { ARCHETYPE_LABELS, NEED_LABELS, PROBLEM_LABELS, SEX_LABELS, TRAIT_LABELS } from './labels'
@@ -149,7 +149,7 @@ interface EditorProps {
 function ValueEditor({ label, current, max, step, onApply }: Readonly<EditorProps>) {
   const [draft, setDraft] = useState('')
   const [error, setError] = useState<CommandError | null>(null)
-  const submit = (event: FormEvent) => {
+  const submit = (event: SyntheticEvent) => {
     event.preventDefault()
     const result = onApply(Number(draft))
     setError(result)

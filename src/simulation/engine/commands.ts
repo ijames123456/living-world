@@ -173,14 +173,14 @@ const setTrait: Handler<Of<'set_trait'>> = {
   },
 }
 
-const SEXES: readonly string[] = ['male', 'female']
-const ARCHETYPE_NAMES: readonly string[] = ['explorer', 'settler', 'social', 'hunter', 'caretaker', 'loner']
+const SEXES: ReadonlySet<string> = new Set(['male', 'female'])
+const ARCHETYPE_NAMES: ReadonlySet<string> = new Set(['explorer', 'settler', 'social', 'hunter', 'caretaker', 'loner'])
 
 const addHuman: Handler<Of<'add_human'>> = {
   validate(world, { pos, sex, archetype }) {
     const config = world.config.population
     if (!config || !world.population) return 'population_off'
-    if (!SEXES.includes(sex) || !ARCHETYPE_NAMES.includes(archetype)) return 'bad_choice'
+    if (!SEXES.has(sex) || !ARCHETYPE_NAMES.has(archetype)) return 'bad_choice'
     if (listHumans(world).length >= config.maxPopulation) return 'population_full'
     return positionError(world, pos)
   },
