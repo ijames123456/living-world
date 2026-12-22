@@ -516,6 +516,7 @@ export function validateConfig(config: SimConfig): void {
   requireOptionalBoolean('solidBushes', config.solidBushes)
   requireOptionalBoolean('exclusiveSpots', config.exclusiveSpots)
   requireOptionalBoolean('ai.buildWithoutReachableShelter', config.ai.buildWithoutReachableShelter)
+  if (config.ai.restShelterSteps !== undefined) requireInteger('ai.restShelterSteps', config.ai.restShelterSteps, 1)
   validatePopulation(config.population)
   validateWolves(config)
   validateShelterAccess(config)
