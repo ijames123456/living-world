@@ -25,6 +25,12 @@ export interface WorldSummary {
   shelters: (Occupancy & { id: string })[]
 }
 
+/**
+ * Counts the whole-world figures.
+ *
+ * @param world - The world to read.
+ * @returns A new summary; `wolves` is set only when wolves are configured.
+ */
 export function summarizeWorld(world: WorldState): WorldSummary {
   const bushes = listResources(world).filter(
     (resource): resource is FoodNode => resource.kind === 'food',

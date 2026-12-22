@@ -1,7 +1,8 @@
 /**
  * The one way the world is changed from outside (V2.1, D-078). No Creator fact enters `memory`:
- * the only memory written is by `move_human` when it interrupts a conversation, which records
- * that talk for both partners as any interrupted conversation.
+ * memory is written only when `move_human` or `remove_human` interrupts a conversation, which records
+ * that talk for both partners as any interrupted conversation, and by `add_human`, which sets the new
+ * human's `memory.origin`.
  */
 import { toIndex, type TilePos } from '../../shared/utils/grid'
 import { idle } from '../human/activity'
@@ -26,7 +27,13 @@ interface Handler<C extends Command> {
   apply(world: WorldState, command: C, events: SimEvent[]): void
 }
 
-/** Why no one may be put on `pos`, or null. */
+/**
+ * Why no one may be put on `pos`, or null.
+ *
+ * @param world - The world to check against.
+ * @param pos - The wanted tile.
+ * @returns `out_of_map`, `not_grass`, `outside_base` or null.
+ */
 function positionError(world: WorldState, pos: TilePos): CommandError | null {
   const { map } = world
   const inMap =
@@ -37,13 +44,32 @@ function positionError(world: WorldState, pos: TilePos): CommandError | null {
   return baseRegion(world)[toIndex(map, pos)] ? null : 'outside_base'
 }
 
+/**
+ * Checks for a whole number from 0 to `max`.
+ *
+ * @param value - The number to check.
+ * @param max - Largest value allowed.
+ * @returns True when it is such a number.
+ */
 function isWholeUpTo(value: number, max: number): boolean {
   return Number.isInteger(value) && value >= 0 && value <= max
 }
 
-/** Why a solid bush (D-082) may not be put on `pos`, or null. */
+/**
+ * Why a solid bush (D-082) may not be put on `pos`, or null.
+ *
+ * @param world - The world to check against.
+ * @param pos - The wanted tile.
+ * @returns `bush_crowded`, `someone_there` or null.
+ */
 function solidBushError(world: WorldState, pos: TilePos): CommandError | null {
   if (!bushFits(world.map, world.map.tiles, pos)) return 'bush_crowded'
+  /**
+   * Whether a position is the wanted tile.
+   *
+   * @param other - Position of a human, deer or wolf.
+   * @returns True when it equals `pos`.
+   */
   const here = (other: TilePos) => other.x === pos.x && other.y === pos.y
   const stoodOn =
     listHumans(world).some((human) => here(human.position)) ||
@@ -53,6 +79,13 @@ function solidBushError(world: WorldState, pos: TilePos): CommandError | null {
 }
 
 const placeFood: Handler<Of<'place_food'>> = {
+  /**
+   * Checks that food may be placed on the tile.
+   *
+   * @param world - The world to check against.
+   * @param command - Where, and how much food.
+   * @returns The first reason to reject, or null.
+   */
   validate(world, { pos, amount }) {
     const taken = listResources(world).some((r) => r.pos.x === pos.x && r.pos.y === pos.y)
     // Before the tile check: a solid bush (D-082) is not grass, and 'occupied' says why.
@@ -67,6 +100,13 @@ const placeFood: Handler<Of<'place_food'>> = {
     if (solid) return solid
     return isWholeUpTo(amount, world.config.foodCapacity) ? null : 'out_of_range'
   },
+  /**
+   * Adds a food bush, taking the next id; a solid bush is also stamped on the map.
+   *
+   * @param world - The world to change.
+   * @param command - Where, and how much food.
+   * @param events - Receives `creator.food_placed`.
+   */
   apply(world, { pos, amount }, events) {
     const id = `food-${world.nextId++}`
     world.resources[id] = {
@@ -91,12 +131,26 @@ const placeFood: Handler<Of<'place_food'>> = {
 }
 
 const setFood: Handler<Of<'set_food'>> = {
+  /**
+   * Checks that the bush exists and the amount fits it.
+   *
+   * @param world - The world to check against.
+   * @param command - The bush and its new amount.
+   * @returns `unknown_resource`, `not_food`, `out_of_range` or null.
+   */
   validate(world, { resourceId, amount }) {
     if (!Object.hasOwn(world.resources, resourceId)) return 'unknown_resource'
     const resource = world.resources[resourceId]!
     if (resource.kind !== 'food') return 'not_food'
     return isWholeUpTo(amount, resource.capacity) ? null : 'out_of_range'
   },
+  /**
+   * Sets the food of a bush and restarts its regrowth.
+   *
+   * @param world - The world to change.
+   * @param command - The bush and its new amount.
+   * @param events - Receives `creator.food_set`.
+   */
   apply(world, { resourceId, amount }, events) {
     const bush = world.resources[resourceId]!
     if (bush.kind !== 'food') return
@@ -113,10 +167,25 @@ const setFood: Handler<Of<'set_food'>> = {
 }
 
 const moveHuman: Handler<Of<'move_human'>> = {
+  /**
+   * Checks that the human exists and may be put on the tile.
+   *
+   * @param world - The world to check against.
+   * @param command - The human and the destination.
+   * @returns `unknown_human`, a tile error or null.
+   */
   validate(world, { humanId, pos }) {
     if (!Object.hasOwn(world.humans, humanId)) return 'unknown_human'
     return positionError(world, pos)
   },
+  /**
+   * Moves a human and sets it idle. A conversation it is in ends first as interrupted, which draws
+   * from `world.rng`.
+   *
+   * @param world - The world to change.
+   * @param command - The human and the destination.
+   * @param events - Receives the conversation events and `creator.human_moved`.
+   */
   apply(world, { humanId, pos }, events) {
     const human = world.humans[humanId]!
     // Before the move, so the partner remembers where the talk happened, not the destination.
@@ -134,11 +203,25 @@ const moveHuman: Handler<Of<'move_human'>> = {
 }
 
 const setNeed: Handler<Of<'set_need'>> = {
+  /**
+   * Checks the human, the need name and a whole value from 0 to 100.
+   *
+   * @param world - The world to check against.
+   * @param command - The human, need and value.
+   * @returns `unknown_human`, `unknown_need`, `out_of_range` or null.
+   */
   validate(world, { humanId, need, value }) {
     if (!Object.hasOwn(world.humans, humanId)) return 'unknown_human'
     if (!Object.hasOwn(world.humans[humanId]!.needs, need)) return 'unknown_need'
     return isWholeUpTo(value, 100) ? null : 'out_of_range'
   },
+  /**
+   * Sets one need and refreshes the status at once.
+   *
+   * @param world - The world to change.
+   * @param command - The human, need and value.
+   * @param events - Receives any newly critical need, then `creator.need_set`.
+   */
   apply(world, { humanId, need, value }, events) {
     const human = world.humans[humanId]!
     const from = human.needs[need]
@@ -154,12 +237,26 @@ const setNeed: Handler<Of<'set_need'>> = {
 }
 
 const setTrait: Handler<Of<'set_trait'>> = {
+  /**
+   * Checks the human, the trait name and a value from 0 to 1 with at most two decimals.
+   *
+   * @param world - The world to check against.
+   * @param command - The human, trait and value.
+   * @returns `unknown_human`, `unknown_trait`, `out_of_range` or null.
+   */
   validate(world, { humanId, trait, value }) {
     if (!Object.hasOwn(world.humans, humanId)) return 'unknown_human'
     if (!Object.hasOwn(world.humans[humanId]!.personality, trait)) return 'unknown_trait'
     const twoDecimals = Math.round(value * 100) / 100 === value
     return twoDecimals && value >= 0 && value <= 1 ? null : 'out_of_range'
   },
+  /**
+   * Sets one trait, and the same innate trait when the human has `innate`.
+   *
+   * @param world - The world to change.
+   * @param command - The human, trait and value.
+   * @param events - Receives `creator.trait_set`.
+   */
   apply(world, { humanId, trait, value }, events) {
     const human = world.humans[humanId]!
     const from = human.personality[trait]
@@ -179,6 +276,13 @@ const SEXES: ReadonlySet<string> = new Set(['male', 'female'])
 const ARCHETYPE_NAMES: ReadonlySet<string> = new Set(['explorer', 'settler', 'social', 'hunter', 'caretaker', 'loner'])
 
 const addHuman: Handler<Of<'add_human'>> = {
+  /**
+   * Checks that a new adult may be added.
+   *
+   * @param world - The world to check against.
+   * @param command - Position, sex and archetype.
+   * @returns `population_off`, `bad_choice`, `population_full`, a tile error or null.
+   */
   validate(world, { pos, sex, archetype }) {
     const config = world.config.population
     if (!config || !world.population) return 'population_off'
@@ -186,6 +290,13 @@ const addHuman: Handler<Of<'add_human'>> = {
     if (listHumans(world).length >= config.maxPopulation) return 'population_full'
     return positionError(world, pos)
   },
+  /**
+   * Adds a new adult to the world and its records.
+   *
+   * @param world - The world to change.
+   * @param command - Position, sex and archetype.
+   * @param events - Receives `creator.human_added`.
+   */
   apply(world, { pos, sex, archetype }, events) {
     const human = addAdult(world, world.config.population!, { pos, sex, archetype })
     events.push({ tick: world.tick, type: 'creator.human_added', actors: [human.id], data: { pos: { ...pos } } })
@@ -193,10 +304,24 @@ const addHuman: Handler<Of<'add_human'>> = {
 }
 
 const removeHumanCommand: Handler<Of<'remove_human'>> = {
+  /**
+   * Checks that the world has a population and the human exists.
+   *
+   * @param world - The world to check against.
+   * @param command - The human to remove.
+   * @returns `population_off`, `unknown_human` or null.
+   */
   validate(world, { humanId }) {
     if (!world.population) return 'population_off'
     return Object.hasOwn(world.humans, humanId) ? null : 'unknown_human'
   },
+  /**
+   * Removes a human with cause `removed`; ending its conversation draws from `world.rng`.
+   *
+   * @param world - The world to change.
+   * @param command - The human to remove.
+   * @param events - Receives the death events, then `creator.human_removed`.
+   */
   apply(world, { humanId }, events) {
     // The death record comes first, then the Creator's own line: both name the same human.
     removeHuman(world, humanId, 'removed', events)
@@ -214,12 +339,24 @@ const HANDLERS: { [T in Command['type']]: Handler<Of<T>> } = {
   remove_human: removeHumanCommand,
 }
 
+/**
+ * Finds the handler of a command.
+ *
+ * @param command - The command; its type may be unknown at run time.
+ * @returns The handler, or null for an unknown type.
+ */
 function handlerFor(command: Command): Handler<Command> | null {
   if (!Object.hasOwn(HANDLERS, command.type)) return null
   return HANDLERS[command.type] as Handler<Command>
 }
 
-/** Why the command would be rejected now, or null. A pure function of the world. */
+/**
+ * Why the command would be rejected now, or null. A pure function of the world.
+ *
+ * @param world - The world to check against.
+ * @param command - The command to check.
+ * @returns The rejection reason, or null.
+ */
 export function validateCommand(world: WorldState, command: Command): CommandError | null {
   const handler = handlerFor(command)
   return handler ? handler.validate(world, command) : 'unknown_command'
@@ -227,7 +364,11 @@ export function validateCommand(world: WorldState, command: Command): CommandErr
 
 /**
  * Applies and records commands in the order given; a rejected one is skipped and not logged.
- * Returns how many were applied.
+ *
+ * @param world - The world to change, including its Creator records.
+ * @param commands - The commands; each is checked against the world left by those before it.
+ * @param events - Receives the events of the applied commands.
+ * @returns How many were applied.
  */
 export function applyCommands(
   world: WorldState,

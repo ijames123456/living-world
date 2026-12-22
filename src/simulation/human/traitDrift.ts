@@ -29,22 +29,79 @@ function self(actors: string[], delta: Delta): Change[] {
 }
 
 const RULES: Rules = {
+  /**
+   * A hunt raises courage and diligence.
+   *
+   * @param event - The hunt; its first actor is changed.
+   * @returns One change.
+   */
   'human.hunted': ({ actors }) => self(actors, { courage: 0.03, diligence: 0.01 }),
+  /**
+   * An attack lowers courage and raises caution.
+   *
+   * @param event - The attack; its first actor is changed.
+   * @returns One change.
+   */
   'human.attacked': ({ actors }) => self(actors, { courage: -0.06, caution: 0.06 }),
+  /**
+   * A critical need changes traits as `NEED_DELTAS` says; energy and social change nothing.
+   *
+   * @param event - The need; its first actor is changed.
+   * @returns One change, with an empty delta for a need without a rule.
+   */
   'human.need_critical': ({ actors, data }) => self(actors, NEED_DELTAS[data.need] ?? {}),
+  /**
+   * Sharing food raises the generosity of both, the second actor more.
+   *
+   * @param event - The share, with two actors.
+   * @returns Two changes.
+   */
   'human.shared_food': ({ actors }) => [
     [actors[0]!, { generosity: 0.02 }],
     [actors[1]!, { generosity: 0.03 }],
   ],
+  /**
+   * A conversation lowers the sociability of a side whose affinity change is negative, otherwise raises it.
+   *
+   * @param event - The conversation; actors and affinity changes are in the same order.
+   * @returns One change per affinity change.
+   */
   'human.conversed': ({ actors, data }) =>
     data.affinityChange.map((change, side): Change => [actors[side]!, { sociability: change < 0 ? -0.02 : 0.01 }]),
-  // actors[1] is the one refused.
+  /**
+   * Being refused lowers sociability; actors[1] is the one refused.
+   *
+   * @param event - The decline.
+   * @returns One change.
+   */
   'human.declined': ({ actors }) => [[actors[1]!, { sociability: -0.02 }]],
+  /**
+   * Building raises patience and diligence.
+   *
+   * @param event - The build; its first actor is changed.
+   * @returns One change.
+   */
   'structure.built': ({ actors }) => self(actors, { patience: 0.05, diligence: 0.03 }),
+  /**
+   * Finding a place empty lowers patience.
+   *
+   * @param event - The find; its first actor is changed.
+   * @returns One change.
+   */
   'human.found_empty': ({ actors }) => self(actors, { patience: -0.02 }),
-  // Food is found too often: it would swamp curiosity.
+  /**
+   * A discovery other than food raises curiosity. Food is found too often: it would swamp curiosity.
+   *
+   * @param event - The discovery; its first actor is changed.
+   * @returns One change, or none for food.
+   */
   'human.discovered': ({ actors, data }) => (data.what === 'food' ? [] : self(actors, { curiosity: 0.02 })),
-  // [child, mother, father]: both parents.
+  /**
+   * A birth raises the caution of both parents; actors are [child, mother, father].
+   *
+   * @param event - The birth.
+   * @returns One change for each actor after the child.
+   */
   'human.born': ({ actors }) => actors.slice(1).map((id): Change => [id, { caution: 0.04 }]),
 }
 

@@ -496,37 +496,72 @@ export const DEFAULT_CONFIG: SimConfig = {
   },
 }
 
-/** True unless the config turns the starting shelter off (T-030c). */
+/**
+ * True unless the config turns the starting shelter off (T-030c).
+ *
+ * @param config - The sim config.
+ * @returns False only when `startingShelter` is `false`; true when it is absent.
+ */
 export function hasStartingShelter(config: SimConfig): boolean {
   return config.startingShelter !== false
 }
 
-/** True only when the config turns solid shelters on (D-080). */
+/**
+ * True only when the config turns solid shelters on (D-080).
+ *
+ * @param config - The sim config.
+ * @returns True when `solidShelters` is `true`.
+ */
 export function hasSolidShelters(config: SimConfig): boolean {
   return config.solidShelters === true
 }
 
-/** True only when the config turns solid food bushes on (D-082). */
+/**
+ * True only when the config turns solid food bushes on (D-082).
+ *
+ * @param config - The sim config.
+ * @returns True when `solidBushes` is `true`.
+ */
 export function hasSolidBushes(config: SimConfig): boolean {
   return config.solidBushes === true
 }
 
-/** True only when the config turns shelter owners on (SHELTER_ACCESS.md). */
+/**
+ * True only when the config turns shelter owners on (SHELTER_ACCESS.md).
+ *
+ * @param config - The sim config.
+ * @returns True when a `shelterAccess` block is present.
+ */
 export function hasShelterAccess(config: SimConfig): boolean {
   return config.shelterAccess !== undefined
 }
 
-/** True only when the config turns one human per work tile on (D-080, T-042 P5). */
+/**
+ * True only when the config turns one human per work tile on (D-080, T-042 P5).
+ *
+ * @param config - The sim config.
+ * @returns True when `exclusiveSpots` is `true`.
+ */
 export function hasExclusiveSpots(config: SimConfig): boolean {
   return config.exclusiveSpots === true
 }
 
-/** True only when the config lets a human with no reachable shelter build one (T-043 C4a, A7). */
+/**
+ * True only when the config lets a human with no reachable shelter build one (T-043 C4a, A7).
+ *
+ * @param config - The sim config.
+ * @returns True when `ai.buildWithoutReachableShelter` is `true`.
+ */
 export function buildsWithoutReachableShelter(config: SimConfig): boolean {
   return config.ai.buildWithoutReachableShelter === true
 }
 
-/** Throws a clear error for a config the simulation cannot run (T-030b review). */
+/**
+ * Throws a clear error for a config the simulation cannot run (T-030b review).
+ *
+ * @param config - The config to check; not changed.
+ * @throws Error or TypeError naming the first value that is missing, of the wrong type or out of range.
+ */
 export function validateConfig(config: SimConfig): void {
   requireOptionalBoolean('startingShelter', config.startingShelter)
   requireOptionalBoolean('solidShelters', config.solidShelters)
@@ -553,6 +588,12 @@ export function validateConfig(config: SimConfig): void {
   requireInteger('woodPerTree', config.woodPerTree, 1)
 }
 
+/**
+ * Checks the population block when set.
+ *
+ * @param population - The block, or undefined when the feature is off.
+ * @throws Error when a value is missing or too low, or the shortest lifespan does not exceed the age of the oldest founder.
+ */
 function validatePopulation(population: PopulationConfig | undefined): void {
   if (population === undefined) return
   const integers = [
@@ -588,14 +629,25 @@ const WOLF_KEYS = [
   'alarmShelterStepsFactor',
 ] as const
 
-/** Every wolf value is an integer of at least 1, and wolves need `population` (a bite takes HP). */
+/**
+ * Every wolf value is an integer of at least 1, and wolves need `population` (a bite takes HP).
+ *
+ * @param config - The config; nothing is checked without a `wolves` block.
+ * @throws Error when `population` is absent or a wolf value is not an integer of at least 1.
+ */
 function validateWolves({ wolves, population }: SimConfig): void {
   if (wolves === undefined) return
   if (population === undefined) throw new Error('wolves need population: a bite takes HP')
   for (const key of WOLF_KEYS) requireInteger(`wolves.${key}`, wolves[key], 1)
 }
 
-/** An object when set, and it needs `population`: kin come from `population.records`. */
+/**
+ * An object when set, and it needs `population`: kin come from `population.records`.
+ *
+ * @param config - The config; nothing is checked without `shelterAccess`.
+ * @throws TypeError when `shelterAccess` is not an object.
+ * @throws Error when `population` is absent or a value is out of range.
+ */
 function validateShelterAccess({ shelterAccess, population }: SimConfig): void {
   if (shelterAccess === undefined) return
   if (shelterAccess === null || typeof shelterAccess !== 'object' || Array.isArray(shelterAccess)) {
@@ -626,12 +678,29 @@ function validateTraitDrift(traitDrift: TraitDriftConfig | undefined): void {
   requireNumber('traitDrift.gain', traitDrift.gain, 0)
 }
 
+/**
+ * Requires a finite number within a closed range.
+ *
+ * @param key - Name of the value, for the message.
+ * @param value - The value to check.
+ * @param min - Smallest value allowed.
+ * @param max - Largest value allowed.
+ * @throws Error when the value is not such a number.
+ */
 function requireRange(key: string, value: unknown, min: number, max: number): void {
   if (typeof value !== 'number' || !Number.isFinite(value) || value < min || value > max) {
     throw new Error(`${key} must be a number from ${min} to ${max}, got ${String(value)}`)
   }
 }
 
+/**
+ * Requires a finite number of at least `min`.
+ *
+ * @param key - Name of the value, for the message.
+ * @param value - The value to check.
+ * @param min - Smallest value allowed.
+ * @throws Error when the value is not such a number.
+ */
 function requireNumber(key: string, value: unknown, min: number): void {
   if (typeof value !== 'number' || !Number.isFinite(value) || value < min) {
     throw new Error(`${key} must be a number of at least ${min}, got ${String(value)}`)
@@ -641,6 +710,10 @@ function requireNumber(key: string, value: unknown, min: number): void {
 /**
  * A joined map must be wider than a full view, so that no human sees the same tile twice or
  * itself from behind (D-075).
+ *
+ * @param config - The config, read for `wrap`, `mapSize` and `visionRadius`.
+ * @throws TypeError when `wrap` is not a boolean.
+ * @throws Error when `wrap` is on and the map is too small.
  */
 function validateWrap({ wrap, mapSize, visionRadius }: SimConfig): void {
   if (typeof wrap !== 'boolean') throw new TypeError(`wrap must be a boolean, got ${JSON.stringify(wrap)}`)
@@ -649,12 +722,27 @@ function validateWrap({ wrap, mapSize, visionRadius }: SimConfig): void {
   }
 }
 
+/**
+ * Requires a boolean when the value is set.
+ *
+ * @param key - Name of the value, for the message.
+ * @param value - The value to check; undefined passes.
+ * @throws TypeError when the value is neither undefined nor a boolean.
+ */
 function requireOptionalBoolean(key: string, value: unknown): void {
   if (value !== undefined && typeof value !== 'boolean') {
     throw new TypeError(`${key} must be a boolean when set, got ${JSON.stringify(value)}`)
   }
 }
 
+/**
+ * Requires an integer of at least `min`.
+ *
+ * @param key - Name of the value, for the message.
+ * @param value - The value to check.
+ * @param min - Smallest value allowed.
+ * @throws Error when the value is not such an integer.
+ */
 function requireInteger(key: string, value: number, min: number): void {
   if (!Number.isInteger(value) || value < min) {
     throw new Error(`${key} must be an integer of at least ${min}, got ${value}`)

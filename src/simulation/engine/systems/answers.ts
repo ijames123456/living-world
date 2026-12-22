@@ -8,13 +8,31 @@ import type { WorldState } from '../types'
  */
 const declines = new WeakMap<WorldState, { tick: number; pairs: Set<string> }>()
 
-/** Starts a tick's decision phase with no declines on record. */
+/**
+ * Starts a tick's decision phase with no declines on record.
+ *
+ * @param world - The world whose record is dropped.
+ */
 export function clearDeclines(world: WorldState): void {
   declines.delete(world)
 }
 
+/**
+ * Builds the record key of one declined invitation.
+ *
+ * @param initiatorId - Who invited.
+ * @param partnerId - Who declined.
+ * @returns The key.
+ */
 const key = (initiatorId: string, partnerId: string) => `${initiatorId}>${partnerId}`
 
+/**
+ * Records a decline for this tick; a record from another tick is replaced.
+ *
+ * @param world - The world the record belongs to; it is not changed.
+ * @param initiatorId - Who invited.
+ * @param partnerId - Who declined.
+ */
 export function noteDecline(world: WorldState, initiatorId: string, partnerId: string): void {
   let record = declines.get(world)
   if (record?.tick !== world.tick) {
@@ -24,7 +42,14 @@ export function noteDecline(world: WorldState, initiatorId: string, partnerId: s
   record.pairs.add(key(initiatorId, partnerId))
 }
 
-/** Whether `partnerId` declined `initiatorId`'s invitation in this tick's decision phase. */
+/**
+ * Whether `partnerId` declined `initiatorId`'s invitation in this tick's decision phase.
+ *
+ * @param world - The world, read for its tick.
+ * @param initiatorId - Who invited.
+ * @param partnerId - Who was invited.
+ * @returns True when a decline is on record for this tick.
+ */
 export function wasDeclined(world: WorldState, initiatorId: string, partnerId: string): boolean {
   const record = declines.get(world)
   return record?.tick === world.tick && record.pairs.has(key(initiatorId, partnerId))
