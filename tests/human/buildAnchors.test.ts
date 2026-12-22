@@ -231,3 +231,34 @@ describe('alarm after a wolf bite (T-043 C4)', () => {
     expect(buildAnchors(bitten(memory, WOLVES, TICK))).toBeNull()
   })
 })
+
+// D-087: `ai.restShelterSteps` widens only the walk to rest. The wish to build keeps `maxShelterSteps`.
+describe('rest reach apart from build reach (D-087)', () => {
+  /** 29 steps from HERE: beyond `maxShelterSteps` (25), within `restShelterSteps` (50). */
+  const MIDDLE = { x: 34, y: 49 }
+  const WIDE: SimConfig = { ...DEFAULT_CONFIG, ai: { ...DEFAULT_CONFIG.ai, restShelterSteps: 50 } }
+
+  it('absent: a shelter 29 steps away is out of reach, as before', () => {
+    const memory = field()
+    addShelter(memory, 'shelter-1', MIDDLE)
+    expect(restPlan(input(memory, DEFAULT_CONFIG))).toEqual({ path: [HERE], id: null })
+  })
+
+  it('set: a tired human rests in a shelter 26 to 50 steps away', () => {
+    const memory = field()
+    addShelter(memory, 'shelter-1', MIDDLE)
+    const rest = restPlan(input(memory, WIDE))
+    expect(rest.id).toBe('shelter-1')
+    expect(rest.path.length - 1).toBeGreaterThan(DEFAULT_CONFIG.ai.maxShelterSteps)
+    expect(rest.path.length - 1).toBeLessThanOrEqual(50)
+  })
+
+  it('set: the build reach stays 25, so the same shelter does not count as near for building', () => {
+    const memory = field()
+    addShelter(memory, 'shelter-1', MIDDLE)
+    memory.places['shelter-1']!.fullSeenTick = 90
+    const wide = buildAnchors(input(memory, WIDE))
+    const narrow = buildAnchors(input(memory, DEFAULT_CONFIG))
+    expect(wide).toEqual(narrow)
+  })
+})

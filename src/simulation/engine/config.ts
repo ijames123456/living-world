@@ -232,6 +232,12 @@ export interface SimConfig {
     emptyBushRecheckTicks: number
     /** Further than this, a tired human rests where it stands. */
     maxShelterSteps: number
+    /**
+     * Most steps a tired human walks to rest in a shelter. Absent means `maxShelterSteps`. Only the
+     * walk to rest reads it: the wish to build and the request for a bed keep `maxShelterSteps`, so
+     * a longer walk does not stop shelters being built near the humans.
+     */
+    restShelterSteps?: number
     /** Once nothing is left to discover, humans roam this close to home. */
     roamRadius: number
     /**
