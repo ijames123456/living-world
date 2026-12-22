@@ -24,7 +24,14 @@ describe('summarizeWorld', () => {
       foodUnits: capacity,
       foodCapacity: capacity,
       emptyBushes: 0,
-      shelters: Object.keys(world.structures).map((id) => ({ id, inside: 0, capacity: world.config.shelterCapacity })),
+      shelters: Object.values(world.structures).map(({ id, pos, size, builderId }) => ({
+        id,
+        pos,
+        size,
+        builderId,
+        inside: 0,
+        capacity: world.config.shelterCapacity,
+      })),
     })
   })
 
