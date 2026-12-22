@@ -124,4 +124,4 @@ Needs T-030b merged first. Changes D-009 (shelter pre-placed) and the world layo
 | T-047 | Outdoor rest with a free bed elsewhere (D-088). Cause measured (shelter beyond `maxShelterSteps`), optional `ai.restShelterSteps` added and left off, harness `tests/balance/shelterReach.balance.ts` | GREEN to measure, RED to turn on | Done 2026-12-22: merged in PR #80 (D-088). The cause is measured; `restShelterSteps` stays off by the owner's decision, to be re-checked only if outdoor rest or wolf bites become a goal |
 | T-048 | UI redesign (D-089): shared panel and button styles, new layout, game Menu with pause and Esc | YELLOW | Done: PR #86 merged (`444184c`) |
 | T-049 | Trait drift step 1: data and save schema 22 (D-091, `docs/architecture/V2_TRAIT_DRIFT.md`) | YELLOW | Done, merged in PR #98 |
-| T-050 | Trait drift step 2: rules (`traitDriftSystem`, `set_trait` sets both, D-091) | YELLOW | Implemented on `feat/trait-drift-rules`, waiting for the owner's review. Next: step 3 (visibility) |
+| T-050 | Trait drift step 2: rules (`traitDriftSystem`, `set_trait` sets both, D-091) | YELLOW | Done, PR #101. Next: step 3 (visibility) |

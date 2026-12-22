@@ -108,11 +108,16 @@ describe('trait drift rules (D-091 step 2)', () => {
     expect(shifts(a).courage).toBe(0.09 * 0.9 + 0.03 * (1 - 0.081 / 0.2))
   })
 
-  it('skips the dead and does nothing when off', () => {
+  it('skips the dead and still applies the later events', () => {
     const { world, a } = setup()
-    const hunted = [event('human.hunted', ['human-gone']), event('human.hunted', [a.id])]
+    traitDriftSystem(world, [event('human.hunted', ['human-gone']), event('human.hunted', [a.id])])
+    expect(shifts(a)).toEqual({ courage: 0.03, diligence: 0.01 })
+  })
+
+  it('does nothing when off', () => {
+    const { world, a } = setup()
     delete world.config.traitDrift
-    traitDriftSystem(world, hunted)
+    traitDriftSystem(world, [event('human.hunted', [a.id])])
     expect(shifts(a)).toEqual({})
   })
 
