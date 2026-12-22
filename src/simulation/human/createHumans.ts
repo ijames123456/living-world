@@ -131,11 +131,36 @@ function rollExtraTraits(rng: RngState, base: ExtraTraits | undefined): ExtraTra
 }
 
 /**
- * Creates the first humans of a world, one per spawn point up to `config.humanCount`, taking archetypes in turn. Traits and needs are drawn from streams derived from the seed.
- * @param seed World seed.
- * @param config Simulation settings.
- * @param spawnPoints Where the humans start.
- * @param newId Returns the next human id; called once per human, in order.
+ * The `innate` field of a new human: a copy of its birth traits when drift is on, else no key.
+ *
+ * @param config - The world settings.
+ * @param traits - The traits the human starts with.
+ * @returns An object to spread into the new human.
+ */
+export function innateOf(config: SimConfig, traits: Traits): { innate?: Traits } {
+  return config.traitDrift ? { innate: { ...traits } } : {}
+}
+
+/**
+ * Rolls the traits of one founder.
+ *
+ * @param rng - The stream of the older traits and needs.
+ * @param extraRng - The stream of the traits added by D-064.
+ * @param archetype - The founder's archetype.
+ * @returns The seven traits.
+ */
+function foundingTraits(rng: RngState, extraRng: RngState, archetype: Archetype): Traits {
+  return { ...rollTraits(rng, BASE_TRAITS[archetype]), ...rollExtraTraits(extraRng, EXTRA_TRAITS[archetype]) }
+}
+
+/**
+ * Makes the founders, one on each spawn point up to `config.humanCount`, taking archetypes in turn.
+ * Traits and needs come from streams derived from the seed.
+ *
+ * @param seed - The world seed.
+ * @param config - The world settings.
+ * @param spawnPoints - Where the founders may stand.
+ * @param newId - Gives the next human id; called once per human, in order.
  * @returns The new humans, not yet added to a world.
  */
 export function createHumans(
@@ -148,6 +173,7 @@ export function createHumans(
   const extraRng = createRng(deriveSeed(seed, 'humans-extra-traits'))
   return spawnPoints.slice(0, config.humanCount).map((spawn, i) => {
     const archetype = ARCHETYPES[i % ARCHETYPES.length]!
+    const personality = foundingTraits(rng, extraRng, archetype)
     return {
       id: newId(),
       identity: {
@@ -155,10 +181,8 @@ export function createHumans(
         archetype,
         appearance: { colour: humanColour(i) },
       },
-      personality: {
-        ...rollTraits(rng, BASE_TRAITS[archetype]),
-        ...rollExtraTraits(extraRng, EXTRA_TRAITS[archetype]),
-      },
+      personality,
+      ...innateOf(config, personality),
       needs: {
         hunger: nextInt(rng, 70, 100),
         thirst: nextInt(rng, 70, 100),

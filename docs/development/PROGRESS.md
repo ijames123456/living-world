@@ -102,3 +102,4 @@
 ## 2026-12-22
 
 - TypeScript 7 (D-093): `tsc` is 7.1.2, lint stays on the TypeScript 6 API. Typecheck, lint, 1088 tests and build passed.
+- Trait drift step 1 (D-091, branch `feat/trait-drift-data`): `Human.innate`, optional `config.traitDrift` with validation, set at creation, birth and `add_human`, children inherit from `innate`, save schema 22. No rules, UI or New Game switch, so no world has the feature on; with it on, `set_trait` changes only `personality` until step 2.

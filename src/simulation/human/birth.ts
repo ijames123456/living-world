@@ -6,7 +6,7 @@ import type { Human, Life, SimEvent, Traits, WorldState } from '../engine/types'
 import { createMemory, knowHuman, remember } from '../memory/memory'
 import { listHumans } from '../selectors'
 import { footprintOf, shelterEnteredFrom } from '../world/shelters'
-import { humanColour, nearestArchetype, TRAIT_KEYS } from './createHumans'
+import { humanColour, innateOf, nearestArchetype, TRAIT_KEYS } from './createHumans'
 import { idle } from './activity'
 import { lifeRecordOf } from './population'
 
@@ -130,17 +130,22 @@ function birthTile(world: WorldState, mother: Human): TilePos {
 }
 
 /**
- * Mixes the traits of the parents: their mean plus noise, rounded to two decimals, kept within 0 to 1. Draws one number per trait, in `TRAIT_KEYS` order.
- * @param rng Population stream, advanced in place.
- * @param config The population settings.
- * @param mother The mother.
- * @param father The father.
+ * The traits of a child: the mean of the parents' birth traits plus noise. A parent without
+ * `innate` (drift off) gives its `personality`. The result is rounded to two
+ * decimals, kept within 0 to 1. Draws one number per trait, in `TRAIT_KEYS` order.
+ *
+ * @param rng - The population stream.
+ * @param config - The population settings.
+ * @param mother - The mother.
+ * @param father - The father.
  * @returns The child's traits.
  */
 function childTraits(rng: RngState, config: PopulationConfig, mother: Human, father: Human): Traits {
-  const traits = { ...mother.personality }
+  const ofMother = mother.innate ?? mother.personality
+  const ofFather = father.innate ?? father.personality
+  const traits = { ...ofMother }
   for (const key of TRAIT_KEYS) {
-    const mean = (mother.personality[key] + father.personality[key]) / 2
+    const mean = (ofMother[key] + ofFather[key]) / 2
     const noise = (nextFloat(rng) * 2 - 1) * config.traitNoise
     traits[key] = Math.min(1, Math.max(0, round2(mean + noise)))
   }
@@ -209,6 +214,7 @@ function bear(world: WorldState, config: PopulationConfig, mother: Human, father
     id: `human-${world.nextId++}`,
     identity: { name: letterName(number), archetype: nearestArchetype(personality), appearance: { colour: humanColour(number - 1) } },
     personality,
+    ...innateOf(world.config, personality),
     needs: { hunger: 100, thirst: 100, energy: 100, social: 100 },
     position,
     inventory: { food: 0, wood: 0 },
