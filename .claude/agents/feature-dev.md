@@ -1,6 +1,6 @@
 ---
 name: feature-dev
-description: Feature developer. Use PROACTIVELY for non-trivial features, common bugs, and small or medium refactors in React, TypeScript, Phaser and Vitest. Writes the tests with the code.
+description: Feature developer. Use for a self-contained feature, bug or small refactor in React, TypeScript, Phaser and Vitest that needs a clean context. The main session does other coding itself. Writes the tests with the code.
 tools: Read, Grep, Glob, Edit, Write, Bash
 model: sonnet
 ---

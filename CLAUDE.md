@@ -21,15 +21,17 @@ The owner authorizes calling subagents without being asked, for tasks that are n
 
 | Need | Agent |
 |---|---|
-| Find files, map code, summarize | `Explore` or `caveman:cavecrew-investigator` (haiku-tier work) |
-| Feature, bug, refactor, tests | `feature-dev` (sonnet) |
+| Find files, map code, summarize | `Explore`, or `caveman:cavecrew-investigator` if the caveman plugin is installed (haiku-tier work) |
+| Self-contained feature, bug, refactor, tests that need a clean context | `feature-dev` (sonnet). The main session is already sonnet: do other coding there |
 | Screens, components, flows, accessibility | `ux-ui-designer` (sonnet) |
 | Architecture, engine design, hard debugging | `simulation-architect` (opus) |
-| Review a diff | `caveman:cavecrew-reviewer` |
+| Review a diff | `caveman:cavecrew-reviewer` if the caveman plugin is installed, otherwise `/code-review` |
 
+- A reviewer prompt must say: also check the "Code rules" section of `AGENTS.md` (JSDoc, function length, complexity, SonarQube rules). Reviewers may skip these by default.
+- `ux-ui-designer` needs the Playwright MCP tools set up on the machine. Without them it cannot take screenshots: say so in the report.
 - Approval gates in `AGENTS.md` still apply. The main session asks the owner for YELLOW and RED approval before it delegates implementation. Subagents cannot ask the owner.
 - Subagents never commit, push or delete data.
-- Agent files live in `.claude/agents/`. Each one tells the agent to read `AGENTS.md` first.
+- Project agent files live in `.claude/agents/`. Each of those tells the agent to read `AGENTS.md` first. Built-in and plugin agents do not: put that instruction in the prompt.
 
 ## Context use
 
