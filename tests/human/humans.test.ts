@@ -10,7 +10,7 @@ describe('human creation', () => {
     )
   })
 
-  it('creates one of each archetype with distinct numbered names and colours', () => {
+  it('creates one of each archetype with distinct names and colours', () => {
     for (let seed = 0; seed < 50; seed++) {
       const humans = listHumans(createWorld({ seed }))
       expect(humans.map((h) => h.identity.archetype)).toEqual(['explorer', 'settler', 'social'])

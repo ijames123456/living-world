@@ -64,6 +64,18 @@ describe('Creator add_human and remove_human (T-043 C3b)', () => {
     expect(validateCommand(world, add(world))).toBe('population_full')
   })
 
+  it('gives letter names to people added to a save with number names (D-089)', () => {
+    const world = newGame()
+    listHumans(world).forEach((human, i) => {
+      human.identity.name = String(i + 1)
+      world.population!.records[human.id]!.name = String(i + 1)
+    })
+    applyCommands(world, [add(world)], [])
+    applyCommands(world, [add(world)], [])
+    const names = listHumans(world).map((human) => human.identity.name)
+    expect(names.toSorted()).toEqual(['1', '2', '3', '4', 'E', 'F'])
+  })
+
   it('removes a human as a death with cause removed', () => {
     const world = newGame()
     const target = listHumans(world)[0]!
