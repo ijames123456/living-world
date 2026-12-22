@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { isAlarmed } from '../../src/shared/utils/alarm'
+import { th } from '../../src/ui/i18n/th'
 import { formatEffectiveSpeed, formatLastAttack } from '../../src/ui/time'
 
 describe('formatEffectiveSpeed', () => {
@@ -24,13 +25,13 @@ describe('formatEffectiveSpeed', () => {
 
 describe('formatLastAttack', () => {
   it('shows nothing when never attacked', () => {
-    expect(formatLastAttack(undefined, 5000)).toBeNull()
+    expect(formatLastAttack(undefined, 5000, th)).toBeNull()
   })
 
   it('shows minutes, hours, then days', () => {
-    expect(formatLastAttack(4990, 5000)).toBe('ถูกหมาป่ากัดล่าสุดเมื่อ 10 นาทีก่อน')
-    expect(formatLastAttack(5000 - 150, 5000)).toBe('ถูกหมาป่ากัดล่าสุดเมื่อ 2 ชั่วโมงก่อน')
-    expect(formatLastAttack(5000 - 3000, 5000)).toBe('ถูกหมาป่ากัดล่าสุดเมื่อ 2 วันก่อน')
+    expect(formatLastAttack(4990, 5000, th)).toBe('ถูกหมาป่ากัดล่าสุดเมื่อ 10 นาทีก่อน')
+    expect(formatLastAttack(5000 - 150, 5000, th)).toBe('ถูกหมาป่ากัดล่าสุดเมื่อ 2 ชั่วโมงก่อน')
+    expect(formatLastAttack(5000 - 3000, 5000, th)).toBe('ถูกหมาป่ากัดล่าสุดเมื่อ 2 วันก่อน')
   })
 })
 

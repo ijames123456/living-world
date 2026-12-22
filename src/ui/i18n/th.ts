@@ -1,4 +1,101 @@
+import { formatSigned } from '../formatSigned'
+import { isTreeId } from '../treeIds'
 import type { Messages } from './messages'
+
+const need: Messages['need'] = {
+  hunger: 'ความอิ่ม',
+  thirst: 'น้ำในร่างกาย',
+  energy: 'พลังงาน',
+  social: 'สังคม',
+}
+
+const trait: Messages['trait'] = {
+  curiosity: 'ความอยากรู้',
+  sociability: 'ชอบเข้าสังคม',
+  diligence: 'ความขยัน',
+  caution: 'ความระวัง',
+  courage: 'ความกล้า',
+  generosity: 'ความเอื้อเฟื้อ',
+  patience: 'ความอดทน',
+}
+
+const discovery: Messages['discovery'] = {
+  water: 'แหล่งน้ำ',
+  food: 'พุ่มอาหาร',
+  shelter: 'ที่พัก',
+}
+
+const cause: Messages['cause'] = {
+  old_age: 'ชราภาพ',
+  hunger: 'อดอาหาร',
+  thirst: 'ขาดน้ำ',
+  wolf: 'หมาป่า',
+  removed: 'ผู้สร้างนำออก',
+}
+
+const sex: Messages['sex'] = {
+  male: 'ชาย',
+  female: 'หญิง',
+}
+
+const event: Messages['event'] = {
+  'human.need_critical': (e, name) => `${name(e.actors[0])} อยู่ในภาวะวิกฤต: ${need[e.data.need]}`,
+  'human.discovered': (e, name) => `${name(e.actors[0])} ค้นพบ${discovery[e.data.what]}`,
+  'human.ate': (e, name) => `${name(e.actors[0])} กินอาหาร (${need.hunger} ${Math.round(e.data.hunger)})`,
+  'human.drank': (e, name) => `${name(e.actors[0])} ดื่มน้ำ (${need.thirst} ${Math.round(e.data.thirst)})`,
+  'human.rested': (e, name) => `${name(e.actors[0])} พักผ่อนเสร็จแล้ว (${e.data.sheltered ? 'ในที่พัก' : 'นอกที่พัก'})`,
+  'human.found_empty': (e, name) =>
+    isTreeId(e.data.placeId) ? `${name(e.actors[0])} พบว่าต้นไม้ไม่มีไม้เหลือ` : `${name(e.actors[0])} พบว่าพุ่มอาหารไม่มีอาหารเหลือ`,
+  'human.met': (e, name) => `${name(e.actors[0])} ได้พบกับ ${name(e.actors[1])}`,
+  'human.invited': (e, name) => `${name(e.actors[0])} ชวน ${name(e.actors[1])} คุย`,
+  'human.declined': (e, name) => `${name(e.actors[0])} ปฏิเสธคำชวนคุยของ ${name(e.actors[1])}`,
+  'human.conversation_started': (e, name) => `${name(e.actors[0])} เริ่มสนทนากับ ${name(e.actors[1])}`,
+  'human.shared_knowledge': (e, name) => `${name(e.actors[0])} บอก ${name(e.actors[1])} เรื่อง${discovery[e.data.what]}`,
+  'human.confirmed_knowledge': (e, name) => `${name(e.actors[0])} พบ${discovery[e.data.what]}ตามที่ ${name(e.actors[1])} บอก`,
+  'human.conversed': (e, name) => {
+    const ending = e.data.completed ? '' : ' ก่อนถูกขัดจังหวะ'
+    return `${name(e.actors[0])} สนทนากับ ${name(e.actors[1])} ${e.data.ticks} นาที${ending}`
+  },
+  'human.shared_food': (e, name) => `${name(e.actors[0])} ให้อาหารแก่ ${name(e.actors[1])}`,
+  'human.shelter_granted': (e, name) => `${name(e.actors[0])} อนุญาตให้ ${name(e.actors[1])} เข้าพักที่พัก`,
+  'human.shelter_refused': (e, name) => `${name(e.actors[0])} ปฏิเสธไม่ให้ ${name(e.actors[1])} เข้าพักที่พัก`,
+  'human.shelter_turned_away': (e, name) => `${name(e.actors[0])} เข้าที่พักไม่ได้เพราะเต็ม`,
+  'human.hunted': (e, name) => `${name(e.actors[0])} ล่ากวางได้`,
+  'human.attacked': (e, name) => `${name(e.actors[0])} ถูกหมาป่าโจมตี เหลือพลังชีวิต ${Math.max(0, Math.round(e.data.hp))}`,
+  'human.born': (e, name) => `${name(e.actors[0])} เกิดแล้ว (แม่ ${name(e.actors[1])}, พ่อ ${name(e.actors[2])})`,
+  'human.died': (e, name) => `${name(e.actors[0])} เสียชีวิตเพราะ${cause[e.data.cause]} อายุ ${e.data.ageDays} วัน`,
+  'world.extinct': () => 'ไม่มีผู้อยู่อาศัยเหลืออยู่แล้ว',
+  'structure.built': (e, name) => `${name(e.actors[0])} สร้างที่พักใหม่เสร็จแล้ว`,
+  'creator.food_placed': (e) => `ผู้สร้างวางพุ่มอาหารที่ (${e.data.pos.x}, ${e.data.pos.y})`,
+  'creator.food_set': (e) => `ผู้สร้างเปลี่ยนอาหารในพุ่มจาก ${e.data.from} เป็น ${e.data.to}`,
+  'creator.human_moved': (e, name) => `ผู้สร้างย้าย ${name(e.actors[0])} ไปที่ (${e.data.to.x}, ${e.data.to.y})`,
+  'creator.need_set': (e, name) => `ผู้สร้างตั้ง${need[e.data.need]}ของ ${name(e.actors[0])} เป็น ${e.data.to}`,
+  'creator.human_added': (e, name) => `ผู้สร้างเพิ่ม ${name(e.actors[0])} ที่ (${e.data.pos.x}, ${e.data.pos.y})`,
+  'creator.human_removed': (e, name) => `ผู้สร้างนำ ${name(e.actors[0])} ออกจากโลก`,
+  'creator.trait_set': (e, name) => `ผู้สร้างตั้ง${trait[e.data.trait]}ของ ${name(e.actors[0])} เป็น ${e.data.to}`,
+}
+
+const experience: Messages['experience'] = {
+  discovered: (x) => `ค้นพบ${discovery[x.what]}`,
+  ate: () => 'กินอาหาร',
+  drank: () => 'ดื่มน้ำ',
+  found_empty: (x) => (isTreeId(x.placeId) ? 'พบว่าต้นไม้หมดไม้' : 'พบว่าพุ่มอาหารหมด'),
+  hunted: () => 'ล่ากวางได้',
+  attacked: () => 'ถูกหมาป่าโจมตี',
+  heard: (x, name) => `ได้ยินจาก ${name(x.fromId)} ว่ามี${discovery[x.what]}`,
+  heard_confirmed: (x, name) => `พบ${discovery[x.what]}ตามที่ ${name(x.fromId)} บอก`,
+  heard_wrong: (x, name) => `ไม่พบ${discovery[x.what]}ตามที่ ${name(x.fromId)} บอก`,
+  conversed: (x, name) => `คุยกับ ${name(x.withId)} (ความชอบ ${formatSigned(x.affinityChange)})`,
+  declined: (x, name) => `ปฏิเสธการคุยกับ ${name(x.withId)}`,
+  was_declined: (x, name) => `ถูก ${name(x.withId)} ปฏิเสธการคุย`,
+  gave_food: (x, name) => `ให้อาหารแก่ ${name(x.withId)}`,
+  received_food: (x, name) => `ได้รับอาหารจาก ${name(x.withId)}`,
+  granted_shelter: (x, name) => `อนุญาตให้ ${name(x.withId)} เข้าพักที่พัก`,
+  was_granted_shelter: (x, name) => `ได้รับอนุญาตจาก ${name(x.withId)} ให้เข้าพักที่พัก`,
+  refused_shelter: (x, name) => `ปฏิเสธไม่ให้ ${name(x.withId)} เข้าพักที่พัก`,
+  was_refused_shelter: (x, name) => `ถูก ${name(x.withId)} ปฏิเสธไม่ให้เข้าพักที่พัก`,
+  child_born: (x, name) => `มีลูก ชื่อ ${name(x.withId)}`,
+}
 
 /** Thai, the default language. New wording needs the owner's review (AGENTS.md, Thai text). */
 export const th: Messages = {
@@ -10,32 +107,10 @@ export const th: Messages = {
     caretaker: 'ผู้ดูแล',
     loner: 'ผู้รักสันโดษ',
   },
-  cause: {
-    old_age: 'ชราภาพ',
-    hunger: 'อดอาหาร',
-    thirst: 'ขาดน้ำ',
-    wolf: 'หมาป่า',
-    removed: 'ผู้สร้างนำออก',
-  },
-  sex: {
-    male: 'ชาย',
-    female: 'หญิง',
-  },
-  need: {
-    hunger: 'ความอิ่ม',
-    thirst: 'น้ำในร่างกาย',
-    energy: 'พลังงาน',
-    social: 'สังคม',
-  },
-  trait: {
-    curiosity: 'ความอยากรู้',
-    sociability: 'ชอบเข้าสังคม',
-    diligence: 'ความขยัน',
-    caution: 'ความระวัง',
-    courage: 'ความกล้า',
-    generosity: 'ความเอื้อเฟื้อ',
-    patience: 'ความอดทน',
-  },
+  cause,
+  sex,
+  need,
+  trait,
   activity: {
     idle: 'ว่าง',
     explore: 'กำลังสำรวจ',
@@ -50,11 +125,7 @@ export const th: Messages = {
     hunt: 'กำลังล่ากวาง',
     build: 'กำลังสร้างที่พัก',
   },
-  discovery: {
-    water: 'แหล่งน้ำ',
-    food: 'พุ่มอาหาร',
-    shelter: 'ที่พัก',
-  },
+  discovery,
   problem: {
     unknown_command: 'ไม่รู้จักคำสั่ง',
     population_off: 'โลกนี้ไม่มีระบบประชากร',
@@ -76,4 +147,65 @@ export const th: Messages = {
     out_of_range: 'ค่าอยู่นอกช่วง',
     no_human: 'เลือกตัวละครก่อน',
   },
+  date: (day, clock) => `วันที่ ${day} ${clock}`,
+  lastAttack: {
+    minutes: (count) => `ถูกหมาป่ากัดล่าสุดเมื่อ ${count} นาทีก่อน`,
+    hours: (count) => `ถูกหมาป่ากัดล่าสุดเมื่อ ${count} ชั่วโมงก่อน`,
+    days: (count) => `ถูกหมาป่ากัดล่าสุดเมื่อ ${count} วันก่อน`,
+  },
+  inspector: {
+    tab: {
+      needs: 'ต้องการ',
+      knowledge: 'ความรู้',
+      personality: 'บุคลิก',
+      relationships: 'สัมพันธ์',
+      experiences: 'ประสบการณ์',
+    },
+    tabListLabel: 'ข้อมูลตัวละคร',
+    summaryLabel: 'สรุปตัวละคร',
+    pickHint: 'เลือกตัวละครจากปุ่มด้านบนหรือคลิกบนแผนที่',
+    followCamera: 'ตามกล้อง',
+    identitySex: (value) => `เพศ${sex[value]}`,
+    identityAge: (days, generation) => `อายุ ${days} วัน · รุ่นที่ ${generation}`,
+    parents: (mother, father) => `แม่ ${mother} · พ่อ ${father}`,
+    activity: 'กำลังทำ',
+    walking: ' (กำลังเดินไป)',
+    urgent: 'เร่งด่วน',
+    foodCarried: 'อาหารในกระเป๋า',
+    woodCarried: 'ไม้ในกระเป๋า',
+    alarmed: ' · ตื่นตัวระวังหมาป่า',
+    heardNothing: 'ยังไม่เคยได้ยินอะไร',
+    heardFrom: 'จาก',
+    known: 'รู้แล้ว',
+    unknown: 'ยังไม่รู้',
+    explored: 'สำรวจแผนที่แล้ว',
+    water: 'แหล่งน้ำ',
+    knownShelters: 'ที่พักที่รู้จัก',
+    knownBushes: 'พุ่มอาหารที่รู้จัก',
+    heardGroup: 'ได้ยินมา',
+    critical: 'วิกฤต',
+    health: 'พลังชีวิต',
+    metNobody: 'ยังไม่เคยพบใคร',
+    affinity: 'ความชอบ (-100 ถึง 100)',
+    familiarity: 'ความคุ้นเคย (0 ถึง 100)',
+    lastContact: 'ติดต่อกันล่าสุด',
+    never: 'ยังไม่เคย',
+    lastSeen: 'เห็นล่าสุด',
+    noExperiences: 'ยังไม่มีประสบการณ์',
+    actsLike: (value) => `ตอนนี้ทำตัวคล้าย ${value}`,
+    departed: (name) => `${name} (ตายแล้ว)`,
+    departedSex: (value, generation) => `เพศ${sex[value]} · รุ่นที่ ${generation}`,
+    departedParents: (mother, father) => `แม่ ${mother} · พ่อ ${father}`,
+    died: 'ตาย',
+    departedAge: (days) => `อายุ ${days} วัน`,
+  },
+  log: {
+    group: { body: 'ร่างกาย', social: 'สังคม', life: 'ชีวิต', creator: 'ผู้สร้าง' },
+    filterLabel: 'กรองเหตุการณ์ตามกลุ่ม',
+    selected: 'เลือกอยู่',
+    empty: 'ยังไม่มีเหตุการณ์',
+    emptyGroup: 'ไม่มีเหตุการณ์ในกลุ่มที่เลือก',
+  },
+  event,
+  experience,
 }

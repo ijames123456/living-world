@@ -3,8 +3,10 @@ import { type KeyboardEvent, type ReactNode } from 'react'
 import type { HumanView } from '../app/store'
 import { actsLike } from '../simulation/selectors'
 import type { Experience, LifeRecord, NeedKind, Traits } from '../simulation/engine/types'
-import { th } from './i18n/th'
-import { isTreeId } from './treeIds'
+import { formatSigned } from './formatSigned'
+import { useMessages } from './i18n'
+import type { Messages, NameOf } from './i18n/messages'
+import { TAB_IDS, type TabId } from './inspectorTabs'
 import { isAlarmed } from '../shared/utils/alarm'
 import { Group } from './Group'
 import { Stat } from './Stat'
@@ -33,38 +35,36 @@ interface Props {
   onTab: (tab: TabId) => void
 }
 
-export type TabId = 'needs' | 'knowledge' | 'personality' | 'relationships' | 'experiences'
+export type { TabId }
 
-const TABS: { id: TabId; label: string }[] = [
-  { id: 'needs', label: 'ต้องการ' },
-  { id: 'knowledge', label: 'ความรู้' },
-  { id: 'personality', label: 'บุคลิก' },
-  { id: 'relationships', label: 'สัมพันธ์' },
-  { id: 'experiences', label: 'ประสบการณ์' },
-]
-
-/** Arrow keys, Home and End move between tabs (WAI-ARIA tabs, automatic activation). */
+/**
+ * Arrow keys, Home and End move between tabs (WAI-ARIA tabs, automatic activation).
+ *
+ * @param event - The key press.
+ * @param tab - The open tab.
+ * @param onTab - The tab change handler.
+ */
 function onTabKeyDown(event: KeyboardEvent<HTMLButtonElement>, tab: TabId, onTab: (tab: TabId) => void) {
-  const index = TABS.findIndex(({ id }) => id === tab)
+  const index = TAB_IDS.indexOf(tab)
   let next: number
   switch (event.key) {
     case 'ArrowRight':
-      next = (index + 1) % TABS.length
+      next = (index + 1) % TAB_IDS.length
       break
     case 'ArrowLeft':
-      next = (index - 1 + TABS.length) % TABS.length
+      next = (index - 1 + TAB_IDS.length) % TAB_IDS.length
       break
     case 'Home':
       next = 0
       break
     case 'End':
-      next = TABS.length - 1
+      next = TAB_IDS.length - 1
       break
     default:
       return
   }
   event.preventDefault()
-  const id = TABS[next]?.id
+  const id = TAB_IDS[next]
   if (!id) return
   onTab(id)
   event.currentTarget.closest('[role="tablist"]')?.querySelector<HTMLElement>(`#human-tab-${id}`)?.focus()
@@ -78,8 +78,14 @@ const METER_OK =
 const METER_CRITICAL =
   '[&::-webkit-meter-optimum-value]:bg-rose-400 [&::-webkit-meter-suboptimum-value]:bg-rose-400 [&::-webkit-meter-even-less-good-value]:bg-rose-400 [&::-moz-meter-bar]:bg-rose-400'
 
-/** Body of the Human Inspector panel. */
+/**
+ * Body of the Human Inspector panel.
+ *
+ * @param props - The humans, records, selection and tab state.
+ * @returns The panel body.
+ */
 export function HumanInspector({ humans, records, names, hpMax, alarmTicks, selectedId, tick, onSelect, following, onFollow, tab, onTab }: Readonly<Props>) {
+  const m = useMessages()
   const selected = humans.find((human) => human.id === selectedId)
   const record = selectedId === null ? undefined : records[selectedId]
   const departed = record?.diedTick === null ? undefined : record
@@ -90,7 +96,7 @@ export function HumanInspector({ humans, records, names, hpMax, alarmTicks, sele
       {selected && <Details human={selected} tick={tick} names={names} hpMax={hpMax} alarmTicks={alarmTicks} tab={tab} onTab={onTab} />}
       {!selected && departed && <Departed record={departed} names={names} />}
       {!selected && !departed && (
-        <p className="mb-0 mt-3 text-slate-400">เลือกตัวละครจากปุ่มด้านบนหรือคลิกบนแผนที่</p>
+        <p className="mb-0 mt-3 text-slate-400">{m.inspector.pickHint}</p>
       )}
     </div>
   )
@@ -115,6 +121,7 @@ type PickerProps = Pick<Props, 'humans' | 'onSelect' | 'following' | 'onFollow'>
  * @returns The buttons.
  */
 function HumanPicker({ humans, selected, onSelect, following, onFollow }: Readonly<PickerProps>) {
+  const m = useMessages()
   return (
     <div className="flex flex-wrap gap-0.5">
       {humans.map((human) => (
@@ -136,7 +143,7 @@ function HumanPicker({ humans, selected, onSelect, following, onFollow }: Readon
         className={`${BUTTON} flex w-full items-center justify-center gap-1 rounded-md px-3 enabled:hover:bg-slate-600 aria-pressed:bg-sky-700 aria-pressed:font-semibold aria-pressed:enabled:hover:bg-sky-700`}
       >
         <Crosshair size={14} aria-hidden />
-        ตามกล้อง
+        {m.inspector.followCamera}
       </button>
     </div>
   )
@@ -149,9 +156,10 @@ function HumanPicker({ humans, selected, onSelect, following, onFollow }: Readon
  * @returns The card.
  */
 function IdentityCard({ human, tick, names }: Readonly<Pick<DetailsProps, 'human' | 'tick' | 'names'>>) {
+  const m = useMessages()
   const { life } = human
   return (
-    <section aria-label="สรุปตัวละคร" className="mt-3 flex items-center gap-3 rounded-xl bg-slate-800 p-3">
+    <section aria-label={m.inspector.summaryLabel} className="mt-3 flex items-center gap-3 rounded-xl bg-slate-800 p-3">
       <span
         aria-hidden
         className={`flex size-12 shrink-0 items-center justify-center rounded-full bg-emerald-700 ${human.identity.name.length > 2 ? 'text-sm' : 'text-xl'} font-bold`}
@@ -161,17 +169,17 @@ function IdentityCard({ human, tick, names }: Readonly<Pick<DetailsProps, 'human
       <div className="min-w-0">
         <h3 className="m-0 text-xl font-bold">{human.identity.name}</h3>
         <p className="m-0 text-slate-300">
-          {th.archetype[human.identity.archetype]}
-          {life && ` · เพศ${th.sex[life.sex]}`}
+          {m.archetype[human.identity.archetype]}
+          {life && ` · ${m.inspector.identitySex(life.sex)}`}
         </p>
         {life && (
           <p className="m-0 text-slate-300">
-            อายุ {ageInDays(life.bornTick, tick)} วัน · รุ่นที่ {life.generation}
+            {m.inspector.identityAge(ageInDays(life.bornTick, tick), life.generation)}
           </p>
         )}
         {life?.motherId && life.fatherId && (
           <p className="m-0 text-slate-300">
-            แม่ {nameIn(names, life.motherId)} · พ่อ {nameIn(names, life.fatherId)}
+            {m.inspector.parents(nameIn(names, life.motherId), nameIn(names, life.fatherId))}
           </p>
         )}
       </div>
@@ -186,16 +194,17 @@ function IdentityCard({ human, tick, names }: Readonly<Pick<DetailsProps, 'human
  * @returns The activity row.
  */
 function ActivityRow({ activity }: Readonly<{ activity: HumanView['activity'] }>) {
+  const m = useMessages()
   const walking = activity.path.length > 0 && activity.kind !== 'explore'
   return (
     <Stat
-      label="กำลังทำ"
+      label={m.inspector.activity}
       value={
         <>
-          {th.activity[activity.kind]}
-          {walking && ' (กำลังเดินไป)'}
+          {m.activity[activity.kind]}
+          {walking && m.inspector.walking}
           {activity.reason === 'priority' && (
-            <span className="ml-2 rounded-full bg-amber-700 px-2 py-0.5 text-xs font-semibold">เร่งด่วน</span>
+            <span className="ml-2 rounded-full bg-amber-700 px-2 py-0.5 text-xs font-semibold">{m.inspector.urgent}</span>
           )}
         </>
       }
@@ -210,14 +219,15 @@ function ActivityRow({ activity }: Readonly<{ activity: HumanView['activity'] }>
  * @returns The summary.
  */
 function Summary({ human, tick, names, alarmTicks }: Readonly<Pick<DetailsProps, 'human' | 'tick' | 'names' | 'alarmTicks'>>) {
+  const m = useMessages()
   return (
     <>
       <IdentityCard human={human} tick={tick} names={names} />
       <WolfAttack attackedTick={human.life?.lastAttackedTick} tick={tick} alarmTicks={alarmTicks} />
       <div className={GROUP}>
         <ActivityRow activity={human.activity} />
-        <Stat label="อาหารในกระเป๋า" value={human.inventory.food} />
-        <Stat label="ไม้ในกระเป๋า" value={human.inventory.wood} />
+        <Stat label={m.inspector.foodCarried} value={human.inventory.food} />
+        <Stat label={m.inspector.woodCarried} value={human.inventory.wood} />
       </div>
     </>
   )
@@ -230,13 +240,14 @@ function Summary({ human, tick, names, alarmTicks }: Readonly<Pick<DetailsProps,
  * @returns The tab list.
  */
 function InspectorTabList({ tab, onTab }: Readonly<{ tab: TabId; onTab: (tab: TabId) => void }>) {
+  const m = useMessages()
   return (
     <div
       role="tablist"
-      aria-label="ข้อมูลตัวละคร"
+      aria-label={m.inspector.tabListLabel}
       className="sticky top-0 z-10 -mx-3 mt-3 flex flex-wrap gap-0.5 border-b border-slate-700 bg-slate-900 px-3 pb-2 pt-1"
     >
-      {TABS.map(({ id, label }) => (
+      {TAB_IDS.map((id) => (
         <button
           type="button"
           role="tab"
@@ -249,7 +260,7 @@ function InspectorTabList({ tab, onTab }: Readonly<{ tab: TabId; onTab: (tab: Ta
           onKeyDown={(event) => onTabKeyDown(event, tab, onTab)}
           className={`${BUTTON} flex-auto rounded-md px-1 whitespace-nowrap aria-selected:bg-emerald-700 aria-selected:font-semibold aria-[selected=false]:hover:bg-slate-600`}
         >
-          {label}
+          {m.inspector.tab[id]}
         </button>
       ))}
     </div>
@@ -274,19 +285,25 @@ function Details({ human, tick, names, hpMax, alarmTicks, tab, onTab }: Readonly
   )
 }
 
-/** Last wolf bite and whether the human is alarmed now; nothing if it was never bitten. */
+/**
+ * Last wolf bite and whether the human is alarmed now; nothing if it was never bitten.
+ *
+ * @param props - The tick of the bite, the current tick and the alarm length.
+ * @returns The note, or null.
+ */
 function WolfAttack({
   attackedTick,
   tick,
   alarmTicks,
 }: Readonly<{ attackedTick?: number; tick: number; alarmTicks?: number }>) {
-  const label = formatLastAttack(attackedTick, tick)
+  const m = useMessages()
+  const label = formatLastAttack(attackedTick, tick, m)
   if (label === null) return null
   const alarm = isAlarmed(attackedTick, tick, alarmTicks)
   return (
     <p className={`m-0 mt-2 rounded-lg border px-3 py-2 ${alarm ? 'border-rose-500 bg-rose-950 text-rose-300' : 'border-slate-700 text-slate-300'}`}>
       {label}
-      {alarm && ' · ตื่นตัวระวังหมาป่า'}
+      {alarm && m.inspector.alarmed}
     </p>
   )
 }
@@ -322,14 +339,15 @@ function tabContent(tab: TabId, human: HumanView, names: Readonly<Record<string,
  * @returns The list, or a note when nothing was heard.
  */
 function HeardFacts({ heard }: Readonly<{ heard: HumanView['heard'] }>) {
-  if (heard.length === 0) return <p className="m-0 text-slate-400">ยังไม่เคยได้ยินอะไร</p>
+  const m = useMessages()
+  if (heard.length === 0) return <p className="m-0 text-slate-400">{m.inspector.heardNothing}</p>
   return heard.map((fact) => (
     <Stat
       key={fact.key}
       label={
         <>
-          {th.discovery[fact.kind]} จาก {fact.fromName}{' '}
-          <time className="text-xs text-slate-400">{formatTime(fact.heardTick)}</time>
+          {m.discovery[fact.kind]} {m.inspector.heardFrom} {fact.fromName}{' '}
+          <time className="text-xs text-slate-400">{formatTime(fact.heardTick, m)}</time>
         </>
       }
       value={`${Math.round(fact.confidence * 100)}%`}
@@ -350,20 +368,21 @@ function Knowledge({
   knowledge: HumanView['knowledge']
   heard: HumanView['heard']
 }>) {
+  const m = useMessages()
   /**
    * Says whether the human knows of something.
    *
    * @param value - True when it is known.
-   * @returns The Thai label.
+   * @returns The label.
    */
-  const knows = (value: boolean) => (value ? 'รู้แล้ว' : 'ยังไม่รู้')
+  const knows = (value: boolean) => (value ? m.inspector.known : m.inspector.unknown)
   return (
     <div className="space-y-1">
-      <Stat label="สำรวจแผนที่แล้ว" value={`${Math.floor(knowledge.explored * 100)}%`} />
-      <Stat label="แหล่งน้ำ" value={knows(knowledge.water)} />
-      <Stat label="ที่พักที่รู้จัก" value={knowledge.shelters} />
-      <Stat label="พุ่มอาหารที่รู้จัก" value={knowledge.food} />
-      <Group label="ได้ยินมา">
+      <Stat label={m.inspector.explored} value={`${Math.floor(knowledge.explored * 100)}%`} />
+      <Stat label={m.inspector.water} value={knows(knowledge.water)} />
+      <Stat label={m.inspector.knownShelters} value={knowledge.shelters} />
+      <Stat label={m.inspector.knownBushes} value={knowledge.food} />
+      <Group label={m.inspector.heardGroup}>
         <HeardFacts heard={heard} />
       </Group>
     </div>
@@ -375,7 +394,8 @@ function Knowledge({
  * @returns The badge.
  */
 function CriticalBadge() {
-  return <span className="ml-1 rounded bg-rose-950 px-1 text-xs font-semibold text-rose-300">วิกฤต</span>
+  const m = useMessages()
+  return <span className="ml-1 rounded bg-rose-950 px-1 text-xs font-semibold text-rose-300">{m.inspector.critical}</span>
 }
 
 interface MeterRowProps {
@@ -416,8 +436,9 @@ function MeterRow({ label, value, max, critical }: Readonly<MeterRowProps>) {
  * @returns The meter row.
  */
 function Health({ life, max }: Readonly<{ life: NonNullable<HumanView['life']>; max: number }>) {
+  const m = useMessages()
   const hp = Math.max(0, Math.ceil(life.hp))
-  return <MeterRow label="พลังชีวิต" value={hp} max={max} critical={hp < max * 0.3} />
+  return <MeterRow label={m.inspector.health} value={hp} max={max} critical={hp < max * 0.3} />
 }
 
 /**
@@ -427,13 +448,14 @@ function Health({ life, max }: Readonly<{ life: NonNullable<HumanView['life']>; 
  * @returns The tab content.
  */
 function Needs({ human, hpMax }: Readonly<{ human: HumanView; hpMax: number }>) {
+  const m = useMessages()
   return (
     <div className="space-y-1">
       {human.life && <Health life={human.life} max={hpMax} />}
-      {(Object.keys(th.need) as NeedKind[]).map((need) => (
+      {(Object.keys(m.need) as NeedKind[]).map((need) => (
         <MeterRow
           key={need}
-          label={th.need[need]}
+          label={m.need[need]}
           value={Math.floor(human.needs[need])}
           max={100}
           critical={human.status.critical.includes(need)}
@@ -468,11 +490,12 @@ function traitText(now: number, innate: number | undefined): string {
 function Personality({ human }: Readonly<{ human: HumanView }>) {
   const { personality, innate } = human
   const like = actsLike(human)
+  const m = useMessages()
   return (
     <div className="space-y-1">
-      {like && <p className="m-0 text-slate-300">ตอนนี้ทำตัวคล้าย {th.archetype[like]}</p>}
-      {(Object.keys(th.trait) as (keyof Traits)[]).map((trait) => (
-        <Stat key={trait} label={th.trait[trait]} value={traitText(personality[trait], innate?.[trait])} />
+      {like && <p className="m-0 text-slate-300">{m.inspector.actsLike(m.archetype[like])}</p>}
+      {(Object.keys(m.trait) as (keyof Traits)[]).map((trait) => (
+        <Stat key={trait} label={m.trait[trait]} value={traitText(personality[trait], innate?.[trait])} />
       ))}
     </div>
   )
@@ -485,28 +508,29 @@ function Personality({ human }: Readonly<{ human: HumanView }>) {
  * @returns The tab content, or a note when nobody was met.
  */
 function Relationships({ relationships }: Readonly<{ relationships: HumanView['relationships'] }>) {
+  const m = useMessages()
   return (
     <>
       {relationships.length === 0 ? (
-        <p className="m-0 text-slate-400">ยังไม่เคยพบใคร</p>
+        <p className="m-0 text-slate-400">{m.inspector.metNobody}</p>
       ) : (
         <ul className="m-0 list-none space-y-1 p-0 wrap-anywhere">
           {relationships.map((relationship) => (
             <li key={relationship.humanId} className="rounded-lg bg-slate-800 px-2 py-1.5">
               <strong>{relationship.name}</strong>
               <dl className="m-0 mt-1 grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5 text-xs">
-                <dt>ความชอบ (-100 ถึง 100)</dt>
+                <dt>{m.inspector.affinity}</dt>
                 <dd className="m-0 text-right">{formatSigned(Math.round(relationship.affinity))}</dd>
-                <dt>ความคุ้นเคย (0 ถึง 100)</dt>
+                <dt>{m.inspector.familiarity}</dt>
                 <dd className="m-0 text-right">{Math.round(relationship.familiarity)}</dd>
-                <dt>ติดต่อกันล่าสุด</dt>
+                <dt>{m.inspector.lastContact}</dt>
                 <dd className="m-0 text-right">
                   {relationship.lastInteractionTick === null
-                    ? 'ยังไม่เคย'
-                    : formatTime(relationship.lastInteractionTick)}
+                    ? m.inspector.never
+                    : formatTime(relationship.lastInteractionTick, m)}
                 </dd>
-                <dt>เห็นล่าสุด</dt>
-                <dd className="m-0 text-right">{formatTime(relationship.lastSeenTick)}</dd>
+                <dt>{m.inspector.lastSeen}</dt>
+                <dd className="m-0 text-right">{formatTime(relationship.lastSeenTick, m)}</dd>
               </dl>
             </li>
           ))}
@@ -519,6 +543,9 @@ function Relationships({ relationships }: Readonly<{ relationships: HumanView['r
 /**
  * Experiences have no id. Key = content + count of identical earlier ones,
  * counted over the full list so the key survives new items at the end.
+ *
+ * @param experiences - The experiences, oldest first.
+ * @returns Each experience with its key.
  */
 function keyExperiences(experiences: Experience[]): { key: string; experience: Experience }[] {
   const seen = new Map<string, number>()
@@ -540,18 +567,25 @@ function Experiences({
   experiences,
   names,
 }: Readonly<{ experiences: Experience[]; names: Readonly<Record<string, string>> }>) {
+  const m = useMessages()
   const recent = keyExperiences(experiences).slice(-RECENT_EXPERIENCES).reverse()
-  const nameOf = (id: string) => names[id] ?? id
+  /**
+   * Looks up a name, falling back to the id.
+   *
+   * @param id - The human id.
+   * @returns The name.
+   */
+  const nameOf = (id: string | undefined = '') => nameIn(names, id)
   return (
     <>
       {recent.length === 0 ? (
-        <p className="m-0 text-slate-400">ยังไม่มีประสบการณ์</p>
+        <p className="m-0 text-slate-400">{m.inspector.noExperiences}</p>
       ) : (
         <ol className="m-0 list-none space-y-1 p-0 wrap-anywhere">
           {recent.map(({ key, experience }) => (
             <li key={key} className="grid grid-cols-[5.5rem_1fr] items-start gap-2 rounded-lg bg-slate-800 px-2 py-1.5">
-              <time className="pt-0.5 text-xs whitespace-nowrap tabular-nums text-slate-400">{formatTime(experience.tick)}</time>
-              <div>{describeExperience(experience, nameOf)}</div>
+              <time className="pt-0.5 text-xs whitespace-nowrap tabular-nums text-slate-400">{formatTime(experience.tick, m)}</time>
+              <div>{describeExperience(experience, m, nameOf)}</div>
             </li>
           ))}
         </ol>
@@ -560,107 +594,18 @@ function Experiences({
   )
 }
 
-type ExperienceOf<T extends Experience['type']> = Extract<Experience, { type: T }>
-type ExperienceNameOf = (id: string) => string
-
-const PERSONAL_EXPERIENCES = [
-  'discovered',
-  'ate',
-  'drank',
-  'found_empty',
-  'hunted',
-  'attacked',
-  'heard',
-  'heard_confirmed',
-  'heard_wrong',
-] as const satisfies readonly Experience['type'][]
-type PersonalExperience = ExperienceOf<(typeof PERSONAL_EXPERIENCES)[number]>
-const PERSONAL_SET: ReadonlySet<Experience['type']> = new Set(PERSONAL_EXPERIENCES)
-
 /**
- * Tells whether an experience is about the human itself or hearsay: finds, meals, hunts, bites, things heard.
- *
- * @param experience - The experience to test.
- * @returns True for a personal experience.
- */
-function isPersonalExperience(experience: Experience): experience is PersonalExperience {
-  return PERSONAL_SET.has(experience.type)
-}
-
-/**
- * Describes an experience that is about the human itself or about hearsay.
- * No default case: a new Experience type must fail the typecheck here or in `describeSocialExperience`.
- *
- * @param experience - The personal experience.
- * @param nameOf - Turns a human id into a name.
- * @returns The Thai sentence.
- */
-function describePersonalExperience(experience: PersonalExperience, nameOf: ExperienceNameOf): string {
-  switch (experience.type) {
-    case 'discovered':
-      return `ค้นพบ${th.discovery[experience.what]}`
-    case 'ate':
-      return 'กินอาหาร'
-    case 'drank':
-      return 'ดื่มน้ำ'
-    case 'found_empty':
-      return isTreeId(experience.placeId) ? 'พบว่าต้นไม้หมดไม้' : 'พบว่าพุ่มอาหารหมด'
-    case 'hunted':
-      return 'ล่ากวางได้'
-    case 'attacked':
-      return 'ถูกหมาป่าโจมตี'
-    case 'heard':
-      return `ได้ยินจาก ${nameOf(experience.fromId)} ว่ามี${th.discovery[experience.what]}`
-    case 'heard_confirmed':
-      return `พบ${th.discovery[experience.what]}ตามที่ ${nameOf(experience.fromId)} บอก`
-    case 'heard_wrong':
-      return `ไม่พบ${th.discovery[experience.what]}ตามที่ ${nameOf(experience.fromId)} บอก`
-  }
-}
-
-/**
- * Describes an experience with another human: talks, food, shelter requests, a child.
- * No default case: a new Experience type must fail the typecheck here.
- *
- * @param experience - An experience that is not personal.
- * @param nameOf - Turns a human id into a name.
- * @returns The Thai sentence.
- */
-function describeSocialExperience(experience: Exclude<Experience, PersonalExperience>, nameOf: ExperienceNameOf): string {
-  switch (experience.type) {
-    case 'conversed':
-      return `คุยกับ ${nameOf(experience.withId)} (ความชอบ ${formatSigned(experience.affinityChange)})`
-    case 'declined':
-      return `ปฏิเสธการคุยกับ ${nameOf(experience.withId)}`
-    case 'was_declined':
-      return `ถูก ${nameOf(experience.withId)} ปฏิเสธการคุย`
-    case 'gave_food':
-      return `ให้อาหารแก่ ${nameOf(experience.withId)}`
-    case 'received_food':
-      return `ได้รับอาหารจาก ${nameOf(experience.withId)}`
-    case 'granted_shelter':
-      return `อนุญาตให้ ${nameOf(experience.withId)} เข้าพักที่พัก`
-    case 'was_granted_shelter':
-      return `ได้รับอนุญาตจาก ${nameOf(experience.withId)} ให้เข้าพักที่พัก`
-    case 'refused_shelter':
-      return `ปฏิเสธไม่ให้ ${nameOf(experience.withId)} เข้าพักที่พัก`
-    case 'was_refused_shelter':
-      return `ถูก ${nameOf(experience.withId)} ปฏิเสธไม่ให้เข้าพักที่พัก`
-    case 'child_born':
-      return `มีลูก ชื่อ ${nameOf(experience.withId)}`
-  }
-}
-
-/**
- * The Thai sentence for an experience, by handing it to the group that knows it.
+ * The sentence for an experience, in the given language.
  *
  * @param experience - The experience to describe.
+ * @param messages - The language to write in.
  * @param nameOf - Turns a human id into a name.
- * @returns The Thai sentence.
+ * @returns The sentence.
  */
-function describeExperience(experience: Experience, nameOf: ExperienceNameOf): string {
-  if (isPersonalExperience(experience)) return describePersonalExperience(experience, nameOf)
-  return describeSocialExperience(experience, nameOf)
+function describeExperience(experience: Experience, messages: Messages, nameOf: NameOf): string {
+  // The table is keyed by the experience's own type, which TypeScript cannot follow through an index.
+  const sentence = messages.experience[experience.type] as (experience: Experience, nameOf: NameOf) => string
+  return sentence(experience, nameOf)
 }
 
 /**
@@ -674,38 +619,33 @@ function nameIn(names: Readonly<Record<string, string>>, id: string): string {
   return names[id] ?? id
 }
 
-/** What is left of a human who died: the record only. */
+/**
+ * What is left of a human who died: the record only.
+ *
+ * @param props - The life record and the names.
+ * @returns The record view.
+ */
 function Departed({
   record,
   names,
 }: Readonly<{ record: LifeRecord; names: Readonly<Record<string, string>> }>) {
+  const m = useMessages()
   return (
     <>
-      <h3 className="mb-0 mt-3 text-base font-semibold">{record.name} (ตายแล้ว)</h3>
-      <p className="m-0 text-slate-300">{th.archetype[record.archetype]}</p>
+      <h3 className="mb-0 mt-3 text-base font-semibold">{m.inspector.departed(record.name)}</h3>
+      <p className="m-0 text-slate-300">{m.archetype[record.archetype]}</p>
       <p className="m-0 text-slate-300">
-        เพศ{th.sex[record.sex]} · รุ่นที่ {record.generation}
+        {m.inspector.departedSex(record.sex, record.generation)}
       </p>
       {record.motherId && record.fatherId && (
         <p className="m-0 text-slate-300">
-          แม่ {nameIn(names, record.motherId)} · พ่อ {nameIn(names, record.fatherId)}
+          {m.inspector.departedParents(nameIn(names, record.motherId), nameIn(names, record.fatherId))}
         </p>
       )}
       <p className="m-0">
-        {formatTime(record.diedTick ?? 0)}: {record.cause ? th.cause[record.cause] : 'ตาย'} อายุ{' '}
-        {ageInDays(record.bornTick, record.diedTick ?? 0)} วัน
+        {formatTime(record.diedTick ?? 0, m)}: {record.cause ? m.cause[record.cause] : m.inspector.died}{' '}
+        {m.inspector.departedAge(ageInDays(record.bornTick, record.diedTick ?? 0))}
       </p>
     </>
   )
-}
-
-/**
- * Formats a number rounded, with a plus sign when positive.
- *
- * @param value - The number to format.
- * @returns For example `+3`, `0` or `-2`.
- */
-function formatSigned(value: number): string {
-  const rounded = Math.round(value)
-  return rounded > 0 ? `+${rounded}` : String(rounded)
 }

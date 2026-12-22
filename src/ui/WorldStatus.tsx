@@ -28,11 +28,12 @@ const METER =
  * @returns The summary card.
  */
 function SummaryCard({ tick, population }: Readonly<{ tick: number; population: number }>) {
+  const m = useMessages()
   return (
     <section aria-label="สรุปโลก" className="flex items-end justify-between gap-3 rounded-xl bg-slate-800 p-3">
       <div className="min-w-0">
         <p className="m-0 text-xs text-slate-400">วันและเวลา</p>
-        <p className="m-0 text-xl font-bold tabular-nums">{formatTime(tick)}</p>
+        <p className="m-0 text-xl font-bold tabular-nums">{formatTime(tick, m)}</p>
       </div>
       <div className="shrink-0 text-right">
         <p className="m-0 text-xs text-slate-400">ประชากร</p>
