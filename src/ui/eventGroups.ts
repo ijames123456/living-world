@@ -37,6 +37,20 @@ export type EventGroup = 'body' | 'social' | 'life' | 'creator'
 /** Groups in the order shown in the filter row. */
 export const EVENT_GROUPS: readonly EventGroup[] = ['body', 'social', 'life', 'creator']
 
+/**
+ * Flips one group in a set, returning a new set.
+ *
+ * @param groups - The groups that are on.
+ * @param group - The group to flip.
+ * @returns A new set with the group added or removed.
+ */
+export function toggleGroup(groups: ReadonlySet<EventGroup>, group: EventGroup): Set<EventGroup> {
+  const next = new Set(groups)
+  if (next.has(group)) next.delete(group)
+  else next.add(group)
+  return next
+}
+
 const SEVERE_SET: ReadonlySet<SimEvent['type']> = new Set(['human.died', 'human.need_critical', 'world.extinct'])
 
 /**

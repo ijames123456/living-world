@@ -1,5 +1,4 @@
 import { HeartPulse, Sparkles, Sprout, TriangleAlert, Users, type LucideIcon } from 'lucide-react'
-import { useState } from 'react'
 import type { LoggedEvent } from '../app/store'
 import type { SimEvent } from '../simulation/engine/types'
 import {
@@ -25,6 +24,9 @@ interface Props {
   names: Readonly<Record<string, string>>
   /** The human selected in the Inspector; its events are highlighted. */
   selectedId?: string | null
+  /** The groups that are on. Kept by the owner so the filter survives the panel closing. */
+  active: ReadonlySet<EventGroup>
+  onToggle: (group: EventGroup) => void
 }
 
 type NameOf = (id: string | undefined) => string
@@ -194,7 +196,7 @@ function GroupFilter({ active, onToggle }: Readonly<{ active: ReadonlySet<EventG
             key={group}
             aria-pressed={active.has(group)}
             onClick={() => onToggle(group)}
-            className={`flex min-h-11 cursor-pointer items-center gap-1 rounded-md bg-slate-700 px-3 py-1 text-xs hover:bg-slate-600 aria-pressed:font-semibold focus-visible:outline-2 focus-visible:outline-sky-400 ${on}`}
+            className={`flex min-h-11 cursor-pointer items-center gap-1 rounded-md bg-slate-700 px-3 py-1 text-xs aria-[pressed=false]:hover:bg-slate-600 aria-pressed:font-semibold focus-visible:outline-2 focus-visible:outline-sky-400 ${on}`}
           >
             <Icon size={14} aria-hidden />
             {label}
@@ -232,33 +234,19 @@ function EventRow({ event, nameOf, mine }: Readonly<{ event: LoggedEvent; nameOf
 }
 
 /**
- * Flips one group in a set, returning a new set.
+ * Body of the Event Log panel, newest first, with a group filter. The owner keeps the filter,
+ * so it survives the panel closing.
  *
- * @param groups - The groups that are on.
- * @param group - The group to flip.
- * @returns A new set with the group added or removed.
- */
-function toggleGroup(groups: ReadonlySet<EventGroup>, group: EventGroup): Set<EventGroup> {
-  const next = new Set(groups)
-  if (next.has(group)) next.delete(group)
-  else next.add(group)
-  return next
-}
-
-/**
- * Body of the Event Log panel, newest first, with a group filter.
- *
- * @param props - The events, oldest first, the names by human id and the selected human.
+ * @param props - The events, oldest first, the names by human id, the selected human and the filter.
  * @returns The filter row and the event list, or a note when there is nothing to show.
  */
-export function EventLog({ events, names, selectedId = null }: Readonly<Props>) {
-  const [active, setActive] = useState<ReadonlySet<EventGroup>>(() => new Set(EVENT_GROUPS))
+export function EventLog({ events, names, selectedId = null, active, onToggle }: Readonly<Props>) {
   const nameOf = (id: string | undefined = '') => names[id] ?? id
   if (events.length === 0) return <p className="m-0 text-slate-400">ยังไม่มีเหตุการณ์</p>
   const shown = filterEvents(events, active).toReversed()
   return (
     <div>
-      <GroupFilter active={active} onToggle={(group) => setActive((groups) => toggleGroup(groups, group))} />
+      <GroupFilter active={active} onToggle={onToggle} />
       {shown.length === 0 && <p className="m-0 text-slate-400">ไม่มีเหตุการณ์ในกลุ่มที่เลือก</p>}
       <ol className="m-0 list-none space-y-1 p-0 wrap-anywhere">
         {shown.map((event) => (

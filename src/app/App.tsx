@@ -6,6 +6,7 @@ import { createWorld } from '../simulation/engine/createWorld'
 import type { WorldState } from '../simulation/engine/types'
 import { CreatorPanel } from '../ui/CreatorPanel'
 import { EventLog } from '../ui/EventLog'
+import { EVENT_GROUPS, toggleGroup, type EventGroup } from '../ui/eventGroups'
 import { HumanInspector, type TabId } from '../ui/HumanInspector'
 import { SideRail, type RailItem } from '../ui/SideRail'
 import { TimeControls } from '../ui/TimeControls'
@@ -474,9 +475,16 @@ function creatorItem(store: SimulationStore, snapshot: Snapshot): RailItem {
  * @param snapshot - The current snapshot.
  * @param tab - The open inspector tab.
  * @param onTab - Changes the inspector tab.
+ * @param log - The Event Log filter, kept here so it survives the panel closing.
  * @returns The inspector, Creator, world status and event log items.
  */
-function railItems(store: SimulationStore, snapshot: Snapshot, tab: TabId, onTab: (tab: TabId) => void): RailItem[] {
+function railItems(
+  store: SimulationStore,
+  snapshot: Snapshot,
+  tab: TabId,
+  onTab: (tab: TabId) => void,
+  log: { active: ReadonlySet<EventGroup>; onToggle: (group: EventGroup) => void },
+): RailItem[] {
   return [
     inspectorItem(store, snapshot, tab, onTab),
     creatorItem(store, snapshot),
@@ -490,7 +498,15 @@ function railItems(store: SimulationStore, snapshot: Snapshot, tab: TabId, onTab
       id: 'log',
       title: 'บันทึกเหตุการณ์',
       icon: ScrollText,
-      content: <EventLog events={snapshot.events} names={snapshot.names} selectedId={snapshot.selectedHumanId} />,
+      content: (
+        <EventLog
+          events={snapshot.events}
+          names={snapshot.names}
+          selectedId={snapshot.selectedHumanId}
+          active={log.active}
+          onToggle={log.onToggle}
+        />
+      ),
     },
   ]
 }
@@ -506,6 +522,8 @@ function Game({ store, onNewGame, onImport }: Readonly<GameProps>) {
   const snapshot = useSimulation(store)
   const [inspectorTab, setInspectorTab] = useState<TabId>('needs')
   const { openPanel, openRailPanel } = useRailPanel(store)
+  const [logGroups, setLogGroups] = useState<ReadonlySet<EventGroup>>(() => new Set(EVENT_GROUPS))
+  const log = { active: logGroups, onToggle: (group: EventGroup) => setLogGroups((groups) => toggleGroup(groups, group)) }
   const save = useSaveControls(store, onImport)
   useStoreClock(store)
   useEscapeEndsTool(store)
@@ -523,7 +541,7 @@ function Game({ store, onNewGame, onImport }: Readonly<GameProps>) {
       <div className="pointer-events-none absolute inset-0 flex flex-col gap-2 p-3">
         <GameHeader store={store} snapshot={snapshot} save={save} onNewGame={onNewGame} />
         <div className="flex min-h-0 flex-1 justify-end">
-          <SideRail items={railItems(store, snapshot, inspectorTab, setInspectorTab)} openId={openPanel} onOpen={openRailPanel} />
+          <SideRail items={railItems(store, snapshot, inspectorTab, setInspectorTab, log)} openId={openPanel} onOpen={openRailPanel} />
         </div>
       </div>
     </main>
