@@ -257,7 +257,7 @@ function mayEnter(world: WorldState, human: Human, shelter: Structure): boolean 
   return access === null || access.mayRest(human.id, shelter)
 }
 
-/** Beds this human may fill (prototype: kin beds reserved). The full capacity when the feature is off. */
+/** Beds this human may fill: fewer for a stranger when `kinReservedPlaces` is set (D-085), else all of them. */
 function placesFor(world: WorldState, human: Human, shelter: Structure): number {
   return createShelterAccess(world)?.placesFor(human.id, shelter) ?? world.config.shelterCapacity
 }

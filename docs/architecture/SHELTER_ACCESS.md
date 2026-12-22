@@ -30,7 +30,7 @@ Today any human may rest in any shelter that has a free place (`shelterCapacity`
 |---|---|
 | R1 | `Shelter.builderId: string or null`. Starting shelters and shelters from old saves have `null` and stay open to everyone, exactly as today. |
 | R2 | Kin of a human = parents, children, siblings and grandparents, read from `population.records` so the dead still count. Exact set is fixed in the PR 1 design note. |
-| R3 | A human may rest in a shelter if it is open (`builderId` null), or the human is the builder, or a kin of the builder, or holds a granted permission. Capacity still applies on top (`shelterCapacity`). |
+| R3 | **In New Game, D-085 changes this: nobody is barred outright; a stranger only gets fewer beds (section 10).** A human may rest in a shelter if it is open (`builderId` null), or the human is the builder, or a kin of the builder, or holds a granted permission. Capacity still applies on top (`shelterCapacity`). |
 | R4 | Builder dead: living kin of the builder keep access and may grant it. No living kin: the shelter becomes open. |
 | R5 | A human without access, with no other shelter in reach, walks to the builder or a kin it knows and starts a conversation with a `request_shelter` intent. |
 | R6 | The deciding human uses the existing relationship data and `config.social` values only. No new random draw. Same seed gives the same answer. |
