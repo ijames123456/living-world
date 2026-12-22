@@ -827,7 +827,7 @@ describe('shelter requests (SHELTER_ACCESS.md PR 2, schema 21)', () => {
     return shelter
   }
 
-  it('is schema 21', () => {
+  it('is schema 22', () => {
     expect(SAVE_SCHEMA).toBe(22)
   })
 
