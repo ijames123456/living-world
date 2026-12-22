@@ -471,11 +471,7 @@ function Experiences({
 type ExperienceOf<T extends Experience['type']> = Extract<Experience, { type: T }>
 type ExperienceNameOf = (id: string) => string
 
-type PersonalExperience = ExperienceOf<
-  'discovered' | 'ate' | 'drank' | 'found_empty' | 'hunted' | 'attacked' | 'heard' | 'heard_confirmed' | 'heard_wrong'
->
-
-const PERSONAL_EXPERIENCES = new Set<Experience['type']>([
+const PERSONAL_EXPERIENCES = [
   'discovered',
   'ate',
   'drank',
@@ -485,7 +481,9 @@ const PERSONAL_EXPERIENCES = new Set<Experience['type']>([
   'heard',
   'heard_confirmed',
   'heard_wrong',
-])
+] as const satisfies readonly Experience['type'][]
+type PersonalExperience = ExperienceOf<(typeof PERSONAL_EXPERIENCES)[number]>
+const PERSONAL_SET: ReadonlySet<Experience['type']> = new Set(PERSONAL_EXPERIENCES)
 
 /**
  * Tells whether an experience is about the human itself or hearsay: finds, meals, hunts, bites, things heard.
@@ -494,7 +492,7 @@ const PERSONAL_EXPERIENCES = new Set<Experience['type']>([
  * @returns True for a personal experience.
  */
 function isPersonalExperience(experience: Experience): experience is PersonalExperience {
-  return PERSONAL_EXPERIENCES.has(experience.type)
+  return PERSONAL_SET.has(experience.type)
 }
 
 /**

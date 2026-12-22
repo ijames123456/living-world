@@ -12,19 +12,18 @@ interface Props {
 type EventOf<T extends SimEvent['type']> = Extract<SimEvent, { type: T }>
 type NameOf = (id: string | undefined) => string
 
-const BODY_TYPES = new Set<SimEvent['type']>([
+const BODY_TYPES = [
   'human.need_critical',
   'human.discovered',
   'human.ate',
   'human.drank',
   'human.rested',
   'human.found_empty',
-])
-type BodyEvent = EventOf<
-  'human.need_critical' | 'human.discovered' | 'human.ate' | 'human.drank' | 'human.rested' | 'human.found_empty'
->
+] as const satisfies readonly SimEvent['type'][]
+type BodyEvent = EventOf<(typeof BODY_TYPES)[number]>
+const BODY_SET: ReadonlySet<SimEvent['type']> = new Set(BODY_TYPES)
 
-const SOCIAL_TYPES = new Set<SimEvent['type']>([
+const SOCIAL_TYPES = [
   'human.met',
   'human.invited',
   'human.declined',
@@ -36,20 +35,9 @@ const SOCIAL_TYPES = new Set<SimEvent['type']>([
   'human.shelter_granted',
   'human.shelter_refused',
   'human.shelter_turned_away',
-])
-type SocialEvent = EventOf<
-  | 'human.met'
-  | 'human.invited'
-  | 'human.declined'
-  | 'human.conversation_started'
-  | 'human.shared_knowledge'
-  | 'human.confirmed_knowledge'
-  | 'human.conversed'
-  | 'human.shared_food'
-  | 'human.shelter_granted'
-  | 'human.shelter_refused'
-  | 'human.shelter_turned_away'
->
+] as const satisfies readonly SimEvent['type'][]
+type SocialEvent = EventOf<(typeof SOCIAL_TYPES)[number]>
+const SOCIAL_SET: ReadonlySet<SimEvent['type']> = new Set(SOCIAL_TYPES)
 
 type CreatorEvent = Extract<SimEvent, { type: `creator.${string}` }>
 
@@ -60,7 +48,7 @@ type CreatorEvent = Extract<SimEvent, { type: `creator.${string}` }>
  * @returns True for a body event.
  */
 function isBodyEvent(event: SimEvent): event is BodyEvent {
-  return BODY_TYPES.has(event.type)
+  return BODY_SET.has(event.type)
 }
 
 /**
@@ -70,7 +58,7 @@ function isBodyEvent(event: SimEvent): event is BodyEvent {
  * @returns True for a social event.
  */
 function isSocialEvent(event: SimEvent): event is SocialEvent {
-  return SOCIAL_TYPES.has(event.type)
+  return SOCIAL_SET.has(event.type)
 }
 
 /**
