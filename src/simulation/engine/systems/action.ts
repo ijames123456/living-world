@@ -16,7 +16,12 @@ import { hasShelterAccess, hasSolidBushes, hasSolidShelters } from '../config'
 import { wasDeclined } from './answers'
 import type { Human, SimEvent, Structure, WorldState } from '../types'
 
-/** Advances each activity one tick. This is where world truth decides what works. */
+/**
+ * Advances each activity one tick. This is where world truth decides what works.
+ *
+ * @param world - The world; humans, resources, structures and map may change.
+ * @param events - Receives what the actions emit.
+ */
 export function actionSystem(world: WorldState, events: SimEvent[]): void {
   // Solid shelters (D-080): a step is checked against the map.
   const solid = hasSolidShelters(world.config) || hasSolidBushes(world.config)
@@ -38,7 +43,14 @@ export function actionSystem(world: WorldState, events: SimEvent[]): void {
   }
 }
 
-/** One tick of walking. With work tiles a walker stops before a held tile, and takes its own. */
+/**
+ * One tick of walking. With work tiles a walker stops before a held tile, and takes its own.
+ *
+ * @param world - The world, read for speed and tick.
+ * @param human - The walker; its position and activity change.
+ * @param walls - Map each step is checked against, or undefined when nothing is solid.
+ * @param spots - Work tiles, or undefined when they are off.
+ */
 function walk(world: WorldState, human: Human, walls: Parameters<typeof move>[2], spots: WorkSpots | undefined): void {
   if (!spots) {
     move(human, world.config.tilesPerTick, walls)
@@ -48,7 +60,13 @@ function walk(world: WorldState, human: Human, walls: Parameters<typeof move>[2]
   if (human.activity.path.length === 0) spots.arrived(human)
 }
 
-/** A chase that never catches up is dropped, like a social one. */
+/**
+ * A chase that never catches up is dropped, like a social one.
+ *
+ * @param world - The world, read for the tick and `maxChaseTicks`.
+ * @param human - The human; set idle when a hunt is over the limit.
+ * @returns True when a hunt was dropped.
+ */
 function endLongHunt(world: WorldState, human: Human): boolean {
   const { kind, startedTick, workTicks } = human.activity
   // Ticks spent beside the deer are not part of the chase.
@@ -57,6 +75,12 @@ function endLongHunt(world: WorldState, human: Human): boolean {
   return true
 }
 
+/**
+ * Checks whether the human is on a gather activity.
+ *
+ * @param human - The human.
+ * @returns True when it is.
+ */
 function gathering({ activity }: Human): boolean {
   return activity.kind === 'gather'
 }
@@ -65,6 +89,10 @@ function gathering({ activity }: Human): boolean {
  * Walking to chop wood, but memory no longer shows a tree beside the chopping spot: someone
  * felled it and the human has seen the grass (D-073). It stops with no event; a felled tree
  * is not an empty place, it is gone.
+ *
+ * @param world - The world, read for the map size and edges.
+ * @param human - The human, read for its activity and remembered tiles.
+ * @returns True when the trip should stop.
  */
 function treesGoneFromMemory(world: WorldState, { activity, memory }: Human): boolean {
   if (activity.kind !== 'gather_wood' || activity.path.length === 0) return false
@@ -72,12 +100,24 @@ function treesGoneFromMemory(world: WorldState, { activity, memory }: Human): bo
   return !neighbors4(map, activity.target!).some((pos) => memory.tiles[toIndex(map, pos)] === 'tree')
 }
 
-/** The target bush has been seen empty since this trip began. */
+/**
+ * The target bush has been seen empty since this trip began.
+ *
+ * @param human - A gathering human that remembers its target.
+ * @returns True when that memory shows the bush empty.
+ */
 function seenEmpty({ activity, memory }: Human): boolean {
   const place = memory.places[activity.targetId!]!
   return place.lastKnownAmount === 0 && place.lastSeenTick >= activity.startedTick
 }
 
+/**
+ * Gives up a gather trip: remembers the bush as empty and sets the human idle.
+ *
+ * @param world - The world, read for the tick and experience capacity.
+ * @param human - The human; its memory and activity change.
+ * @param events - Receives `human.found_empty`.
+ */
 function giveUp(world: WorldState, human: Human, events: SimEvent[]): void {
   const placeId = human.activity.targetId!
   const place = human.memory.places[placeId]!
@@ -97,6 +137,14 @@ function giveUp(world: WorldState, human: Human, events: SimEvent[]): void {
   human.activity = idle(world.tick)
 }
 
+/**
+ * Does one tick of work for the current activity; other activity kinds do nothing.
+ *
+ * @param world - The world to change.
+ * @param human - The human, with nothing left to walk.
+ * @param events - Receives what the work emits.
+ * @param spots - Work tiles, or undefined when they are off.
+ */
 function work(world: WorldState, human: Human, events: SimEvent[], spots: WorkSpots | undefined): void {
   switch (human.activity.kind) {
     case 'drink':
@@ -132,6 +180,13 @@ function work(world: WorldState, human: Human, events: SimEvent[], spots: WorkSp
   }
 }
 
+/**
+ * Drinks beside water until `drinkUntil`; a human with no water beside it stops.
+ *
+ * @param world - The world, read for the map and settings.
+ * @param human - The drinker; its thirst, memory and activity change.
+ * @param events - Receives `human.drank`.
+ */
 function workDrink(world: WorldState, human: Human, events: SimEvent[]): void {
   const { needs, position, memory } = human
   const { actions, experienceCapacity } = world.config
@@ -147,6 +202,14 @@ function workDrink(world: WorldState, human: Human, events: SimEvent[]): void {
   human.activity = idle(tick)
 }
 
+/**
+ * Takes food from the target bush, one unit every `gatherTicksPerUnit`, until the bush is empty
+ * or the inventory full. A bush already empty is given up.
+ *
+ * @param world - The world; the bush loses food.
+ * @param human - The gatherer; its inventory and activity change.
+ * @param events - Receives `human.found_empty`.
+ */
 function workGather(world: WorldState, human: Human, events: SimEvent[]): void {
   const { activity, inventory } = human
   const { actions } = world.config
@@ -173,6 +236,10 @@ function workGather(world: WorldState, human: Human, events: SimEvent[]): void {
 /**
  * The tree tile beside `pos` to chop (D-073): the first in `neighbors4` order that has
  * already been chopped, otherwise the first tree. -1 when no tree stands beside `pos`.
+ *
+ * @param world - The world, read for the map and wood left.
+ * @param pos - Where the chopper stands.
+ * @returns The tile index, or -1.
  */
 export function treeToChop(world: WorldState, pos: TilePos): number {
   const { map } = world
@@ -191,6 +258,9 @@ export function treeToChop(world: WorldState, pos: TilePos): number {
  * rate and up to its own carrying limit (T-030a). With no tree beside it, which happens when
  * another human felled the last one first, the human stops. A felled tree becomes grass; the
  * human goes on with another tree beside it, if any.
+ *
+ * @param world - The world; the chopped tree changes.
+ * @param human - The chopper; its inventory and activity change.
  */
 function workGatherWood(world: WorldState, human: Human): void {
   const { activity, inventory } = human
@@ -207,6 +277,13 @@ function workGatherWood(world: WorldState, human: Human): void {
   if (inventory.wood >= actions.woodInventoryCapacity) human.activity = idle(world.tick)
 }
 
+/**
+ * Eats one carried food every `eatTicksPerUnit`, until `eatUntil` or none is left.
+ *
+ * @param world - The world, read for the tick and settings.
+ * @param human - The eater; its hunger, inventory, memory and activity change.
+ * @param events - Receives `human.ate` for each unit.
+ */
 function workEat(world: WorldState, human: Human, events: SimEvent[]): void {
   const { activity, needs, inventory, memory } = human
   const { actions, experienceCapacity } = world.config
@@ -220,6 +297,14 @@ function workEat(world: WorldState, human: Human, events: SimEvent[]): void {
   if (inventory.food === 0 || needs.hunger >= actions.eatUntil) human.activity = idle(tick)
 }
 
+/**
+ * Rests until `restUntil`, gaining energy faster in a shelter. The first tick settles where.
+ *
+ * @param world - The world to read and change.
+ * @param human - The resting human; its energy and activity change.
+ * @param events - Receives `human.rested`, and what getting in emits.
+ * @param spots - Work tiles, or undefined when they are off.
+ */
 function workRest(world: WorldState, human: Human, events: SimEvent[], spots: WorkSpots | undefined): void {
   const { activity, needs } = human
   const { actions } = world.config
@@ -237,13 +322,25 @@ function workRest(world: WorldState, human: Human, events: SimEvent[], spots: Wo
 /**
  * The first rest tick: into a shelter if there is room. With work tiles (D-080) a human resting
  * outside holds its tile, so one turned away at a door, or standing where another works, steps aside.
+ *
+ * @param world - The world to read.
+ * @param human - The human starting to rest; it may be moved or set idle.
+ * @param spots - Work tiles, or undefined when they are off.
+ * @param events - Receives what getting in emits.
+ * @returns True when the rest goes on.
  */
 function startRest(world: WorldState, human: Human, spots: WorkSpots | undefined, events: SimEvent[]): boolean {
   if (!enterShelter(world, human, events)) return false
   return !spots || human.activity.targetId !== null || spots.claim(human)
 }
 
-/** The structure covering `tile`, if any. Structures never overlap. */
+/**
+ * The structure covering `tile`, if any. Structures never overlap.
+ *
+ * @param world - The world whose structures are searched.
+ * @param tile - The tile.
+ * @returns The structure, or null.
+ */
 function structureAt(world: WorldState, tile: TilePos): Structure | null {
   for (const structure of Object.values(world.structures)) {
     if (contains(structure, tile)) return structure
@@ -251,13 +348,27 @@ function structureAt(world: WorldState, tile: TilePos): Structure | null {
   return null
 }
 
-/** True unless `config.shelterAccess` is on and the shelter's owner and kin bar this human. */
+/**
+ * True unless `config.shelterAccess` is on and the shelter's owner and kin bar this human.
+ *
+ * @param world - The world to read.
+ * @param human - The human wanting in.
+ * @param shelter - The shelter.
+ * @returns True when the human may rest there.
+ */
 function mayEnter(world: WorldState, human: Human, shelter: Structure): boolean {
   const access = createShelterAccess(world)
   return access === null || access.mayRest(human.id, shelter)
 }
 
-/** Beds this human may fill: fewer for a stranger when `kinReservedPlaces` is set (D-085), else all of them. */
+/**
+ * Beds this human may fill: fewer for a stranger when `kinReservedPlaces` is set (D-085), else all of them.
+ *
+ * @param world - The world to read.
+ * @param human - The human wanting in.
+ * @param shelter - The shelter.
+ * @returns The number of places.
+ */
 function placesFor(world: WorldState, human: Human, shelter: Structure): number {
   return createShelterAccess(world)?.placesFor(human.id, shelter) ?? world.config.shelterCapacity
 }
@@ -270,6 +381,11 @@ function placesFor(world: WorldState, human: Human, shelter: Structure): number 
  * (`config.shelterAccess`) is not entered and is not remembered as full, because it is not. If that shelter was the one it
  * came for, it stops, so that its next decision picks another shelter or rests outside, and
  * false is returned.
+ *
+ * @param world - The world to read.
+ * @param human - The human; its activity and memory may change.
+ * @param events - Receives `human.shelter_turned_away` when shelter owners are on and it is crowded out.
+ * @returns False only when the human stopped.
  */
 function enterShelter(world: WorldState, human: Human, events: SimEvent[]): boolean {
   const { activity, memory } = human
@@ -305,6 +421,11 @@ function enterShelter(world: WorldState, human: Human, events: SimEvent[]): bool
  * `maxShelters`, the builder carries the wood and stands on the site, and every site tile is
  * grass clear of other structures (with a one-tile gap) and bushes. A solid shelter (D-080) is
  * built from its entry tile, and its ring must be grass with no bush on the entry tile.
+ *
+ * @param world - The world to check against.
+ * @param human - The builder.
+ * @param site - Top-left tile of the site.
+ * @returns True when the shelter may be built.
  */
 function canBuild(world: WorldState, human: Human, site: TilePos): boolean {
   const { config, map } = world
@@ -324,7 +445,14 @@ function canBuild(world: WorldState, human: Human, site: TilePos): boolean {
   return !hasSolidShelters(config) || ringFits(map, map.tiles, bushes, area)
 }
 
-/** The builder stands on the site, or on its entry tile when shelters are solid (D-080). */
+/**
+ * The builder stands on the site, or on its entry tile when shelters are solid (D-080).
+ *
+ * @param world - The world to read.
+ * @param human - The builder.
+ * @param area - The site.
+ * @returns True when the builder is in place.
+ */
 function atWorkTile(world: WorldState, human: Human, area: Pick<Structure, 'pos' | 'size'>): boolean {
   if (!hasSolidShelters(world.config)) return contains(area, human.position)
   const entry = entryOf(world.map, area)
@@ -334,8 +462,12 @@ function atWorkTile(world: WorldState, human: Human, area: Pick<Structure, 'pos'
 /**
  * Works on the site; after `buildWorkTicks` spends the wood and adds the shelter (T-030b).
  * The builder knows the new shelter at once; others learn it by seeing it. A site that no
- * longer fits, or a world already at `maxShelters`, ends the activity with nothing built; the
- * builder remembers the failure and the site (`rememberBuildFailure`).
+ * longer fits, a world already at `maxShelters`, too little wood or a builder off its work tile ends
+ * the activity with nothing built; the builder remembers the failure and the site (`rememberBuildFailure`).
+ *
+ * @param world - The world; it may gain a shelter and use an id.
+ * @param human - The builder; its inventory, memory and activity change.
+ * @param events - Receives `structure.built`.
  */
 function workBuild(world: WorldState, human: Human, events: SimEvent[]): void {
   const { activity, inventory, memory } = human
@@ -362,6 +494,10 @@ function workBuild(world: WorldState, human: Human, events: SimEvent[]): void {
 /**
  * Makes a finished shelter solid (D-080): its tiles become `structure` on the map and in the
  * builder's memory, and every human and deer standing on it is moved off.
+ *
+ * @param world - The world; its map and positions change.
+ * @param builder - The builder, whose memory is updated.
+ * @param shelter - The new shelter.
  */
 function raiseWalls(world: WorldState, builder: Human, shelter: Structure): void {
   stampShelter(world.map, shelter)
@@ -375,6 +511,9 @@ function raiseWalls(world: WorldState, builder: Human, shelter: Structure): void
  * not yet taken, ties in ring order; the entry tile is used last. A human that was walking stops
  * and decides again; one that was working on the spot goes on. Building needs a ring of grass,
  * so every ring tile is grass and on the map.
+ *
+ * @param world - The world; positions and activities change.
+ * @param shelter - The new shelter.
  */
 function moveOffFootprint(world: WorldState, shelter: Structure): void {
   const { map, tick } = world
@@ -387,6 +526,12 @@ function moveOffFootprint(world: WorldState, shelter: Structure): void {
   const taken = new Set<number>()
   for (const human of listHumans(world)) taken.add(toIndex(map, human.position))
   for (const animal of listAnimals(world)) taken.add(toIndex(map, animal.pos))
+  /**
+   * Takes a ring tile; once all are taken, tiles are shared.
+   *
+   * @param from - Where the one moved stands.
+   * @returns The new position.
+   */
   const place = (from: TilePos): TilePos => {
     const free = doorLast.filter((tile) => !taken.has(toIndex(map, tile)))
     const options = free.length > 0 ? free : doorLast

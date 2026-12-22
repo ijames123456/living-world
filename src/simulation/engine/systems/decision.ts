@@ -7,6 +7,13 @@ import { isInside } from '../../world/shelters'
 import type { Human, WorldState } from '../types'
 import { clearDeclines, noteDecline } from './answers'
 
+/**
+ * Lets every human, in id order, answer an invitation or choose its next activity. Declines are
+ * noted for the action phase.
+ *
+ * @param world - The world; activities change, and deciding may draw from `world.rng`.
+ * @param percepts - What each human perceives this tick, by human id.
+ */
 export function decisionSystem(world: WorldState, percepts: Map<string, Percepts>): void {
   clearDeclines(world)
   // Null with `config.shelterAccess` off: nothing is barred and nothing is computed.
@@ -33,7 +40,16 @@ export function decisionSystem(world: WorldState, percepts: Map<string, Percepts
 /** Who may let anyone in, per owned shelter id. */
 type HostsByShelter = Map<string, ReadonlySet<string>>
 
-/** What `decide` reads about one human; the shelter fields are set only with `shelterAccess` on. */
+/**
+ * What `decide` reads about one human; the shelter fields are set only with `shelterAccess` on.
+ *
+ * @param world - The world to read.
+ * @param human - The human deciding.
+ * @param percepts - What it perceives.
+ * @param access - The access rule, or null when shelter owners are off.
+ * @param shelterHosts - Hosts per owned shelter, or undefined when off.
+ * @returns The decision input; it shares objects with the world, including `rng`.
+ */
 function decisionInput(
   world: WorldState,
   human: Human,
@@ -57,7 +73,13 @@ function decisionInput(
   return input
 }
 
-/** Undefined with `access` null: nothing is barred and no host set is built. */
+/**
+ * Undefined with `access` null: nothing is barred and no host set is built.
+ *
+ * @param world - The world whose structures are read.
+ * @param access - The access rule, or null.
+ * @returns The hosts of each shelter that has a builder, or undefined.
+ */
 function hostsByShelter(world: WorldState, access: ShelterAccess | null): HostsByShelter | undefined {
   if (access === null) return undefined
   const hosts: HostsByShelter = new Map()
@@ -70,6 +92,10 @@ function hostsByShelter(world: WorldState, access: ShelterAccess | null): HostsB
 /**
  * A human leaving a conversation whose partner has already left this tick stays one more
  * tick, so that its action ends the conversation once. Otherwise nobody would end it.
+ *
+ * @param world - The world to read.
+ * @param human - The human about to change activity.
+ * @returns True when it must keep its conversation for now.
  */
 function mustCloseConversation(world: WorldState, human: Human): boolean {
   const { kind, targetId, seeking, workTicks } = human.activity
