@@ -549,7 +549,7 @@ Conclusion (estimate): with the sated rule wolves are a real but slow danger, la
 
 Findings: more wolves, shorter cooldown and shorter sated time raise bites but not deaths. A hit of 30 HP regenerates, and an attacked human turns alarmed and goes to a shelter, so it is not bitten again. Damage 60 is the only lever that kills, and it reaches a wolf share of 2.5% over 20 seeds, below the original 5% band. Hunger and thirst deaths stay 0. Births with wolves are 2 to 6% below wolves off, within the noise of 10 seeds.
 
-Decision (owner, step D): wolves stay a danger that rarely kills. The original M7 band (5 to 30% of deaths, one wolf death) is replaced by the bite-based criterion in section 15. No `WOLF_CONFIG` or damage value was changed. The alarm reaction is proved by `tests/human/alarmDecision.test.ts`, not by the balance run.
+Decision (owner, step D): wolves stay a danger that rarely kills. The original M7 band (5 to 30% of deaths, one wolf death) is replaced by the bite-based criterion in section 15. No `WOLF_CONFIG` or damage value was changed. The alarm reaction is also measured: in the base run 27 of the 56 bitten humans planned an alarm shelter build and 1 rested at a far shelter. Unit proof is in `tests/human/alarmDecision.test.ts`.
 
 ## 13. Risks
 
@@ -591,7 +591,7 @@ Commands per step: `npm run typecheck`, `npm run lint`, `npm test`, `npm run bui
 | M4 | Children reaching adulthood, `normal` | >= 60% |
 | M5 | Extinct by tick 43 200, `normal` | <= 2 of 20 seeds |
 | M6 | Population alive at tick 100 800 (70 days, all founders dead), 5 seeds, `normal` | >= 4 of 5 seeds |
-| M7 | Wolves, `normal`, 20 seeds x 43 200 (amended in step D, see section 12) | At least one bite in at least 15 of 20 seeds; wolf share of all deaths at most 30% (no wolf death required); hunger and thirst deaths not above the wolves-off run |
+| M7 | Wolves, `normal`, 20 seeds x 43 200 (amended in step D, see section 12) | At least one bite in at least 15 of 20 seeds; at least one bitten human plans an alarm shelter build (`alarmBuildHumans`) in at least 10 of 20 seeds; wolf share of all deaths at most 30% (no wolf death required); hunger and thirst deaths not above the wolves-off run |
 | M8 | Tick time and save size at `maxPopulation` | Section 9 targets |
 | M9 | Manual (owner) | Births, deaths, wolves, Inspector, Creator add and remove, extinct banner, Thai texts |
 
