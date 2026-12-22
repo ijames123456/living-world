@@ -17,7 +17,13 @@ import { clearArea } from './terrain'
 
 const ATTEMPTS = 500
 
-/** Whether `tile` lies in the square. Squares never straddle the seam of a joined map (D-075). */
+/**
+ * Whether `tile` lies in the square. Squares never straddle the seam of a joined map (D-075).
+ *
+ * @param area Top-left tile and side of the square.
+ * @param tile The tile to look for, in map coordinates.
+ * @returns True when the tile is inside the square.
+ */
 export function contains({ pos, size }: Pick<Structure, 'pos' | 'size'>, tile: TilePos): boolean {
   return tile.x >= pos.x && tile.y >= pos.y && tile.x < pos.x + size && tile.y < pos.y + size
 }
@@ -25,7 +31,14 @@ export function contains({ pos, size }: Pick<Structure, 'pos' | 'size'>, tile: T
 /** A square area such as a shelter or a build site. */
 type Area = Pick<Structure, 'pos' | 'size'>
 
-/** Adds the tiles of `area`, grown by `margin` on every side, to `blocked` as map indexes. */
+/**
+ * Adds the tiles of `area`, grown by `margin` on every side, to `blocked` as map indexes.
+ *
+ * @param blocked Set the map indexes are added to.
+ * @param grid Map dimensions and whether its edges join.
+ * @param area Top-left tile and side of the square.
+ * @param margin Extra tiles on each side. Tiles off a map with hard edges are skipped.
+ */
 export function blockArea(blocked: Set<number>, grid: GridSize, area: Area, margin: number): void {
   for (let y = area.pos.y - margin; y < area.pos.y + area.size + margin; y++) {
     for (let x = area.pos.x - margin; x < area.pos.x + area.size + margin; x++) {
@@ -38,6 +51,12 @@ export function blockArea(blocked: Set<number>, grid: GridSize, area: Area, marg
 /**
  * True when every tile of `area` is on the map, `grass` in `tiles` and not in `blocked`. A site
  * never straddles the seam of a joined map (D-075): its tiles must lie within the raw coordinates.
+ *
+ * @param grid Map dimensions and whether its edges join.
+ * @param tiles One terrain value per tile, indexed like the map; null is unknown and fails.
+ * @param blocked Map indexes a site must not cover.
+ * @param area Top-left tile and side of the site.
+ * @returns True when the site fits.
  */
 export function siteFits(
   grid: GridSize,
@@ -73,7 +92,12 @@ export interface SiteSearch {
 
 /**
  * Top-left tiles of every site that fits, nearest anchor first, then by y, then by x. Fixed
- * order and no random draws, so the same memory always gives the same sites.
+ * order and no random draws, so the same memory always gives the same sites. Sites that would
+ * cross the seam of a joined map are not listed (D-075).
+ *
+ * @param grid Map dimensions and whether its edges join.
+ * @param search What a site must satisfy and where to look.
+ * @returns The top-left tiles, each listed once; empty when nothing fits.
  */
 export function buildSites(grid: GridSize, search: SiteSearch): TilePos[] {
   const found = new Map<number, { pos: TilePos; d: number }>()
@@ -83,7 +107,15 @@ export function buildSites(grid: GridSize, search: SiteSearch): TilePos[] {
     .map(({ pos }) => pos)
 }
 
-/** Adds to `found`, by top-left index, each fitting site centred within `radius` of `anchor`. */
+/**
+ * Adds to `found`, by top-left index, each fitting site centred within `radius` of `anchor`.
+ *
+ * @param grid Map dimensions and whether its edges join.
+ * @param search What a site must satisfy.
+ * @param anchor The anchor whose surroundings are scanned.
+ * @param found Sites found so far, added to here; `d` is the distance from the site centre to the
+ *   nearest of all anchors.
+ */
 function addSitesAround(
   grid: GridSize,
   search: SiteSearch,
@@ -104,7 +136,14 @@ function addSitesAround(
   }
 }
 
-/** Whether the site at top-left `pos` fits the tiles and passes the extra rule, if any. */
+/**
+ * Whether the site at top-left `pos` fits the tiles and passes the extra rule, if any.
+ *
+ * @param grid Map dimensions and whether its edges join.
+ * @param search What a site must satisfy.
+ * @param pos Top-left tile of the site.
+ * @returns True when the site is acceptable.
+ */
 function siteAccepts(grid: GridSize, search: SiteSearch, pos: TilePos): boolean {
   const area = { pos, size: search.size }
   return siteFits(grid, search.tiles, search.blocked, area) && (search.fits?.(area) ?? true)
@@ -121,6 +160,13 @@ interface SampleArea {
  * given. Returns the first candidate with a non-negative score, otherwise the
  * best one seen. A joined map (D-075) has no border: `edge` is ignored and `area` may run
  * across the seam.
+ *
+ * @param rng Random stream, advanced by two draws per candidate, up to `ATTEMPTS` candidates.
+ * @param map The map sampled, not changed.
+ * @param edge Tiles to keep from the border of a map with hard edges.
+ * @param score Rates a candidate; zero or more accepts it.
+ * @param area Square to sample in; the whole map when absent.
+ * @returns The chosen tile.
  */
 function sampleTile(
   rng: RngState,
@@ -130,7 +176,18 @@ function sampleTile(
   area?: SampleArea,
 ): TilePos {
   if (map.wrap) return sampleWrapped(rng, map, score, area)
+  /**
+   * Lowest coordinate to draw on one axis.
+   * @param c Centre of `area` on that axis, unused without an `area`.
+   * @returns The lower bound, at least `edge`.
+   */
   const low = (c: number) => Math.max(edge, area ? c - area.range : edge)
+  /**
+   * Highest coordinate to draw on one axis.
+   * @param c Centre of `area` on that axis, unused without an `area`.
+   * @param size Tiles along that axis.
+   * @returns The upper bound, at most `size - 1 - edge`.
+   */
   const high = (c: number, size: number) =>
     Math.min(size - 1 - edge, area ? c + area.range : size - 1 - edge)
   const x0 = low(area?.centre.x ?? 0)
@@ -151,12 +208,30 @@ function sampleTile(
   return best
 }
 
-/** `sampleTile` on a joined map: the same draws, folded back onto the map. */
+/**
+ * `sampleTile` on a joined map: the same draws, folded back onto the map.
+ *
+ * @param rng Random stream, advanced by two draws per candidate, up to `ATTEMPTS` candidates.
+ * @param map A map whose edges join, not changed.
+ * @param score Rates a candidate; zero or more accepts it.
+ * @param area Square to sample in; the whole map when absent.
+ * @returns The first accepted tile, else the best one seen.
+ */
 function sampleWrapped(rng: RngState, map: TileMap, score: (pos: TilePos) => number, area?: SampleArea): TilePos {
+  /**
+   * The raw range to draw on one axis; it may run past the map edges.
+   * @param c Centre of `area` on that axis, unused without an `area`.
+   * @param size Tiles along that axis.
+   * @returns The lowest and highest coordinate.
+   */
   const span = (c: number, size: number) =>
     area ? { low: c - area.range, high: c + area.range } : { low: 0, high: size - 1 }
   const xs = span(area?.centre.x ?? 0, map.width)
   const ys = span(area?.centre.y ?? 0, map.height)
+  /**
+   * Draws one candidate, taking two values from `rng`.
+   * @returns The candidate, folded onto the map.
+   */
   const draw = (): TilePos => ({
     x: wrapAxis(nextInt(rng, xs.low, xs.high), map.width),
     y: wrapAxis(nextInt(rng, ys.low, ys.high), map.height),
@@ -175,7 +250,14 @@ function sampleWrapped(rng: RngState, map: TileMap, score: (pos: TilePos) => num
   return best
 }
 
-/** Places the shelter near the middle and clears room around it. Returns its centre. */
+/**
+ * Places the shelter near the middle and clears room around it. Returns its centre.
+ *
+ * @param rng Random stream, advanced by two draws.
+ * @param map The tile map; a square round the centre is turned to grass.
+ * @param config The sim config, read for `shelterSize`.
+ * @returns The shelter's centre tile.
+ */
 export function placeShelter(rng: RngState, map: TileMap, config: SimConfig): TilePos {
   const half = Math.floor(map.width / 2)
   const centre = { x: half + nextInt(rng, -6, 6), y: half + nextInt(rng, -6, 6) }
@@ -193,6 +275,12 @@ export interface Lake {
  * reach of the shelter so that humans can find water in time (D-031); the
  * others are spread over the map. `shelter` is the starting shelter's centre, or the map
  * centre in a world without one (`worldAnchor`, T-030c).
+ *
+ * @param rng Random stream, advanced by the centre draws and the shore shape of every lake.
+ * @param map The tile map, on which water and shore are written.
+ * @param config The sim config, read for `lake`.
+ * @param shelter The tile the distances are measured from.
+ * @returns The lakes in the order they were dug.
  */
 export function placeLakes(
   rng: RngState,
@@ -224,7 +312,15 @@ export function placeLakes(
   return lakes
 }
 
-/** Digs one irregular lake round `centre` and lays a walkable shore. Returns its water tiles. */
+/**
+ * Digs one irregular lake round `centre` and lays a walkable shore. Returns its water tiles.
+ *
+ * @param rng Random stream, advanced by one draw per tile of the square of half-width `radius`.
+ * @param map The tile map; the lake becomes water and its other orthogonal neighbours grass.
+ * @param centre Middle of the lake.
+ * @param radius Largest distance of a water tile from the centre.
+ * @returns The water tiles.
+ */
 function digLake(rng: RngState, map: TileMap, centre: TilePos, radius: number): TilePos[] {
   const water: TilePos[] = []
   for (let dy = -radius; dy <= radius; dy++) {
@@ -244,7 +340,13 @@ function digLake(rng: RngState, map: TileMap, centre: TilePos, radius: number): 
   return water
 }
 
-/** Walkable tiles next to the lake, in map order. */
+/**
+ * Walkable tiles next to the lake, in map order.
+ *
+ * @param map The tile map, not changed.
+ * @param lake The lake whose water tiles are walked round.
+ * @returns The grass tiles orthogonally next to the water, each listed once.
+ */
 export function shoreOf(map: TileMap, lake: Lake): TilePos[] {
   const shore = new Map<number, TilePos>()
   for (const pos of lake.water) {
@@ -262,6 +364,14 @@ export function shoreOf(map: TileMap, lake: Lake): TilePos[] {
  * others are spread over the map. With `keepClear` (solid bushes, D-082) a bush goes only where
  * `bushCanClear`, never beside another bush and never on a tile in `keepClear`, and the trees
  * and rock round it are cleared; a grove may then hold fewer bushes than were drawn for it.
+ *
+ * @param rng Random stream, advanced by the centres, bush counts and bush tiles.
+ * @param map The tile map; grove squares are cleared to grass, bush tiles are not stamped.
+ * @param config The sim config, read for `groves` and `lake.radius`.
+ * @param shelter The tile the distances are measured from.
+ * @param lakes Lake centres.
+ * @param keepClear Map indexes that take no bush; the set is copied, not changed.
+ * @returns One list of bush positions per grove, in placement order.
  */
 export function placeGroves(
   rng: RngState,
@@ -332,7 +442,14 @@ function groveCentre(rng: RngState, map: TileMap, config: SimConfig, site: Grove
   )
 }
 
-/** Turns every non-water tile within `radius` of `centre` to grass. Returns those tiles. */
+/**
+ * Turns every non-water tile in the square of half-width `radius` round `centre` to grass. Returns those tiles.
+ *
+ * @param map The tile map, on which the square of half-width `radius` is cleared.
+ * @param centre Middle of the grove.
+ * @param radius Tiles from the centre to each side of the square.
+ * @returns The cleared tiles, row by row.
+ */
 function clearGrove(map: TileMap, centre: TilePos, radius: number): TilePos[] {
   const free: TilePos[] = []
   for (let y = centre.y - radius; y <= centre.y + radius; y++) {
@@ -348,7 +465,14 @@ function clearGrove(map: TileMap, centre: TilePos, radius: number): TilePos[] {
   return free
 }
 
-/** Moves up to `wanted` tiles drawn from `free` into `bushes`. */
+/**
+ * Moves up to `wanted` tiles drawn from `free` into `bushes`.
+ *
+ * @param rng Random stream, advanced by one draw per bush.
+ * @param free Candidate tiles; each drawn tile is removed from it.
+ * @param wanted Length `bushes` should reach.
+ * @param bushes List the drawn tiles are appended to.
+ */
 function drawBushes(rng: RngState, free: TilePos[], wanted: number, bushes: TilePos[]): void {
   while (bushes.length < wanted && free.length > 0) {
     bushes.push(...free.splice(nextInt(rng, 0, free.length - 1), 1))
@@ -358,6 +482,13 @@ function drawBushes(rng: RngState, free: TilePos[], wanted: number, bushes: Tile
 /**
  * Draws up to `wanted` solid bushes from `free` into `bushes` (D-082). Each closes its own tile
  * and the eight round it in `closed`, for this grove and the later ones.
+ *
+ * @param rng Random stream, advanced by one draw per bush.
+ * @param map The tile map; the ring round each drawn bush is turned to grass.
+ * @param free Candidate tiles, not changed.
+ * @param wanted Length `bushes` should reach.
+ * @param closed Map indexes that take no bush, added to here.
+ * @param bushes List the drawn tiles are appended to.
  */
 function pickApart(
   rng: RngState,
@@ -367,6 +498,11 @@ function pickApart(
   closed: Set<number>,
   bushes: TilePos[],
 ): void {
+  /**
+   * Whether `pos` is not closed and a solid bush can be cleared there.
+   * @param pos Candidate tile.
+   * @returns True when a bush may go there.
+   */
   const open = (pos: TilePos) => !closed.has(toIndex(map, pos)) && bushCanClear(map, pos)
   let left = free.filter(open)
   while (bushes.length < wanted && left.length > 0) {
@@ -381,6 +517,13 @@ function pickApart(
 /**
  * Grass tiles within `reach` of the shelter centre that are outside the shelter, on the map and
  * free of bushes. Water, trees, rocks and bushes are skipped so a grown ring never spawns there.
+ *
+ * @param map The tile map, not changed.
+ * @param shelter Centre of the shelter.
+ * @param inner Chebyshev distance from the centre that is left out.
+ * @param reach Tiles from the centre to each side of the square searched.
+ * @param bushes Map indexes of bushes.
+ * @returns The tiles, row by row.
  */
 function spawnTiles(
   map: TileMap,
@@ -408,6 +551,9 @@ function spawnTiles(
 /**
  * The map centre: the base for lakes, groves and reachability in a world with no
  * starting shelter (T-030c, D-063). It draws no random number.
+ *
+ * @param grid Map dimensions.
+ * @returns The middle tile.
  */
 export function worldAnchor(grid: GridSize): TilePos {
   return { x: Math.floor(grid.width / 2), y: Math.floor(grid.height / 2) }
@@ -420,6 +566,14 @@ export function worldAnchor(grid: GridSize): TilePos {
  * `radius` of it, and the circle grows only while it holds too few tiles. Candidates are taken
  * in map order and drawn from `rng`, so the same seed always gives the same tiles in the same
  * order. Returns fewer if too few fit on the map.
+ *
+ * @param rng Random stream, advanced by one draw per spawn returned.
+ * @param map The tile map, not changed.
+ * @param reached Flags by tile index of the region the spawns must lie in.
+ * @param blocked Map indexes that take no spawn.
+ * @param count Number of spawns wanted.
+ * @param radius First circle tried round the first spawn.
+ * @returns The spawn tiles.
  */
 export function placeSpawnCluster(
   rng: RngState,
@@ -440,6 +594,11 @@ export function placeSpawnCluster(
   const spawns = [first!]
   const wanted = Math.min(count - 1, free.length)
   // A circle, as vision is in `perceive`.
+  /**
+   * The free tiles no farther than `reach` from the first spawn, in a straight line.
+   * @param reach Radius of the circle.
+   * @returns A new list of those tiles.
+   */
   const within = (reach: number) => free.filter((pos) => distanceSquared(map, pos, first!) <= reach * reach)
   let reach = radius
   let near = within(reach)
@@ -453,7 +612,16 @@ export function placeSpawnCluster(
   return spawns
 }
 
-/** Picks distinct spawn tiles in the cleared ring just outside the shelter. */
+/**
+ * Picks distinct spawn tiles in the cleared ring just outside the shelter.
+ *
+ * @param rng Random stream, advanced by one draw per spawn returned.
+ * @param config The sim config, read for `shelterSize`, `humanCount` and `mapSize`.
+ * @param map The tile map, not changed.
+ * @param shelter Centre of the shelter.
+ * @param bushPositions Bush tiles, which take no spawn.
+ * @returns Up to `humanCount` tiles; fewer if the widest ring tried holds fewer.
+ */
 export function placeSpawns(
   rng: RngState,
   config: SimConfig,

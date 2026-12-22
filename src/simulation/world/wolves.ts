@@ -7,6 +7,11 @@ import type { Wolf, WorldState } from '../engine/types'
  * Marks every tile closer than `distance` (Chebyshev, across joined edges) to a spawn point:
  * a square of side `2 * distance - 1` round each one, folded onto the map. Off a map with hard
  * edges the square is cut.
+ *
+ * @param size Map dimensions and whether its edges join.
+ * @param spawns The spawn points.
+ * @param distance Tiles closer than this are marked; 0 or less marks none.
+ * @returns A new list of flags by tile index.
  */
 export function nearSpawns(size: GridSize, spawns: readonly TilePos[], distance: number): boolean[] {
   const near = new Array<boolean>(size.width * size.height).fill(false)
@@ -27,6 +32,12 @@ export function nearSpawns(size: GridSize, spawns: readonly TilePos[], distance:
  * at least `minSpawnDistance` from every spawn point. Their stream and ids are their own, so
  * `rng`, `animalRng`, `nextId` and the deer stay as they are in a world without wolves. With too
  * little room fewer wolves are placed, maybe none.
+ *
+ * @param world The world; its `wolves` and `wolfRng` are replaced. One draw per wolf is taken from
+ *   the new stream.
+ * @param config The wolf settings, read for `count` and `minSpawnDistance`.
+ * @param reached Flags by tile index of the tiles wolves may stand on.
+ * @param blocked Map indexes that take no wolf.
  */
 export function placeWolves(world: WorldState, config: WolfConfig, reached: readonly boolean[], blocked: ReadonlySet<number>): void {
   const { map } = world
