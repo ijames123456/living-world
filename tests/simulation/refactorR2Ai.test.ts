@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { normalizeOptions, toSimConfig } from '../../src/app/newGameOptions'
 import { DEFAULT_CONFIG } from '../../src/simulation/engine/config'
 import { createWorld } from '../../src/simulation/engine/createWorld'
@@ -211,16 +211,21 @@ function islandExplore(): string {
 }
 
 describe('same results after the R2-3 split of the ai functions', () => {
-  it('gives the same v2.2 worlds, seed 1, and keeps samples', { timeout: 120_000 }, () => {
+  let seed1Hashes: string[] = []
+
+  // The seed 1 run is the one that takes the samples, so every replay test below can run alone.
+  beforeAll(() => {
     sampling = true
-    let hashes: string[]
     try {
-      hashes = runHashes(v22World(1), [500, 1500, 3000])
+      seed1Hashes = runHashes(v22World(1), [500, 1500, 3000])
     } finally {
       sampling = false
     }
+  }, 120_000)
+
+  it('gives the same v2.2 worlds, seed 1', () => {
     // The last one is the golden v2.2 hash for seed 1: the wrappers change nothing in the run.
-    expect(hashes).toEqual(['fef4f803', 'ee153be9', '237a7893'])
+    expect(seed1Hashes).toEqual(['fef4f803', 'ee153be9', '237a7893'])
   })
 
   it('gives the same v2.2 world with heard places, seed 2', { timeout: 120_000 }, () => {
