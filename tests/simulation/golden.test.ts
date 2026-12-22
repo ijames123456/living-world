@@ -103,6 +103,7 @@ function joinedRunHash(seed: number, ticks: number, solid: boolean): string {
   // C1 (D-081) only adds data: without it the run must be what it was. Wolves (T-043 C4) need
   // population and go with it; the C4a flag is off in New Game, deleted only to state the intent.
   delete sim.wolves
+  delete sim.shelterAccess
   delete sim.ai.buildWithoutReachableShelter
   delete sim.population
   if (!solid) {
@@ -139,10 +140,10 @@ describe('golden run', () => {
     expect(joinedRunHash(seed, 1500, true)).toBe(expected)
   })
 
-  // Taken when wolves were turned on in New Game (T-043 C4 PR 2). Retake, and say why, when v2.2 behaviour changes.
+  // Taken when wolves were turned on in New Game (T-043 C4 PR 2); retaken for D-085 (shelter owners and kin beds on). Retake, and say why, when v2.2 behaviour changes.
   it.each([
-    [1, 'c2c6d81b'],
-    [2, '832bd61'],
+    [1, '237a7893'],
+    [2, '986e4dec'],
   ])('seed %i gives the same v2.2 New Game world (population and wolves) after 3000 ticks', { timeout: 180_000 }, (seed, expected) => {
     expect(v22RunHash(seed, 3000)).toBe(expected)
   })

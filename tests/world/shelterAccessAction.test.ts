@@ -5,6 +5,7 @@ import { tick } from '../../src/simulation/engine/tick'
 import type { Human, WorldState } from '../../src/simulation/engine/types'
 import { idle } from '../../src/simulation/human/activity'
 import { listHumans, listStructures } from '../../src/simulation/selectors'
+import { createShelterAccess } from '../../src/simulation/world/shelterAccess'
 
 // SHELTER_ACCESS.md R3: capacity still applies to those who may enter, and a barred human is
 // turned away without the shelter being marked full.
@@ -127,5 +128,38 @@ describe('guests and the door (SHELTER_ACCESS.md 9.3, 9.11 item 3)', () => {
     expect(tick(on.world).events.some((event) => event.type === 'human.shelter_turned_away')).toBe(false)
     const off = scene(false)
     expect(tick(off.world).events.some((event) => event.type === 'human.shelter_turned_away')).toBe(false)
+  })
+})
+
+describe('kin beds (D-085, kinReservedPlaces 1 of 3)', () => {
+  it('lets one stranger in beside the builder, turns the next away at the door and marks the shelter full', () => {
+    const { world, humans, shelterId } = scene(true)
+    world.config.shelterAccess!.kinReservedPlaces = 1
+    tick(world)
+    expect(humans[0]!.activity).toMatchObject({ kind: 'rest', targetId: shelterId })
+    expect(humans[1]!.activity).toMatchObject({ kind: 'rest', targetId: shelterId })
+    for (const turnedAway of humans.slice(2)) {
+      expect(turnedAway.activity.kind).toBe('idle')
+      expect(turnedAway.memory.places[shelterId]?.fullSeenTick).toBe(world.tick)
+    }
+  })
+
+  it('keeps the last bed for a kin who arrives after two strangers', () => {
+    const { world, humans, shelterId } = scene(true)
+    world.config.shelterAccess!.kinReservedPlaces = 1
+    const records = world.population!.records
+    const kin = humans[4]!
+    records[kin.id]!.motherId = humans[0]!.id
+    kin.life!.motherId = humans[0]!.id
+    tick(world)
+    expect(kin.activity).toMatchObject({ kind: 'rest', targetId: shelterId })
+    expect(humans[2]!.activity.kind).toBe('idle')
+  })
+
+  it('bars nobody outright, so no human is told a shelter is closed to it', () => {
+    const { world, humans } = scene(true)
+    world.config.shelterAccess!.kinReservedPlaces = 1
+    const access = createShelterAccess(world)!
+    for (const human of humans) expect(access.mayRest(human.id, listStructures(world)[0]!)).toBe(true)
   })
 })

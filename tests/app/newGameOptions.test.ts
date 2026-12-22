@@ -10,7 +10,7 @@ import {
   toSimConfig,
   type PresetId,
 } from '../../src/app/newGameOptions'
-import { DEFAULT_CONFIG, POPULATION_CONFIG, WOLF_CONFIG } from '../../src/simulation/engine/config'
+import { DEFAULT_CONFIG, NEW_GAME_SHELTER_ACCESS, POPULATION_CONFIG, WOLF_CONFIG } from '../../src/simulation/engine/config'
 import { createWorld } from '../../src/simulation/engine/createWorld'
 import { tick } from '../../src/simulation/engine/tick'
 import { listHumans } from '../../src/simulation/selectors'
@@ -26,6 +26,7 @@ describe('newGameOptions', () => {
     expected.exclusiveSpots = true
     expected.population = POPULATION_CONFIG
     expected.wolves = WOLF_CONFIG
+    expected.shelterAccess = NEW_GAME_SHELTER_ACCESS
     expect(toSimConfig(DEFAULT_OPTIONS)).toEqual(expected)
     expect(toSimConfig(DEFAULT_OPTIONS)).not.toBe(DEFAULT_CONFIG)
   })

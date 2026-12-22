@@ -69,6 +69,7 @@ describe('population: sex and age (T-043 C1)', () => {
   it('changes nothing else in a run', { timeout: 60_000 }, () => {
     const sim = toSimConfig(normalizeOptions({ seed: 4 }))
     delete sim.wolves
+    delete sim.shelterAccess
     const on = createWorld({ seed: 4, sim })
     delete sim.population
     const off = createWorld({ seed: 4, sim })

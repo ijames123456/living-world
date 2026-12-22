@@ -1,4 +1,4 @@
-import { DEFAULT_CONFIG, POPULATION_CONFIG, WOLF_CONFIG, type SimConfig } from '../simulation/engine/config'
+import { DEFAULT_CONFIG, NEW_GAME_SHELTER_ACCESS, POPULATION_CONFIG, WOLF_CONFIG, type SimConfig } from '../simulation/engine/config'
 
 /** What the Creator chooses before a world is made. Everything else stays at `DEFAULT_CONFIG`. */
 export interface NewGameOptions {
@@ -102,6 +102,7 @@ export function toSimConfig(options: NewGameOptions): SimConfig {
   config.exclusiveSpots = true
   config.population = structuredClone(POPULATION_CONFIG)
   config.wolves = structuredClone(WOLF_CONFIG)
+  config.shelterAccess = structuredClone(NEW_GAME_SHELTER_ACCESS)
   return config
 }
 

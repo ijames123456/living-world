@@ -59,8 +59,8 @@ describe('config.shelterAccess (SHELTER_ACCESS.md R8)', () => {
     expect(SHELTER_ACCESS_CONFIG).toEqual({ grantMinAffinity: 10, grantMinFamiliarity: 10, refusalCooldownTicks: 1440, askMinAffinity: 0 })
   })
 
-  it('is not set by New Game before PR 3', () => {
-    expect(toSimConfig(normalizeOptions({ seed: 1 })).shelterAccess).toBeUndefined()
+  it('is set by New Game with one bed kept for family (D-085)', () => {
+    expect(toSimConfig(normalizeOptions({ seed: 1 })).shelterAccess).toEqual({ ...SHELTER_ACCESS_CONFIG, kinReservedPlaces: 1 })
   })
 })
 

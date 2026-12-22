@@ -119,4 +119,4 @@ Needs T-030b merged first. Changes D-009 (shelter pre-placed) and the world layo
 
 
 `MODULES.md` is in `docs/architecture/`, `TESTING.md` in `docs/development/`.
-| T-045 | Shelter owners, kin access, requests, upgrades (D-083, `docs/architecture/SHELTER_ACCESS.md`). PR 1 owner fields, kin and access rule; PR 2 request, grant, refuse; PR 3 measure and turn on in New Game (stop point); then 4a, 4b, 4c | RED | Whole plan approved 2026-12-18; PR 1 is PR #60 (`feat/shelter-access`); PR 2 (D-084) implemented on `feat/shelter-requests` (based on PR 1), awaiting owner review of the diff |
+| T-045 | Shelter owners, kin access, requests, upgrades (D-083, `docs/architecture/SHELTER_ACCESS.md`). PR 1 owner fields, kin and access rule; PR 2 request, grant, refuse; PR 3 measure and turn on in New Game (stop point); then 4a, 4b, 4c | RED | Whole plan approved 2026-12-18; PR 1 is PR #60 (`feat/shelter-access`); PR 2 (D-084) is PR #61; PRs 1 and 2 merged; PR 3 (D-085, kin beds, on in New Game) implemented on `feat/shelter-measure`, awaiting owner review of the diff |

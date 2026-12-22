@@ -1,6 +1,6 @@
 # Shelter access: owners, kin and requests
 
-Status: **PR 1 is commit 00c8458, open as PR #60, awaiting owner review. PR 2 design (section 9) approved by the owner on 2026-12-18 with the review fixes below; PR 2 implemented on `feat/shelter-requests`, awaiting owner review of the diff.** **Whole plan (PR 1 to PR 3, then 4a, 4b-1, 4b-2, 4c) approved by the owner (2026-12-18).** Each PR still needs its own detailed design note, verification and the owner's review of the diff before merge. If PR 3 measurements are worse than the agreed limits, work stops after PR 3 and the plan is reopened with the owner. Level: RED (core rules, several systems, changes D-062).
+Status: **PR 1 (#60) and PR 2 (#61) are merged. PR 3 (section 10) is implemented on `feat/shelter-measure` and awaits owner review of the diff.** **Whole plan (PR 1 to PR 3, then 4a, 4b-1, 4b-2, 4c) approved by the owner (2026-12-18).** Each PR still needs its own detailed design note, verification and the owner's review of the diff before merge. If PR 3 measurements are worse than the agreed limits, work stops after PR 3 and the plan is reopened with the owner. Level: RED (core rules, several systems, changes D-062).
 
 ## 1. Goal
 
@@ -485,3 +485,33 @@ These override the text above where they differ.
 6. **`refusedTick` key.** `observeShelters` writes `refusedTick` only when the old place has one (no key with value `undefined`). A test checks a flag-off world JSON has no such key.
 7. **Old test for schema 20 plus `{}`.** The PR 1 save test that rejects `shelterAccess: {}` becomes "loads and gets the start values" (step 3).
 8. **Mutual invitation count.** The step 7 scripted test counts requests dropped by the lower-id host leading the talk, so PR 3 sees how often it happens.
+
+## 10. PR 3: measurement and kin beds (D-085)
+
+Method: `tests/balance/shelterAccess.balance.ts` runs one seed with the flag on and off side by side, per preset (`normal`, `hard`), 43 200 ticks. Limits fixed before measuring: outdoor-rest share up at most 15%, wolf bites up at most 25%, hunger and thirst deaths not up, shelters built not down more than 20%, conversations within 20%, tick time up at most 10%, at least one grant in every seed. Two rounds at most.
+
+| Round | Rule | Result |
+|---|---|---|
+| 1 (10 seeds, grant 10/10) | D-083 and D-084 as merged | Outdoor +37% and +17%, bites -7% and +26%, 3 and 6 seeds with no grant. Failed. |
+| 2 (10 seeds, grant 5/5) | thresholds lowered | Outdoor +36% and +17%, bites +32% and +41%, 4 seeds with no grant in `hard`. Failed. Doubling the grants did not move the outdoor share. |
+
+Diagnosis (partly inferred, not proved): 242 requests started in `normal`, 43 reached the host; 28 were lost to the host's invitation (a PR 2 defect, `askShelterId` is cleared), 23 to a busy host, 18 each to the host out of view and the chase limit, and about half were unexplained. Outside kin, a human can use one or two of the five shelters, so the cost of the rule is lost choice, not too few beds.
+
+Options designed (Opus, then prototyped on this branch behind config keys, 20 seeds each):
+
+| Option | Outdoor `normal` / `hard` | Bites | Grants |
+|---|---|---|---|
+| 2 founders count as kin for access | x1.144 / x1.119 | 82 against 67 / 87 against 89 | 11 and 13 in total, 10 and 11 seeds with none: failed |
+| 3 `kinReservedPlaces` 1 | x1.018 / x0.998 | 71 against 67 / 80 against 89 | none (nobody is barred) |
+
+The owner chose option 3 and replaced the grant limit with: builders and kin must not rest outdoors more than in the flag-off arm. Result: 0.363 against 0.349 (`normal`) and 0.484 against 0.480 (`hard`); seeds worse and better 8 and 8, 6 and 8. Not met to the letter; the owner accepted it as noise. Other limits all pass (D-085). Wolf bites are about 70 to 90 per arm, so the noise is about 12%.
+
+**Rule.** `kinReservedPlaces` of the `shelterCapacity` beds are kept for the builder, the builder's kin and guests. A stranger enters only while occupants are below `shelterCapacity - kinReservedPlaces`, is otherwise turned away at the door, remembers the shelter as full and is reported with `human.shelter_turned_away`. There is no eviction. The reservation holds while the builder or any kin is alive; once none is, `isBarred` is false for everyone, as in PR 1. Nobody is barred outright, so `barredShelters` is empty and requests do not start.
+
+**Limits of this result.**
+- The kin metric counts almost everyone as kin of some builder, so it shows that most people lose no bed, not that each family keeps its own shelter.
+- The strangers' outdoor share is up 8% (`normal`) and 3% (`hard`).
+- Option 3 keeps little of the ownership idea; the request system of PR 2 is idle in New Game.
+- The role-swap request defect and the unexplained request losses are not fixed.
+- `kinReservedPlaces` at or above `shelterCapacity` is not the PR 1 rule: it turns strangers away at the door and marks the shelter full.
+

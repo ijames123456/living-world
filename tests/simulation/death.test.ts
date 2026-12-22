@@ -138,6 +138,7 @@ describe('death (T-043 C3a)', () => {
   it('does nothing without a population', () => {
     const sim = toSimConfig(normalizeOptions({ seed: 1, humanCount: 3 }))
     delete sim.wolves
+    delete sim.shelterAccess
     delete sim.population
     const world = createWorld({ seed: 1, sim })
     expect(life(world)).toEqual([])

@@ -50,15 +50,25 @@ export interface ShelterAccessConfig {
   refusalCooldownTicks: number
   /** A human does not ask a host it likes less than this (9.11 item 5). */
   askMinAffinity: number
+  /**
+   * Beds of a shelter kept for its builder, the builder's kin and guests (D-085). Anyone else
+   * enters only while the shelter has more than this many free beds. Absent: a human who is not
+   * family is barred outright, as in PR 1 (D-083). When set, nobody is barred: a stranger is turned
+   * away at the door once the free beds are down to this number, and remembers the shelter as full.
+   */
+  kinReservedPlaces?: number
 }
 
-/** The config block that turns shelter owners on, for tests and, later, New Game (PR 3). */
+/** The config block that turns shelter owners on with the PR 1 rule (outsiders barred), for tests. */
 export const SHELTER_ACCESS_CONFIG: ShelterAccessConfig = {
   grantMinAffinity: 10,
   grantMinFamiliarity: 10,
   refusalCooldownTicks: 1440,
   askMinAffinity: 0,
 }
+
+/** What New Game turns on (D-085): one of the `shelterCapacity` beds is kept for family. */
+export const NEW_GAME_SHELTER_ACCESS: ShelterAccessConfig = { ...SHELTER_ACCESS_CONFIG, kinReservedPlaces: 1 }
 
 /**
  * Wolves (T-043 C4). The whole block is absent when the feature is off, as `population` is, and it
@@ -571,6 +581,7 @@ function validateShelterAccess({ shelterAccess, population }: SimConfig): void {
   requireRange('shelterAccess.grantMinFamiliarity', shelterAccess.grantMinFamiliarity, 0, 100)
   requireRange('shelterAccess.askMinAffinity', shelterAccess.askMinAffinity, -100, 100)
   requireInteger('shelterAccess.refusalCooldownTicks', shelterAccess.refusalCooldownTicks, 1)
+  if (shelterAccess.kinReservedPlaces !== undefined) requireInteger('shelterAccess.kinReservedPlaces', shelterAccess.kinReservedPlaces, 0)
 }
 
 function requireRange(key: string, value: unknown, min: number, max: number): void {
