@@ -2,12 +2,15 @@ import { decide, type DecisionInput } from '../../ai/decide'
 import { acceptInvitation, answerInvitation } from '../../ai/social'
 import type { Percepts } from '../../perception/perceive'
 import { listHumans } from '../../selectors'
+import { barredShelterIds, createShelterAccess } from '../../world/shelterAccess'
 import { isInside } from '../../world/shelters'
 import type { Human, WorldState } from '../types'
 import { clearDeclines, noteDecline } from './answers'
 
 export function decisionSystem(world: WorldState, percepts: Map<string, Percepts>): void {
   clearDeclines(world)
+  // Null with `config.shelterAccess` off: nothing is barred and nothing is computed.
+  const access = createShelterAccess(world)
   for (const human of listHumans(world)) {
     const { id, personality, needs, position, inventory, status, activity, memory } = human
     const input: DecisionInput = {
@@ -20,6 +23,7 @@ export function decisionSystem(world: WorldState, percepts: Map<string, Percepts
     }
     const attackedTick = human.life?.lastAttackedTick
     if (attackedTick !== undefined) input.attackedTick = attackedTick
+    if (access !== null) input.barredShelters = barredShelterIds(world, access, id)
     // Nobody can invite a human inside a solid shelter (D-080), so it has nothing to answer.
     const answer = isInside(world, human) ? null : answerInvitation(input)
     if (answer?.accept) {

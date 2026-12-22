@@ -122,7 +122,9 @@ describe('building a shelter (T-030b)', () => {
     expect(builder.activity.kind).toBe('build')
     events.push(...tick(world).events)
     const built = listStructures(world).find((s) => s.pos.x === site.x && s.pos.y === site.y)!
-    expect(built).toMatchObject({ kind: 'shelter', size: DEFAULT_CONFIG.shelterSize })
+    expect(built).toMatchObject({ kind: 'shelter', size: DEFAULT_CONFIG.shelterSize, builderId: builder.id, level: 0 })
+    // The starting shelter has no builder: it stays open to everyone (SHELTER_ACCESS.md R1).
+    expect(listStructures(world).find((s) => s.id !== built.id)).toMatchObject({ builderId: null, level: 0 })
     expect(builder.inventory.wood).toBe(0)
     expect(builder.activity.kind).toBe('idle')
     expect(builder.memory.places[built.id]).toEqual({
@@ -427,7 +429,7 @@ describe('a failed build is remembered (T-030b review)', () => {
     // Four unseen shelters far away: the world is full but the human knows only one.
     for (let i = 1; i <= DEFAULT_CONFIG.maxShelters - 1; i++) {
       const id = `shelter-far-${i}`
-      world.structures[id] = { id, kind: 'shelter', pos: { x: 0, y: 4 * i }, size: base.size }
+      world.structures[id] = { id, kind: 'shelter', pos: { x: 0, y: 4 * i }, size: base.size, builderId: null, level: 0 }
     }
     const human = listHumans(world)[0]!
     startBuilding(world, human, site, DEFAULT_CONFIG.actions.buildWoodCost)

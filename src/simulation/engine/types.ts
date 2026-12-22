@@ -46,6 +46,13 @@ export interface Shelter {
   /** Top-left tile. */
   pos: TilePos
   size: number
+  /**
+   * Who built it, or null for the starting shelter and shelters from older saves: those stay open
+   * to everyone (SHELTER_ACCESS.md R1). Data only; `config.shelterAccess` decides whether it matters.
+   */
+  builderId: string | null
+  /** Upgrade level, 0 when new. Not read yet (SHELTER_ACCESS.md 4a). */
+  level: number
 }
 
 export type Structure = Shelter

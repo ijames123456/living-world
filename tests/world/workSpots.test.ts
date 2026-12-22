@@ -351,7 +351,7 @@ describe('shelter entry tiles (solid shelters)', () => {
         sim.solidShelters = solidOn
       })
       const pos = openBlock(w)
-      const shelter: Structure = { id: 'shelter-90', kind: 'shelter', pos, size: 3 }
+      const shelter: Structure = { id: 'shelter-90', kind: 'shelter', pos, size: 3, builderId: null, level: 0 }
       w.structures[shelter.id] = shelter
       if (solidOn) stampShelter(w.map, shelter)
       return { w, entry: entryOf(w.map, shelter)! }

@@ -35,6 +35,18 @@ export const POPULATION_CONFIG: PopulationConfig = {
 }
 
 /**
+ * Shelter owners (docs/architecture/SHELTER_ACCESS.md). The block is absent when the feature is
+ * off, and its presence is the switch: a shelter then admits only its builder, the builder's kin
+ * and, once the whole family is dead, anyone. PR 1 has no tunable value; PR 2 adds the request
+ * keys. It needs `population`, because kin are read from `population.records`. Not in
+ * `DEFAULT_CONFIG`, so `mergeConfig` cannot fill it.
+ */
+export type ShelterAccessConfig = Record<string, never> // NOSONAR S6564: PR 2 adds the request keys
+
+/** The config block that turns shelter owners on, for tests and, later, New Game (PR 3). */
+export const SHELTER_ACCESS_CONFIG: ShelterAccessConfig = {}
+
+/**
  * Wolves (T-043 C4). The whole block is absent when the feature is off, as `population` is, and it
  * needs `population`: a bite takes HP. Not in `DEFAULT_CONFIG`, so `mergeConfig` cannot fill it.
  */
@@ -152,6 +164,8 @@ export interface SimConfig {
   population?: PopulationConfig
   /** Absent means no wolves, as in `DEFAULT_CONFIG` and older saves (T-043 C4). Needs `population`. */
   wolves?: WolfConfig
+  /** Absent means anyone may use any shelter, as in `DEFAULT_CONFIG` and older saves. Needs `population`. */
+  shelterAccess?: ShelterAccessConfig
   animals: AnimalConfig
   humanCount: number
   visionRadius: number
@@ -450,6 +464,11 @@ export function hasSolidBushes(config: SimConfig): boolean {
   return config.solidBushes === true
 }
 
+/** True only when the config turns shelter owners on (SHELTER_ACCESS.md). */
+export function hasShelterAccess(config: SimConfig): boolean {
+  return config.shelterAccess !== undefined
+}
+
 /** True only when the config turns one human per work tile on (D-080, T-042 P5). */
 export function hasExclusiveSpots(config: SimConfig): boolean {
   return config.exclusiveSpots === true
@@ -469,6 +488,7 @@ export function validateConfig(config: SimConfig): void {
   requireOptionalBoolean('ai.buildWithoutReachableShelter', config.ai.buildWithoutReachableShelter)
   validatePopulation(config.population)
   validateWolves(config)
+  validateShelterAccess(config)
   validateWrap(config)
   const { woodInventoryCapacity, buildWoodCost } = config.actions
   if (woodInventoryCapacity < buildWoodCost) {
@@ -524,6 +544,15 @@ function validateWolves({ wolves, population }: SimConfig): void {
   if (wolves === undefined) return
   if (population === undefined) throw new Error('wolves need population: a bite takes HP')
   for (const key of WOLF_KEYS) requireInteger(`wolves.${key}`, wolves[key], 1)
+}
+
+/** An object when set, and it needs `population`: kin come from `population.records`. */
+function validateShelterAccess({ shelterAccess, population }: SimConfig): void {
+  if (shelterAccess === undefined) return
+  if (shelterAccess === null || typeof shelterAccess !== 'object' || Array.isArray(shelterAccess)) {
+    throw new TypeError(`shelterAccess must be an object when set, got ${JSON.stringify(shelterAccess)}`)
+  }
+  if (population === undefined) throw new Error('shelterAccess needs population: kin are read from population.records')
 }
 
 function requireNumber(key: string, value: unknown, min: number): void {

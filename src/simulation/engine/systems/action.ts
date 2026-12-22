@@ -7,6 +7,7 @@ import { advanceConversation, advanceSocialize, endLongChase } from '../../socia
 import { advanceShare } from '../../social/sharing'
 import { invalidateBaseRegion } from '../../world/base'
 import { advanceHunt } from '../../world/hunting'
+import { createShelterAccess } from '../../world/shelterAccess'
 import { entryOf, occupantsOf, ringFits, ringOf, shelterEnteredFrom, stampShelter } from '../../world/shelters'
 import { blockArea, contains, siteFits } from '../../world/structures'
 import { chopTree, woodLeft } from '../../world/trees'
@@ -250,11 +251,18 @@ function structureAt(world: WorldState, tile: TilePos): Structure | null {
   return null
 }
 
+/** True unless `config.shelterAccess` is on and the shelter's owner and kin bar this human. */
+function mayEnter(world: WorldState, human: Human, shelter: Structure): boolean {
+  const access = createShelterAccess(world)
+  return access === null || access.mayRest(human.id, shelter)
+}
+
 /**
  * On the first tick of a rest (T-030b): a human standing in a shelter with room gets in and
  * rests at the shelter rate; `targetId` then names the shelter, otherwise it is null and the
  * human rests outside. Humans act in id order, so of two arriving at once the smaller id gets
- * in first. A human turned away remembers the shelter as full. If that shelter was the one it
+ * in first. A human turned away remembers the shelter as full. One the shelter's owner and kin bar
+ * (`config.shelterAccess`) is not entered and is not remembered as full, because it is not. If that shelter was the one it
  * came for, it stops, so that its next decision picks another shelter or rests outside, and
  * false is returned.
  */
@@ -265,13 +273,15 @@ function enterShelter(world: WorldState, human: Human): boolean {
   const shelter = hasSolidShelters(world.config)
     ? shelterEnteredFrom(world, human.position)
     : structureAt(world, human.position)
-  if (shelter && occupantsOf(world, shelter.id, human) < world.config.shelterCapacity) {
+  const allowed = shelter !== null && mayEnter(world, human, shelter)
+  if (shelter && allowed && occupantsOf(world, shelter.id, human) < world.config.shelterCapacity) {
     activity.targetId = shelter.id
     return true
   }
   if (shelter) {
+    // A shelter the human may not use (SHELTER_ACCESS.md R3) is not full, so it is not marked.
     const place = memory.places[shelter.id]
-    if (place) place.fullSeenTick = world.tick
+    if (place && allowed) place.fullSeenTick = world.tick
     if (activity.targetId === shelter.id) {
       human.activity = idle(world.tick)
       return false
@@ -332,7 +342,7 @@ function workBuild(world: WorldState, human: Human, events: SimEvent[]): void {
   inventory.wood -= config.actions.buildWoodCost
   const id = `shelter-${world.nextId++}`
   const pos = { ...site }
-  const shelter: Structure = { id, kind: 'shelter', pos, size: config.shelterSize }
+  const shelter: Structure = { id, kind: 'shelter', pos, size: config.shelterSize, builderId: human.id, level: 0 }
   world.structures[id] = shelter
   memory.places[id] = { kind: 'shelter', pos: { ...pos }, size: config.shelterSize, lastSeenTick: tick }
   if (hasSolidShelters(config)) raiseWalls(world, human, shelter)
