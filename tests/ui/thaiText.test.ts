@@ -7,7 +7,13 @@ const SOURCES = import.meta.glob<string>('../../src/**/*.{ts,tsx}', { query: '?r
 
 describe('Thai text inventory', () => {
   it('keeps every Thai fragment unchanged', () => {
-    const fragments = new Set(Object.values(SOURCES).flatMap((source) => source.match(/[\u0E00-\u0E7F]+/g) ?? []))
-    expect([...fragments].sort(compareStrings)).toMatchSnapshot()
+    const counts = new Map<string, number>()
+    for (const fragment of Object.values(SOURCES).flatMap((source) => source.match(/[\u0E00-\u0E7F]+/g) ?? [])) {
+      counts.set(fragment, (counts.get(fragment) ?? 0) + 1)
+    }
+    // Counted, so changing one use of a word into another word that already exists still fails.
+    const lines = [...counts].map(([fragment, count]) => `${fragment} x${count}`)
+    lines.sort(compareStrings)
+    expect(lines).toMatchSnapshot()
   })
 })
