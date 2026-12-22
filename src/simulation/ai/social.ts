@@ -114,21 +114,16 @@ export function continueSocialize(input: DecisionInput): Activity | null {
 /**
  * Answers an invitation from a human standing beside this one, if there is one to answer.
  * With several inviters the lowest id is answered; the others are ignored.
+ * @param input - What the human knows and perceives this tick.
+ * @returns The inviter answered and whether it is accepted, or null with nothing to answer.
  */
 export function answerInvitation(
   input: DecisionInput,
 ): { initiatorId: string; accept: boolean } | null {
-  const { self, percepts, memory, config, rng } = input
-  const { activity, needs, personality } = self
+  const { self } = input
+  const { activity } = self
   if (activity.kind === 'converse') return null
-  const inviters = percepts.humans
-    .filter(
-      (h) =>
-        h.activity === 'socialize' &&
-        h.targetId === self.id &&
-        manhattan(mapSize(input), h.pos, self.position) === 1,
-    )
-    .sort((a, b) => compareIds(a.id, b.id))
+  const inviters = invitersBeside(input)
   const urgent = urgentNeeds(input).length > 0
 
   if (activity.kind === 'socialize') {
@@ -143,18 +138,48 @@ export function answerInvitation(
   if (urgent || activity.kind === 'drink' || activity.kind === 'eat') {
     return { initiatorId: inviter.id, accept: false }
   }
+  return { initiatorId: inviter.id, accept: answerScore(input, inviter.id) > input.config.social.acceptAbove }
+}
+
+/**
+ * The humans beside this one who invite it, in id order.
+ * @param input - What the human knows and perceives this tick.
+ * @returns The inviters, lowest id first.
+ */
+function invitersBeside(input: DecisionInput): SeenHuman[] {
+  const { self, percepts } = input
+  return percepts.humans
+    .filter(
+      (h) =>
+        h.activity === 'socialize' &&
+        h.targetId === self.id &&
+        manhattan(mapSize(input), h.pos, self.position) === 1,
+    )
+    .sort((a, b) => compareIds(a.id, b.id))
+}
+
+/**
+ * How much the human wants to talk with `inviterId`: lonelier and more sociable humans want it
+ * more, so do friends, and a busy human less. Draws one noise value from `input.rng`.
+ * @param input - What the human knows and perceives this tick.
+ * @param inviterId - The id of the inviter answered.
+ * @returns The score, compared with `social.acceptAbove`.
+ */
+function answerScore(input: DecisionInput, inviterId: string): number {
+  const { self, memory, config, rng } = input
+  const { activity, needs, personality } = self
   const busy =
     activity.kind === 'gather' ||
     activity.kind === 'gather_wood' ||
     activity.kind === 'build' ||
     activity.kind === 'rest' ||
     (activity.kind === 'explore' && activity.seeking)
-  const score =
+  return (
     (1 - needs.social / 100) * (0.5 + personality.sociability) +
-    (memory.humans[inviter.id]?.affinity ?? 0) / 200 +
+    (memory.humans[inviterId]?.affinity ?? 0) / 200 +
     (nextFloat(rng) * 2 - 1) * config.social.answerNoise -
     (busy ? config.social.busyPenalty : 0)
-  return { initiatorId: inviter.id, accept: score > config.social.acceptAbove }
+  )
 }
 
 /** The activity of a human who accepted: conversing where it stands. */
