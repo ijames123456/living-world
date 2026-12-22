@@ -10,7 +10,7 @@ Status: **Draft for owner approval.** This document summarizes scope and links t
 |---|---|---|---|
 | `v2.0` | Knowledge transfer in conversation | `docs/architecture/V2_KNOWLEDGE_TRANSFER.md` | Done. Design B "hearsay lure" accepted (D-053, D-056). Tag `v2.0` at `28f41c7`. |
 | `v2.1` | Creator intervention | `docs/architecture/V2_CREATOR_INTERVENTION.md` | Design approved (D-078). Implementation in progress. |
-| `v2.2` | Population growth and generations, with wolves | `docs/architecture/V2_POPULATION_GENERATIONS.md` | Design approved (D-081). Not implemented. |
+| `v2.2` | Population growth and generations, with wolves | `docs/architecture/V2_POPULATION_GENERATIONS.md` | Design approved (D-081). Implemented and measured (steps C0 to D). Waiting for the owner's manual check (M9) and the tag. |
 
 Each theme needs its own design, owner approval, verification and tag before the next one starts (D-051).
 
@@ -35,9 +35,11 @@ Requirements that hold for the whole theme:
 - With no commands, behaviour is unchanged: golden hashes and balance numbers do not move.
 - This theme ends "V1 only observes". It also changes the save format (design section 6).
 
-## v2.2 Population growth and generations (approved design, D-081)
+## v2.2 Population growth and generations (approved design D-081, implemented)
 
-Inhabitants have a sex, are born, age and die, in New Game worlds only. A child is born to a male-female adult pair with high affinity on both sides, beside the mother, with inherited traits and no knowledge. Death comes from old age, or from HP lost to hunger, thirst or wolves; the dead leave the world and keep a life record. Wolves attack humans resting outdoors and cannot enter shelters. The Creator can add and remove humans. Values, prerequisites (merging `feat/shelter-object` and `fix/find-water-early`, cost and save size work first), metrics and open questions are in `docs/architecture/V2_POPULATION_GENERATIONS.md`. Approval would amend D-008 and add wolves to the D-051 scope.
+Inhabitants have a sex, are born, age and die, in New Game worlds only. A child is born to a male-female adult pair with high affinity on both sides, beside the mother, with inherited traits and no knowledge. Death comes from old age, or from HP lost to hunger, thirst or wolves; the dead leave the world and keep a life record. Wolves attack humans resting outdoors and cannot enter shelters. The Creator can add and remove humans. Values, prerequisites (merging `feat/shelter-object` and `fix/find-water-early`, cost and save size work first), metrics and open questions are in `docs/architecture/V2_POPULATION_GENERATIONS.md`. D-081 amended D-008 and added wolves to the D-051 scope.
+
+Result (step D, design sections 12 and 15): M1, M2, M4, M5 and M6 pass. M3 passes in a window widened to 57 600 ticks (16 of 20 seeds). M7 uses a bite-based criterion, because wolves rarely kill. M8 is not clearly met at 30 humans: p99 tick time is above 25 ms on the measuring machine, and lowering it is a separate performance task. The population cap stays 30. About 15% of `normal` seeds stay at 2 generations. M9 is the owner's manual check. Tag `v2.2` is made only on the owner's word.
 
 ## Cross-theme constraints
 
@@ -45,7 +47,7 @@ Inhabitants have a sex, are born, age and die, in New Game worlds only. A child 
 |---|---|---|
 | X1 | Simulation stays independent of Phaser and React. Same seed + same config (+ same commands) = same world. | AGENTS.md, ARCHITECTURE goal 2 |
 | X2 | Decisions read only `DecisionInput` (self, percepts, memory, config). | V2_KNOWLEDGE_TRANSFER R5 |
-| X3 | `SAVE_SCHEMA` rises with every `WorldState` change. Old saves are upgraded, not dropped. Currently 12 on `main` (D-075); 13 with V2.1 (D-078). | D-050, D-053, D-057, D-073, D-075 |
+| X3 | `SAVE_SCHEMA` rises with every `WorldState` change. Old saves are upgraded, not dropped. Currently 21 on `main` (`SAVE_SCHEMA` in `src/app/saveGame.ts`); each theme raised it. | D-050, D-053, D-057, D-073, D-075 |
 | X4 | Golden hashes (`tests/simulation/golden.test.ts`) stay unchanged unless a decision says otherwise. New keys are left out of the hash while the feature is off. | D-053 |
 | X5 | Balance harness (`npm run balance`, 20 seeds x 10 000 ticks) is re-run on a clean tree after each theme. | D-049, D-056 |
 | X6 | Themes are independent milestones. One theme does not start before the previous one is verified and tagged. | D-051 |
