@@ -140,7 +140,7 @@ interface DetailsProps {
 function IdentityCard({ human, tick, names }: Readonly<Pick<DetailsProps, 'human' | 'tick' | 'names'>>) {
   const { life } = human
   return (
-    <section aria-label="ข้อมูลตัวละคร" className="mt-3 flex items-center gap-3 rounded-xl bg-slate-800 p-3">
+    <section aria-label="สรุปตัวละคร" className="mt-3 flex items-center gap-3 rounded-xl bg-slate-800 p-3">
       <span
         aria-hidden
         className="flex size-12 shrink-0 items-center justify-center rounded-full bg-emerald-700 text-xl font-bold"
@@ -376,7 +376,10 @@ function Knowledge({
   )
 }
 
-/** Visible "critical" text, so colour is not the only signal. */
+/**
+ * Visible "critical" text, so colour is not the only signal.
+ * @returns The badge.
+ */
 function CriticalBadge() {
   return <span className="ml-1 rounded bg-rose-950 px-1 text-xs font-semibold text-rose-300">วิกฤต</span>
 }
