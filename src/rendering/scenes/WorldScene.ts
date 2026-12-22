@@ -42,7 +42,13 @@ import { copyInView, copyOffsets, interpolate, unwrapNear, wrappedDistance } fro
 
 export const TILE_PIXELS = ART_SIZE
 
-/** `value` folded into -1 tile (included) to `length` less 1 tile (excluded). */
+/**
+ * `value` folded into -1 tile (included) to `length` less 1 tile (excluded).
+ *
+ * @param value - A pixel coordinate.
+ * @param length - The length of the map in pixels along that axis.
+ * @returns The folded coordinate.
+ */
 const foldBefore = (value: number, length: number) => wrapAxis(value + TILE_PIXELS, length) - TILE_PIXELS
 
 /** What the scene needs from the application. */
@@ -206,6 +212,7 @@ export class WorldScene extends Phaser.Scene {
     })
   }
 
+  /** Whether the edges of the map are joined. */
   private get wrap(): boolean {
     return this.view.world.map.wrap
   }
@@ -248,6 +255,11 @@ export class WorldScene extends Phaser.Scene {
       for (const dx of copyOffsets(widest, world.width)) offsets.push({ dx, dy })
     }
     const terrain = this.terrainLayer
+    /**
+     * Adds one camera over the whole canvas.
+     *
+     * @returns The new camera, the size of the screen.
+     */
     const add = () => this.cameras.add(0, 0, width, height)
     for (const { dx, dy } of offsets) {
       if (dx !== 0 || dy !== 0) this.terrainCopies.push({ camera: add(), dx, dy })
@@ -260,7 +272,12 @@ export class WorldScene extends Phaser.Scene {
     this.copies = [...this.terrainCopies, ...this.objectCopies]
   }
 
-  /** Keeps a game object other than the terrain out of the terrain cameras. */
+  /**
+   * Keeps a game object other than the terrain out of the terrain cameras.
+   *
+   * @param object - The game object.
+   * @returns The same object.
+   */
   private track<T extends Phaser.GameObjects.GameObject>(object: T): T {
     if (this.objectCopies.length === 0) return object
     this.cameras.main.ignore(object)
@@ -295,6 +312,10 @@ export class WorldScene extends Phaser.Scene {
    * folded into one tile before the start to one tile before the end, so that no sprite reaches
    * past the far edge: the copy cameras only add world lengths, and a sprite hanging over the
    * near edge is drawn by the copy beside it.
+   *
+   * @param x - The x position in world pixels.
+   * @param y - The y position in world pixels.
+   * @returns The folded position.
    */
   private fold(x: number, y: number): { x: number; y: number } {
     if (!this.wrap) return { x, y }
@@ -305,23 +326,42 @@ export class WorldScene extends Phaser.Scene {
   /**
    * The world position under a screen point, from the main camera: with copy cameras,
    * `pointer.worldX` belongs to the top one. Not folded; `tileAt` and `selectNear` fold it.
+   *
+   * @param point - The screen position.
+   * @returns The world position in pixels.
    */
   private pointerWorld({ x, y }: { x: number; y: number }): { x: number; y: number } {
     const point = this.cameras.main.getWorldPoint(x, y)
     return { x: point.x, y: point.y }
   }
 
-  /** With the select tool a human wins over the tile under it; other tools act on the tile. */
+  /**
+   * With the select tool a human wins over the tile under it; other tools act on the tile.
+   *
+   * @param point - The position clicked, in world pixels.
+   */
   private click(point: { x: number; y: number }): void {
     if (this.view.toolMode() === 'select' && this.selectNear(point.x, point.y)) return
     const tile = tileAt(point.x, point.y, this.view.world.map, TILE_PIXELS)
     if (tile) this.view.pickTile(tile)
   }
 
-  /** Selects the human nearest to a world position, if one is within a tile. Says whether it did. */
+  /**
+   * Selects the human nearest to a world position, if one is within a tile. Says whether it did.
+   *
+   * @param worldX - The x position in world pixels.
+   * @param worldY - The y position in world pixels.
+   * @returns True when a human was selected.
+   */
   private selectNear(worldX: number, worldY: number): boolean {
     const point = this.fold(worldX, worldY)
     // Hit areas of neighbours overlap, so take the nearest human.
+    /**
+     * Measures how far a human is drawn from the clicked point.
+     *
+     * @param human - The human.
+     * @returns The distance in pixels.
+     */
     const offset = (human: Human) => wrappedDistance(point, this.drawnPosition(human), this.worldPixels, this.wrap)
     // A human inside a shelter is not on the map to be clicked; the character bar selects it.
     const inView = listHumans(this.view.world).filter((human) => !isInside(this.view.world, human))
@@ -410,7 +450,12 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
-  /** The middle of the shelter a hidden human rests in. */
+  /**
+   * The middle of the shelter a hidden human rests in.
+   *
+   * @param human - A human inside a shelter.
+   * @returns The centre of the shelter, in world pixels.
+   */
   private shelterCentre(human: Human): { x: number; y: number } {
     const { pos, size } = this.view.world.structures[human.activity.targetId!]!
     return { x: (pos.x + size / 2) * TILE_PIXELS, y: (pos.y + size / 2) * TILE_PIXELS }
@@ -451,7 +496,15 @@ export class WorldScene extends Phaser.Scene {
     sprite.bar.setTexture(barTexture(this.textures, filled)).setPosition(x, y + BAR_DROP)
   }
 
-  /** The way it last walked, or towards what it works on. */
+  /**
+   * The way it last walked, or towards what it works on.
+   *
+   * @param human - The human.
+   * @param previous - The facing so far.
+   * @param from - The position in the previous tick.
+   * @param animation - The animation playing, or null.
+   * @returns The facing to draw.
+   */
   private facing(human: Human, previous: Facing, from: Human['position'], animation: AnimationDef | null): Facing {
     const faced = animation && facedTile(this.view.world, human, animation.face)
     const start = faced ? human.position : from
@@ -476,6 +529,11 @@ export class WorldScene extends Phaser.Scene {
       return existing
     }
     const image = this.track(this.add.image(0, 0, key, 0).setDepth(DEPTH.human))
+    /**
+     * Makes a hidden label-depth image, used for the icon and the bar.
+     *
+     * @returns The new hidden image.
+     */
     const overlay = () =>
       this.track(this.add.image(0, 0, ATLAS_KEY, 0).setDepth(DEPTH.label).setVisible(false))
     const sprite: HumanSprite = { image, icon: overlay(), bar: overlay(), facing: 'down' }

@@ -45,7 +45,13 @@ const SHELTER = [
   [72, 85, 75],
 ] as const
 
-/** Picks the left/top, middle or right/bottom part, so any shelter size is covered. */
+/**
+ * Picks the left/top, middle or right/bottom part, so any shelter size is covered.
+ *
+ * @param offset - The position along one side of the shelter, from 0.
+ * @param size - The side of the shelter in tiles.
+ * @returns 0 for the first part, 1 for the middle, 2 for the last.
+ */
 function part(offset: number, size: number): number {
   if (offset === 0) return 0
   return offset === size - 1 ? 2 : 1
@@ -66,6 +72,10 @@ export function shelterTile(dx: number, dy: number, size: number): number {
 /**
  * The items not drawn yet, by id: a new id can sort before an old one (`shelter-100`
  * before `shelter-99`), so a count of drawn items would not find it.
+ *
+ * @param items - All the items.
+ * @param drawn - The ids already drawn.
+ * @returns The items whose id is not in `drawn`.
  */
 export function notDrawn<T extends { id: string }>(items: readonly T[], drawn: ReadonlySet<string>): T[] {
   return items.filter((item) => !drawn.has(item.id))
@@ -75,6 +85,10 @@ export function notDrawn<T extends { id: string }>(items: readonly T[], drawn: R
  * Tiles in `trees` (indices drawn as trees) that are no longer `tree` in `tiles`: trees felled
  * since the last call (D-073). They are removed from `trees`, so each is returned once; a
  * tile only ever changes from tree to grass.
+ *
+ * @param trees - Indices of the tiles drawn as trees; felled ones are removed from it.
+ * @param tiles - The tiles of the map now.
+ * @returns The indices of the felled trees.
  */
 export function changedTreeTiles(trees: Set<number>, tiles: readonly Tile[]): number[] {
   const changed: number[] = []
@@ -88,6 +102,11 @@ export function changedTreeTiles(trees: Set<number>, tiles: readonly Tile[]): nu
 /**
  * Ground picture of a map tile. Grass varies by position only, so it never flickers. A
  * `structure` tile (solid shelter, D-080) shows grass: the shelter is drawn over it.
+ *
+ * @param tile - The tile kind.
+ * @param x - The tile column.
+ * @param y - The tile row.
+ * @returns The atlas tile index.
  */
 export function terrainTile(tile: Tile, x: number, y: number): number {
   if (tile === 'water') return COMPOSED.water
@@ -98,7 +117,14 @@ export function terrainTile(tile: Tile, x: number, y: number): number {
   return roll % 7 === 0 ? PACK.grassTuft : PACK.grass
 }
 
-/** Direction of a step; `previous` is kept when the human stands still. */
+/**
+ * Direction of a step; `previous` is kept when the human stands still.
+ *
+ * @param from - The position stepped from.
+ * @param to - The position stepped to.
+ * @param previous - The facing so far.
+ * @returns The new facing.
+ */
 export function facingOf(
   from: { x: number; y: number },
   to: { x: number; y: number },

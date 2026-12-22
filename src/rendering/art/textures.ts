@@ -85,7 +85,11 @@ const column = (index: number) => (index % SHEET_COLUMNS) * ART_SIZE
  */
 const row = (index: number) => Math.floor(index / SHEET_COLUMNS) * ART_SIZE
 
-/** The pack's sheet with the composed tiles appended; frame n is tile n. */
+/**
+ * The pack's sheet with the composed tiles appended; frame n is tile n.
+ *
+ * @param textures - The Phaser texture manager; the pack sheet must be loaded.
+ */
 export function buildAtlas(textures: Phaser.Textures.TextureManager): void {
   const sheet = textures.get(SHEET_KEY).getSourceImage() as HTMLImageElement
   const names = Object.keys(RECIPES) as (keyof typeof RECIPES)[]
@@ -95,6 +99,12 @@ export function buildAtlas(textures: Phaser.Textures.TextureManager): void {
   const context = atlas.getContext()
   context.drawImage(sheet, 0, 0)
 
+  /**
+   * Copies one pack tile onto the atlas.
+   *
+   * @param tile - The tile index to copy from the pack sheet.
+   * @param at - The tile index to draw it at in the atlas.
+   */
   const stamp = (tile: number, at: number) =>
     context.drawImage(
       sheet,
@@ -122,11 +132,25 @@ export function buildAtlas(textures: Phaser.Textures.TextureManager): void {
 export const humanFrame = (facing: Facing, step: number) =>
   FACINGS.indexOf(facing) * WALK_FRAMES + step
 
-/** Pose frames follow the walk frames on the sheet. */
+/**
+ * Pose frames follow the walk frames on the sheet.
+ *
+ * @param facing - The way the human faces.
+ * @param pose - The pose.
+ * @returns The frame index.
+ */
 export const poseFrame = (facing: Facing, pose: Pose) =>
   FACINGS.length * WALK_FRAMES + FACINGS.indexOf(facing) * POSES.length + POSES.indexOf(pose)
 
-/** Texture key of a human's walk sheet, drawn on first use. */
+/**
+ * Texture key of a human's walk sheet, drawn on first use.
+ *
+ * @param textures - The Phaser texture manager.
+ * @param colour - The shirt colour as an RGB number.
+ * @param sex - The sex, which picks body, hair and dress.
+ * @param child - Whether to draw a child.
+ * @returns The texture key.
+ */
 export function humanTexture(textures: Phaser.Textures.TextureManager, colour: number, sex?: Sex, child = false): string {
   const key = `human-${colour}${sex === 'female' ? '-female' : ''}${child ? '-child' : ''}`
   if (textures.exists(key)) return key
@@ -134,6 +158,12 @@ export function humanTexture(textures: Phaser.Textures.TextureManager, colour: n
   const sheet = textures.createCanvas(key, frames * ART_SIZE, ART_SIZE)!
   const context = sheet.getContext()
   const shirt = `#${colour.toString(16).padStart(6, '0')}`
+  /**
+   * Paints one grid into a frame of the sheet and registers the frame.
+   *
+   * @param frame - The frame index on the sheet.
+   * @param grid - The pixel grid.
+   */
   const draw = (frame: number, grid: PixelGrid) => {
     paint(context, grid, frame * ART_SIZE, 0, shirt)
     sheet.add(frame, 0, frame * ART_SIZE, 0, ART_SIZE, ART_SIZE)
@@ -146,7 +176,14 @@ export function humanTexture(textures: Phaser.Textures.TextureManager, colour: n
   return key
 }
 
-/** Texture key of a shelter's `inside/capacity` label, drawn on first use. */
+/**
+ * Texture key of a shelter's `inside/capacity` label, drawn on first use.
+ *
+ * @param textures - The Phaser texture manager.
+ * @param inside - How many are in the shelter.
+ * @param capacity - How many it holds.
+ * @returns The texture key.
+ */
 export function countTexture(textures: Phaser.Textures.TextureManager, inside: number, capacity: number): string {
   const key = `count-${inside}-${capacity}`
   ensureGridTexture(textures, key, () => countGrid(inside, capacity))
@@ -166,14 +203,26 @@ export function iconTexture(textures: Phaser.Textures.TextureManager, icon: Icon
   return key
 }
 
-/** Texture key of a progress bar with `filled` pixels done. */
+/**
+ * Texture key of a progress bar with `filled` pixels done.
+ *
+ * @param textures - The Phaser texture manager.
+ * @param filled - The number of pixels done.
+ * @returns The texture key.
+ */
 export function barTexture(textures: Phaser.Textures.TextureManager, filled: number): string {
   const key = `bar-${filled}`
   ensureGridTexture(textures, key, () => barGrid(filled))
   return key
 }
 
-/** A texture painted from one grid, drawn on first use. */
+/**
+ * A texture painted from one grid, drawn on first use.
+ *
+ * @param textures - The Phaser texture manager.
+ * @param key - The texture key.
+ * @param make - Builds the grid; called only when the texture does not exist.
+ */
 function ensureGridTexture(textures: Phaser.Textures.TextureManager, key: string, make: () => PixelGrid): void {
   if (textures.exists(key)) return
   const grid = make()

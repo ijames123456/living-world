@@ -72,6 +72,11 @@ export const ANIMATIONS: Readonly<Record<Human['activity']['kind'], AnimationDef
 /**
  * The animation to play now, or null while walking or with nothing to show. One aimed at a
  * partner also waits until the two are side by side.
+ *
+ * @param world - The world.
+ * @param human - The activity and position of the human.
+ * @param moving - Whether the human is moving in this tick.
+ * @returns The animation, or null.
  */
 export function animationFor(
   world: WorldState,
@@ -123,28 +128,87 @@ function besideTile(world: WorldState, from: TilePos, tile: Tile): TilePos | nul
   return neighbors4(world.map, from).find((p) => getTile(world.map, p.x, p.y) === tile) ?? null
 }
 
-/** The bush gathered from beside (D-082); null on the bush itself, as before solid bushes. */
+/**
+ * The bush gathered from beside (D-082); null on the bush itself, as before solid bushes.
+ *
+ * @param world - The world.
+ * @param human - The human who gathers.
+ * @returns The position of the bush, or null when the target is missing or not one tile away.
+ */
 function besideBush(world: WorldState, { activity, position }: Human): TilePos | null {
   const bush = world.resources[activity.targetId ?? '']
   return bush && manhattan(world.map, position, bush.pos) === 1 ? bush.pos : null
 }
 
 const FACED: Readonly<Record<FaceRule, (world: WorldState, human: Human) => TilePos | null>> = {
+  /**
+   * Turns to nothing.
+   *
+   * @returns Null: the human keeps its facing.
+   */
   keep: () => null,
+  /**
+   * Finds the water the human turns to.
+   *
+   * @param world - The world.
+   * @param human - The human.
+   * @returns A neighbouring water tile, or null.
+   */
   water: (world, { position }) => besideTile(world, position, 'water'),
+  /**
+   * Finds the tree the human turns to.
+   *
+   * @param world - The world.
+   * @param human - The human.
+   * @returns A neighbouring tree tile, or null.
+   */
   tree: (world, { position }) => besideTile(world, position, 'tree'),
   bush: besideBush,
+  /**
+   * Finds the target tile the human turns to.
+   *
+   * @param _ - The world, unused.
+   * @param human - The human.
+   * @returns The target tile of its activity.
+   */
   target: (_, { activity }) => activity.target,
+  /**
+   * Finds the partner the human turns to.
+   *
+   * @param world - The world.
+   * @param human - The human.
+   * @returns The position of the partner, or null when there is none.
+   */
   partner: (world, { activity }) => world.humans[activity.targetId ?? '']?.position ?? null,
+  /**
+   * Finds the prey the human turns to.
+   *
+   * @param world - The world.
+   * @param human - The human.
+   * @returns The position of the prey, or null when there is none.
+   */
   prey: (world, { activity }) => world.animals?.[activity.targetId ?? '']?.pos ?? null,
 }
 
-/** The tile the human turns to while it works, or null to stay as it is. */
+/**
+ * The tile the human turns to while it works, or null to stay as it is.
+ *
+ * @param world - The world.
+ * @param human - The human at work.
+ * @param rule - What the activity turns the human to.
+ * @returns The tile position, or null.
+ */
 export function facedTile(world: WorldState, human: Human, rule: FaceRule): TilePos | null {
   return FACED[rule](world, human)
 }
 
-/** Pixels of the progress bar filled after `done` of `total` ticks. */
+/**
+ * Pixels of the progress bar filled after `done` of `total` ticks.
+ *
+ * @param done - Ticks of work done.
+ * @param total - Ticks of work needed.
+ * @returns A count from 0 to `BAR_STEPS`.
+ */
 export function barFill(done: number, total: number): number {
   return Math.max(0, Math.min(BAR_STEPS, Math.floor((done / total) * BAR_STEPS)))
 }
