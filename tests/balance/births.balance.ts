@@ -52,6 +52,7 @@ export interface BirthMetrics {
 }
 
 function seedRange(text: string | undefined): number[] {
+  if (text?.includes(',')) return text.split(',').map(Number)
   const [first, last] = text ? text.split('-').map(Number) : [0, 19]
   return Array.from({ length: last! - first! + 1 }, (_, i) => first! + i)
 }
@@ -135,8 +136,8 @@ function countTick(world: WorldState, m: BirthMetrics, state: PairState): void {
 
 function measure(seed: number, ticks: number, preset: PresetId, flag: boolean): BirthMetrics {
   const sim = toSimConfig(normalizeOptions({ seed, ...PRESETS[preset] }))
-  // The C4a measurement, without wolves (T-043 C4).
-  delete sim.wolves
+  // The C4a measurement, without wolves (T-043 C4); `BALANCE_KEEP_WOLVES=1` keeps them (D2, M3 diagnosis).
+  if (process.env.BALANCE_KEEP_WOLVES !== '1') delete sim.wolves
   if (flag) sim.ai.buildWithoutReachableShelter = true
   else delete sim.ai.buildWithoutReachableShelter
   const world = createWorld({ seed, sim })
