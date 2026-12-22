@@ -72,24 +72,25 @@ function deadBuilderProbe(world: WorldState): string {
 }
 
 // Hashes taken on main dd8653e before T-046 R2-1 split createShelterAccess and placeGroves.
+// D-089 (letter names) retook them: with number names put back, the old ones still pass.
 describe('same seed after T-046 R2-1 (world)', () => {
   it.each([
-    [1, 'dfc50c98', 'c5b89f19'],
-    [2, '8f3ddb1f', '2532e5f8'],
-    [3, '176bd6ea', '4011d5b2'],
+    [1, '941d6d98', '6bbc3c49'],
+    [2, 'f084a57f', '92c0f048'],
+    [3, 'ec27a9ca', '30450c2'],
   ])('seed %i gives the same freshly made world (placeGroves)', (seed, newGameHash, defaultHash) => {
     expect(hash(JSON.stringify(createWorld({ seed, sim: newGame(seed) })))).toBe(newGameHash)
     expect(hash(JSON.stringify(createWorld({ seed })))).toBe(defaultHash)
   })
 
   it.each([
-    [1, ['0:fe434387:0x6:65b5ea91', '500:cae55f59:2x6:5e455b94', '1500:8862bfe:2x6:5e455b94', '3000:ea25f94d:5x6:43e70167', 'dead:5x1:4927015f']],
-    [2, ['0:603c505e:0x6:fa2dbb4a', '500:717792fd:2x6:9488ddff', '1500:ee8aacec:2x6:9488ddff', '3000:16ff68ef:5x6:a09fd23a', 'dead:5x1:60346eb2']],
+    [1, ['0:d06f24c7:0x6:65b5ea91', '500:9fc862d9:2x6:5e455b94', '1500:62d2421e:2x6:5e455b94', '3000:6a3efbed:5x6:43e70167', 'dead:5x1:4927015f']],
+    [2, ['0:60bd607e:0x6:fa2dbb4a', '500:def8a73d:2x6:9488ddff', '1500:7c59bc2c:2x6:9488ddff', '3000:4a027a0f:5x6:a09fd23a', 'dead:5x1:60346eb2']],
   ])('seed %i gives the same barred-rule run and access answers', { timeout: 120_000 }, (seed, expected) => {
     expect(run(seed, barredRule(seed), [0, 500, 1500, 3000])).toEqual(expected)
   })
 
   it('seed 1 gives the same New Game run and access answers (kin beds reserved)', { timeout: 120_000 }, () => {
-    expect(run(1, newGame(1), [0, 500, 1500])).toEqual(['0:dfc50c98:0x6:65b5ea91', '500:88ababc8:1x6:d9753ff7', '1500:fba1d176:1x6:d9753ff7', 'dead:1x5:ee179293'])
+    expect(run(1, newGame(1), [0, 500, 1500])).toEqual(['0:941d6d98:0x6:65b5ea91', '500:c67ce588:1x6:d9753ff7', '1500:3d9be796:1x6:d9753ff7', 'dead:1x5:ee179293'])
   })
 })
