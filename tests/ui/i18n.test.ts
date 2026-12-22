@@ -1,18 +1,24 @@
 import { createElement, type ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
+import { NewGameDialog } from '../../src/app/NewGameDialog'
 import type { HumanView, LoggedEvent } from '../../src/app/store'
 import type { Experience } from '../../src/simulation/engine/types'
 import type { WorldSummary } from '../../src/simulation/worldStatus'
+import { BottomBar } from '../../src/ui/BottomBar'
 import { CreatorPanel } from '../../src/ui/CreatorPanel'
 import { EventLog } from '../../src/ui/EventLog'
 import { EVENT_GROUPS } from '../../src/ui/eventGroups'
+import { GameMenu } from '../../src/ui/GameMenu'
 import { HumanInspector } from '../../src/ui/HumanInspector'
 import { LocaleContext } from '../../src/ui/i18n'
 import { en } from '../../src/ui/i18n/en'
 import enSource from '../../src/ui/i18n/en.ts?raw'
 import { th } from '../../src/ui/i18n/th'
 import { TAB_IDS } from '../../src/ui/inspectorTabs'
+import { SideRail } from '../../src/ui/SideRail'
+import { TopBar } from '../../src/ui/TopBar'
+import { WatchSection } from '../../src/ui/WatchSection'
 import { WorldStatus } from '../../src/ui/WorldStatus'
 
 const noop = () => undefined
@@ -77,5 +83,24 @@ describe('i18n (T-053)', () => {
     expect(markup).toContain('Ann told Bob about a food bush')
     expect(markup).toContain('Day 1 01:01')
     expect(markup).not.toMatch(THAI)
+  })
+  it('shows the bars, menu, New Game, Creator, watch list and World Status in English', () => {
+    const newcomer = { sex: 'female' as const, archetype: 'hunter' as const }
+    const status = { population: 1, bushes: 1, foodUnits: 0, foodCapacity: 1, emptyBushes: 0, everLived: 2, deaths: { wolf: 1 }, highestGeneration: 0, extinct: false, wolves: 1, shelters: [{ id: 'shelter-1', builderId: 'a', inside: 0, capacity: 2 }] } as unknown as WorldSummary
+    const screens = [
+      createElement(GameMenu, { saveLabel: 'x', loadLabel: 'x', onClose: noop, onSave: noop, onExport: noop, onFile: noop, onNewGame: noop }),
+      createElement(TopBar, { seed: 1, autosave: false, menuOpen: false, menuButton: { current: null }, onOpenMenu: noop }),
+      createElement(BottomBar, { tick: 1, paused: true, speed: 1, effectiveSpeed: 0.4, zoom: 1, onPause: noop, onSpeed: noop, onZoomIn: noop, onZoomOut: noop }),
+      createElement(SideRail, { items: [], openId: null, onOpen: noop }),
+      createElement(NewGameDialog, { replacesWorld: true, onCancel: noop, onStart: noop }),
+      createElement(CreatorPanel, { tool: 'add_human', onTool: noop, newcomer, onNewcomer: noop, population: true, problem: null, human: HUMAN, bush: { id: 'bush-1', amount: 1, capacity: 2 }, onIssue: () => null }),
+      createElement(WatchSection, { entries: [{ id: 'a', name: 'Ann', reason: 'bitten' }], onSelect: noop, onFollow: noop }),
+      createElement(WorldStatus, { tick: 1, status, names: { a: 'Ann' }, onFocusShelter: noop }),
+    ]
+    for (const screen of screens) {
+      const markup = inEnglish(screen)
+      expect(markup).not.toBe('')
+      expect(markup).not.toMatch(THAI)
+    }
   })
 })

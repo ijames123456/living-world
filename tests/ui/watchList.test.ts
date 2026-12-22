@@ -7,9 +7,9 @@ import { WatchSection } from '../../src/ui/WatchSection'
 
 const TICK = 1000
 const ALARM = 100
-const BITTEN = 'เพิ่งถูกหมาป่ากัด'
-const HURT = 'บาดเจ็บหนัก'
-const BUILDING = 'กำลังสร้างที่พัก'
+const BITTEN = 'bitten'
+const HURT = 'hurt'
+const BUILDING = 'building'
 
 interface Options {
   hp?: number
@@ -52,16 +52,16 @@ describe('watchList', () => {
   })
 
   it.each([
-    ['hunger', 'ขาดอาหาร'],
-    ['thirst', 'ขาดน้ำ'],
-    ['energy', 'หมดแรง'],
-  ] as const)('names a critical %s', (need, reason) => {
-    expect(reasons([human('a', { critical: [need] })])).toEqual([reason])
+    'hunger',
+    'thirst',
+    'energy',
+  ] as const)('names a critical %s', (need) => {
+    expect(reasons([human('a', { critical: [need] })])).toEqual([need])
   })
 
   it('names the lowest critical survival need', () => {
     const needs = { hunger: 15, thirst: 5, energy: 10, social: 0 }
-    expect(reasons([human('a', { needs, critical: ['social', 'hunger', 'thirst', 'energy'] })])).toEqual(['ขาดน้ำ'])
+    expect(reasons([human('a', { needs, critical: ['social', 'hunger', 'thirst', 'energy'] })])).toEqual(['thirst'])
   })
 
   it('ignores a critical social need', () => {
@@ -81,7 +81,7 @@ describe('watchList', () => {
     const all: Options = { bittenAt: TICK, hp: 10, critical: ['thirst'], kind: 'build' }
     expect(reasons([human('a', all)])).toEqual([BITTEN])
     expect(reasons([human('a', { ...all, bittenAt: undefined })])).toEqual([HURT])
-    expect(reasons([human('a', { ...all, bittenAt: undefined, hp: 90 })])).toEqual(['ขาดน้ำ'])
+    expect(reasons([human('a', { ...all, bittenAt: undefined, hp: 90 })])).toEqual(['thirst'])
   })
 
   it('orders by criterion before severity', () => {
@@ -143,11 +143,17 @@ describe('WatchSection', () => {
 
   it('selects the human, then turns follow on', () => {
     const calls: unknown[] = []
-    const tree = WatchSection({
-      entries: [{ id: 'a', name: 'Ann', reason: HURT }],
-      onSelect: (id) => calls.push(['select', id]),
-      onFollow: (following) => calls.push(['follow', following]),
-    })
+    let tree: ReactNode = null
+    // Rendered through a probe: the component reads the language context, so it cannot be called bare.
+    const Probe = () => {
+      tree = WatchSection({
+        entries: [{ id: 'a', name: 'Ann', reason: HURT }],
+        onSelect: (id) => calls.push(['select', id]),
+        onFollow: (following) => calls.push(['follow', following]),
+      })
+      return null
+    }
+    renderToStaticMarkup(createElement(Probe))
     buttons(tree)[0]?.props.onClick()
     expect(calls).toEqual([['select', 'a'], ['follow', true]])
   })

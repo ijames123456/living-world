@@ -1,3 +1,4 @@
+import { useMessages } from './i18n'
 import { BUTTON } from './styles'
 import type { WatchEntry } from './watchList'
 
@@ -14,10 +15,11 @@ interface Props {
  * @returns The section, or null when there are no entries.
  */
 export function WatchSection({ entries, onSelect, onFollow }: Readonly<Props>) {
+  const m = useMessages()
   if (entries.length === 0) return null
   return (
-    <section aria-label="น่าจับตาตอนนี้" className="mb-3 space-y-0.5">
-      <h3 className="m-0 text-xs font-semibold text-slate-400">น่าจับตาตอนนี้</h3>
+    <section aria-label={m.watch.title} className="mb-3 space-y-0.5">
+      <h3 className="m-0 text-xs font-semibold text-slate-400">{m.watch.title}</h3>
       {entries.map(({ id, name, reason }) => (
         <button
           type="button"
@@ -30,7 +32,7 @@ export function WatchSection({ entries, onSelect, onFollow }: Readonly<Props>) {
           className={`${BUTTON} flex w-full items-center justify-between gap-2 rounded-md px-3 text-left hover:bg-slate-600`}
         >
           <strong>{name}</strong>
-          <span className="text-slate-300">{reason}</span>
+          <span className="text-slate-300">{m.watch.reason[reason]}</span>
         </button>
       ))}
     </section>

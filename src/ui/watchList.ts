@@ -7,17 +7,16 @@ export const HURT_HP_RATIO = 0.4
 
 const WATCH_LIMIT = 3
 
-/** The needs that put a human on the list, with the reason shown. Social is left out on purpose. */
-const SURVIVAL_REASONS = [
-  { need: 'hunger', reason: 'ขาดอาหาร' },
-  { need: 'thirst', reason: 'ขาดน้ำ' },
-  { need: 'energy', reason: 'หมดแรง' },
-] as const
+/** Why a human is worth watching; the message files hold the text. */
+export type WatchReason = 'hunger' | 'thirst' | 'energy' | 'bitten' | 'hurt' | 'building'
+
+/** The needs that put a human on the list. Social is left out on purpose. */
+const SURVIVAL_NEEDS = ['hunger', 'thirst', 'energy'] as const
 
 export interface WatchEntry {
   id: string
   name: string
-  reason: string
+  reason: WatchReason
 }
 
 export interface WatchInput {
@@ -34,7 +33,7 @@ interface Match {
   rank: number
   /** Order inside one criterion, lower is more severe. */
   severity: number
-  reason: string
+  reason: WatchReason
 }
 
 /**
@@ -64,7 +63,7 @@ export function watchList({ humans, tick, alarmTicks, hpMax }: Readonly<WatchInp
 function bitten(human: HumanView, tick: number, alarmTicks: number | undefined): Match | null {
   const attackedTick = human.life?.lastAttackedTick
   if (attackedTick === undefined || !isAlarmed(attackedTick, tick, alarmTicks)) return null
-  return { rank: 1, severity: -attackedTick, reason: 'เพิ่งถูกหมาป่ากัด' }
+  return { rank: 1, severity: -attackedTick, reason: 'bitten' }
 }
 
 /**
@@ -77,7 +76,7 @@ function bitten(human: HumanView, tick: number, alarmTicks: number | undefined):
 function hurt(human: HumanView, hpMax: number): Match | null {
   const hp = human.life?.hp
   if (hp === undefined || hp >= hpMax * HURT_HP_RATIO) return null
-  return { rank: 2, severity: hp, reason: 'บาดเจ็บหนัก' }
+  return { rank: 2, severity: hp, reason: 'hurt' }
 }
 
 /**
@@ -88,10 +87,10 @@ function hurt(human: HumanView, hpMax: number): Match | null {
  */
 function starved(human: HumanView): Match | null {
   let worst: Match | null = null
-  for (const { need, reason } of SURVIVAL_REASONS) {
+  for (const need of SURVIVAL_NEEDS) {
     const value = human.needs[need]
     if (!human.status.critical.includes(need) || (worst && worst.severity <= value)) continue
-    worst = { rank: 3, severity: value, reason }
+    worst = { rank: 3, severity: value, reason: need }
   }
   return worst
 }
@@ -103,5 +102,5 @@ function starved(human: HumanView): Match | null {
  * @returns The match, or null.
  */
 function building(human: HumanView): Match | null {
-  return human.activity.kind === 'build' ? { rank: 4, severity: 0, reason: 'กำลังสร้างที่พัก' } : null
+  return human.activity.kind === 'build' ? { rank: 4, severity: 0, reason: 'building' } : null
 }

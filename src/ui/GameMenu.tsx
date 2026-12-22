@@ -1,5 +1,6 @@
 import { Download, Globe, Save, Upload, X } from 'lucide-react'
 import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { useMessages } from './i18n'
 import { CONTROL, ICON_BUTTON } from './styles'
 
 interface Props {
@@ -65,17 +66,18 @@ function ImportButton({ label, onFile }: Readonly<{ label: string; onFile: Props
  * @returns The header and the pause note.
  */
 function MenuHeader({ titleId, onClose }: Readonly<{ titleId: string; onClose: () => void }>) {
+  const m = useMessages()
   return (
     <>
       <header className="flex items-center justify-between">
         <h2 id={titleId} className="m-0 text-sm font-semibold">
-          เมนู
+          {m.menu.title}
         </h2>
-        <button type="button" title="ปิดเมนู" aria-label="ปิดเมนู" onClick={onClose} className={ICON_BUTTON}>
+        <button type="button" title={m.menu.close} aria-label={m.menu.close} onClick={onClose} className={ICON_BUTTON}>
           <X size={18} aria-hidden />
         </button>
       </header>
-      <p className="m-0 text-sm text-slate-400">เกมหยุดชั่วคราว</p>
+      <p className="m-0 text-sm text-slate-400">{m.menu.paused}</p>
     </>
   )
 }
@@ -87,6 +89,7 @@ function MenuHeader({ titleId, onClose }: Readonly<{ titleId: string; onClose: (
  * @returns The dialog.
  */
 export function GameMenu({ saveLabel, loadLabel, onClose, onSave, onExport, onFile, onNewGame }: Readonly<Props>) {
+  const m = useMessages()
   const dialog = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   useEffect(() => {
@@ -107,12 +110,12 @@ export function GameMenu({ saveLabel, loadLabel, onClose, onSave, onExport, onFi
       </MenuButton>
       <MenuButton onClick={onExport}>
         <Download size={16} aria-hidden />
-        ส่งออก
+        {m.menu.export}
       </MenuButton>
       <ImportButton label={loadLabel} onFile={onFile} />
       <MenuButton onClick={onNewGame}>
         <Globe size={16} aria-hidden />
-        โลกใหม่
+        {m.menu.newWorld}
       </MenuButton>
     </dialog>
   )

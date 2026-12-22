@@ -2,6 +2,7 @@ import type { DeathCause } from '../simulation/engine/types'
 import type { WorldSummary } from '../simulation/worldStatus'
 import { Group } from './Group'
 import { useMessages } from './i18n'
+import type { Messages } from './i18n/messages'
 import { Stat } from './Stat'
 import { CONTROL } from './styles'
 import { formatTime } from './time'
@@ -30,13 +31,13 @@ const METER =
 function SummaryCard({ tick, population }: Readonly<{ tick: number; population: number }>) {
   const m = useMessages()
   return (
-    <section aria-label="สรุปโลก" className="flex items-end justify-between gap-3 rounded-xl bg-slate-800 p-3">
+    <section aria-label={m.world.summary} className="flex items-end justify-between gap-3 rounded-xl bg-slate-800 p-3">
       <div className="min-w-0">
-        <p className="m-0 text-xs text-slate-400">วันและเวลา</p>
+        <p className="m-0 text-xs text-slate-400">{m.world.dateTime}</p>
         <p className="m-0 text-xl font-bold tabular-nums">{formatTime(tick, m)}</p>
       </div>
       <div className="shrink-0 text-right">
-        <p className="m-0 text-xs text-slate-400">ประชากร</p>
+        <p className="m-0 text-xs text-slate-400">{m.world.population}</p>
         <p className="m-0 text-xl font-bold tabular-nums">{population}</p>
       </div>
     </section>
@@ -50,13 +51,13 @@ function SummaryCard({ tick, population }: Readonly<{ tick: number; population: 
  * @returns The population group.
  */
 function PopulationGroup({ status }: Readonly<{ status: WorldSummary }>) {
-  const { cause: causeLabels } = useMessages()
+  const m = useMessages()
   return (
-    <Group label="ประชากรทั้งหมด">
-      <Stat label="เกิดมาแล้วทั้งหมด" value={status.everLived} />
-      <Stat label="รุ่นสูงสุด" value={status.highestGeneration} />
+    <Group label={m.world.allTime}>
+      <Stat label={m.world.everLived} value={status.everLived} />
+      <Stat label={m.world.highestGeneration} value={status.highestGeneration} />
       {Object.entries(status.deaths).map(([cause, count]) => (
-        <Stat key={cause} label={`ตาย: ${causeLabels[cause as DeathCause]}`} value={count} />
+        <Stat key={cause} label={m.world.deaths(m.cause[cause as DeathCause])} value={count} />
       ))}
     </Group>
   )
@@ -97,10 +98,11 @@ interface MeterProps {
 function ResourcesGroup({ status }: Readonly<{ status: WorldSummary }>) {
   const food = Math.max(1, status.foodCapacity)
   const bushes = Math.max(1, status.bushes)
+  const m = useMessages()
   return (
-    <Group label="ทรัพยากร">
+    <Group label={m.world.resources}>
       <MeterRow
-        label="อาหารบนแผนที่"
+        label={m.world.foodOnMap}
         value={status.foodUnits}
         total={status.foodCapacity}
         max={food}
@@ -109,7 +111,7 @@ function ResourcesGroup({ status }: Readonly<{ status: WorldSummary }>) {
         optimum={food}
       />
       <MeterRow
-        label="พุ่มที่อาหารหมด"
+        label={m.world.emptyBushes}
         value={status.emptyBushes}
         total={status.bushes}
         max={bushes}
@@ -147,11 +149,12 @@ function ShelterDots({ inside, capacity }: Readonly<{ inside: number; capacity: 
  *
  * @param shelter - The shelter of the world summary.
  * @param names - Names by human id.
+ * @param m - The language to write in.
  * @returns The number, with the builder's name when there is one.
  */
-function shelterName({ id, builderId }: WorldSummary['shelters'][number], names: Props['names']): string {
-  const title = `ที่พัก #${id.replace(/^shelter-/, '')}`
-  return builderId === null ? title : `${title} · บ้านของ ${names[builderId] ?? builderId}`
+function shelterName({ id, builderId }: WorldSummary['shelters'][number], names: Props['names'], m: Messages): string {
+  const title = m.world.shelterName(id.replace(/^shelter-/, ''))
+  return builderId === null ? title : `${title} · ${m.world.shelterOwner(names[builderId] ?? builderId)}`
 }
 
 type SheltersProps = Pick<Props, 'names' | 'onFocusShelter'> & { shelters: WorldSummary['shelters'] }
@@ -163,19 +166,20 @@ type SheltersProps = Pick<Props, 'names' | 'onFocusShelter'> & { shelters: World
  * @returns The shelters group.
  */
 function SheltersGroup({ shelters, names, onFocusShelter }: Readonly<SheltersProps>) {
+  const m = useMessages()
   if (shelters.length === 0) return null
   return (
-    <Group label="ที่พัก">
+    <Group label={m.world.shelters}>
       {shelters.map((shelter) => (
         <button
           type="button"
           key={shelter.id}
-          title="ดูบนแผนที่"
+          title={m.world.showOnMap}
           onClick={() => onFocusShelter(shelter.id)}
           className={`${CONTROL} block w-full space-y-1 rounded-md px-1 text-left hover:bg-slate-700`}
         >
           <span className="flex justify-between gap-3">
-            <span className="min-w-0 wrap-anywhere text-slate-400">{shelterName(shelter, names)}</span>
+            <span className="min-w-0 wrap-anywhere text-slate-400">{shelterName(shelter, names, m)}</span>
             <span className="shrink-0 tabular-nums">{`${shelter.inside} / ${shelter.capacity}`}</span>
           </span>
           <ShelterDots inside={shelter.inside} capacity={shelter.capacity} />
@@ -192,14 +196,15 @@ function SheltersGroup({ shelters, names, onFocusShelter }: Readonly<SheltersPro
  * @returns The status card and groups.
  */
 export function WorldStatus({ tick, status, names, onFocusShelter }: Readonly<Props>) {
+  const m = useMessages()
   return (
     <div className="min-w-0">
       <SummaryCard tick={tick} population={status.population} />
       {status.everLived > 0 && <PopulationGroup status={status} />}
       <ResourcesGroup status={status} />
       {status.wolves !== undefined && (
-        <Group label="สัตว์">
-          <Stat label="หมาป่า" value={status.wolves} />
+        <Group label={m.world.animals}>
+          <Stat label={m.world.wolves} value={status.wolves} />
         </Group>
       )}
       <SheltersGroup shelters={status.shelters} names={names} onFocusShelter={onFocusShelter} />
