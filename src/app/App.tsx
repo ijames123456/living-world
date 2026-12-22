@@ -1,21 +1,23 @@
 import * as Phaser from 'phaser'
 import { Activity, ScrollText, User, WandSparkles } from 'lucide-react'
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 import { WorldScene } from '../rendering/scenes/WorldScene'
 import { createWorld } from '../simulation/engine/createWorld'
 import type { WorldState } from '../simulation/engine/types'
+import { BottomBar } from '../ui/BottomBar'
 import { CreatorPanel } from '../ui/CreatorPanel'
 import { EventLog } from '../ui/EventLog'
+import { GameMenu } from '../ui/GameMenu'
 import { EVENT_GROUPS, toggleGroup, type EventGroup } from '../ui/eventGroups'
 import { HumanInspector, type TabId } from '../ui/HumanInspector'
 import { SideRail, type RailItem } from '../ui/SideRail'
-import { TimeControls } from '../ui/TimeControls'
+import { TopBar } from '../ui/TopBar'
 import { WorldStatus } from '../ui/WorldStatus'
-import { ZoomControls } from '../ui/ZoomControls'
 import { NewGameDialog } from './NewGameDialog'
 import { DEFAULT_OPTIONS, toSimConfig, type NewGameOptions } from './newGameOptions'
 import { createSaver, exportWorld, importWorld, indexedDbStore, loadWorld, migrateLegacySave } from './saveGame'
 import { SimulationStore, useSimulation, type Snapshot } from './store'
+import { useGameMenu } from './useGameMenu'
 import { createWorldLog, loadOrCreateWorldId, newWorldId, postToDevServer, WORLD_ID_RECORD } from './worldLog'
 
 const AUTOSAVE_MS = 5000
@@ -149,7 +151,9 @@ export function App() {
 
   return (
     <div className="relative h-full w-full bg-slate-950">
-      {store && <Game store={store} onNewGame={() => setDialogOpen(true)} onImport={importFile} />}
+      {store && (
+        <Game store={store} newGameOpen={dialogOpen} onNewGame={() => setDialogOpen(true)} onImport={importFile} />
+      )}
       {!booted && <p className="absolute inset-0 m-0 flex items-center justify-center text-slate-400">กำลังโหลด…</p>}
       {dialogOpen && (
         <NewGameDialog
@@ -174,11 +178,9 @@ const SAVE_LABELS = {
 
 type SaveNote = 'saved' | 'failed' | 'badFile'
 
-const HEADER_BUTTON_CLASS =
-  'whitespace-nowrap rounded border border-slate-600 px-2 py-1 text-sm text-slate-200 hover:bg-slate-700'
-
 interface GameProps {
   store: SimulationStore
+  newGameOpen: boolean
   onNewGame: () => void
   onImport: (file: Blob) => Promise<boolean>
 }
@@ -213,18 +215,31 @@ function confirmImport(): boolean {
 }
 
 /**
- * The Save, Export and Import actions of the header, with the note that flashes after each.
+ * A note that clears itself after two seconds; a newer note restarts the time.
+ *
+ * @returns The current note and the function that shows one.
+ */
+function useFlashNote(): [SaveNote | null, (note: SaveNote) => void] {
+  const [note, setNote] = useState<SaveNote | null>(null)
+  const timer = useRef<number | undefined>(undefined)
+  useEffect(() => () => window.clearTimeout(timer.current), [])
+  const flash = (next: SaveNote) => {
+    window.clearTimeout(timer.current)
+    setNote(next)
+    timer.current = window.setTimeout(() => setNote(null), 2000)
+  }
+  return [note, flash]
+}
+
+/**
+ * The Save, Export and Import actions of the menu, with the note that flashes after each.
  *
  * @param store - The store whose world is saved or exported.
  * @param onImport - Replaces the world with a file; resolves false when the file is unusable.
- * @returns The Save button label, whether the last import failed, and the three actions.
+ * @returns The Save and Import button labels and the three actions; the import resolves true when it replaced the world.
  */
 function useSaveControls(store: SimulationStore, onImport: (file: Blob) => Promise<boolean>) {
-  const [saveNote, setSaveNote] = useState<SaveNote | null>(null)
-  const flash = (note: SaveNote) => {
-    setSaveNote(note)
-    window.setTimeout(() => setSaveNote(null), 2000)
-  }
+  const [saveNote, flash] = useFlashNote()
   const manualSave = () => {
     if (activeStore !== store) return
     void saver.save(store.world).then((ok) => flash(ok ? 'saved' : 'failed'))
@@ -234,13 +249,21 @@ function useSaveControls(store: SimulationStore, onImport: (file: Blob) => Promi
       flash('failed')
     })
   }
+  /**
+   * Replaces the world with the chosen file after the player confirms.
+   *
+   * @param file - The chosen file, if any.
+   * @returns True when the world was replaced.
+   */
   const importFile = async (file: File | undefined) => {
-    if (!file || !confirmImport()) return
-    if (!(await onImport(file))) flash('badFile')
+    if (!file || !confirmImport()) return false
+    const replaced = await onImport(file)
+    if (!replaced) flash('badFile')
+    return replaced
   }
   return {
     saveLabel: SAVE_LABELS[saveNote ?? 'idle'],
-    badFile: saveNote === 'badFile',
+    loadLabel: saveNote === 'badFile' ? 'ไฟล์ใช้ไม่ได้' : 'นำเข้า',
     manualSave,
     exportFile,
     importFile,
@@ -254,21 +277,6 @@ function useSaveControls(store: SimulationStore, onImport: (file: Blob) => Promi
  */
 function useStoreClock(store: SimulationStore): void {
   useEffect(() => store.start(), [store])
-}
-
-/**
- * Esc ends the Creator's tool (V2.1, D-078). The rail has no key handling of its own.
- *
- * @param store - The store whose tool is reset.
- */
-function useEscapeEndsTool(store: SimulationStore): void {
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') store.setTool('select')
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [store])
 }
 
 /**
@@ -333,77 +341,24 @@ function useRailPanel(store: SimulationStore) {
 }
 
 /**
- * A bordered button of the header bar.
+ * The bottom bar wired to the store.
  *
- * @param props - The click handler and the label.
- * @returns The button.
+ * @param props - The store and its snapshot.
+ * @returns The bar.
  */
-function HeaderButton({ onClick, children }: Readonly<{ onClick: () => void; children: ReactNode }>) {
+function BottomControls({ store, snapshot }: Readonly<{ store: SimulationStore; snapshot: Snapshot }>) {
   return (
-    <button type="button" onClick={onClick} className={HEADER_BUTTON_CLASS}>
-      {children}
-    </button>
-  )
-}
-
-/**
- * The import button: a label around a hidden file input that takes a `.gz` save.
- *
- * @param props - The label text and the handler that gets the chosen file.
- * @returns The label with its input.
- */
-function ImportButton({ label, onFile }: Readonly<{ label: string; onFile: (file: File | undefined) => void }>) {
-  return (
-    <label className={`cursor-pointer ${HEADER_BUTTON_CLASS}`}>
-      {label}
-      <input
-        type="file"
-        accept=".gz,application/gzip"
-        className="hidden"
-        onChange={(event) => {
-          onFile(event.target.files?.[0])
-          event.target.value = ''
-        }}
-      />
-    </label>
-  )
-}
-
-interface HeaderProps {
-  store: SimulationStore
-  snapshot: Snapshot
-  save: ReturnType<typeof useSaveControls>
-  onNewGame: () => void
-}
-
-/**
- * The top bar: title, seed, save, export, import, new game, time and zoom controls.
- *
- * @param props - The store, its snapshot, the save actions and the New Game handler.
- * @returns The header.
- */
-function GameHeader({ store, snapshot, save, onNewGame }: Readonly<HeaderProps>) {
-  return (
-    <header className="flex shrink-0">
-      <div className="pointer-events-auto flex max-w-full flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-slate-700 bg-slate-900/90 px-3 py-2 shadow-lg backdrop-blur">
-        <h1 className="m-0 whitespace-nowrap text-base font-semibold">Living World</h1>
-        <span className="whitespace-nowrap text-sm text-slate-400">Seed: {snapshot.seed}</span>
-        {!autosaveEnabled && <span className="whitespace-nowrap text-sm text-amber-300">ไม่บันทึกอัตโนมัติ</span>}
-        <HeaderButton onClick={save.manualSave}>{save.saveLabel}</HeaderButton>
-        <HeaderButton onClick={save.exportFile}>ส่งออก</HeaderButton>
-        <ImportButton label={save.badFile ? 'ไฟล์ใช้ไม่ได้' : 'นำเข้า'} onFile={(file) => void save.importFile(file)} />
-        <HeaderButton onClick={onNewGame}>โลกใหม่</HeaderButton>
-        <TimeControls
-          tick={snapshot.tick}
-          paused={snapshot.paused}
-          speed={snapshot.speed}
-          effectiveSpeed={snapshot.effectiveSpeed}
-          onPause={store.setPaused}
-          onSpeed={store.setSpeed}
-        />
-        <ZoomControls zoom={snapshot.zoom} onZoomIn={store.zoomIn} onZoomOut={store.zoomOut} />
-      </div>
-    </header>
+    <BottomBar
+      tick={snapshot.tick}
+      paused={snapshot.paused}
+      speed={snapshot.speed}
+      effectiveSpeed={snapshot.effectiveSpeed}
+      zoom={snapshot.zoom}
+      onPause={store.setPaused}
+      onSpeed={store.setSpeed}
+      onZoomIn={store.zoomIn}
+      onZoomOut={store.zoomOut}
+    />
   )
 }
 
@@ -511,13 +466,68 @@ function railItems(
   ]
 }
 
+interface MenuProps {
+  save: ReturnType<typeof useSaveControls>
+  onClose: () => void
+  onNewGame: () => void
+}
+
 /**
- * The running game: Phaser canvas, header and side rail over one store.
+ * The menu wired to the save actions. It closes itself after a successful import and before a new game.
  *
- * @param props - The store, the New Game handler and the import handler.
+ * @param props - The save controls, the close handler and the New Game handler.
+ * @returns The menu dialog.
+ */
+function ConnectedMenu({ save, onClose, onNewGame }: Readonly<MenuProps>) {
+  /**
+   * Imports the file and closes the menu when it replaced the world.
+   *
+   * @param file - The chosen file, if any.
+   */
+  const importAndClose = (file: File | undefined) => {
+    save
+      .importFile(file)
+      .then((replaced) => {
+        if (replaced) onClose()
+      })
+      .catch((error: unknown) => console.error('Import failed', error))
+  }
+  return (
+    <GameMenu
+      saveLabel={save.saveLabel}
+      loadLabel={save.loadLabel}
+      onClose={onClose}
+      onSave={save.manualSave}
+      onExport={save.exportFile}
+      onFile={importAndClose}
+      onNewGame={() => {
+        onClose()
+        onNewGame()
+      }}
+    />
+  )
+}
+
+/**
+ * The notice over the map when nobody is left. It comes before the bars, so an open panel covers it.
+ *
+ * @returns The notice.
+ */
+function ExtinctNotice() {
+  return (
+    <output className="pointer-events-none absolute inset-x-0 top-1/3 mx-auto block w-fit max-w-[calc(100%-1.5rem)] rounded-lg border border-rose-500 bg-slate-900/95 px-6 py-4 text-center text-lg font-semibold text-rose-300 shadow-lg">
+      ไม่มีผู้อยู่อาศัยเหลืออยู่แล้ว
+    </output>
+  )
+}
+
+/**
+ * The running game: Phaser canvas, top bar, side rail, bottom bar and menu over one store.
+ *
+ * @param props - The store, whether New Game is open, the New Game handler and the import handler.
  * @returns The game screen.
  */
-function Game({ store, onNewGame, onImport }: Readonly<GameProps>) {
+function Game({ store, newGameOpen, onNewGame, onImport }: Readonly<GameProps>) {
   const container = useRef<HTMLDivElement>(null)
   const snapshot = useSimulation(store)
   const [inspectorTab, setInspectorTab] = useState<TabId>('needs')
@@ -525,25 +535,23 @@ function Game({ store, onNewGame, onImport }: Readonly<GameProps>) {
   const [logGroups, setLogGroups] = useState<ReadonlySet<EventGroup>>(() => new Set(EVENT_GROUPS))
   const log = { active: logGroups, onToggle: (group: EventGroup) => setLogGroups((groups) => toggleGroup(groups, group)) }
   const save = useSaveControls(store, onImport)
+  const menu = useGameMenu(store, newGameOpen)
   useStoreClock(store)
-  useEscapeEndsTool(store)
   useAutosave(store)
   usePhaserGame(store, container)
 
   return (
-    <main className="relative h-full w-full overflow-hidden font-sans text-slate-100">
+    <main inert={newGameOpen} className="relative h-full w-full overflow-hidden font-sans text-slate-100">
       <div ref={container} className="absolute inset-0 cursor-grab active:cursor-grabbing" />
-      {snapshot.worldStatus.extinct && (
-        <output className="pointer-events-none absolute inset-x-0 top-1/3 z-10 mx-auto block w-fit rounded-lg border border-rose-500 bg-slate-900/95 px-6 py-4 text-center text-lg font-semibold text-rose-300 shadow-lg">
-          ไม่มีผู้อยู่อาศัยเหลืออยู่แล้ว
-        </output>
-      )}
+      {snapshot.worldStatus.extinct && <ExtinctNotice />}
       <div className="pointer-events-none absolute inset-0 flex flex-col gap-2 p-3">
-        <GameHeader store={store} snapshot={snapshot} save={save} onNewGame={onNewGame} />
+        <TopBar seed={snapshot.seed} autosave={autosaveEnabled} menuOpen={menu.open} menuButton={menu.button} onOpenMenu={() => menu.setOpen(true)} />
         <div className="flex min-h-0 flex-1 justify-end">
           <SideRail items={railItems(store, snapshot, inspectorTab, setInspectorTab, log)} openId={openPanel} onOpen={openRailPanel} />
         </div>
+        <BottomControls store={store} snapshot={snapshot} />
       </div>
+      {menu.open && <ConnectedMenu save={save} onClose={() => menu.setOpen(false)} onNewGame={onNewGame} />}
     </main>
   )
 }
