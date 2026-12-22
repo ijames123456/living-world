@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { walkStep } from '../../src/rendering/art/animations'
-import { followCreature } from '../../src/rendering/scenes/creatureMotion'
+import { followCreature, turnedLeft } from '../../src/rendering/scenes/creatureMotion'
 
 const map = { width: 10, height: 10, wrap: true }
 
@@ -24,6 +24,19 @@ describe('followCreature', () => {
 
   it('does not slide over more than one tile', () => {
     expect(followCreature(start, { x: 3, y: 0 }, 2, map).from).toEqual({ x: 3, y: 0 })
+  })
+})
+
+describe('turnedLeft', () => {
+  const at = (x: number, y = 0) => ({ x, y })
+
+  it('turns after a move of several tiles', () => {
+    expect([turnedLeft(at(5), at(2), false, map), turnedLeft(at(2), at(5), true, map)]).toEqual([true, false])
+  })
+
+  it('goes the short way across the seam and keeps its side without a sideways move', () => {
+    expect(turnedLeft(at(0), at(8), false, map)).toBe(true)
+    expect(turnedLeft(at(3), at(3, 1), true, map)).toBe(true)
   })
 })
 

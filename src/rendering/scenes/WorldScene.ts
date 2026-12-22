@@ -33,10 +33,10 @@ import {
   iconTexture,
   poseFrame,
 } from '../art/textures'
-import { followCreature, type CreatureMotion } from './creatureMotion'
+import { followCreature, turnedLeft, type CreatureMotion } from './creatureMotion'
 import { DragTracker } from './DragTracker'
 import { tileAt } from './tileAt'
-import { axisDelta, wrapAxis } from '../../shared/utils/grid'
+import { wrapAxis } from '../../shared/utils/grid'
 import { WheelSteps } from './WheelSteps'
 import { copyInView, copyOffsets, interpolate, unwrapNear, wrappedDistance } from './wrapView'
 
@@ -491,12 +491,11 @@ export class WorldScene extends Phaser.Scene {
    */
   private drawCreature(sprite: CreatureSprite, pos: { x: number; y: number }, frames: readonly number[]): void {
     const { map, tick } = this.view.world
+    sprite.image.setFlipX(turnedLeft(sprite.motion.to, pos, sprite.image.flipX, map))
     sprite.motion = followCreature(sprite.motion, pos, tick, map)
     const { from, to } = sprite.motion
     const moving = sprite.motion.tick === tick && (from.x !== to.x || from.y !== to.y)
     const alpha = moving ? this.view.alpha() : 1
-    const dx = axisDelta(from.x, to.x, map.width, this.wrap)
-    if (dx !== 0) sprite.image.setFlipX(dx < 0)
     const { x, y } = this.between(from, to, alpha)
     sprite.image.setPosition(x, y).setFrame(frames[walkStep(moving, alpha, to)]!)
   }

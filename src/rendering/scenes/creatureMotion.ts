@@ -35,3 +35,23 @@ export function followCreature(
   const dy = axisDelta(last.y, to.y, map.height, map.wrap)
   return { from: Math.abs(dx) + Math.abs(dy) === 1 ? last : to, to, tick }
 }
+
+/**
+ * The side a creature faces after being seen on a new tile, however far that is from the last one:
+ * at high speeds several steps pass between two drawn frames, and it still has to turn.
+ *
+ * @param last - The tile it was last seen on.
+ * @param position - The tile it is on now.
+ * @param facesLeft - The way it faced until now.
+ * @param map - The size of the map and whether its edges join.
+ * @returns Whether it faces left; unchanged without a sideways move.
+ */
+export function turnedLeft(
+  last: TilePos,
+  position: TilePos,
+  facesLeft: boolean,
+  map: { width: number; wrap: boolean },
+): boolean {
+  const dx = axisDelta(last.x, position.x, map.width, map.wrap)
+  return dx === 0 ? facesLeft : dx < 0
+}
