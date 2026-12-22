@@ -4,6 +4,8 @@ import type { WorldState } from '../types'
 /**
  * Bushes below capacity regrow one unit at a fixed interval. Water never runs out (D-010).
  * Felled trees do not grow back (D-073).
+ *
+ * @param world - The world; bush amounts and regrowth progress change.
  */
 export function resourceSystem(world: WorldState): void {
   const { foodRegrowTicks } = world.config

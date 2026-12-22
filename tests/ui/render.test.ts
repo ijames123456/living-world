@@ -179,12 +179,12 @@ describe('UI markup (T-046 R1b characterization)', () => {
       deaths: { hunger: 2, wolf: 1 },
       wolves: 4,
       shelters: [
-        { id: 's1', inside: 1, capacity: 4 },
-        { id: 's2', inside: 0, capacity: 2 },
+        { id: 'shelter-7', builderId: null, inside: 1, capacity: 4 },
+        { id: 'shelter-12', builderId: 'a', inside: 0, capacity: 2 },
       ],
     } as WorldSummary
-    expect(renderToStaticMarkup(createElement(WorldStatus, { tick: 2000, status: base }))).toMatchSnapshot()
-    expect(renderToStaticMarkup(createElement(WorldStatus, { tick: 2000, status: rich }))).toMatchSnapshot()
+    expect(renderToStaticMarkup(createElement(WorldStatus, { tick: 2000, status: base, names: {}, onFocusShelter: () => {} }))).toMatchSnapshot()
+    expect(renderToStaticMarkup(createElement(WorldStatus, { tick: 2000, status: rich, names: { a: 'A' }, onFocusShelter: () => {} }))).toMatchSnapshot()
   })
 
   it('renders the Creator panel for each tool, with a selected human and a bush', () => {

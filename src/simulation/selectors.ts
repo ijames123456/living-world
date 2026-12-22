@@ -7,10 +7,25 @@ import { tileStats } from './memory/tileStats'
 import { occupantsOf } from './world/shelters'
 import type { Animal, Archetype, Traits, Discovery, Human, ResourceNode,Structure, Tile, TileMap, Wolf, WorldState } from './engine/types'
 
+/**
+ * Reads one tile of the map.
+ *
+ * @param map - The tile map.
+ * @param x - Column of the tile.
+ * @param y - Row of the tile.
+ * @returns The tile at that position.
+ */
 export function getTile(map: TileMap, x: number, y: number): Tile {
   return map.tiles[toIndex(map, { x, y })]!
 }
 
+/**
+ * Orders two things by id, compared as text; used on distinct ids.
+ *
+ * @param a - First thing.
+ * @param b - Second thing.
+ * @returns -1 when `a` comes first, otherwise 1.
+ */
 const byId = (a: { id: string }, b: { id: string }) => (a.id < b.id ? -1 : 1)
 
 /**
@@ -29,10 +44,22 @@ export function actsLike(human: Readonly<Pick<Human, 'identity' | 'personality' 
   return now === identity.archetype || now === nearestArchetype(innate) ? null : now
 }
 
+/**
+ * Lists all resources.
+ *
+ * @param world - The world to read.
+ * @returns A new array sorted by id as text.
+ */
 export function listResources(world: WorldState): ResourceNode[] {
   return Object.values(world.resources).sort(byId)
 }
 
+/**
+ * Lists all structures.
+ *
+ * @param world - The world to read.
+ * @returns A new array sorted by id as text.
+ */
 export function listStructures(world: WorldState): Structure[] {
   return Object.values(world.structures).sort(byId)
 }
@@ -44,7 +71,12 @@ export interface Occupancy {
   capacity: number
 }
 
-/** True occupancy of every shelter, by id (D-080). For the Creator's view only. */
+/**
+ * True occupancy of every shelter, by id (D-080). For the Creator's view only.
+ *
+ * @param world - The world to read.
+ * @returns Humans resting inside and the capacity, for each structure id.
+ */
 export function shelterOccupancy(world: WorldState): Record<string, Occupancy> {
   const capacity = world.config.shelterCapacity
   return Object.fromEntries(
@@ -52,26 +84,55 @@ export function shelterOccupancy(world: WorldState): Record<string, Occupancy> {
   )
 }
 
-/** A human's name: alive, else from the record of the dead, else the id. */
+/**
+ * A human's name: alive, else from the record of the dead, else the id.
+ *
+ * @param world - The living humans and, if any, the life records.
+ * @param id - The human id.
+ * @returns The name, or `id` when neither knows it.
+ */
 export function nameOf(world: Pick<WorldState, 'humans' | 'population'>, id: string): string {
   return world.humans[id]?.identity.name ?? world.population?.records[id]?.name ?? id
 }
 
+/**
+ * Lists all deer.
+ *
+ * @param world - The world to read.
+ * @returns A new array sorted by id as text; empty when the world has no animals.
+ */
 export function listAnimals(world: WorldState): Animal[] {
   return Object.values(world.animals ?? {}).sort(byId)
 }
 
-/** Wolves in id order (T-043 C4); none while wolves are off. */
+/**
+ * Wolves in id order (T-043 C4); none while wolves are off.
+ *
+ * @param world - The world to read.
+ * @returns A new array of wolves.
+ */
 export function listWolves(world: WorldState): Wolf[] {
   return Object.values(world.wolves ?? {}).sort(byId)
 }
 
-/** A human of a population world that has not reached `adultAgeTicks` (v2.2, D-081). */
+/**
+ * A human of a population world that has not reached `adultAgeTicks` (v2.2, D-081).
+ *
+ * @param world - The current tick and config.
+ * @param human - The human, read for its birth tick.
+ * @returns False also without a population config or without `life`.
+ */
 export function isChild(world: Pick<WorldState, 'tick' | 'config'>, human: Pick<Human, 'life'>): boolean {
   const adultAge = world.config.population?.adultAgeTicks
   return adultAge !== undefined && human.life !== undefined && world.tick - human.life.bornTick < adultAge
 }
 
+/**
+ * Lists all living humans.
+ *
+ * @param world - The world to read.
+ * @returns A new array sorted by id as text.
+ */
 export function listHumans(world: WorldState): Human[] {
   return Object.values(world.humans).sort(byId)
 }
@@ -86,6 +147,12 @@ export interface Knowledge {
   food: number
 }
 
+/**
+ * Summarizes what one human remembers of the world.
+ *
+ * @param human - The human, read for its memory.
+ * @returns The explored share and which water, shelters and food places it remembers.
+ */
 export function getKnowledge({ memory }: Human): Knowledge {
   const places = Object.values(memory.places)
   const { known, water } = tileStats(memory.tiles)
@@ -109,7 +176,13 @@ export interface HeardView {
   confidence: number
 }
 
-/** Hearsay a human holds, most confident first, then by key. */
+/**
+ * Hearsay a human holds, most confident first, then by key.
+ *
+ * @param world - The world, read for the tick, names and how fast hearsay fades.
+ * @param human - The human whose hearsay is listed.
+ * @returns New entries; faded confidence is shown as 0, not dropped.
+ */
 export function getHeard(world: WorldState, human: Human): HeardView[] {
   return Object.entries(human.memory.heard)
     .map(([key, fact]) => ({
@@ -133,7 +206,13 @@ export interface Relationship {
   lastSeenTick: number
 }
 
-/** Everyone this human remembers, sorted by id. */
+/**
+ * Everyone this human remembers, sorted by id.
+ *
+ * @param world - The world, read for names.
+ * @param human - The human whose memory is listed.
+ * @returns One new entry per remembered human, living or dead.
+ */
 export function getRelationships(world: WorldState, human: Human): Relationship[] {
   return Object.entries(human.memory.humans)
     .sort(([a], [b]) => (a < b ? -1 : 1))

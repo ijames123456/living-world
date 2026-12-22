@@ -17,6 +17,25 @@ function freeTile(store: SimulationStore): { x: number; y: number } {
 }
 
 describe('SimulationStore', () => {
+  it('hands a shelter focus to the camera once and stops following', () => {
+    const store = new SimulationStore(createWorld({ seed: 1 }))
+    const shelter = Object.values(store.world.structures)[0]!
+    store.selectHuman(listHumans(store.world)[0]!.id)
+    store.setFollowing(true)
+
+    store.focusShelter(shelter.id)
+
+    expect(store.getSnapshot().following).toBe(false)
+    expect(store.takeFocus()).toEqual({ pos: shelter.pos, size: shelter.size })
+    expect(store.takeFocus()).toBeNull()
+  })
+
+  it('ignores a focus on an unknown shelter', () => {
+    const store = new SimulationStore(createWorld({ seed: 1 }))
+    store.focusShelter('shelter-none')
+    expect(store.takeFocus()).toBeNull()
+  })
+
   it('buffers exactly the events returned by tick', () => {
     const store = new SimulationStore(createWorld({ seed: 3 }), 100_000)
     const reference = createWorld({ seed: 3 })

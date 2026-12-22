@@ -11,8 +11,8 @@ import {
   listStructures,
   shelterOccupancy,
 } from '../../simulation/selectors'
-import { animationFor, barFill, facedTile, frameAt, type AnimationDef } from '../art/animations'
-import { ART_SIZE, WALK_FRAMES, type Facing } from '../art/pixels'
+import { animationFor, barFill, facedTile, frameAt, walkStep, type AnimationDef } from '../art/animations'
+import { ART_SIZE, type Facing } from '../art/pixels'
 import {
   COMPOSED,
   EMPTY_BUSH,
@@ -33,9 +33,10 @@ import {
   iconTexture,
   poseFrame,
 } from '../art/textures'
+import { followCreature, turnedLeft, type CreatureMotion } from './creatureMotion'
 import { DragTracker } from './DragTracker'
 import { tileAt } from './tileAt'
-import { axisDelta, wrapAxis } from '../../shared/utils/grid'
+import { wrapAxis } from '../../shared/utils/grid'
 import { WheelSteps } from './WheelSteps'
 import { copyInView, copyOffsets, interpolate, unwrapNear, wrappedDistance } from './wrapView'
 
@@ -52,6 +53,8 @@ export interface WorldView {
   /** True while the camera should stay on the selected human. */
   isFollowing(): boolean
   setFollowing(following: boolean): void
+  /** A square of tiles to centre on, once; null when nothing was asked. */
+  takeFocus(): { pos: { x: number; y: number }; size: number } | null
   /** Camera zoom level. */
   zoom(): number
   zoomIn(): void
@@ -84,8 +87,20 @@ const BAR_DROP = 0.6 * TILE_PIXELS
 /** Outline of the tile a tool would act on: allowed, refused. */
 const HIGHLIGHT = { ok: 0xffffff, refused: 0xf43f5e }
 
+/** The frame around a shelter the camera was sent to, and how long it stays. */
+const FOCUS_FRAME = { colour: 0xfacc15, width: 3, ms: 2000 }
+
 /** Drawing order: terrain is 0. */
 const DEPTH = { structure: 1, resource: 2, animal: 3, selection: 4, human: 5, label: 6 }
+
+/** Atlas frames of an animal: standing, then its two steps. */
+const DEER_FRAMES = [COMPOSED.deer, COMPOSED.deerStepA, COMPOSED.deerStepB]
+const WOLF_FRAMES = [COMPOSED.wolf, COMPOSED.wolfStepA, COMPOSED.wolfStepB]
+
+interface CreatureSprite {
+  readonly image: Phaser.GameObjects.Image
+  motion: CreatureMotion
+}
 
 interface HumanSprite {
   readonly image: Phaser.GameObjects.Image
@@ -110,8 +125,8 @@ export class WorldScene extends Phaser.Scene {
   private readonly countLabels = new Map<string, Phaser.GameObjects.Image>()
   private readonly resourceImages = new Map<string, Phaser.GameObjects.Image>()
   private readonly humanSprites = new Map<string, HumanSprite>()
-  private readonly animalImages = new Map<string, Phaser.GameObjects.Image>()
-  private readonly wolfImages = new Map<string, Phaser.GameObjects.Image>()
+  private readonly animalSprites = new Map<string, CreatureSprite>()
+  private readonly wolfSprites = new Map<string, CreatureSprite>()
   /**
    * Tile indices drawn as trees; a felled one is redrawn as grass (D-073). The one terrain layer
    * is drawn by every terrain camera, so a redraw shows in every copy of a joined map.
@@ -122,6 +137,8 @@ export class WorldScene extends Phaser.Scene {
   private terrainTick = -1
   private selectionRing!: Phaser.GameObjects.Graphics
   private tileHighlight!: Phaser.GameObjects.Rectangle
+  private focusFrame?: Phaser.GameObjects.Rectangle
+  private focusTimer?: Phaser.Time.TimerEvent
   /** False once the pointer leaves the canvas, e.g. onto a panel. */
   private hovering = false
   private readonly drag = new DragTracker()
@@ -344,11 +361,29 @@ export class WorldScene extends Phaser.Scene {
     this.drawStructures()
     this.updateCounts()
     this.drawResources()
-    this.drawAnimals()
-    this.drawWolves()
+    this.drawCreatures(this.animalSprites, listAnimals(this.view.world), DEER_FRAMES)
+    this.drawCreatures(this.wolfSprites, listWolves(this.view.world), WOLF_FRAMES)
     this.drawHumans()
+    this.showFocus()
     this.drawTileHighlight()
     this.alignCopies()
+  }
+
+  /** Centres the camera on a shelter the panel asked for and frames it for a moment. */
+  private showFocus(): void {
+    const focus = this.view.takeFocus()
+    if (!focus) return
+    const side = focus.size * TILE_PIXELS
+    const x = focus.pos.x * TILE_PIXELS + side / 2
+    const y = focus.pos.y * TILE_PIXELS + side / 2
+    this.cameras.main.centerOn(x, y)
+    // Tracked like the tile highlight, so the copies of a joined map draw it too.
+    const frame = (this.focusFrame ??= this.track(
+      this.add.rectangle(0, 0, side, side).setDepth(DEPTH.selection).setStrokeStyle(FOCUS_FRAME.width, FOCUS_FRAME.colour),
+    ))
+    frame.setSize(side, side).setPosition(x, y).setVisible(true)
+    this.focusTimer?.remove()
+    this.focusTimer = this.time.delayedCall(FOCUS_FRAME.ms, () => frame.setVisible(false))
   }
 
   /** Draws every human, drops the sprites of those gone, and keeps the selection ring and the camera on the selected human. */
@@ -405,8 +440,7 @@ export class WorldScene extends Phaser.Scene {
     sprite.icon.setVisible(animation !== null)
     sprite.bar.setVisible(animation?.progress === true)
     if (!animation) {
-      const step = moving ? Math.floor(alpha * WALK_FRAMES) % WALK_FRAMES : 0
-      sprite.image.setFrame(humanFrame(sprite.facing, step))
+      sprite.image.setFrame(humanFrame(sprite.facing, walkStep(moving, alpha, human.position)))
       return
     }
     const { pose, icon } = frameAt(animation, this.time.now)
@@ -449,85 +483,96 @@ export class WorldScene extends Phaser.Scene {
     return sprite
   }
 
-  /** Deer face the way they last moved sideways; a hunted deer is removed (T-031d). */
-  private drawAnimals(): void {
-    const gone = new Set(this.animalImages.keys())
-    for (const { id, pos } of listAnimals(this.view.world)) {
+  /**
+   * Draws deer or wolves: each slides from tile to tile, steps on the way and faces the way it
+   * last moved sideways. One no longer in the world, such as a hunted deer (T-031d), is removed.
+   *
+   * @param sprites - The sprites of this kind already made, by id.
+   * @param creatures - The creatures now in the world.
+   * @param frames - The atlas frames: standing, then the two steps.
+   */
+  private drawCreatures(
+    sprites: Map<string, CreatureSprite>,
+    creatures: readonly { id: string; pos: { x: number; y: number } }[],
+    frames: readonly number[],
+  ): void {
+    const gone = new Set(sprites.keys())
+    for (const { id, pos } of creatures) {
       gone.delete(id)
-      const image = this.animalImage(id, pos)
-      const x = centre(pos.x)
-      // The short way round: a deer stepping across the seam does not turn about.
-      const step = axisDelta(image.x, x, this.worldPixels.width, this.wrap)
-      if (step !== 0) image.setFlipX(step < 0)
-      image.setPosition(x, centre(pos.y))
+      this.drawCreature(this.creatureSprite(sprites, id, pos, frames[0]!), pos, frames)
     }
     for (const id of gone) {
-      this.animalImages.get(id)!.destroy()
-      this.animalImages.delete(id)
+      sprites.get(id)!.image.destroy()
+      sprites.delete(id)
     }
   }
 
   /**
-   * Gets the image of an animal, making it on first use.
+   * Places one animal and sets its frame and the side it faces.
    *
-   * @param id - The animal id.
-   * @param pos - The tile position.
-   * @returns The image.
+   * @param sprite - The sprite of that animal.
+   * @param pos - The tile it is on.
+   * @param frames - The atlas frames: standing, then the two steps.
    */
-  private animalImage(id: string, pos: { x: number; y: number }): Phaser.GameObjects.Image {
-    return this.creatureImage(this.animalImages, id, pos, COMPOSED.deer)
+  private drawCreature(sprite: CreatureSprite, pos: { x: number; y: number }, frames: readonly number[]): void {
+    const { map, tick } = this.view.world
+    sprite.image.setFlipX(turnedLeft(sprite.motion.to, pos, sprite.image.flipX, map))
+    sprite.motion = followCreature(sprite.motion, pos, tick, map)
+    const { from, to } = sprite.motion
+    const moving = sprite.motion.tick === tick && (from.x !== to.x || from.y !== to.y)
+    const alpha = moving ? this.view.alpha() : 1
+    const { x, y } = this.between(from, to, alpha)
+    sprite.image.setPosition(x, y).setFrame(frames[walkStep(moving, alpha, to)]!)
   }
 
   /**
-   * Gets the image of a creature, making it on first use.
+   * Gets the sprite of an animal, making it on first use.
    *
-   * @param images - The images already made, by id.
+   * @param sprites - The sprites already made, by id.
    * @param id - The creature id.
    * @param pos - The tile position.
-   * @param frame - The atlas frame to draw.
-   * @returns The image.
+   * @param frame - The atlas frame to start with.
+   * @returns The sprite.
    */
-  private creatureImage(
-    images: Map<string, Phaser.GameObjects.Image>,
+  private creatureSprite(
+    sprites: Map<string, CreatureSprite>,
     id: string,
     pos: { x: number; y: number },
     frame: number,
-  ): Phaser.GameObjects.Image {
-    const existing = images.get(id)
+  ): CreatureSprite {
+    const existing = sprites.get(id)
     if (existing) return existing
     const image = this.track(this.add.image(centre(pos.x), centre(pos.y), ATLAS_KEY, frame))
-    images.set(id, image.setDepth(DEPTH.animal))
-    return image
-  }
-
-  /** Wolves (T-043 C4) face the way they last moved sideways, like deer; read from the world only. */
-  private drawWolves(): void {
-    const gone = new Set(this.wolfImages.keys())
-    for (const { id, pos } of listWolves(this.view.world)) {
-      gone.delete(id)
-      const image = this.creatureImage(this.wolfImages, id, pos, COMPOSED.wolf)
-      const x = centre(pos.x)
-      const step = axisDelta(image.x, x, this.worldPixels.width, this.wrap)
-      if (step !== 0) image.setFlipX(step < 0)
-      image.setPosition(x, centre(pos.y))
-    }
-    for (const id of gone) {
-      this.wolfImages.get(id)!.destroy()
-      this.wolfImages.delete(id)
-    }
+    const { map, tick } = this.view.world
+    const sprite = { image: image.setDepth(DEPTH.animal), motion: followCreature(undefined, pos, tick, map) }
+    sprites.set(id, sprite)
+    return sprite
   }
 
   /**
    * Pixel position, interpolated between the last two ticks. On a joined map it moves the short
    * way across the seam and is folded back onto the map.
+   *
+   * @param human - The human.
+   * @returns The centre to draw at, in world pixels.
    */
   private drawnPosition({ id, position }: Human): { x: number; y: number } {
-    const from = this.view.previousPosition(id) ?? position
-    const alpha = this.view.alpha()
+    return this.between(this.view.previousPosition(id) ?? position, position, this.view.alpha())
+  }
+
+  /**
+   * The pixel position part of the way from one tile to another.
+   *
+   * @param from - The tile left.
+   * @param to - The tile gone to.
+   * @param alpha - How far along, from 0 to 1.
+   * @returns The centre to draw at, in world pixels.
+   */
+  private between(from: { x: number; y: number }, to: { x: number; y: number }, alpha: number): { x: number; y: number } {
     const { map } = this.view.world
     return this.fold(
-      centre(interpolate(from.x, position.x, alpha, map.width, this.wrap)),
-      centre(interpolate(from.y, position.y, alpha, map.height, this.wrap)),
+      centre(interpolate(from.x, to.x, alpha, map.width, this.wrap)),
+      centre(interpolate(from.y, to.y, alpha, map.height, this.wrap)),
     )
   }
 
