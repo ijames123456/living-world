@@ -3,11 +3,15 @@ import type { WorldSummary } from '../simulation/worldStatus'
 import { Group } from './Group'
 import { CAUSE_LABELS } from './labels'
 import { Stat } from './Stat'
+import { CONTROL } from './styles'
 import { formatTime } from './time'
 
 interface Props {
   tick: number
   status: WorldSummary
+  /** Names of the living and the dead, by id. */
+  names: Readonly<Record<string, string>>
+  onFocusShelter: (id: string) => void
 }
 
 /** Shelters with more places than this show no dots, only the text. */
@@ -137,20 +141,43 @@ function ShelterDots({ inside, capacity }: Readonly<{ inside: number; capacity: 
 }
 
 /**
- * One row per shelter with who rests inside.
+ * The name of a shelter. The number comes from the id, so it never changes when others are built.
  *
- * @param props - The shelters of the world summary.
+ * @param shelter - The shelter of the world summary.
+ * @param names - Names by human id.
+ * @returns The number, with the builder's name when there is one.
+ */
+function shelterName({ id, builderId }: WorldSummary['shelters'][number], names: Props['names']): string {
+  const title = `ที่พัก #${id.replace(/^shelter-/, '')}`
+  return builderId === null ? title : `${title} · บ้านของ ${names[builderId] ?? builderId}`
+}
+
+type SheltersProps = Pick<Props, 'names' | 'onFocusShelter'> & { shelters: WorldSummary['shelters'] }
+
+/**
+ * One button per shelter with who rests inside; it sends the camera there.
+ *
+ * @param props - The shelters, the names and the focus handler.
  * @returns The shelters group.
  */
-function SheltersGroup({ shelters }: Readonly<{ shelters: WorldSummary['shelters'] }>) {
+function SheltersGroup({ shelters, names, onFocusShelter }: Readonly<SheltersProps>) {
   if (shelters.length === 0) return null
   return (
     <Group label="ที่พัก">
-      {shelters.map(({ id, inside, capacity }, index) => (
-        <div key={id} className="space-y-1">
-          <Stat label={`ที่พัก ${index + 1}`} value={`${inside} / ${capacity}`} />
-          <ShelterDots inside={inside} capacity={capacity} />
-        </div>
+      {shelters.map((shelter) => (
+        <button
+          type="button"
+          key={shelter.id}
+          title="ดูบนแผนที่"
+          onClick={() => onFocusShelter(shelter.id)}
+          className={`${CONTROL} block w-full space-y-1 rounded-md px-1 text-left hover:bg-slate-700`}
+        >
+          <span className="flex justify-between gap-3">
+            <span className="min-w-0 wrap-anywhere text-slate-400">{shelterName(shelter, names)}</span>
+            <span className="shrink-0 tabular-nums">{`${shelter.inside} / ${shelter.capacity}`}</span>
+          </span>
+          <ShelterDots inside={shelter.inside} capacity={shelter.capacity} />
+        </button>
       ))}
     </Group>
   )
@@ -162,7 +189,7 @@ function SheltersGroup({ shelters }: Readonly<{ shelters: WorldSummary['shelters
  * @param props - The current tick and the world summary.
  * @returns The status card and groups.
  */
-export function WorldStatus({ tick, status }: Readonly<Props>) {
+export function WorldStatus({ tick, status, names, onFocusShelter }: Readonly<Props>) {
   return (
     <div className="min-w-0">
       <SummaryCard tick={tick} population={status.population} />
@@ -173,7 +200,7 @@ export function WorldStatus({ tick, status }: Readonly<Props>) {
           <Stat label="หมาป่า" value={status.wolves} />
         </Group>
       )}
-      <SheltersGroup shelters={status.shelters} />
+      <SheltersGroup shelters={status.shelters} names={names} onFocusShelter={onFocusShelter} />
     </div>
   )
 }

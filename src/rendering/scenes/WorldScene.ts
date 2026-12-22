@@ -53,6 +53,8 @@ export interface WorldView {
   /** True while the camera should stay on the selected human. */
   isFollowing(): boolean
   setFollowing(following: boolean): void
+  /** A square of tiles to centre on, once; null when nothing was asked. */
+  takeFocus(): { pos: { x: number; y: number }; size: number } | null
   /** Camera zoom level. */
   zoom(): number
   zoomIn(): void
@@ -84,6 +86,9 @@ const BAR_DROP = 0.6 * TILE_PIXELS
 
 /** Outline of the tile a tool would act on: allowed, refused. */
 const HIGHLIGHT = { ok: 0xffffff, refused: 0xf43f5e }
+
+/** The frame around a shelter the camera was sent to, and how long it stays. */
+const FOCUS_FRAME = { colour: 0xfacc15, width: 3, ms: 2000 }
 
 /** Drawing order: terrain is 0. */
 const DEPTH = { structure: 1, resource: 2, animal: 3, selection: 4, human: 5, label: 6 }
@@ -132,6 +137,8 @@ export class WorldScene extends Phaser.Scene {
   private terrainTick = -1
   private selectionRing!: Phaser.GameObjects.Graphics
   private tileHighlight!: Phaser.GameObjects.Rectangle
+  private focusFrame?: Phaser.GameObjects.Rectangle
+  private focusTimer?: Phaser.Time.TimerEvent
   /** False once the pointer leaves the canvas, e.g. onto a panel. */
   private hovering = false
   private readonly drag = new DragTracker()
@@ -357,8 +364,26 @@ export class WorldScene extends Phaser.Scene {
     this.drawCreatures(this.animalSprites, listAnimals(this.view.world), DEER_FRAMES)
     this.drawCreatures(this.wolfSprites, listWolves(this.view.world), WOLF_FRAMES)
     this.drawHumans()
+    this.showFocus()
     this.drawTileHighlight()
     this.alignCopies()
+  }
+
+  /** Centres the camera on a shelter the panel asked for and frames it for a moment. */
+  private showFocus(): void {
+    const focus = this.view.takeFocus()
+    if (!focus) return
+    const side = focus.size * TILE_PIXELS
+    const x = focus.pos.x * TILE_PIXELS + side / 2
+    const y = focus.pos.y * TILE_PIXELS + side / 2
+    this.cameras.main.centerOn(x, y)
+    // Tracked like the tile highlight, so the copies of a joined map draw it too.
+    const frame = (this.focusFrame ??= this.track(
+      this.add.rectangle(0, 0, side, side).setDepth(DEPTH.selection).setStrokeStyle(FOCUS_FRAME.width, FOCUS_FRAME.colour),
+    ))
+    frame.setSize(side, side).setPosition(x, y).setVisible(true)
+    this.focusTimer?.remove()
+    this.focusTimer = this.time.delayedCall(FOCUS_FRAME.ms, () => frame.setVisible(false))
   }
 
   /** Draws every human, drops the sprites of those gone, and keeps the selection ring and the camera on the selected human. */

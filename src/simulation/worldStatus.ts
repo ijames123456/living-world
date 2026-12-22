@@ -1,5 +1,5 @@
 /** Whole-world figures for the World Status panel. Read-only (D-013). */
-import type { DeathCause, FoodNode, WorldState } from './engine/types'
+import type { DeathCause, FoodNode, Shelter, WorldState } from './engine/types'
 import { listResources, listWolves, shelterOccupancy, type Occupancy } from './selectors'
 
 export interface WorldSummary {
@@ -22,7 +22,7 @@ export interface WorldSummary {
   /** Wolves alive; absent when the world has no wolves (T-043 C4). */
   wolves?: number
   /** Every shelter with who rests inside, in id order (D-080). */
-  shelters: (Occupancy & { id: string })[]
+  shelters: (Occupancy & Pick<Shelter, 'id' | 'pos' | 'size' | 'builderId'>)[]
 }
 
 /**
@@ -48,7 +48,10 @@ export function summarizeWorld(world: WorldState): WorldSummary {
     foodUnits: bushes.reduce((sum, bush) => sum + bush.amount, 0),
     foodCapacity: bushes.reduce((sum, bush) => sum + bush.capacity, 0),
     emptyBushes: bushes.filter((bush) => bush.amount === 0).length,
-    shelters: Object.entries(shelterOccupancy(world)).map(([id, occupancy]) => ({ id, ...occupancy })),
+    shelters: Object.entries(shelterOccupancy(world)).map(([id, occupancy]) => {
+      const { pos, size, builderId } = world.structures[id]!
+      return { id, pos: { ...pos }, size, builderId, ...occupancy }
+    }),
   }
   if (world.config.wolves) summary.wolves = listWolves(world).length
   return summary
