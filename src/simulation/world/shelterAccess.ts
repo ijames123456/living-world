@@ -15,6 +15,8 @@ export interface ShelterAccess {
   mayRest(humanId: string, shelter: Owned): boolean
   /** Builder alive, or a living kin of the builder (R5). Never a guest: guests do not grant. */
   mayGrant(humanId: string, shelter: Hosted): boolean
+  /** Beds a human may fill in `shelter`: all of them for family, fewer when kin beds are reserved. */
+  placesFor(humanId: string, shelter: Owned): number
   /** Living ids that may grant `shelter`, cached per shelter. Empty for an open shelter. */
   hostsOf(shelter: Hosted): ReadonlySet<string>
 }
@@ -60,17 +62,25 @@ export function createShelterAccess(world: WorldState): ShelterAccess | null {
     if (builderId === null || !(humanId in world.humans)) return false
     return humanId === builderId || kin(humanId, builderId)
   }
+  const family = (shelter: Owned, humanId: string): boolean => {
+    const { id, builderId } = shelter
+    if (builderId === null || humanId === builderId) return true
+    const key = `${id}|${humanId}`
+    let barred = cache.get(key)
+    if (barred === undefined) {
+      barred = isBarred(shelter, humanId, builderId)
+      cache.set(key, barred)
+    }
+    return !barred
+  }
+  const reserved = world.config.shelterAccess?.kinReservedPlaces
   return {
-    mayRest(humanId, shelter) {
-      const { id, builderId } = shelter
-      if (builderId === null || humanId === builderId) return true
-      const key = `${id}|${humanId}`
-      let barred = cache.get(key)
-      if (barred === undefined) {
-        barred = isBarred(shelter, humanId, builderId)
-        cache.set(key, barred)
-      }
-      return !barred
+    // With kin beds reserved nobody is barred outright: strangers only get fewer beds.
+    mayRest: (humanId, shelter) => reserved !== undefined || family(shelter, humanId),
+    placesFor(humanId, shelter) {
+      const capacity = world.config.shelterCapacity
+      if (reserved === undefined || family(shelter, humanId)) return capacity
+      return Math.max(0, capacity - reserved)
     },
     mayGrant,
     hostsOf(shelter) {

@@ -257,6 +257,11 @@ function mayEnter(world: WorldState, human: Human, shelter: Structure): boolean 
   return access === null || access.mayRest(human.id, shelter)
 }
 
+/** Beds this human may fill: fewer for a stranger when `kinReservedPlaces` is set (D-085), else all of them. */
+function placesFor(world: WorldState, human: Human, shelter: Structure): number {
+  return createShelterAccess(world)?.placesFor(human.id, shelter) ?? world.config.shelterCapacity
+}
+
 /**
  * On the first tick of a rest (T-030b): a human standing in a shelter with room gets in and
  * rests at the shelter rate; `targetId` then names the shelter, otherwise it is null and the
@@ -274,7 +279,7 @@ function enterShelter(world: WorldState, human: Human, events: SimEvent[]): bool
     ? shelterEnteredFrom(world, human.position)
     : structureAt(world, human.position)
   const allowed = shelter !== null && mayEnter(world, human, shelter)
-  if (shelter && allowed && occupantsOf(world, shelter.id, human) < world.config.shelterCapacity) {
+  if (shelter && allowed && occupantsOf(world, shelter.id, human) < placesFor(world, human, shelter)) {
     activity.targetId = shelter.id
     return true
   }

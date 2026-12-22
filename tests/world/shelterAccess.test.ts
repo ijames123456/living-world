@@ -59,8 +59,17 @@ describe('config.shelterAccess (SHELTER_ACCESS.md R8)', () => {
     expect(SHELTER_ACCESS_CONFIG).toEqual({ grantMinAffinity: 10, grantMinFamiliarity: 10, refusalCooldownTicks: 1440, askMinAffinity: 0 })
   })
 
-  it('is not set by New Game before PR 3', () => {
-    expect(toSimConfig(normalizeOptions({ seed: 1 })).shelterAccess).toBeUndefined()
+  it('rejects a kinReservedPlaces that is negative or not a whole number', () => {
+    for (const bad of [-1, 0.5, Number.NaN]) {
+      const config = { ...withPopulation(), shelterAccess: { ...SHELTER_ACCESS_CONFIG, kinReservedPlaces: bad } }
+      expect(() => validateConfig(config)).toThrow('shelterAccess.kinReservedPlaces')
+    }
+    const ok = { ...withPopulation(), shelterAccess: { ...SHELTER_ACCESS_CONFIG, kinReservedPlaces: 1 } }
+    expect(() => validateConfig(ok)).not.toThrow()
+  })
+
+  it('is set by New Game with one bed kept for family (D-085)', () => {
+    expect(toSimConfig(normalizeOptions({ seed: 1 })).shelterAccess).toEqual({ ...SHELTER_ACCESS_CONFIG, kinReservedPlaces: 1 })
   })
 })
 
@@ -175,5 +184,38 @@ describe('guests and hosts (SHELTER_ACCESS.md 9.4)', () => {
     expect([...access.hostsOf(owned)].sort()).toEqual(['mate', 'sis'])
     expect(access.hostsOf(open).size).toBe(0)
     expect(access.hostsOf(owned)).toBe(access.hostsOf(owned))
+  })
+})
+
+describe('placesFor (D-085)', () => {
+  const reservedWorld = (living: string[], reserved?: number): WorldState => {
+    const world = worldWith(living)
+    world.config.shelterCapacity = 3
+    if (reserved !== undefined) world.config.shelterAccess!.kinReservedPlaces = reserved
+    return world
+  }
+
+  it('gives everyone every bed without kinReservedPlaces, as in PR 1', () => {
+    const access = createShelterAccess(reservedWorld(ALL))!
+    expect(access.placesFor('far', owned)).toBe(3)
+    expect(access.placesFor('kid', owned)).toBe(3)
+  })
+
+  it('keeps the reserved beds for the builder, kin and guests only', () => {
+    const access = createShelterAccess(reservedWorld(ALL, 1))!
+    for (const id of ['builder', 'sis', 'mate', 'kid']) expect(access.placesFor(id, owned)).toBe(3)
+    expect(access.placesFor('far', owned)).toBe(2)
+    expect(createShelterAccess(reservedWorld(ALL, 1))!.placesFor('far', { ...owned, guestIds: ['far'] })).toBe(3)
+  })
+
+  it('gives a stranger no bed when every bed is reserved, and never a negative number', () => {
+    const access = createShelterAccess(reservedWorld(ALL, 5))!
+    expect(access.placesFor('far', owned)).toBe(0)
+  })
+
+  it('lifts the reservation once the builder and every kin are dead, and for a shelter with no builder', () => {
+    const access = createShelterAccess(reservedWorld(['far'], 1))!
+    expect(access.placesFor('far', owned)).toBe(3)
+    expect(createShelterAccess(reservedWorld(ALL, 1))!.placesFor('far', open)).toBe(3)
   })
 })
