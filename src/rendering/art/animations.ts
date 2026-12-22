@@ -27,25 +27,26 @@ export interface AnimationDef {
 }
 
 /**
- * Builds a two-frame working animation: standing, then the pose, with the icon over both.
+ * Builds a two-frame working animation, with the icon over both.
  *
  * @param icon - The icon shown over the human.
- * @param pose - The pose of the second frame.
+ * @param first - The pose of the first frame.
+ * @param second - The pose of the second frame.
  * @returns The frames.
  */
-const work = (icon: IconName, pose: Pose): AnimationFrame[] => [
-  { pose: 'stand', icon },
-  { pose, icon },
+const work = (icon: IconName, first: Pose | 'stand', second: Pose): AnimationFrame[] => [
+  { pose: first, icon },
+  { pose: second, icon },
 ]
 
 /** Null: nothing to show beyond walking and standing. */
 export const ANIMATIONS: Readonly<Record<Human['activity']['kind'], AnimationDef | null>> = {
   idle: null,
   explore: null,
-  drink: { frames: work('drop', 'bend'), frameMs: 450, face: 'water' },
-  gather: { frames: work('berry', 'bend'), frameMs: 400, face: 'bush' },
-  gather_wood: { frames: work('axe', 'reach'), frameMs: 300, face: 'tree' },
-  eat: { frames: work('bite', 'bend'), frameMs: 350, face: 'keep' },
+  drink: { frames: work('drop', 'bend', 'scoop'), frameMs: 450, face: 'water' },
+  gather: { frames: work('berry', 'bend', 'scoop'), frameMs: 400, face: 'bush' },
+  gather_wood: { frames: work('axe', 'raise', 'strike'), frameMs: 300, face: 'tree' },
+  eat: { frames: work('bite', 'bend', 'scoop'), frameMs: 350, face: 'keep' },
   rest: {
     frames: [
       { pose: 'bend', icon: 'zSmall' },
@@ -54,18 +55,18 @@ export const ANIMATIONS: Readonly<Record<Human['activity']['kind'], AnimationDef
     frameMs: 800,
     face: 'keep',
   },
-  socialize: { frames: work('ask', 'reach'), frameMs: 600, face: 'partner' },
+  socialize: { frames: work('ask', 'stand', 'wave'), frameMs: 600, face: 'partner' },
   converse: {
     frames: [
-      { pose: 'stand', icon: 'talk' },
+      { pose: 'wave', icon: 'talk' },
       { pose: 'stand', icon: 'talkQuiet' },
     ],
     frameMs: 500,
     face: 'partner',
   },
-  share_food: { frames: work('give', 'reach'), frameMs: 450, face: 'partner' },
-  hunt: { frames: work('spear', 'reach'), frameMs: 300, face: 'prey' },
-  build: { frames: work('hammer', 'reach'), frameMs: 300, face: 'target', progress: true },
+  share_food: { frames: work('give', 'stand', 'strike'), frameMs: 450, face: 'partner' },
+  hunt: { frames: work('spear', 'raise', 'strike'), frameMs: 300, face: 'prey' },
+  build: { frames: work('hammer', 'raise', 'strike'), frameMs: 300, face: 'target', progress: true },
 }
 
 /**
