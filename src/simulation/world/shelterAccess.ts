@@ -42,6 +42,12 @@ export function createShelterAccess(world: WorldState): ShelterAccess | null {
   const hosts = new Map<string, ReadonlySet<string>>()
   const tests = kinTests(world)
   const family = familyTest(world, tests)
+  /**
+   * Whether `humanId` is alive and is the builder or the builder's kin.
+   * @param humanId The human asking to grant.
+   * @param shelter The shelter, read for its builder.
+   * @returns True when the human may grant.
+   */
   const mayGrant = (humanId: string, { builderId }: Hosted): boolean => {
     if (builderId === null || !(humanId in world.humans)) return false
     return humanId === builderId || tests.kin(humanId, builderId)
@@ -56,6 +62,11 @@ export function createShelterAccess(world: WorldState): ShelterAccess | null {
       return Math.max(0, capacity - reserved)
     },
     mayGrant,
+    /**
+     * The living ids that may grant `shelter`, cached by shelter id.
+     * @param shelter The shelter asked about.
+     * @returns The cached set itself.
+     */
     hostsOf(shelter) {
       let set = hosts.get(shelter.id)
       if (set === undefined) {
@@ -77,13 +88,28 @@ function kinTests(world: WorldState): KinTests {
   const livingKin = new Map<string, boolean>()
   // One scan of the records, and only when a kin test needs it (9.11 item 1).
   let coParents: CoParentIndex | undefined
+  /**
+   * The co-parent index, built on first use.
+   * @returns The shared index.
+   */
   const index = (): CoParentIndex => (coParents ??= coParentIndex(world.population?.records ?? {}))
   return {
+    /**
+     * Whether `a` and `b` are kin by the life records; false without records.
+     * @param a First human id.
+     * @param b Second human id.
+     * @returns True for kin.
+     */
     kin(a, b) {
       const records = world.population?.records
       return records !== undefined && areKin(records, a, b, index())
     },
     // One scan of the living per dead builder, not one per human and shelter.
+    /**
+     * Whether a kin of `builderId` is alive, cached per builder.
+     * @param builderId The builder's id.
+     * @returns True when living kin exist.
+     */
     familyAlive(builderId) {
       let alive = livingKin.get(builderId)
       if (alive === undefined) {
@@ -139,6 +165,11 @@ function isBarred(world: WorldState, tests: KinTests, { guestIds }: Owned, human
 /**
  * The ids of every shelter `humanId` may not rest in, for the AI (`DecisionInput.barredShelters`).
  * Empty when the feature is off.
+ *
+ * @param world The world whose structures are checked.
+ * @param access The access rule, or null when the feature is off.
+ * @param humanId The human asked about.
+ * @returns A new set of shelter ids.
  */
 export function barredShelterIds(world: WorldState, access: ShelterAccess | null, humanId: string): Set<string> {
   const barred = new Set<string>()
