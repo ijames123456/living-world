@@ -235,7 +235,7 @@ Present only in a New Game world with `config.population`. The default config an
 
 ## 8. Dependencies
 
-Runtime: `react`, `react-dom`, `phaser`. Dev: `vite`, `@vitejs/plugin-react`, `typescript`, `vitest`, `eslint`, `typescript-eslint`, `eslint-plugin-react-hooks`, `@types/react`, `@types/react-dom`. Versions: Phaser 4, TypeScript `~6.0.3` (D-020 to D-022).
+Runtime: `react`, `react-dom`, `phaser`. Dev: `vite`, `@vitejs/plugin-react`, `typescript`, `vitest`, `eslint`, `typescript-eslint`, `eslint-plugin-react-hooks`, `@types/react`, `@types/react-dom`. Versions: Phaser 4, TypeScript `~7.1.2` for `tsc` (`@typescript/native`), TypeScript 6 API for `typescript-eslint` (`typescript` is `@typescript/typescript6`) (D-021, D-022, D-093).
 
 Added by D-043: `tailwindcss`, `@tailwindcss/vite`, `lucide-react`, `@fontsource` IBM Plex Sans Thai.
 
