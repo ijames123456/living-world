@@ -72,6 +72,8 @@ docs/{vision,architecture,specifications,decisions,development}/
 - `for...of` over a `Set` or `Map` needs no `[...copy]` (S7747). If the loop adds to the set and must not see the new items, iterate the source array and build the set from it.
 - A `for` loop's stop condition tests only what its header updates (S1994): use `while` when the body changes the tested value.
 - No deprecated React types (S1874): `SyntheticEvent`, `SubmitEvent`, `ChangeEvent`, not `FormEvent`. Check the JSDoc `@deprecated` before using a type.
+- JSDoc on every named function (declaration, method, top-level or exported arrow const), written in English: one line on what it does, `@param` for each parameter, `@returns` for what comes back, `@throws` if it throws. No types in JSDoc, TypeScript has them. Inline callbacks (e.g. in `.map()`) and files under `tests/` are exempt.
+- Function body max 40 lines. When longer, split into named sub-functions, one responsibility each. Use with S3776 and S107. Files under `tests/` are exempt.
 - Cognitive complexity max 15 (S3776), max 7 parameters (S107): split into small named helpers or pass an options object. Simulation changes need tests proving the same result for the same seed.
 
 ## Worktrees
