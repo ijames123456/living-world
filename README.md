@@ -2,7 +2,19 @@
 
 An Artificial Civilization Simulation: a digital world where autonomous inhabitants live, decide, learn and interact. The goal is meaningful autonomy with persistent consequences, not characters that only look alive.
 
-Status: early V1. Humans explore a 256 × 256 map, remember what they perceive, meet needs (hunger, thirst, energy, social) and talk to each other. See [docs/development/PROGRESS.md](docs/development/PROGRESS.md) for details.
+Status: **v2.2** is the latest tagged release. It completes V1 (humans explore, remember, meet needs and talk) and the three V2 themes: knowledge transfer (v2.0), Creator intervention (v2.1) and population and generations (v2.2). See [docs/development/PROGRESS.md](docs/development/PROGRESS.md) for details.
+
+What the simulation does in v2.2:
+
+- Generates a seeded 256 × 256 world with lakes, rock, trees, food bushes and shelters. Deer roam the grass.
+- Humans have hunger, thirst, energy and social needs. They choose actions with priority rules and a Utility AI, and they perceive and remember what they see.
+- Actions: explore, gather food, eat, drink, rest, chop wood, build shelters (up to 5), hunt deer and share food.
+- Humans hold conversations, build affinity and familiarity, and pass on first-hand facts about water, food and shelter. Listeners keep these as heard facts until they see the place or it fades.
+- The Creator can place or set food, move a human, set a need or trait, and in a population world add or remove a human.
+- New Game worlds add population: humans have sexes and ages, adult couples who are fond of each other and not kin can have children, humans die of old age, hunger, thirst or wolves, and wolves bite humans who rest outdoors.
+- New Game worlds offer difficulty presets `easy`, `normal` and `hard`, and joined map edges (walking off one side comes back on the other).
+- Speeds from 1× to 256×, camera zoom and a follow camera.
+- The world autosaves every 5 s, can be saved by hand, exported and imported as a file.
 
 ## Stack
 
@@ -21,7 +33,7 @@ npm install
 npm run dev
 ```
 
-Open the URL Vite prints. Add `?seed=N` to pick the world, for example `?seed=1`.
+Open the URL Vite prints. Add `?seed=N` to pick the world, for example `?seed=1`. With `?seed=N` autosave is off, so a test world does not overwrite the saved one.
 
 ## Scripts
 
@@ -32,16 +44,20 @@ Open the URL Vite prints. Add `?seed=N` to pick the world, for example `?seed=1`
 | `npm run typecheck` | Run `tsc --noEmit` |
 | `npm run lint` | Run ESLint |
 | `npm test` | Run Vitest once |
+| `npm run test:quick` | Run Vitest without the `*.long.test.ts` files |
+| `npm run balance` | Run the balance tests (`vitest.balance.config.ts`) |
+| `npm run balance:fast` | Run `tools/balance.mjs` |
 
 ## Project layout
 
 ```text
-src/app/          application entry
-src/simulation/   engine, world, human, ai, perception, memory, social, resources, events
-src/rendering/    Phaser scenes and entities
-src/ui/           React panels (Inspector, Event Log, World Status)
-src/shared/       shared types and utils
-tests/            simulation, world, human, social tests
+src/app/          application entry, store, save and load, New Game dialog
+src/simulation/   engine, world, human, ai, perception, memory, social
+src/rendering/    Phaser scene (WorldScene) and pixel art drawn in code
+src/ui/           React panels (Inspector, Event Log, World Status, Creator, side rail)
+src/shared/       rng and utils
+tests/            app, architecture, balance, human, rendering, simulation, social, ui, world
+tools/            balance script and the dev-only world log plugin
 docs/             vision, architecture, specifications, decisions, development
 ```
 
@@ -51,12 +67,19 @@ docs/             vision, architecture, specifications, decisions, development
 |---|---|
 | Vision and principles | [docs/vision/VISION.md](docs/vision/VISION.md) |
 | V1 scope and exclusions | [docs/specifications/V1_SPEC.md](docs/specifications/V1_SPEC.md) |
+| V2 scope and status | [docs/specifications/V2_SPEC.md](docs/specifications/V2_SPEC.md) |
 | Architecture | [docs/architecture/ARCHITECTURE.md](docs/architecture/ARCHITECTURE.md) |
 | Confirmed decisions | [docs/decisions/DECISION_LOG.md](docs/decisions/DECISION_LOG.md) |
 | Progress and tasks | [docs/development/PROGRESS.md](docs/development/PROGRESS.md), [docs/development/TASKS.md](docs/development/TASKS.md) |
+| Testing | [docs/development/TESTING.md](docs/development/TESTING.md) |
 | Contributor and agent rules | [AGENTS.md](AGENTS.md) |
 
 ## Known limitations
 
 - Narrow (phone) screens are not supported.
-- The Phaser chunk is about 1.5 MB, so Vite warns about chunk size.
+- The population is capped at 30 humans (`maxPopulation`). At the cap, p99 tick time is above 25 ms on the measuring machine.
+- Shelter upgrades (more capacity, bigger buildings, stone) are not built. Outdoor rest with a free bed elsewhere is not fixed; the option `ai.restShelterSteps` exists but is off.
+- About 15% of `normal` seeds stay at two generations and may die out.
+- Rendering, React panels and the Save, New world and Follow buttons have no automated test; they are checked by hand in a browser.
+- The owner's manual check of births, deaths, wolves, the Inspector, Creator add and remove and the extinct banner is pending.
+- The Phaser chunk is over 500 kB, so Vite warns about chunk size.
