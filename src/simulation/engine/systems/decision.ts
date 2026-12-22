@@ -12,21 +12,10 @@ export function decisionSystem(world: WorldState, percepts: Map<string, Percepts
   // Null with `config.shelterAccess` off: nothing is barred and nothing is computed.
   const access = createShelterAccess(world)
   // The same for every human: who may let anyone in, per owned shelter (SHELTER_ACCESS.md 9.4).
-  const shelterHosts = access === null ? undefined : hostsByShelter(world, access)
+  const shelterHosts = hostsByShelter(world, access)
   for (const human of listHumans(world)) {
-    const { id, personality, needs, position, inventory, status, activity, memory } = human
-    const input: DecisionInput = {
-      self: { id, personality, needs, position, inventory, status, activity },
-      percepts: percepts.get(id)!,
-      memory,
-      config: world.config,
-      tick: world.tick,
-      rng: world.rng,
-    }
-    const attackedTick = human.life?.lastAttackedTick
-    if (attackedTick !== undefined) input.attackedTick = attackedTick
-    if (access !== null) input.barredShelters = barredShelterIds(world, access, id)
-    if (shelterHosts !== undefined) input.shelterHosts = shelterHosts
+    const id = human.id
+    const input = decisionInput(world, human, percepts.get(id)!, access, shelterHosts)
     // Nobody can invite a human inside a solid shelter (D-080), so it has nothing to answer.
     const answer = isInside(world, human) ? null : answerInvitation(input)
     if (answer?.accept) {
@@ -42,7 +31,33 @@ export function decisionSystem(world: WorldState, percepts: Map<string, Percepts
   }
 }
 
-function hostsByShelter(world: WorldState, access: ShelterAccess): Map<string, ReadonlySet<string>> {
+/** What `decide` reads about one human; the shelter fields are set only with `shelterAccess` on. */
+function decisionInput(
+  world: WorldState,
+  human: Human,
+  percepts: Percepts,
+  access: ShelterAccess | null,
+  shelterHosts: Map<string, ReadonlySet<string>> | undefined,
+): DecisionInput {
+  const { id, personality, needs, position, inventory, status, activity, memory } = human
+  const input: DecisionInput = {
+    self: { id, personality, needs, position, inventory, status, activity },
+    percepts,
+    memory,
+    config: world.config,
+    tick: world.tick,
+    rng: world.rng,
+  }
+  const attackedTick = human.life?.lastAttackedTick
+  if (attackedTick !== undefined) input.attackedTick = attackedTick
+  if (access !== null) input.barredShelters = barredShelterIds(world, access, id)
+  if (shelterHosts !== undefined) input.shelterHosts = shelterHosts
+  return input
+}
+
+/** Undefined with `access` null: nothing is barred and no host set is built. */
+function hostsByShelter(world: WorldState, access: ShelterAccess | null): Map<string, ReadonlySet<string>> | undefined {
+  if (access === null) return undefined
   const hosts = new Map<string, ReadonlySet<string>>()
   for (const structure of Object.values(world.structures)) {
     if (structure.builderId !== null) hosts.set(structure.id, access.hostsOf(structure))

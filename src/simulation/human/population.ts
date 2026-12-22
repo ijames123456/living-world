@@ -8,7 +8,7 @@ import { baseTraits, humanColour } from './createHumans'
 /** Half of each sex, in a random order; with an odd count the extra one is drawn. */
 function founderSexes(rng: RngState, count: number): Sex[] {
   const half = Math.floor(count / 2)
-  const sexes: Sex[] = [...Array<Sex>(half).fill('female'), ...Array<Sex>(half).fill('male')]
+  const sexes: Sex[] = [...new Array<Sex>(half).fill('female'), ...new Array<Sex>(half).fill('male')]
   if (count % 2 === 1) sexes.push(nextInt(rng, 0, 1) === 0 ? 'female' : 'male')
   for (let i = sexes.length - 1; i > 0; i--) {
     const j = nextInt(rng, 0, i)

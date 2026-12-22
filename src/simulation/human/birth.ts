@@ -22,8 +22,9 @@ function parentsOf(human: Human): string[] {
 
 /** Parents, and their parents read from the records, which outlive the dead. */
 function ancestorsOf(world: WorldState, human: Human): Set<string> {
-  const ancestors = new Set(parentsOf(human))
-  for (const id of [...ancestors]) {
+  const parents = parentsOf(human)
+  const ancestors = new Set(parents)
+  for (const id of parents) {
     const record = world.population!.records[id]
     for (const grandparent of [record?.motherId, record?.fatherId]) {
       if (grandparent) ancestors.add(grandparent)

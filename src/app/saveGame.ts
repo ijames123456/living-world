@@ -394,7 +394,7 @@ function hasPopulation(world: WorldState): boolean {
   return Object.entries(records).every(([id, record]) => isRecordOfTheDead(record) && isOpenRecord(record) === (id in world.humans))
 }
 
-const DEATH_CAUSES: readonly unknown[] = ['old_age', 'hunger', 'thirst', 'wolf', 'removed']
+const DEATH_CAUSES: ReadonlySet<unknown> = new Set(['old_age', 'hunger', 'thirst', 'wolf', 'removed'])
 
 function isOpenRecord(record: unknown): boolean {
   return isPlainObject(record) && record.diedTick === null
@@ -405,7 +405,7 @@ function isRecordOfTheDead(record: unknown): boolean {
   if (!isPlainObject(record)) return false
   if (typeof record.name !== 'string' || !Number.isFinite(record.generation) || !Number.isFinite(record.bornTick)) return false
   if (record.diedTick === null) return record.cause === null
-  return Number.isFinite(record.diedTick) && DEATH_CAUSES.includes(record.cause)
+  return Number.isFinite(record.diedTick) && DEATH_CAUSES.has(record.cause)
 }
 
 /** Runs a copy for a few ticks and builds a snapshot, so a save that is missing fields is caught here. */

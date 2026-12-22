@@ -13,8 +13,9 @@ function parentIds(record: LifeRecord | undefined): string[] {
 
 /** Parents, and their parents. A missing record has no parents. */
 function ancestorsOf(records: Records, id: string): Set<string> {
-  const ancestors = new Set(parentIds(records[id]))
-  for (const parent of [...ancestors]) {
+  const parents = parentIds(records[id])
+  const ancestors = new Set(parents)
+  for (const parent of parents) {
     for (const grandparent of parentIds(records[parent])) ancestors.add(grandparent)
   }
   return ancestors
