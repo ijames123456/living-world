@@ -76,6 +76,10 @@ export function endLongChase(world: WorldState, human: Human): boolean {
  * The partner answers on its own decision; this only reads the outcome. `partnerDeclined`
  * is the partner's answer from this tick's decision phase, which is recorded here, on
  * both sides, only because the initiator is confirmed to be still inviting.
+ * @param world The world.
+ * @param human The initiator, whose activity is `socialize`.
+ * @param events Receives the invitation, conversation and decline events.
+ * @param partnerDeclined Whether the partner declined this tick.
  */
 export function advanceSocialize(
   world: WorldState,
@@ -83,11 +87,9 @@ export function advanceSocialize(
   events: SimEvent[],
   partnerDeclined: boolean,
 ): void {
-  const { activity } = human
-  const { tick } = world
-  const partner = world.humans[activity.targetId!]
+  const partner = world.humans[human.activity.targetId!]
   if (!partner) {
-    human.activity = idle(tick)
+    human.activity = idle(world.tick)
     return
   }
   if (isInside(world, partner)) {
@@ -96,58 +98,97 @@ export function advanceSocialize(
     giveUp(world, human, partner)
     return
   }
-  const actors = [human.id, partner.id]
   const adjacent = manhattan(world.map, human.position, partner.position) === 1
   const accepted = aimedAt(partner, 'converse', human.id)
   const declined = !accepted && partnerDeclined
-
-  if (activity.workTicks === 0) {
-    // In a mutual invitation the lower id walks over and invites; the higher id waits.
-    const waits = aimedAt(partner, 'socialize', human.id) && compareIds(partner.id, human.id) < 0
-    if (waits || !(adjacent || accepted || declined)) return
-    events.push({ tick, type: 'human.invited', actors, data: {} })
-  }
-  activity.workTicks += 1
+  if (!inviteOrWait(world, human, partner, events, adjacent || accepted || declined)) return
 
   if (accepted && adjacent) {
-    const length = conversationLength(world.config.social, human.id, partner.id, tick)
-    human.activity = {
-      ...activity,
-      kind: 'converse',
-      target: { ...human.position },
-      path: [],
-      seeking: true,
-      workTicks: 0,
-      startedTick: tick,
-      conversationTicks: length,
-    }
-    partner.activity.conversationTicks = length
-    events.push({ tick, type: 'human.conversation_started', actors, data: {} })
-    // The first conversation tick is this one, so a started conversation always has ticks.
-    advanceConversation(world, human, events)
+    startConversation(world, human, partner, events)
     return
   }
   if (declined) {
-    knowHuman(partner.memory, human.id, tick, human.position).lastInteractionTick = tick
-    remember(
-      partner.memory,
-      { tick, type: 'declined', withId: human.id },
-      world.config.experienceCapacity,
-    )
-    knowHuman(human.memory, partner.id, tick, partner.position).lastInteractionTick = tick
-    remember(
-      human.memory,
-      { tick, type: 'was_declined', withId: partner.id },
-      world.config.experienceCapacity,
-    )
-    events.push({ tick, type: 'human.declined', actors: [partner.id, human.id], data: {} })
-    human.activity = idle(tick)
+    recordDecline(world, human, partner, events)
     return
   }
-  if (activity.workTicks > world.config.social.answerTimeoutTicks) {
+  if (human.activity.workTicks > world.config.social.answerTimeoutTicks) {
     // No answer: give up quietly.
     giveUp(world, human, partner)
   }
+}
+
+/**
+ * Invites the partner once, when the initiator is next to it or already has an answer, then
+ * counts one more tick waited.
+ * @param world The world, for the tick.
+ * @param human The initiator.
+ * @param partner The human invited.
+ * @param events Receives `human.invited` on the first tick.
+ * @param answerable Whether the two are side by side, or the partner has accepted or declined.
+ * @returns False when the initiator has not invited yet and must keep walking or waiting.
+ */
+function inviteOrWait(world: WorldState, human: Human, partner: Human, events: SimEvent[], answerable: boolean): boolean {
+  const { activity } = human
+  if (activity.workTicks === 0) {
+    // In a mutual invitation the lower id walks over and invites; the higher id waits.
+    const waits = aimedAt(partner, 'socialize', human.id) && compareIds(partner.id, human.id) < 0
+    if (waits || !answerable) return false
+    events.push({ tick: world.tick, type: 'human.invited', actors: [human.id, partner.id], data: {} })
+  }
+  activity.workTicks += 1
+  return true
+}
+
+/**
+ * The partner accepted and stands beside the initiator: both start conversing, and the first
+ * conversation tick runs now.
+ * @param world The world.
+ * @param human The initiator.
+ * @param partner The partner who accepted.
+ * @param events Receives `human.conversation_started` and what the first tick emits.
+ */
+function startConversation(world: WorldState, human: Human, partner: Human, events: SimEvent[]): void {
+  const { tick } = world
+  const length = conversationLength(world.config.social, human.id, partner.id, tick)
+  human.activity = {
+    ...human.activity,
+    kind: 'converse',
+    target: { ...human.position },
+    path: [],
+    seeking: true,
+    workTicks: 0,
+    startedTick: tick,
+    conversationTicks: length,
+  }
+  partner.activity.conversationTicks = length
+  events.push({ tick, type: 'human.conversation_started', actors: [human.id, partner.id], data: {} })
+  // The first conversation tick is this one, so a started conversation always has ticks.
+  advanceConversation(world, human, events)
+}
+
+/**
+ * Records the partner's refusal in both memories, emits `human.declined` and frees the initiator.
+ * @param world The world.
+ * @param human The initiator.
+ * @param partner The partner who declined.
+ * @param events Receives `human.declined`.
+ */
+function recordDecline(world: WorldState, human: Human, partner: Human, events: SimEvent[]): void {
+  const { tick } = world
+  knowHuman(partner.memory, human.id, tick, human.position).lastInteractionTick = tick
+  remember(
+    partner.memory,
+    { tick, type: 'declined', withId: human.id },
+    world.config.experienceCapacity,
+  )
+  knowHuman(human.memory, partner.id, tick, partner.position).lastInteractionTick = tick
+  remember(
+    human.memory,
+    { tick, type: 'was_declined', withId: partner.id },
+    world.config.experienceCapacity,
+  )
+  events.push({ tick, type: 'human.declined', actors: [partner.id, human.id], data: {} })
+  human.activity = idle(tick)
 }
 
 /**
@@ -207,7 +248,16 @@ export function interruptConversation(world: WorldState, human: Human, events: S
   endConversation(world, initiator, other, initiator.activity.workTicks, length, false, events)
 }
 
-/** Applies the outcome to both memories, emits `human.conversed` and frees both humans. */
+/**
+ * Applies the outcome to both memories, emits `human.conversed` and frees both humans.
+ * @param world The world.
+ * @param initiator The human who invited.
+ * @param partner The human who accepted.
+ * @param ticks Ticks the conversation ran.
+ * @param length Its planned length in ticks.
+ * @param completed Whether it ran to its planned length.
+ * @param events Receives `human.shared_knowledge`, `human.conversed` and a shelter answer.
+ */
 function endConversation(
   world: WorldState,
   initiator: Human,
@@ -217,39 +267,19 @@ function endConversation(
   completed: boolean,
   events: SimEvent[],
 ): void {
-  const { tick, config } = world
-  const { social } = config
-  const compat = compatibility(initiator.personality, partner.personality)
-  const fraction = Math.min(1, ticks / length)
+  const { tick } = world
   const pairs: [Human, Human][] = [
     [initiator, partner],
     [partner, initiator],
   ]
   // Affinity first: its random draws come before the ones that choose facts (D-053).
-  const affinityChange = pairs.map(([self, other]) => {
-    const known = knowHuman(self.memory, other.id, tick, other.position)
-    const before = known.affinity
-    known.affinity = clampAffinity(before + affinityDelta(compat, ticks, length, social, world.rng))
-    known.familiarity = Math.min(100, known.familiarity + social.familiarityPerConversation * fraction)
-    known.lastInteractionTick = tick
-    return known.affinity - before
-  }) as [number, number]
+  const affinityChange = changeAffinity(world, pairs, ticks, length)
 
-  const knowledge = social.knowledge
-  const told = knowledge.enabled && fraction >= knowledge.minConversationFraction
+  const knowledge = world.config.social.knowledge
+  const told = knowledge.enabled && Math.min(1, ticks / length) >= knowledge.minConversationFraction
   const outcomes: ToldOutcome[] = []
   const bonus: [number, number] = told ? shareKnowledge(world, initiator, partner, events, outcomes) : [0, 0]
-  pairs.forEach(([self, other], side) => {
-    const known = knowHuman(self.memory, other.id, tick, other.position)
-    const before = known.affinity
-    known.affinity = clampAffinity(before + bonus[side]!)
-    affinityChange[side]! += known.affinity - before
-    remember(
-      self.memory,
-      { tick, type: 'conversed', withId: other.id, affinityChange: affinityChange[side]! },
-      config.experienceCapacity,
-    )
-  })
+  rememberConversation(world, pairs, bonus, affinityChange)
 
   events.push({
     tick,
@@ -262,4 +292,58 @@ function endConversation(
   for (const [self, other] of pairs) {
     if (aimedAt(self, 'converse', other.id)) self.activity = idle(tick)
   }
+}
+
+/**
+ * Applies the conversation to how each side knows the other: affinity (one random draw per
+ * side, initiator first), familiarity in proportion to the part of the planned length talked,
+ * and the time of the last interaction.
+ * @param world The world, for the tick, the social config and the random stream.
+ * @param pairs `[self, other]` for the initiator, then for the partner.
+ * @param ticks Ticks the conversation ran.
+ * @param length Its planned length in ticks.
+ * @returns The affinity change of each side, in the order of `pairs`.
+ */
+function changeAffinity(world: WorldState, pairs: [Human, Human][], ticks: number, length: number): [number, number] {
+  const { tick } = world
+  const { social } = world.config
+  const [initiator, partner] = pairs[0]!
+  const compat = compatibility(initiator.personality, partner.personality)
+  const fraction = Math.min(1, ticks / length)
+  return pairs.map(([self, other]) => {
+    const known = knowHuman(self.memory, other.id, tick, other.position)
+    const before = known.affinity
+    known.affinity = clampAffinity(before + affinityDelta(compat, ticks, length, social, world.rng))
+    known.familiarity = Math.min(100, known.familiarity + social.familiarityPerConversation * fraction)
+    known.lastInteractionTick = tick
+    return known.affinity - before
+  }) as [number, number]
+}
+
+/**
+ * Adds the affinity each side gained for new facts and writes a `conversed` experience to both
+ * memories.
+ * @param world The world, for the tick and the experience capacity.
+ * @param pairs `[self, other]` for the initiator, then for the partner.
+ * @param bonus Affinity each side gains for new facts heard, in the order of `pairs`.
+ * @param affinityChange The affinity change of each side so far; the bonus actually applied is added to it.
+ */
+function rememberConversation(
+  world: WorldState,
+  pairs: [Human, Human][],
+  bonus: [number, number],
+  affinityChange: [number, number],
+): void {
+  const { tick, config } = world
+  pairs.forEach(([self, other], side) => {
+    const known = knowHuman(self.memory, other.id, tick, other.position)
+    const before = known.affinity
+    known.affinity = clampAffinity(before + bonus[side]!)
+    affinityChange[side]! += known.affinity - before
+    remember(
+      self.memory,
+      { tick, type: 'conversed', withId: other.id, affinityChange: affinityChange[side]! },
+      config.experienceCapacity,
+    )
+  })
 }
