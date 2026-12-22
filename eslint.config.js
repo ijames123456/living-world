@@ -69,6 +69,14 @@ export default defineConfig(
     },
   },
   {
+    // AGENTS.md: function body max 40 lines, blank lines and comments included.
+    // Warn only until T-046 brings the existing code in line; then it becomes 'error'.
+    files: ['src/**/*.{ts,tsx}'],
+    rules: {
+      'max-lines-per-function': ['warn', { max: 40, skipBlankLines: false, skipComments: false }],
+    },
+  },
+  {
     files: ['src/shared/**/*.{ts,tsx}'],
     rules: {
       ...pureCode,
