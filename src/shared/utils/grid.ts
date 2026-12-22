@@ -274,6 +274,16 @@ export function besideValue<T>(size: GridSize, cells: readonly T[], index: numbe
 }
 
 /**
+ * Whether a neighbour exists on the map and a walker may stand on it.
+ * @param tile The neighbour, or null when it falls off the map.
+ * @param isPassable Whether a walker may stand on a tile; not called for null.
+ * @returns True when the tile can be stepped on.
+ */
+function isOpen(tile: TilePos | null, isPassable: (pos: TilePos) => boolean): tile is TilePos {
+  return tile !== null && isPassable(tile)
+}
+
+/**
  * Tiles a walker can step to from `pos`: the four orthogonal neighbours, then
  * (if `diagonal`) the four diagonal ones. A diagonal step never cuts a corner,
  * so both orthogonal tiles beside it must be passable too (D-042), also across a joined edge.
@@ -292,16 +302,14 @@ export function moveTargets(
   const { x, y } = pos
   const result: TilePos[] = []
   // Each neighbour is tested once; the diagonals reuse the orthogonal answers.
-  const at = (nx: number, ny: number): TilePos | null => wrapPos(size, { x: nx, y: ny })
-  const open = (tile: TilePos | null): tile is TilePos => tile !== null && isPassable(tile)
-  const upTile = at(x, y - 1)
-  const rightTile = at(x + 1, y)
-  const downTile = at(x, y + 1)
-  const leftTile = at(x - 1, y)
-  const up = open(upTile)
-  const right = open(rightTile)
-  const down = open(downTile)
-  const left = open(leftTile)
+  const upTile = wrapPos(size, { x, y: y - 1 })
+  const rightTile = wrapPos(size, { x: x + 1, y })
+  const downTile = wrapPos(size, { x, y: y + 1 })
+  const leftTile = wrapPos(size, { x: x - 1, y })
+  const up = isOpen(upTile, isPassable)
+  const right = isOpen(rightTile, isPassable)
+  const down = isOpen(downTile, isPassable)
+  const left = isOpen(leftTile, isPassable)
   if (up) result.push(upTile)
   if (right) result.push(rightTile)
   if (down) result.push(downTile)
@@ -314,8 +322,8 @@ export function moveTargets(
     [up, left, -1, -1],
   ] as const) {
     if (!a || !b) continue
-    const corner = at(x + dx, y + dy)
-    if (open(corner)) result.push(corner)
+    const corner = wrapPos(size, { x: x + dx, y: y + dy })
+    if (isOpen(corner, isPassable)) result.push(corner)
   }
   return result
 }
