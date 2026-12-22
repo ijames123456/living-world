@@ -278,6 +278,7 @@ function useNewGameForm(onStart: (options: NewGameOptions) => void) {
 export function NewGameDialog({ replacesWorld, onCancel, onStart }: Readonly<Props>) {
   const { options, failed, patch, submit } = useNewGameForm(onStart)
   const titleId = useId()
+  const preset = matchingPreset(options)
   useEscapeToCancel(onCancel)
 
   return (
@@ -290,9 +291,9 @@ export function NewGameDialog({ replacesWorld, onCancel, onStart }: Readonly<Pro
       >
         <form className="flex flex-col gap-4" onSubmit={submit}>
           <DialogHeader titleId={titleId} replacesWorld={replacesWorld} />
-          <PresetPicker preset={matchingPreset(options)} onPick={(id) => patch(PRESETS[id])} />
+          <PresetPicker preset={preset} onPick={(id) => patch(PRESETS[id])} />
           <RangeField field={HUMAN_FIELD} options={options} onPatch={patch} />
-          <DetailSection preset={matchingPreset(options)} options={options} onPatch={patch} />
+          <DetailSection preset={preset} options={options} onPatch={patch} />
           <SeedField seed={options.seed} onPatch={patch} />
           {failed && <FailedNote />}
           <DialogActions onCancel={onCancel} />

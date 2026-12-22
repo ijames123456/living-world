@@ -237,7 +237,13 @@ function useSaveControls(store: SimulationStore, onImport: (file: Blob) => Promi
     if (!file || !confirmImport()) return
     if (!(await onImport(file))) flash('badFile')
   }
-  return { saveLabel: SAVE_LABELS[saveNote ?? 'idle'], badFile: saveNote === 'badFile', manualSave, exportFile, importFile }
+  return {
+    saveLabel: SAVE_LABELS[saveNote ?? 'idle'],
+    badFile: saveNote === 'badFile',
+    manualSave,
+    exportFile,
+    importFile,
+  }
 }
 
 /**
