@@ -1,5 +1,6 @@
 import { Clock, Pause, Play } from 'lucide-react'
 import { SPEEDS, type Speed } from '../app/store'
+import { ICON_BUTTON, TOGGLE } from './styles'
 import { formatEffectiveSpeed, formatTime } from './time'
 
 interface Props {
@@ -12,46 +13,74 @@ interface Props {
 }
 
 /**
- * The clock, the pause button and the speed buttons, with a note when the world falls behind the chosen speed.
+ * The clock, the pause button and the speed buttons, as cells of the bottom bar's grid. The note
+ * about a world falling behind sits under the clock, inside a box of fixed size.
  *
  * @param props - The tick, pause state, chosen and real speed, and the change handlers.
- * @returns The time controls.
+ * @returns The three cells.
  */
 export function TimeControls({ tick, paused, speed, effectiveSpeed, onPause, onSpeed }: Readonly<Props>) {
-  const behind = formatEffectiveSpeed(speed, effectiveSpeed)
+  const pauseLabel = paused ? 'เล่นต่อ' : 'หยุดชั่วคราว'
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <span className="flex items-center gap-1.5 whitespace-nowrap font-semibold tabular-nums">
-        <Clock size={16} aria-hidden />
-        {formatTime(tick)}
-      </span>
+    <>
+      <ClockBox tick={tick} behind={formatEffectiveSpeed(speed, effectiveSpeed)} />
       <button
         type="button"
-        title={paused ? 'เล่นต่อ' : 'หยุดชั่วคราว'}
-        aria-label={paused ? 'เล่นต่อ' : 'หยุดชั่วคราว'}
+        title={pauseLabel}
+        aria-label={pauseLabel}
         onClick={() => onPause(!paused)}
-        className="cursor-pointer rounded-md bg-slate-700 p-1.5 hover:bg-slate-600"
+        className={`${ICON_BUTTON} col-start-2 row-start-2 md:row-start-1`}
       >
         {paused ? <Play size={16} aria-hidden /> : <Pause size={16} aria-hidden />}
       </button>
-      <fieldset aria-label="ความเร็วเวลา" className="m-0 flex min-w-0 flex-wrap gap-1 border-0 p-0">
-        {SPEEDS.map((value) => (
-          <button
-            type="button"
-            key={value}
-            aria-pressed={speed === value}
-            onClick={() => onSpeed(value)}
-            className="cursor-pointer rounded-md bg-slate-700 px-2 py-1 text-xs tabular-nums hover:bg-slate-600 aria-pressed:bg-emerald-700 aria-pressed:font-semibold"
-          >
-            {value}×
-          </button>
-        ))}
-      </fieldset>
+      <SpeedPicker speed={speed} onSpeed={onSpeed} />
+    </>
+  )
+}
+
+/**
+ * The world date and time, with the real speed under it when the world falls behind.
+ *
+ * @param props - The tick and the behind note, or null when the world keeps up.
+ * @returns The clock cell.
+ */
+function ClockBox({ tick, behind }: Readonly<{ tick: number; behind: string | null }>) {
+  return (
+    <div className="col-start-1 row-start-2 flex h-11 min-w-0 flex-col justify-center md:row-start-1 md:w-44">
+      <span className="flex items-center gap-1.5 text-sm leading-5 font-semibold whitespace-nowrap tabular-nums md:text-base">
+        <Clock size={16} aria-hidden />
+        {formatTime(tick)}
+      </span>
       {behind !== null && (
-        <span className="whitespace-nowrap text-xs tabular-nums text-amber-400">
-          {behind}
-        </span>
+        <span className="pl-5.5 text-xs leading-4 whitespace-nowrap tabular-nums text-amber-300">{behind}</span>
       )}
     </div>
+  )
+}
+
+/**
+ * The speed buttons as one segmented strip; a row of its own on narrow screens.
+ *
+ * @param props - The chosen speed and the change handler.
+ * @returns The fieldset.
+ */
+function SpeedPicker({ speed, onSpeed }: Readonly<Pick<Props, 'speed' | 'onSpeed'>>) {
+  return (
+    <fieldset
+      aria-label="ความเร็วเวลา"
+      className="col-span-3 col-start-1 row-start-1 m-0 flex min-w-0 gap-0.5 border-0 p-0 md:col-span-1 md:col-start-3"
+    >
+      {SPEEDS.map((value) => (
+        <button
+          type="button"
+          key={value}
+          aria-pressed={speed === value}
+          onClick={() => onSpeed(value)}
+          className={`${TOGGLE} min-w-0 flex-1 rounded-xs px-0 tabular-nums first:rounded-l-md last:rounded-r-md md:min-w-9 md:flex-none`}
+        >
+          {value}×
+        </button>
+      ))}
+    </fieldset>
   )
 }
