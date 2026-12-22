@@ -192,6 +192,7 @@ export const th: Messages = {
     never: 'ยังไม่เคย',
     lastSeen: 'เห็นล่าสุด',
     noExperiences: 'ยังไม่มีประสบการณ์',
+    actsLike: (value) => `ตอนนี้ทำตัวคล้าย ${value}`,
     departed: (name) => `${name} (ตายแล้ว)`,
     departedSex: (value, generation) => `เพศ${sex[value]} · รุ่นที่ ${generation}`,
     departedParents: (mother, father) => `แม่ ${mother} · พ่อ ${father}`,

@@ -119,6 +119,20 @@ export interface TraitDriftConfig {
 
 export const TRAIT_DRIFT_CONFIG: TraitDriftConfig = { maxShift: 0.2, dailyReturn: 0.1, gain: 1 }
 
+/** A shift from `innate` this large can change how a human is described (D-091). */
+export const TRAIT_SHIFT_NOTABLE = 0.1
+
+/**
+ * Tells whether a shift is large enough to matter. The margin absorbs rounding: 0.6 - 0.5 is a
+ * little under 0.1.
+ *
+ * @param shift - `personality` minus `innate`, or its size.
+ * @returns True from `TRAIT_SHIFT_NOTABLE` in either direction.
+ */
+export function isNotableShift(shift: number): boolean {
+  return Math.abs(shift) >= TRAIT_SHIFT_NOTABLE - 1e-9
+}
+
 export interface AnimalConfig {
   /** False in `DEFAULT_CONFIG` and older saves: no animals exist. */
   enabled: boolean

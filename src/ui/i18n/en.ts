@@ -202,6 +202,7 @@ export const en: Messages = {
     never: 'Never',
     lastSeen: 'Last seen',
     noExperiences: 'No experiences yet',
+    actsLike: (value) => `Now behaving like: ${value}`,
     departed: (name) => `${name} (dead)`,
     departedSex: (value, generation) => `${sex[value]} · Generation ${generation}`,
     departedParents: (mother, father) => `Mother ${mother} · Father ${father}`,

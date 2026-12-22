@@ -57,6 +57,7 @@ export interface InspectorMessages {
   never: string
   lastSeen: string
   noExperiences: string
+  actsLike: (archetype: string) => string
   departed: (name: string) => string
   departedSex: (sex: Sex, generation: number) => string
   departedParents: (mother: string, father: string) => string
