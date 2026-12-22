@@ -2,16 +2,8 @@ import { Crosshair } from 'lucide-react'
 import { type KeyboardEvent, type ReactNode } from 'react'
 import type { HumanView } from '../app/store'
 import type { Experience, LifeRecord, NeedKind, Traits } from '../simulation/engine/types'
-import {
-  ACTIVITY_LABELS,
-  ARCHETYPE_LABELS,
-  CAUSE_LABELS,
-  DISCOVERY_LABELS,
-  isTreeId,
-  NEED_LABELS,
-  SEX_LABELS,
-  TRAIT_LABELS,
-} from './labels'
+import { th } from './i18n/th'
+import { isTreeId } from './treeIds'
 import { isAlarmed } from '../shared/utils/alarm'
 import { Group } from './Group'
 import { Stat } from './Stat'
@@ -165,8 +157,8 @@ function IdentityCard({ human, tick, names }: Readonly<Pick<DetailsProps, 'human
       <div className="min-w-0">
         <h3 className="m-0 text-xl font-bold">{human.identity.name}</h3>
         <p className="m-0 text-slate-300">
-          {ARCHETYPE_LABELS[human.identity.archetype]}
-          {life && ` · เพศ${SEX_LABELS[life.sex]}`}
+          {th.archetype[human.identity.archetype]}
+          {life && ` · เพศ${th.sex[life.sex]}`}
         </p>
         {life && (
           <p className="m-0 text-slate-300">
@@ -196,7 +188,7 @@ function ActivityRow({ activity }: Readonly<{ activity: HumanView['activity'] }>
       label="กำลังทำ"
       value={
         <>
-          {ACTIVITY_LABELS[activity.kind]}
+          {th.activity[activity.kind]}
           {walking && ' (กำลังเดินไป)'}
           {activity.reason === 'priority' && (
             <span className="ml-2 rounded-full bg-amber-700 px-2 py-0.5 text-xs font-semibold">เร่งด่วน</span>
@@ -332,7 +324,7 @@ function HeardFacts({ heard }: Readonly<{ heard: HumanView['heard'] }>) {
       key={fact.key}
       label={
         <>
-          {DISCOVERY_LABELS[fact.kind]} จาก {fact.fromName}{' '}
+          {th.discovery[fact.kind]} จาก {fact.fromName}{' '}
           <time className="text-xs text-slate-400">{formatTime(fact.heardTick)}</time>
         </>
       }
@@ -434,10 +426,10 @@ function Needs({ human, hpMax }: Readonly<{ human: HumanView; hpMax: number }>) 
   return (
     <div className="space-y-1">
       {human.life && <Health life={human.life} max={hpMax} />}
-      {(Object.keys(NEED_LABELS) as NeedKind[]).map((need) => (
+      {(Object.keys(th.need) as NeedKind[]).map((need) => (
         <MeterRow
           key={need}
-          label={NEED_LABELS[need]}
+          label={th.need[need]}
           value={Math.floor(human.needs[need])}
           max={100}
           critical={human.status.critical.includes(need)}
@@ -456,8 +448,8 @@ function Needs({ human, hpMax }: Readonly<{ human: HumanView; hpMax: number }>) 
 function Personality({ personality }: Readonly<{ personality: HumanView['personality'] }>) {
   return (
     <div className="space-y-1">
-      {(Object.keys(TRAIT_LABELS) as (keyof Traits)[]).map((trait) => (
-        <Stat key={trait} label={TRAIT_LABELS[trait]} value={`${Math.round(personality[trait] * 100)}%`} />
+      {(Object.keys(th.trait) as (keyof Traits)[]).map((trait) => (
+        <Stat key={trait} label={th.trait[trait]} value={`${Math.round(personality[trait] * 100)}%`} />
       ))}
     </div>
   )
@@ -583,7 +575,7 @@ function isPersonalExperience(experience: Experience): experience is PersonalExp
 function describePersonalExperience(experience: PersonalExperience, nameOf: ExperienceNameOf): string {
   switch (experience.type) {
     case 'discovered':
-      return `ค้นพบ${DISCOVERY_LABELS[experience.what]}`
+      return `ค้นพบ${th.discovery[experience.what]}`
     case 'ate':
       return 'กินอาหาร'
     case 'drank':
@@ -595,11 +587,11 @@ function describePersonalExperience(experience: PersonalExperience, nameOf: Expe
     case 'attacked':
       return 'ถูกหมาป่าโจมตี'
     case 'heard':
-      return `ได้ยินจาก ${nameOf(experience.fromId)} ว่ามี${DISCOVERY_LABELS[experience.what]}`
+      return `ได้ยินจาก ${nameOf(experience.fromId)} ว่ามี${th.discovery[experience.what]}`
     case 'heard_confirmed':
-      return `พบ${DISCOVERY_LABELS[experience.what]}ตามที่ ${nameOf(experience.fromId)} บอก`
+      return `พบ${th.discovery[experience.what]}ตามที่ ${nameOf(experience.fromId)} บอก`
     case 'heard_wrong':
-      return `ไม่พบ${DISCOVERY_LABELS[experience.what]}ตามที่ ${nameOf(experience.fromId)} บอก`
+      return `ไม่พบ${th.discovery[experience.what]}ตามที่ ${nameOf(experience.fromId)} บอก`
   }
 }
 
@@ -667,9 +659,9 @@ function Departed({
   return (
     <>
       <h3 className="mb-0 mt-3 text-base font-semibold">{record.name} (ตายแล้ว)</h3>
-      <p className="m-0 text-slate-300">{ARCHETYPE_LABELS[record.archetype]}</p>
+      <p className="m-0 text-slate-300">{th.archetype[record.archetype]}</p>
       <p className="m-0 text-slate-300">
-        เพศ{SEX_LABELS[record.sex]} · รุ่นที่ {record.generation}
+        เพศ{th.sex[record.sex]} · รุ่นที่ {record.generation}
       </p>
       {record.motherId && record.fatherId && (
         <p className="m-0 text-slate-300">
@@ -677,7 +669,7 @@ function Departed({
         </p>
       )}
       <p className="m-0">
-        {formatTime(record.diedTick ?? 0)}: {record.cause ? CAUSE_LABELS[record.cause] : 'ตาย'} อายุ{' '}
+        {formatTime(record.diedTick ?? 0)}: {record.cause ? th.cause[record.cause] : 'ตาย'} อายุ{' '}
         {ageInDays(record.bornTick, record.diedTick ?? 0)} วัน
       </p>
     </>

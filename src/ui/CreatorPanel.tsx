@@ -2,7 +2,7 @@ import { useState, type SyntheticEvent } from 'react'
 import type { BushView, HumanView, Newcomer, TileProblem, ToolMode } from '../app/store'
 import type { Archetype, Command, CommandError, NeedKind, Sex, Traits } from '../simulation/engine/types'
 import { Group } from './Group'
-import { ARCHETYPE_LABELS, NEED_LABELS, PROBLEM_LABELS, SEX_LABELS, TRAIT_LABELS } from './labels'
+import { useMessages } from './i18n'
 import { BUTTON, CONTROL, GROUP, TOGGLE } from './styles'
 
 interface Props {
@@ -33,6 +33,7 @@ const TOOLS: { id: ToolMode; label: string; hint: string }[] = [
  * @returns The panel body.
  */
 export function CreatorPanel({ tool, onTool, newcomer, onNewcomer, population, problem, human, bush, onIssue }: Readonly<Props>) {
+  const messages = useMessages()
   // With a tool armed, narrow screens keep only what the tool needs so the map stays tappable.
   // CSS only: unmounting would lose half-typed values.
   const editorsClass = tool === 'select' ? undefined : 'max-md:hidden'
@@ -41,7 +42,7 @@ export function CreatorPanel({ tool, onTool, newcomer, onNewcomer, population, p
       <ToolPicker tool={tool} onTool={onTool} population={population} />
       <p className="m-0 mt-2 text-slate-400">{TOOLS.find(({ id }) => id === tool)!.hint}</p>
       {tool === 'add_human' && <NewcomerPicker newcomer={newcomer} onChange={onNewcomer} />}
-      {problem && <output className="mt-2 block text-rose-300">{PROBLEM_LABELS[problem]}</output>}
+      {problem && <output className="mt-2 block text-rose-300">{messages.problem[problem]}</output>}
       <div className={editorsClass}>
         {bush && <BushEditor bush={bush} onIssue={onIssue} />}
         {human ? (
@@ -107,6 +108,7 @@ function ToolPicker({ tool, onTool, population }: Readonly<Pick<Props, 'tool' | 
  * @returns The two selects.
  */
 function NewcomerPicker({ newcomer, onChange }: Readonly<{ newcomer: Newcomer; onChange: Props['onNewcomer'] }>) {
+  const messages = useMessages()
   return (
     <div className="mt-2 flex flex-wrap gap-2">
       <select
@@ -115,8 +117,8 @@ function NewcomerPicker({ newcomer, onChange }: Readonly<{ newcomer: Newcomer; o
         onChange={(event) => onChange({ ...newcomer, sex: event.target.value as Sex })}
         className={`${BUTTON} rounded-md px-2`}
       >
-        {(Object.keys(SEX_LABELS) as Sex[]).map((sex) => (
-          <option key={sex} value={sex}>{SEX_LABELS[sex]}</option>
+        {(Object.keys(messages.sex) as Sex[]).map((sex) => (
+          <option key={sex} value={sex}>{messages.sex[sex]}</option>
         ))}
       </select>
       <select
@@ -125,8 +127,8 @@ function NewcomerPicker({ newcomer, onChange }: Readonly<{ newcomer: Newcomer; o
         onChange={(event) => onChange({ ...newcomer, archetype: event.target.value as Archetype })}
         className={`${BUTTON} rounded-md px-2`}
       >
-        {(Object.keys(ARCHETYPE_LABELS) as Archetype[]).map((archetype) => (
-          <option key={archetype} value={archetype}>{ARCHETYPE_LABELS[archetype]}</option>
+        {(Object.keys(messages.archetype) as Archetype[]).map((archetype) => (
+          <option key={archetype} value={archetype}>{messages.archetype[archetype]}</option>
         ))}
       </select>
     </div>
@@ -140,12 +142,13 @@ function NewcomerPicker({ newcomer, onChange }: Readonly<{ newcomer: Newcomer; o
  * @returns The section.
  */
 function NeedEditors({ human, onIssue }: Readonly<{ human: HumanView; onIssue: Props['onIssue'] }>) {
+  const messages = useMessages()
   return (
     <Group label="ความต้องการ" heading={`ความต้องการของ ${human.identity.name} (0–100)`}>
-      {(Object.keys(NEED_LABELS) as NeedKind[]).map((need) => (
+      {(Object.keys(messages.need) as NeedKind[]).map((need) => (
         <ValueEditor
           key={need}
-          label={NEED_LABELS[need]}
+          label={messages.need[need]}
           current={Math.round(human.needs[need])}
           max={100}
           step={1}
@@ -163,12 +166,13 @@ function NeedEditors({ human, onIssue }: Readonly<{ human: HumanView; onIssue: P
  * @returns The section.
  */
 function TraitEditors({ human, onIssue }: Readonly<{ human: HumanView; onIssue: Props['onIssue'] }>) {
+  const messages = useMessages()
   return (
     <Group label="บุคลิก" heading={`บุคลิกของ ${human.identity.name} (0–1)`}>
-      {(Object.keys(TRAIT_LABELS) as (keyof Traits)[]).map((trait) => (
+      {(Object.keys(messages.trait) as (keyof Traits)[]).map((trait) => (
         <ValueEditor
           key={trait}
-          label={TRAIT_LABELS[trait]}
+          label={messages.trait[trait]}
           current={Math.round(human.personality[trait] * 100) / 100}
           max={1}
           step={0.01}
@@ -220,6 +224,7 @@ interface EditorProps {
  * @returns The editor form.
  */
 function ValueEditor({ label, current, max, step, onApply }: Readonly<EditorProps>) {
+  const messages = useMessages()
   const [draft, setDraft] = useState('')
   const [error, setError] = useState<CommandError | null>(null)
   const submit = (event: SyntheticEvent) => {
@@ -249,7 +254,7 @@ function ValueEditor({ label, current, max, step, onApply }: Readonly<EditorProp
       >
         ตั้งค่า
       </button>
-      {error && <output className="w-full text-rose-300">{PROBLEM_LABELS[error]}</output>}
+      {error && <output className="w-full text-rose-300">{messages.problem[error]}</output>}
     </form>
   )
 }

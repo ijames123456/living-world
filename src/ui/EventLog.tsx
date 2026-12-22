@@ -15,8 +15,9 @@ import {
   type EventGroup,
   type SocialEvent,
 } from './eventGroups'
-import { CAUSE_LABELS, DISCOVERY_LABELS, isTreeId, NEED_LABELS, TRAIT_LABELS } from './labels'
+import { th } from './i18n/th'
 import { formatTime } from './time'
+import { isTreeId } from './treeIds'
 
 interface Props {
   /** Oldest first. */
@@ -42,13 +43,13 @@ function describeBody(event: BodyEvent, nameOf: NameOf): string {
   const self = nameOf(event.actors[0])
   switch (event.type) {
     case 'human.need_critical':
-      return `${self} อยู่ในภาวะวิกฤต: ${NEED_LABELS[event.data.need]}`
+      return `${self} อยู่ในภาวะวิกฤต: ${th.need[event.data.need]}`
     case 'human.discovered':
-      return `${self} ค้นพบ${DISCOVERY_LABELS[event.data.what]}`
+      return `${self} ค้นพบ${th.discovery[event.data.what]}`
     case 'human.ate':
-      return `${self} กินอาหาร (${NEED_LABELS.hunger} ${Math.round(event.data.hunger)})`
+      return `${self} กินอาหาร (${th.need.hunger} ${Math.round(event.data.hunger)})`
     case 'human.drank':
-      return `${self} ดื่มน้ำ (${NEED_LABELS.thirst} ${Math.round(event.data.thirst)})`
+      return `${self} ดื่มน้ำ (${th.need.thirst} ${Math.round(event.data.thirst)})`
     case 'human.rested':
       return `${self} พักผ่อนเสร็จแล้ว (${event.data.sheltered ? 'ในที่พัก' : 'นอกที่พัก'})`
     case 'human.found_empty':
@@ -77,9 +78,9 @@ function describeSocial(event: SocialEvent, nameOf: NameOf): string {
     case 'human.conversation_started':
       return `${self} เริ่มสนทนากับ ${other}`
     case 'human.shared_knowledge':
-      return `${self} บอก ${other} เรื่อง${DISCOVERY_LABELS[event.data.what]}`
+      return `${self} บอก ${other} เรื่อง${th.discovery[event.data.what]}`
     case 'human.confirmed_knowledge':
-      return `${self} พบ${DISCOVERY_LABELS[event.data.what]}ตามที่ ${other} บอก`
+      return `${self} พบ${th.discovery[event.data.what]}ตามที่ ${other} บอก`
     case 'human.conversed': {
       const { ticks, completed } = event.data
       const ending = completed ? '' : ' ก่อนถูกขัดจังหวะ'
@@ -113,13 +114,13 @@ function describeCreator(event: CreatorEvent, nameOf: NameOf): string {
     case 'creator.human_moved':
       return `ผู้สร้างย้าย ${self} ไปที่ (${event.data.to.x}, ${event.data.to.y})`
     case 'creator.need_set':
-      return `ผู้สร้างตั้ง${NEED_LABELS[event.data.need]}ของ ${self} เป็น ${event.data.to}`
+      return `ผู้สร้างตั้ง${th.need[event.data.need]}ของ ${self} เป็น ${event.data.to}`
     case 'creator.human_added':
       return `ผู้สร้างเพิ่ม ${self} ที่ (${event.data.pos.x}, ${event.data.pos.y})`
     case 'creator.human_removed':
       return `ผู้สร้างนำ ${self} ออกจากโลก`
     case 'creator.trait_set':
-      return `ผู้สร้างตั้ง${TRAIT_LABELS[event.data.trait]}ของ ${self} เป็น ${event.data.to}`
+      return `ผู้สร้างตั้ง${th.trait[event.data.trait]}ของ ${self} เป็น ${event.data.to}`
   }
 }
 
@@ -141,7 +142,7 @@ function describeLife(event: Exclude<SimEvent, BodyEvent | SocialEvent | Creator
     case 'human.born':
       return `${self} เกิดแล้ว (แม่ ${nameOf(event.actors[1])}, พ่อ ${nameOf(event.actors[2])})`
     case 'human.died':
-      return `${self} เสียชีวิตเพราะ${CAUSE_LABELS[event.data.cause]} อายุ ${event.data.ageDays} วัน`
+      return `${self} เสียชีวิตเพราะ${th.cause[event.data.cause]} อายุ ${event.data.ageDays} วัน`
     case 'world.extinct':
       return 'ไม่มีผู้อยู่อาศัยเหลืออยู่แล้ว'
     case 'structure.built':
