@@ -29,6 +29,15 @@ export const ATLAS_KEY = 'tiles'
 
 const GRIDS = { water: WATER, rock: ROCK, berries: BERRIES, deer: DEER, wolf: WOLF }
 
+/**
+ * Draws a pixel grid on a canvas, one pixel per grid cell.
+ *
+ * @param context - The canvas context to draw on.
+ * @param grid - The pixel grid.
+ * @param left - The left edge on the canvas, in pixels.
+ * @param top - The top edge on the canvas, in pixels.
+ * @param shirt - A colour that replaces the shirt pixels.
+ */
 function paint(
   context: CanvasRenderingContext2D,
   grid: PixelGrid,
@@ -49,7 +58,19 @@ function paint(
   })
 }
 
+/**
+ * Finds the left edge of a tile on the sheet.
+ *
+ * @param index - The tile index.
+ * @returns The x position in pixels.
+ */
 const column = (index: number) => (index % SHEET_COLUMNS) * ART_SIZE
+/**
+ * Finds the top edge of a tile on the sheet.
+ *
+ * @param index - The tile index.
+ * @returns The y position in pixels.
+ */
 const row = (index: number) => Math.floor(index / SHEET_COLUMNS) * ART_SIZE
 
 /** The pack's sheet with the composed tiles appended; frame n is tile n. */
@@ -79,6 +100,13 @@ export function buildAtlas(textures: Phaser.Textures.TextureManager): void {
   atlas.refresh()
 }
 
+/**
+ * Finds the walk frame of a human on its sheet.
+ *
+ * @param facing - The way the human faces.
+ * @param step - The walk frame.
+ * @returns The frame index.
+ */
 export const humanFrame = (facing: Facing, step: number) =>
   FACINGS.indexOf(facing) * WALK_FRAMES + step
 
@@ -113,6 +141,13 @@ export function countTexture(textures: Phaser.Textures.TextureManager, inside: n
   return key
 }
 
+/**
+ * Gets the texture key of an activity icon, drawing it on first use.
+ *
+ * @param textures - The Phaser texture manager.
+ * @param icon - The icon.
+ * @returns The texture key.
+ */
 export function iconTexture(textures: Phaser.Textures.TextureManager, icon: IconName): string {
   const key = `icon-${icon}`
   ensureGridTexture(textures, key, () => ICONS[icon])

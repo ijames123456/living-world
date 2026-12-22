@@ -9,6 +9,12 @@ export class DragTracker {
   private last: { x: number; y: number } | null = null
   private travelled = 0
 
+  /**
+   * Starts a drag at a point.
+   *
+   * @param x - The pointer x position.
+   * @param y - The pointer y position.
+   */
   start(x: number, y: number): void {
     this.last = { x, y }
     this.travelled = 0

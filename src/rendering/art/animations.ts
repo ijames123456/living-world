@@ -26,6 +26,13 @@ export interface AnimationDef {
   progress?: boolean
 }
 
+/**
+ * Builds a two-frame working animation: standing, then the pose, with the icon over both.
+ *
+ * @param icon - The icon shown over the human.
+ * @param pose - The pose of the second frame.
+ * @returns The frames.
+ */
 const work = (icon: IconName, pose: Pose): AnimationFrame[] => [
   { pose: 'stand', icon },
   { pose, icon },
@@ -78,10 +85,25 @@ export function animationFor(
   return partner && manhattan(world.map, position, partner.position) === 1 ? animation : null
 }
 
+/**
+ * Picks the frame to show at a point in time, looping over the frames.
+ *
+ * @param def - The animation, with its frames and the length of each frame.
+ * @param timeMs - The time in milliseconds.
+ * @returns The frame to draw.
+ */
 export function frameAt({ frames, frameMs }: AnimationDef, timeMs: number): AnimationFrame {
   return frames[Math.floor(timeMs / frameMs) % frames.length]!
 }
 
+/**
+ * Finds a neighbouring tile of a given kind.
+ *
+ * @param world - The world.
+ * @param from - The tile to look around.
+ * @param tile - The tile kind to find.
+ * @returns The position of the first neighbour of that kind, or null.
+ */
 function besideTile(world: WorldState, from: TilePos, tile: Tile): TilePos | null {
   return neighbors4(world.map, from).find((p) => getTile(world.map, p.x, p.y) === tile) ?? null
 }
