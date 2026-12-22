@@ -128,6 +128,12 @@ export type Facing = 'down' | 'left' | 'right' | 'up'
 
 export const FACINGS: readonly Facing[] = ['down', 'left', 'right', 'up']
 
+/**
+ * Flips a pixel grid left to right.
+ *
+ * @param grid - The grid to flip.
+ * @returns A new grid, mirrored.
+ */
 const mirror = (grid: PixelGrid): PixelGrid => grid.map((row) => [...row].reverse().join(''))
 
 const FRONT: PixelGrid = [
@@ -258,6 +264,15 @@ function shrunk(grid: PixelGrid, child: boolean, drop: number): PixelGrid {
   return [...new Array<string>(CHILD_CUT).fill('.'.repeat(ART_SIZE)), ...grid.slice(0, cut), ...grid.slice(cut + CHILD_CUT)]
 }
 
+/**
+ * Builds the walking picture of a human.
+ *
+ * @param facing - The way the human faces.
+ * @param step - The walk frame, an index into the leg rows.
+ * @param sex - The sex, which picks body, hair and dress.
+ * @param child - Whether to draw a child, a smaller human.
+ * @returns The pixel grid.
+ */
 export function humanGrid(facing: Facing, step: number, sex?: Sex, child = false): PixelGrid {
   return shrunk(dressed([...bodiesOf(sex)[facing], ...LEGS[step]!], facing, sex, 0), child, 0)
 }
@@ -318,6 +333,13 @@ const ARM_OUT = {
 const LOCK_INNER = '    h      h    '
 const HAIR_BESIDE_ARMS = { 5: LOCK_INNER, 6: LOCK_INNER, 7: LOCK_INNER, 8: LOCK_INNER }
 
+/**
+ * Builds the picture of a human reaching up or out to gather.
+ *
+ * @param facing - The way the human faces.
+ * @param sex - The sex, which picks body, hair and dress.
+ * @returns The pixel grid.
+ */
 function reachGrid(facing: Facing, sex?: Sex): PixelGrid {
   if (facing === 'left') return mirror(reachGrid('right', sex))
   if (facing === 'right') return overlay(humanGrid('right', 0, sex), ARM_OUT)
@@ -325,6 +347,15 @@ function reachGrid(facing: Facing, sex?: Sex): PixelGrid {
   return sex === 'female' ? overlay(raised, HAIR_BESIDE_ARMS) : raised
 }
 
+/**
+ * Builds the picture of a human in a pose other than walking.
+ *
+ * @param facing - The way the human faces.
+ * @param pose - The pose to draw.
+ * @param sex - The sex, which picks body, hair and dress.
+ * @param child - Whether to draw a child, a smaller human.
+ * @returns The pixel grid.
+ */
 export function poseGrid(facing: Facing, pose: Pose, sex?: Sex, child = false): PixelGrid {
   if (pose === 'reach') return shrunk(reachGrid(facing, sex), child, 0)
   // Bent: the body one pixel lower on shorter legs; the feet stay where they stand.

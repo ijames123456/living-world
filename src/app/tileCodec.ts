@@ -12,6 +12,12 @@ const TILES = new Map<string, Tile | null>([
   ...Object.entries(CODES).map(([tile, code]): [string, Tile] => [code, tile as Tile]),
 ])
 
+/**
+ * Packs a tile array as run-length text, one code per tile and a count before a run.
+ *
+ * @param tiles - The tiles in map order; null is an unseen tile.
+ * @returns The packed text that `decodeTiles` reads back.
+ */
 export function encodeTiles(tiles: readonly (Tile | null)[]): string {
   const runs: string[] = []
   let start = 0

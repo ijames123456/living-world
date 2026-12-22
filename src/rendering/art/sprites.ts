@@ -43,6 +43,14 @@ function part(offset: number, size: number): number {
   return offset === size - 1 ? 2 : 1
 }
 
+/**
+ * Picks the tile of the shelter picture that covers one tile of a shelter.
+ *
+ * @param dx - The column inside the shelter, from 0.
+ * @param dy - The row inside the shelter, from 0.
+ * @param size - The side of the shelter in tiles.
+ * @returns The tile index on the sheet.
+ */
 export function shelterTile(dx: number, dy: number, size: number): number {
   return SHELTER[part(dy, size)]![part(dx, size)]!
 }

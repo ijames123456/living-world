@@ -69,6 +69,12 @@ export interface WorldView {
 /** How far a sprite may reach past the copy that draws it, in pixels. */
 const COPY_MARGIN = 2 * TILE_PIXELS
 
+/**
+ * Finds the middle of a tile.
+ *
+ * @param tile - The tile coordinate.
+ * @returns The middle in world pixels.
+ */
 const centre = (tile: number) => (tile + 0.5) * TILE_PIXELS
 
 /** How far above a human's middle its activity icon sits, and how far below its progress bar. */
@@ -130,15 +136,22 @@ export class WorldScene extends Phaser.Scene {
   /** Both lists together, joined once so that the per-frame alignment allocates nothing. */
   private copies: CopyCamera[] = []
 
+  /**
+   * Creates the scene.
+   *
+   * @param view - What the scene reads from the app: the world, the zoom and the selection.
+   */
   constructor(view: WorldView) {
     super('world')
     this.view = view
   }
 
+  /** Loads the art pack sheet before the scene starts. */
   preload(): void {
     this.load.image(SHEET_KEY, `${import.meta.env.BASE_URL}assets/tiny-town/tilemap_packed.png`)
   }
 
+  /** Builds the atlas, the terrain, the camera copies and the selection markers once the assets are loaded. */
   create(): void {
     buildAtlas(this.textures)
     this.drawTerrain()
@@ -313,12 +326,18 @@ export class WorldScene extends Phaser.Scene {
       .setStrokeStyle(2, ok ? HIGHLIGHT.ok : HIGHLIGHT.refused)
   }
 
+  /**
+   * Finds the tile under the pointer while a tool other than select is active.
+   *
+   * @returns The tile position, or null when there is no tool, no hover or the pointer is off the map.
+   */
   private hoveredTile(): { x: number; y: number } | null {
     if (!this.hovering || this.view.toolMode() === 'select') return null
     const point = this.pointerWorld(this.input.activePointer)
     return tileAt(point.x, point.y, this.view.world.map, TILE_PIXELS)
   }
 
+  /** Redraws the world every frame: zoom, terrain, structures, counts, resources, animals, wolves, humans, highlight and copies. */
   update(): void {
     this.cameras.main.setZoom(this.view.zoom())
     this.updateTerrain()
@@ -332,6 +351,7 @@ export class WorldScene extends Phaser.Scene {
     this.alignCopies()
   }
 
+  /** Draws every human, drops the sprites of those gone, and keeps the selection ring and the camera on the selected human. */
   private drawHumans(): void {
     const alpha = this.view.alpha()
     const gone = new Set(this.humanSprites.keys())
@@ -361,6 +381,15 @@ export class WorldScene extends Phaser.Scene {
     return { x: (pos.x + size / 2) * TILE_PIXELS, y: (pos.y + size / 2) * TILE_PIXELS }
   }
 
+  /**
+   * Places one human sprite and sets its facing, frame, animation icon and progress bar.
+   *
+   * @param human - The human.
+   * @param sprite - The sprite of that human.
+   * @param position - The centre to draw at, in world pixels.
+   * @param hidden - Whether the human is inside a shelter.
+   * @param alpha - How far between the last and the current tick the picture is, from 0 to 1.
+   */
   private drawHuman(
     human: Human,
     sprite: HumanSprite,
@@ -397,6 +426,12 @@ export class WorldScene extends Phaser.Scene {
     return facingOf(start, to, previous)
   }
 
+  /**
+   * Gets the sprite of a human, making it on first use and changing its sheet when the human grows up.
+   *
+   * @param human - The human.
+   * @returns The sprite.
+   */
   private humanSprite(human: Human): HumanSprite {
     const { id, identity, life } = human
     const key = humanTexture(this.textures, identity.appearance.colour, life?.sex, isChild(this.view.world, human))
@@ -432,10 +467,26 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
+  /**
+   * Gets the image of an animal, making it on first use.
+   *
+   * @param id - The animal id.
+   * @param pos - The tile position.
+   * @returns The image.
+   */
   private animalImage(id: string, pos: { x: number; y: number }): Phaser.GameObjects.Image {
     return this.creatureImage(this.animalImages, id, pos, COMPOSED.deer)
   }
 
+  /**
+   * Gets the image of a creature, making it on first use.
+   *
+   * @param images - The images already made, by id.
+   * @param id - The creature id.
+   * @param pos - The tile position.
+   * @param frame - The atlas frame to draw.
+   * @returns The image.
+   */
   private creatureImage(
     images: Map<string, Phaser.GameObjects.Image>,
     id: string,
@@ -535,6 +586,14 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
+  /**
+   * Gets the count label of a stack, making it on first use.
+   *
+   * @param id - The id of what the label counts.
+   * @param x - The x position in world pixels.
+   * @param y - The y position in world pixels.
+   * @returns The image.
+   */
   private countLabel(id: string, x: number, y: number): Phaser.GameObjects.Image {
     const existing = this.countLabels.get(id)
     if (existing) return existing
@@ -552,6 +611,13 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
+  /**
+   * Gets the image of a resource, making it on first use.
+   *
+   * @param id - The resource id.
+   * @param pos - The tile position.
+   * @returns The image.
+   */
   private resourceImage(id: string, pos: { x: number; y: number }): Phaser.GameObjects.Image {
     const existing = this.resourceImages.get(id)
     if (existing) return existing

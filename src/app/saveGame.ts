@@ -92,6 +92,12 @@ export interface SaveFile {
   world: WorldState
 }
 
+/**
+ * Wraps a world in the current save format.
+ *
+ * @param world - The world to save.
+ * @returns The save file with its schema number and the packed world.
+ */
 function saveFile(world: WorldState) {
   return { schema: SAVE_SCHEMA, world: packWorld(world) }
 }
@@ -125,6 +131,12 @@ export async function loadWorld(store: SaveStore): Promise<WorldState | null> {
   }
 }
 
+/**
+ * Deletes the saved world. A failed delete is ignored.
+ *
+ * @param store - The storage to delete from.
+ * @returns A promise that settles once the delete was tried.
+ */
 export async function clearSave(store: SaveStore): Promise<void> {
   try {
     await store.delete(SAVE_RECORD)
@@ -185,8 +197,55 @@ export async function importWorld(file: Blob): Promise<WorldState | null> {
 }
 
 /**
+ * Checks that a saved world has the fields every later step reads.
+ *
+ * @param world - The world from a save file, of unknown shape.
+ * @returns True when the version, seed, tick, rng, map size, tiles, humans and resources look right.
+ */
+function hasValidShape(world: WorldState): boolean {
+  const mapSize = world?.config?.mapSize
+  return (
+    world !== null &&
+    typeof world === 'object' &&
+    world.version === 1 &&
+    Number.isSafeInteger(world.seed) &&
+    Number.isSafeInteger(world.tick) &&
+    Array.isArray(world.rng) &&
+    world.rng.length === 4 &&
+    typeof mapSize === 'number' &&
+    Number.isSafeInteger(mapSize) &&
+    mapSize > 0 &&
+    world.map?.tiles?.length === mapSize ** 2 &&
+    world.humans !== null &&
+    typeof world.humans === 'object' &&
+    world.resources !== null &&
+    typeof world.resources === 'object'
+  )
+}
+
+/**
+ * Brings a world saved under an older schema up to date, one upgrade after another.
+ *
+ * @param world - The unpacked world; changed in place.
+ * @param schema - The schema the file was saved with.
+ */
+function upgradeBySchema(world: WorldState, schema: number): void {
+  if (schema < KNOWLEDGE_REFRESH_SCHEMA) world.config.social.knowledge = structuredClone(DEFAULT_CONFIG.social.knowledge)
+  if (schema < WOOD_SCHEMA) upgradeToWood(world)
+  if (schema < EXTRA_TRAITS_SCHEMA) upgradeToExtraTraits(world)
+  if (schema < CHOPPABLE_TREES_SCHEMA) upgradeToChoppableTrees(world)
+  // The map follows the config, the one place a New Game sets it (D-075).
+  world.map.wrap = world.config.wrap
+  if (schema < CREATOR_SCHEMA) upgradeToCreatorLog(world)
+  if (schema < SHELTER_OWNERS_SCHEMA) upgradeToShelterOwners(world)
+}
+
+/**
  * Checks a saved record and makes it ready to run. The saved config is kept, so a world
  * made with custom options stays that way; keys the save lacks take the current defaults.
+ *
+ * @param record - The stored save file, of unknown shape.
+ * @returns The world ready to run, or null when the record is unreadable or does not run cleanly.
  */
 export function restoreWorld(record: unknown): WorldState | null {
   try {
@@ -195,34 +254,10 @@ export function restoreWorld(record: unknown): WorldState | null {
     if (!Number.isInteger(file.schema) || file.schema < OLDEST_UPGRADABLE_SCHEMA || file.schema > SAVE_SCHEMA) return null
     const world = file.world
     if (file.schema === OLDEST_UPGRADABLE_SCHEMA) upgradeFromSchema1(world)
-    const mapSize = world?.config?.mapSize
-    const valid =
-      world !== null &&
-      typeof world === 'object' &&
-      world.version === 1 &&
-      Number.isSafeInteger(world.seed) &&
-      Number.isSafeInteger(world.tick) &&
-      Array.isArray(world.rng) &&
-      world.rng.length === 4 &&
-      typeof mapSize === 'number' &&
-      Number.isSafeInteger(mapSize) &&
-      mapSize > 0 &&
-      world.map?.tiles?.length === mapSize ** 2 &&
-      world.humans !== null &&
-      typeof world.humans === 'object' &&
-      world.resources !== null &&
-      typeof world.resources === 'object'
-    if (!valid) return null
+    if (!hasValidShape(world)) return null
     world.config = mergeConfig(world.config)
     unpackWorld(world)
-    if (file.schema < KNOWLEDGE_REFRESH_SCHEMA) world.config.social.knowledge = structuredClone(DEFAULT_CONFIG.social.knowledge)
-    if (file.schema < WOOD_SCHEMA) upgradeToWood(world)
-    if (file.schema < EXTRA_TRAITS_SCHEMA) upgradeToExtraTraits(world)
-    if (file.schema < CHOPPABLE_TREES_SCHEMA) upgradeToChoppableTrees(world)
-    // The map follows the config, the one place a New Game sets it (D-075).
-    world.map.wrap = world.config.wrap
-    if (file.schema < CREATOR_SCHEMA) upgradeToCreatorLog(world)
-    if (file.schema < SHELTER_OWNERS_SCHEMA) upgradeToShelterOwners(world)
+    upgradeBySchema(world, file.schema)
     if (!hasCreatorLog(world) || !hasPopulation(world) || !hasWolves(world) || !hasShelterOwners(world)) return null
     return runsCleanly(world) ? world : null
   } catch {
@@ -230,6 +265,12 @@ export function restoreWorld(record: unknown): WorldState | null {
   }
 }
 
+/**
+ * Tells whether a value is a non-null object that is not an array.
+ *
+ * @param value - The value to test.
+ * @returns True for a plain record-like object.
+ */
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
 }
@@ -356,6 +397,12 @@ function hasValidGuests(guestIds: unknown, records: unknown, needsRecord: boolea
   return !needsRecord || (isPlainObject(records) && guestIds.every((id) => isPlainObject(records[id as string])))
 }
 
+/**
+ * Checks the life fields of a saved human: sex, finite numbers, a known last harm and attack tick.
+ *
+ * @param value - The saved life data, of unknown shape.
+ * @returns True when every field is valid.
+ */
 function isLife(value: unknown): boolean {
   if (!isPlainObject(value)) return false
   const numbers = [value.bornTick, value.lifespan, value.hp, value.generation]
@@ -396,6 +443,12 @@ function hasPopulation(world: WorldState): boolean {
 
 const DEATH_CAUSES: ReadonlySet<unknown> = new Set(['old_age', 'hunger', 'thirst', 'wolf', 'removed'])
 
+/**
+ * Tells whether a saved population record is still open, that is, the human has not died.
+ *
+ * @param record - The saved record, of unknown shape.
+ * @returns True when it is an object with `diedTick` null.
+ */
 function isOpenRecord(record: unknown): boolean {
   return isPlainObject(record) && record.diedTick === null
 }

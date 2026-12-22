@@ -11,6 +11,12 @@ interface Props {
   onSpeed: (speed: Speed) => void
 }
 
+/**
+ * The clock, the pause button and the speed buttons, with a note when the world falls behind the chosen speed.
+ *
+ * @param props - The tick, pause state, chosen and real speed, and the change handlers.
+ * @returns The time controls.
+ */
 export function TimeControls({ tick, paused, speed, effectiveSpeed, onPause, onSpeed }: Readonly<Props>) {
   const behind = formatEffectiveSpeed(speed, effectiveSpeed)
   return (
