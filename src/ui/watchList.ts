@@ -2,7 +2,7 @@ import type { HumanView } from '../app/store'
 import { isAlarmed } from '../shared/utils/alarm'
 import { compareStrings } from '../shared/utils/compare'
 
-/** A human whose HP is under this share of the maximum counts as badly hurt (D-095). */
+/** A human whose HP is under this share of the maximum counts as badly hurt (D-096). */
 export const HURT_HP_RATIO = 0.4
 
 const WATCH_LIMIT = 3
@@ -38,7 +38,7 @@ interface Match {
 }
 
 /**
- * Picks who is worth following now: at most three humans, one reason each (D-095).
+ * Picks who is worth following now: at most three humans, one reason each (D-096).
  * Ordered by criterion, then severity, then id (`human-2` before `human-10`).
  *
  * @param input - The humans, the tick, the alarm length and the maximum HP.
