@@ -46,7 +46,13 @@ export function formatLastAttack(attackedTick: number | undefined, tick: number,
   return messages.lastAttack.days(Math.floor(minutes / 1440))
 }
 
-/** Show the real speed only when the world falls clearly behind the chosen one. */
+/**
+ * Show the real speed only when the world falls clearly behind the chosen one.
+ *
+ * @param selected - The chosen speed multiplier.
+ * @param effective - The measured multiplier, or null when not measured.
+ * @returns The label, or null when there is nothing to show.
+ */
 export function formatEffectiveSpeed(selected: number, effective: number | null): string | null {
   if (effective === null || effective >= selected * 0.9) return null
   return effective < 1 ? 'ได้จริง <1×' : `ได้จริง ~${Math.round(effective)}×`

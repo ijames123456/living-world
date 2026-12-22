@@ -19,6 +19,9 @@ interface Props {
 /**
  * Icon buttons on the right edge, one per information panel. Every panel is
  * closed on load; only one is open at a time, and its own button closes it.
+ *
+ * @param props - The panels, the open one and the handler that changes it.
+ * @returns The open panel, if any, and the button rail.
  */
 export function SideRail({ items, openId, onOpen }: Readonly<Props>) {
   const panelId = useId()

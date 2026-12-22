@@ -227,6 +227,7 @@ function ValueEditor({ label, current, max, step, onApply }: Readonly<EditorProp
   const messages = useMessages()
   const [draft, setDraft] = useState('')
   const [error, setError] = useState<CommandError | null>(null)
+  /** Applies the draft, keeping it when refused. @param event - The submit event. */
   const submit = (event: SyntheticEvent) => {
     event.preventDefault()
     const result = onApply(Number(draft))
