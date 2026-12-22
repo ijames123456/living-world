@@ -9,7 +9,7 @@ import { CreatorPanel } from '../../src/ui/CreatorPanel'
 import { EventLog } from '../../src/ui/EventLog'
 import { EVENT_GROUPS } from '../../src/ui/eventGroups'
 import { HumanInspector, type TabId } from '../../src/ui/HumanInspector'
-import { ARCHETYPE_LABELS, TRAIT_LABELS } from '../../src/ui/labels'
+import { th } from '../../src/ui/i18n/th'
 import { WorldStatus } from '../../src/ui/WorldStatus'
 
 // Characterization tests for T-046 R1b: the markup must not change when the UI is split.
@@ -45,7 +45,7 @@ const EXPERIENCES: Experience[] = [
 ]
 
 function humanView(overrides: Partial<HumanView> = {}): HumanView {
-  const personality = Object.fromEntries(Object.keys(TRAIT_LABELS).map((trait, i) => [trait, (i + 1) / 10]))
+  const personality = Object.fromEntries(Object.keys(th.trait).map((trait, i) => [trait, (i + 1) / 10]))
   return {
     id: 'a',
     identity: { name: 'Ann', archetype: 'explorer' },
@@ -96,7 +96,7 @@ describe('Human Inspector with trait drift (D-091)', () => {
 
   it('shows the change since birth and what the human now acts like', () => {
     const html = drifted(baseTraits('hunter'))
-    expect(html).toContain(ARCHETYPE_LABELS.hunter)
+    expect(html).toContain(th.archetype.hunter)
     expect(html).toMatch(/\d+% \([+-]\d+\)/)
   })
 

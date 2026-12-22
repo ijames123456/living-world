@@ -1,7 +1,7 @@
 import type { DeathCause } from '../simulation/engine/types'
 import type { WorldSummary } from '../simulation/worldStatus'
 import { Group } from './Group'
-import { CAUSE_LABELS } from './labels'
+import { useMessages } from './i18n'
 import { Stat } from './Stat'
 import { CONTROL } from './styles'
 import { formatTime } from './time'
@@ -49,12 +49,13 @@ function SummaryCard({ tick, population }: Readonly<{ tick: number; population: 
  * @returns The population group.
  */
 function PopulationGroup({ status }: Readonly<{ status: WorldSummary }>) {
+  const { cause: causeLabels } = useMessages()
   return (
     <Group label="ประชากรทั้งหมด">
       <Stat label="เกิดมาแล้วทั้งหมด" value={status.everLived} />
       <Stat label="รุ่นสูงสุด" value={status.highestGeneration} />
       {Object.entries(status.deaths).map(([cause, count]) => (
-        <Stat key={cause} label={`ตาย: ${CAUSE_LABELS[cause as DeathCause]}`} value={count} />
+        <Stat key={cause} label={`ตาย: ${causeLabels[cause as DeathCause]}`} value={count} />
       ))}
     </Group>
   )
