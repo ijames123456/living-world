@@ -210,6 +210,7 @@ function islandExplore(): string {
   return JSON.stringify([chooseExplorePath(size, memory, { x: 1, y: 1 }, traits, rng, DEFAULT_CONFIG), rng])
 }
 
+// D-092 (letter names) retook the hashes: with number names put back, the old ones still pass.
 describe('same results after the R2-3 split of the ai functions', () => {
   let seed1Hashes: string[] = []
 
@@ -225,15 +226,15 @@ describe('same results after the R2-3 split of the ai functions', () => {
 
   it('gives the same v2.2 worlds, seed 1', () => {
     // The last one is the golden v2.2 hash for seed 1: the wrappers change nothing in the run.
-    expect(seed1Hashes).toEqual(['fef4f803', 'ee153be9', '237a7893'])
+    expect(seed1Hashes).toEqual(['c4a77363', 'fb09d9c9', 'e36a6553'])
   })
 
   it('gives the same v2.2 world with heard places, seed 2', { timeout: 120_000 }, () => {
-    expect(runHashes(knowledgeWorld(2), [500, 1000])).toEqual(['a2cb0b85', '5732fbec'])
+    expect(runHashes(knowledgeWorld(2), [500, 1000])).toEqual(['5efc3e45', '8a7be4cc'])
   })
 
   it('gives the same default world, seed 7', { timeout: 120_000 }, () => {
-    expect(runHashes(createWorld({ seed: 7 }), [1500])).toEqual(['c30c7a9a'])
+    expect(runHashes(createWorld({ seed: 7 }), [1500])).toEqual(['e6cca58a'])
   })
 
   it('took enough samples', () => {
