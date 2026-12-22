@@ -9,6 +9,12 @@ interface Props {
 
 const BUTTON = 'cursor-pointer rounded-md bg-slate-700 p-1.5 hover:bg-slate-600 disabled:cursor-default disabled:opacity-40'
 
+/**
+ * The zoom out and zoom in buttons with the current level; each is off at its limit.
+ *
+ * @param props - The zoom level and the two handlers.
+ * @returns The zoom controls.
+ */
 export function ZoomControls({ zoom, onZoomIn, onZoomOut }: Readonly<Props>) {
   return (
     <fieldset aria-label="ระดับซูม" className="m-0 flex min-w-0 items-center gap-1 border-0 p-0">

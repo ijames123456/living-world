@@ -121,15 +121,7 @@ export function HumanInspector({ humans, records, names, hpMax, alarmTicks, sele
   )
 }
 
-function Details({
-  human,
-  tick,
-  names,
-  hpMax,
-  alarmTicks,
-  tab,
-  onTab,
-}: Readonly<{
+interface DetailsProps {
   human: HumanView
   tick: number
   hpMax: number
@@ -137,7 +129,15 @@ function Details({
   names: Readonly<Record<string, string>>
   tab: TabId
   onTab: (tab: TabId) => void
-}>) {
+}
+
+/**
+ * The summary lines of a human: name, archetype, life, parents, wolf bite, activity and inventory.
+ *
+ * @param props - The human, the current tick, the names and the alarm length.
+ * @returns The summary lines.
+ */
+function Summary({ human, tick, names, alarmTicks }: Readonly<Pick<DetailsProps, 'human' | 'tick' | 'names' | 'alarmTicks'>>) {
   return (
     <>
       <h3 className="mb-0 mt-3 text-base font-semibold">{human.identity.name}</h3>
@@ -160,34 +160,55 @@ function Details({
       </p>
       <p className="m-0">อาหารในกระเป๋า: {human.inventory.food}</p>
       <p className="m-0">ไม้ในกระเป๋า: {human.inventory.wood}</p>
-      <div
-        role="tablist"
-        aria-label="ข้อมูลตัวละคร"
-        className="sticky top-0 z-10 -mx-3 mt-3 flex flex-nowrap gap-1 overflow-x-auto border-b border-slate-700 bg-slate-900 px-3 pb-2 pt-1"
-      >
-        {TABS.map(({ id, label }) => (
-          <button
-            type="button"
-            role="tab"
-            key={id}
-            id={`human-tab-${id}`}
-            aria-selected={tab === id}
-            tabIndex={tab === id ? 0 : -1}
-            aria-controls="human-tabpanel"
-            onClick={() => onTab(id)}
-            onKeyDown={(event) => onTabKeyDown(event, tab, onTab)}
-            className="shrink-0 cursor-pointer whitespace-nowrap rounded-md bg-slate-700 px-1.5 py-1 text-xs hover:bg-slate-600 aria-selected:bg-emerald-700 aria-selected:font-semibold"
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-      <div
-        role="tabpanel"
-        id="human-tabpanel"
-        aria-labelledby={`human-tab-${tab}`}
-        className="mt-2"
-      >
+    </>
+  )
+}
+
+/**
+ * The tab buttons of the inspector, with keyboard movement between them.
+ *
+ * @param props - The open tab and the tab change handler.
+ * @returns The tab list.
+ */
+function InspectorTabList({ tab, onTab }: Readonly<{ tab: TabId; onTab: (tab: TabId) => void }>) {
+  return (
+    <div
+      role="tablist"
+      aria-label="ข้อมูลตัวละคร"
+      className="sticky top-0 z-10 -mx-3 mt-3 flex flex-nowrap gap-1 overflow-x-auto border-b border-slate-700 bg-slate-900 px-3 pb-2 pt-1"
+    >
+      {TABS.map(({ id, label }) => (
+        <button
+          type="button"
+          role="tab"
+          key={id}
+          id={`human-tab-${id}`}
+          aria-selected={tab === id}
+          tabIndex={tab === id ? 0 : -1}
+          aria-controls="human-tabpanel"
+          onClick={() => onTab(id)}
+          onKeyDown={(event) => onTabKeyDown(event, tab, onTab)}
+          className="shrink-0 cursor-pointer whitespace-nowrap rounded-md bg-slate-700 px-1.5 py-1 text-xs hover:bg-slate-600 aria-selected:bg-emerald-700 aria-selected:font-semibold"
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/**
+ * The details of the selected human: summary, tab list and the open tab.
+ *
+ * @param props - The human, the world tick, the names, the limits and the tab state.
+ * @returns The details block.
+ */
+function Details({ human, tick, names, hpMax, alarmTicks, tab, onTab }: Readonly<DetailsProps>) {
+  return (
+    <>
+      <Summary human={human} tick={tick} names={names} alarmTicks={alarmTicks} />
+      <InspectorTabList tab={tab} onTab={onTab} />
+      <div role="tabpanel" id="human-tabpanel" aria-labelledby={`human-tab-${tab}`} className="mt-2">
         {tabContent(tab, human, names, hpMax)}
       </div>
     </>
@@ -211,6 +232,15 @@ function WolfAttack({
   )
 }
 
+/**
+ * The content of the open inspector tab.
+ *
+ * @param tab - The open tab.
+ * @param human - The selected human.
+ * @param names - The names by human id.
+ * @param hpMax - The most HP a human can have.
+ * @returns The tab content.
+ */
 function tabContent(tab: TabId, human: HumanView, names: Readonly<Record<string, string>>, hpMax: number): ReactNode {
   switch (tab) {
     case 'needs':
@@ -226,6 +256,31 @@ function tabContent(tab: TabId, human: HumanView, names: Readonly<Record<string,
   }
 }
 
+/**
+ * The facts a human heard from others, with the source, the time and how sure it is.
+ *
+ * @param props - The heard facts.
+ * @returns The list, or a note when nothing was heard.
+ */
+function HeardFacts({ heard }: Readonly<{ heard: HumanView['heard'] }>) {
+  if (heard.length === 0) return <p className="m-0 text-slate-400">ยังไม่เคยได้ยินอะไร</p>
+  return heard.map((fact) => (
+    <div key={fact.key} className={row}>
+      <span>
+        {DISCOVERY_LABELS[fact.kind]} จาก {fact.fromName}{' '}
+        <time className="text-xs text-slate-400">{formatTime(fact.heardTick)}</time>
+      </span>
+      <span className="tabular-nums">{Math.round(fact.confidence * 100)}%</span>
+    </div>
+  ))
+}
+
+/**
+ * The Knowledge tab: what the human knows of the map, and what it heard.
+ *
+ * @param props - The knowledge summary and the heard facts.
+ * @returns The tab content.
+ */
 function Knowledge({
   knowledge,
   heard,
@@ -253,23 +308,17 @@ function Knowledge({
         <span className="tabular-nums">{knowledge.food}</span>
       </div>
       <h3 className="pt-2 text-xs font-semibold text-slate-300">ได้ยินมา</h3>
-      {heard.length === 0 ? (
-        <p className="m-0 text-slate-400">ยังไม่เคยได้ยินอะไร</p>
-      ) : (
-        heard.map((fact) => (
-          <div key={fact.key} className={row}>
-            <span>
-              {DISCOVERY_LABELS[fact.kind]} จาก {fact.fromName}{' '}
-              <time className="text-xs text-slate-400">{formatTime(fact.heardTick)}</time>
-            </span>
-            <span className="tabular-nums">{Math.round(fact.confidence * 100)}%</span>
-          </div>
-        ))
-      )}
+      <HeardFacts heard={heard} />
     </div>
   )
 }
 
+/**
+ * The health meter of a human, red below 30% of the maximum.
+ *
+ * @param props - The life data and the maximum HP.
+ * @returns The meter row.
+ */
 function Health({ life, max }: Readonly<{ life: NonNullable<HumanView['life']>; max: number }>) {
   const hp = Math.max(0, Math.ceil(life.hp))
   const low = hp < max * 0.3
@@ -288,6 +337,12 @@ function Health({ life, max }: Readonly<{ life: NonNullable<HumanView['life']>; 
   )
 }
 
+/**
+ * The Needs tab: health when the human has a life, then one meter per need, red when critical.
+ *
+ * @param props - The human and the maximum HP.
+ * @returns The tab content.
+ */
 function Needs({ human, hpMax }: Readonly<{ human: HumanView; hpMax: number }>) {
   return (
     <div className="space-y-1">
@@ -312,6 +367,12 @@ function Needs({ human, hpMax }: Readonly<{ human: HumanView; hpMax: number }>) 
   )
 }
 
+/**
+ * The Personality tab: each trait as a percentage.
+ *
+ * @param props - The personality traits.
+ * @returns The tab content.
+ */
 function Personality({ personality }: Readonly<{ personality: HumanView['personality'] }>) {
   return (
     <div className="space-y-0.5">
@@ -325,6 +386,12 @@ function Personality({ personality }: Readonly<{ personality: HumanView['persona
   )
 }
 
+/**
+ * The Relationships tab: affinity, familiarity and last contact for each human met.
+ *
+ * @param props - The relationships of the human.
+ * @returns The tab content, or a note when nobody was met.
+ */
 function Relationships({ relationships }: Readonly<{ relationships: HumanView['relationships'] }>) {
   return (
     <>
@@ -371,6 +438,12 @@ function keyExperiences(experiences: Experience[]): { key: string; experience: E
   })
 }
 
+/**
+ * The Experiences tab: the most recent experiences, newest first.
+ *
+ * @param props - The experiences, oldest first, and the names by human id.
+ * @returns The tab content, or a note when there are none.
+ */
 function Experiences({
   experiences,
   names,
@@ -395,8 +468,44 @@ function Experiences({
   )
 }
 
-/** No default case: a new Experience type must fail the typecheck here. */
-function describeExperience(experience: Experience, nameOf: (id: string) => string): string {
+type ExperienceOf<T extends Experience['type']> = Extract<Experience, { type: T }>
+type ExperienceNameOf = (id: string) => string
+
+type PersonalExperience = ExperienceOf<
+  'discovered' | 'ate' | 'drank' | 'found_empty' | 'hunted' | 'attacked' | 'heard' | 'heard_confirmed' | 'heard_wrong'
+>
+
+const PERSONAL_EXPERIENCES = new Set<Experience['type']>([
+  'discovered',
+  'ate',
+  'drank',
+  'found_empty',
+  'hunted',
+  'attacked',
+  'heard',
+  'heard_confirmed',
+  'heard_wrong',
+])
+
+/**
+ * Tells whether an experience is about the human itself or hearsay: finds, meals, hunts, bites, things heard.
+ *
+ * @param experience - The experience to test.
+ * @returns True for a personal experience.
+ */
+function isPersonalExperience(experience: Experience): experience is PersonalExperience {
+  return PERSONAL_EXPERIENCES.has(experience.type)
+}
+
+/**
+ * Describes an experience that is about the human itself or about hearsay.
+ * No default case: a new Experience type must fail the typecheck here or in `describeSocialExperience`.
+ *
+ * @param experience - The personal experience.
+ * @param nameOf - Turns a human id into a name.
+ * @returns The Thai sentence.
+ */
+function describePersonalExperience(experience: PersonalExperience, nameOf: ExperienceNameOf): string {
   switch (experience.type) {
     case 'discovered':
       return `ค้นพบ${DISCOVERY_LABELS[experience.what]}`
@@ -406,6 +515,29 @@ function describeExperience(experience: Experience, nameOf: (id: string) => stri
       return 'ดื่มน้ำ'
     case 'found_empty':
       return isTreeId(experience.placeId) ? 'พบว่าต้นไม้หมดไม้' : 'พบว่าพุ่มอาหารหมด'
+    case 'hunted':
+      return 'ล่ากวางได้'
+    case 'attacked':
+      return 'ถูกหมาป่าโจมตี'
+    case 'heard':
+      return `ได้ยินจาก ${nameOf(experience.fromId)} ว่ามี${DISCOVERY_LABELS[experience.what]}`
+    case 'heard_confirmed':
+      return `พบ${DISCOVERY_LABELS[experience.what]}ตามที่ ${nameOf(experience.fromId)} บอก`
+    case 'heard_wrong':
+      return `ไม่พบ${DISCOVERY_LABELS[experience.what]}ตามที่ ${nameOf(experience.fromId)} บอก`
+  }
+}
+
+/**
+ * Describes an experience with another human: talks, food, shelter requests, a child.
+ * No default case: a new Experience type must fail the typecheck here.
+ *
+ * @param experience - An experience that is not personal.
+ * @param nameOf - Turns a human id into a name.
+ * @returns The Thai sentence.
+ */
+function describeSocialExperience(experience: Exclude<Experience, PersonalExperience>, nameOf: ExperienceNameOf): string {
+  switch (experience.type) {
     case 'conversed':
       return `คุยกับ ${nameOf(experience.withId)} (ความชอบ ${formatSigned(experience.affinityChange)})`
     case 'declined':
@@ -424,21 +556,30 @@ function describeExperience(experience: Experience, nameOf: (id: string) => stri
       return `ปฏิเสธไม่ให้ ${nameOf(experience.withId)} เข้าพักที่พัก`
     case 'was_refused_shelter':
       return `ถูก ${nameOf(experience.withId)} ปฏิเสธไม่ให้เข้าพักที่พัก`
-    case 'hunted':
-      return 'ล่ากวางได้'
-    case 'attacked':
-      return 'ถูกหมาป่าโจมตี'
     case 'child_born':
       return `มีลูก ชื่อ ${nameOf(experience.withId)}`
-    case 'heard':
-      return `ได้ยินจาก ${nameOf(experience.fromId)} ว่ามี${DISCOVERY_LABELS[experience.what]}`
-    case 'heard_confirmed':
-      return `พบ${DISCOVERY_LABELS[experience.what]}ตามที่ ${nameOf(experience.fromId)} บอก`
-    case 'heard_wrong':
-      return `ไม่พบ${DISCOVERY_LABELS[experience.what]}ตามที่ ${nameOf(experience.fromId)} บอก`
   }
 }
 
+/**
+ * The Thai sentence for an experience, by handing it to the group that knows it.
+ *
+ * @param experience - The experience to describe.
+ * @param nameOf - Turns a human id into a name.
+ * @returns The Thai sentence.
+ */
+function describeExperience(experience: Experience, nameOf: ExperienceNameOf): string {
+  if (isPersonalExperience(experience)) return describePersonalExperience(experience, nameOf)
+  return describeSocialExperience(experience, nameOf)
+}
+
+/**
+ * Looks up a name, falling back to the id.
+ *
+ * @param names - The names by human id.
+ * @param id - The human id.
+ * @returns The name, or the id when unknown.
+ */
 function nameIn(names: Readonly<Record<string, string>>, id: string): string {
   return names[id] ?? id
 }
@@ -468,6 +609,12 @@ function Departed({
   )
 }
 
+/**
+ * Formats a number rounded, with a plus sign when positive.
+ *
+ * @param value - The number to format.
+ * @returns For example `+3`, `0` or `-2`.
+ */
 function formatSigned(value: number): string {
   const rounded = Math.round(value)
   return rounded > 0 ? `+${rounded}` : String(rounded)
