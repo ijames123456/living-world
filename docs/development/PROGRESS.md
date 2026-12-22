@@ -102,5 +102,6 @@
 ## 2026-12-22
 
 - TypeScript 7 (D-093): `tsc` is 7.1.2, lint stays on the TypeScript 6 API. Typecheck, lint, 1088 tests and build passed.
+- Walk animation (branch `feat/walk-animation`, rendering only): humans have three walk frames (stand, two steps) with swinging hands and their own side-view legs; deer and wolves slide between tiles (`creatureMotion.ts`) and step. Verified: `tsc --noEmit`, lint, build, 1118 tests; frames checked on a screenshot sheet. Not checked: the motion by eye in a running game. Work poses follow in a second PR.
 - Trait drift step 1 (D-091, branch `feat/trait-drift-data`): `Human.innate`, optional `config.traitDrift` with validation, set at creation, birth and `add_human`, children inherit from `innate`, save schema 22. No rules, UI or New Game switch, so no world has the feature on; with it on, `set_trait` changes only `personality` until step 2.
 - Trait drift step 2 (T-050, D-091): `src/simulation/human/traitDrift.ts` applies the rule table, the limit, the weakening near it and the daily return; it runs last in `tick()` and does not read command events; `set_trait` sets `innate` too. On a day tick the return runs before the events (owner approved). Drift stays off, so the game does not change. Balance is not measured (step 4).

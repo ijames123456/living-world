@@ -3,12 +3,14 @@ import {
   ART_SIZE,
   BERRIES,
   DEER,
+  DEER_STEPS,
   FACINGS,
   PALETTE,
   ROCK,
   WALK_FRAMES,
   WATER,
   WOLF,
+  WOLF_STEPS,
   countGrid,
   humanGrid,
   poseGrid,
@@ -31,8 +33,33 @@ const framesOf = (sex?: 'female' | 'male', child = false): [string, PixelGrid][]
 
 const humans = [...framesOf(), ...framesOf('female'), ...framesOf('male', true), ...framesOf('female', true)]
 
+const stepsOfAnimals = [...DEER_STEPS, ...WOLF_STEPS].map((grid, i): [string, PixelGrid] => [`animal step ${i}`, grid])
+
+describe('walking', () => {
+  it.each([undefined, 'female'] as const)('has three different pictures for a %s human, child too', (sex) => {
+    for (const child of [false, true]) {
+      for (const facing of FACINGS) {
+        const frames = [0, 1, 2].map((step) => humanGrid(facing, step, sex, child).join())
+        expect(new Set(frames).size, `${facing} ${child}`).toBe(WALK_FRAMES)
+      }
+    }
+  })
+
+  it('mirrors the left walk on the right one', () => {
+    for (const step of [0, 1, 2]) {
+      const mirrored = humanGrid('right', step).map((row) => [...row].reverse().join(''))
+      expect(humanGrid('left', step)).toEqual(mirrored)
+    }
+  })
+
+  it('moves the legs of deer and wolves', () => {
+    expect(new Set([DEER, ...DEER_STEPS].map((grid) => grid.join())).size).toBe(3)
+    expect(new Set([WOLF, ...WOLF_STEPS].map((grid) => grid.join())).size).toBe(3)
+  })
+})
+
 describe('pixel grids', () => {
-  it.each<[string, PixelGrid]>([['water', WATER], ['rock', ROCK], ['berries', BERRIES], ['deer', DEER], ['wolf', WOLF], ...humans])(
+  it.each<[string, PixelGrid]>([['water', WATER], ['rock', ROCK], ['berries', BERRIES], ['deer', DEER], ['wolf', WOLF], ...stepsOfAnimals, ...humans])(
     '%s is a full tile in palette colours',
     (_, grid) => {
       expect(grid).toHaveLength(ART_SIZE)

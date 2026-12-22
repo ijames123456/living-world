@@ -124,6 +124,29 @@ export const WOLF: PixelGrid = [
   '................',
 ]
 
+/**
+ * Draws the two stepping pictures of an animal by replacing rows 12 to 14.
+ *
+ * @param stand - The standing picture.
+ * @param legs - The three leg rows of each step.
+ * @returns One picture per step.
+ */
+const stepping = (stand: PixelGrid, ...legs: readonly (readonly string[])[]): PixelGrid[] =>
+  legs.map(([top, shin, foot]) => overlay(stand, { 12: top!, 13: shin!, 14: foot! }))
+
+/** Legs spread, then gathered. */
+export const DEER_STEPS: readonly PixelGrid[] = stepping(
+  DEER,
+  ['.oyo....oyooyo..', 'oyo.....oyo.oyo.', 'ooo.....ooo.ooo.'],
+  ['..oyo...oyoyo...', '..oyo....oyo....', '..ooo....ooo....'],
+)
+
+export const WOLF_STEPS: readonly PixelGrid[] = stepping(
+  WOLF,
+  ['..okok...okok...', '.ok..ok..ok.ok..', '.oo..oo..oo.oo..'],
+  ['..okko...okko...', '...oko....oko...', '...ooo....ooo...'],
+)
+
 export type Facing = 'down' | 'left' | 'right' | 'up'
 
 export const FACINGS: readonly Facing[] = ['down', 'left', 'right', 'up']
@@ -207,21 +230,52 @@ const SKIRTS: Readonly<Record<Facing, PixelGrid>> = {
 }
 const WAIST_ROW = 11
 
-/** Legs for the two walking frames; frame 0 is also the standing pose. */
-const LEGS: readonly PixelGrid[] = [
+/** Standing legs; also used by the poses. */
+const STAND_LEGS: PixelGrid = [
+  '....oppooppo....',
+  '....oppooppo....',
+  '....ooo..ooo....',
+  '................',
+]
+
+/** Front and back view, one foot off the ground: the left one of the picture. */
+const LIFT_LEGS: PixelGrid = [
+  '....oppooppo....',
+  '....ooo..ppo....',
+  '.........ooo....',
+  '................',
+]
+
+/** Legs of the walk frames seen from the front or the back: standing, then each foot lifted. */
+const FRONT_LEGS: readonly PixelGrid[] = [STAND_LEGS, LIFT_LEGS, mirror(LIFT_LEGS)]
+
+/** The same seen from the side, facing right: standing, a long stride, the back foot lifted. */
+const SIDE_LEGS: readonly PixelGrid[] = [
+  STAND_LEGS,
   [
-    '....oppooppo....',
-    '....oppooppo....',
-    '....ooo..ooo....',
+    '....oppppppo....',
+    '...opo....opo...',
+    '...ooo....ooo...',
     '................',
   ],
   [
-    '....oppooppo....',
-    '....ooo..ppo....',
-    '.........ooo....',
+    '.....opppo......',
+    '....oooppo......',
+    '.......ooo......',
     '................',
   ],
 ]
+
+/**
+ * The hand that swings, per walk frame. Rows 11 and 12 only: a child keeps them, and they are
+ * laid over the skirt.
+ */
+const FRONT_ARMS: readonly Readonly<Record<number, string>>[] = [
+  {},
+  { 11: '           oso  ', 12: '            o   ' },
+  { 11: '  oso           ', 12: '   o            ' },
+]
+const SIDE_ARMS: readonly Readonly<Record<number, string>>[] = [{}, { 11: '         s      ' }, { 11: '      s         ' }]
 
 /** The body rows of each facing. */
 const BODIES: Readonly<Record<Facing, PixelGrid>> = {
@@ -243,7 +297,7 @@ const FEMALE_BODIES: Readonly<Record<Facing, PixelGrid>> = {
 /** A human with no sex (population off) is drawn as before. */
 const bodiesOf = (sex?: Sex) => (sex === 'female' ? FEMALE_BODIES : BODIES)
 
-export const WALK_FRAMES = LEGS.length
+export const WALK_FRAMES = FRONT_LEGS.length
 
 /** A female wears the skirt over bare legs; `drop` is how far a pose has lowered the waist. */
 function dressed(grid: PixelGrid, facing: Facing, sex: Sex | undefined, drop: number): PixelGrid {
@@ -268,13 +322,17 @@ function shrunk(grid: PixelGrid, child: boolean, drop: number): PixelGrid {
  * Builds the walking picture of a human.
  *
  * @param facing - The way the human faces.
- * @param step - The walk frame, an index into the leg rows.
+ * @param step - The walk frame: 0 stands, 1 and 2 are the two steps.
  * @param sex - The sex, which picks body, hair and dress.
  * @param child - Whether to draw a child, a smaller human.
  * @returns The pixel grid.
  */
 export function humanGrid(facing: Facing, step: number, sex?: Sex, child = false): PixelGrid {
-  return shrunk(dressed([...bodiesOf(sex)[facing], ...LEGS[step]!], facing, sex, 0), child, 0)
+  if (facing === 'left') return mirror(humanGrid('right', step, sex, child))
+  const side = facing === 'right'
+  const legs = (side ? SIDE_LEGS : FRONT_LEGS)[step]!
+  const arms = (side ? SIDE_ARMS : FRONT_ARMS)[step]!
+  return shrunk(overlay(dressed([...bodiesOf(sex)[facing], ...legs], facing, sex, 0), arms), child, 0)
 }
 
 /** Characters of the shelter counter, 3 x 5 pixels each. */
@@ -359,7 +417,7 @@ function reachGrid(facing: Facing, sex?: Sex): PixelGrid {
 export function poseGrid(facing: Facing, pose: Pose, sex?: Sex, child = false): PixelGrid {
   if (pose === 'reach') return shrunk(reachGrid(facing, sex), child, 0)
   // Bent: the body one pixel lower on shorter legs; the feet stay where they stand.
-  const [, shin, foot, gap] = LEGS[0]!
+  const [, shin, foot, gap] = STAND_LEGS
   const bent = dressed(['................', ...bodiesOf(sex)[facing], shin!, foot!, gap!], facing, sex, 1)
   return shrunk(bent, child, 1)
 }
