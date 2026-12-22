@@ -44,7 +44,7 @@ describe('Creator add_human and remove_human (T-043 C3b)', () => {
     expect(human.personality).toEqual(baseTraits('hunter'))
     expect(human.life).toMatchObject({ sex: 'female', generation: 1, motherId: null, fatherId: null })
     expect(world.tick - human.life!.bornTick).toBe(world.config.population!.adultAgeTicks)
-    expect(world.population!.records[human.id]).toMatchObject({ name: '5', diedTick: null })
+    expect(world.population!.records[human.id]).toMatchObject({ name: 'E', diedTick: null })
     expect(events.map((e) => e.type)).toEqual(['creator.human_added'])
     expect(events[0]!.actors).toEqual([human.id])
   })
@@ -62,6 +62,18 @@ describe('Creator add_human and remove_human (T-043 C3b)', () => {
 
     world.config.population!.maxPopulation = listHumans(world).length
     expect(validateCommand(world, add(world))).toBe('population_full')
+  })
+
+  it('gives letter names to people added to a save with number names (D-092)', () => {
+    const world = newGame()
+    listHumans(world).forEach((human, i) => {
+      human.identity.name = String(i + 1)
+      world.population!.records[human.id]!.name = String(i + 1)
+    })
+    applyCommands(world, [add(world)], [])
+    applyCommands(world, [add(world)], [])
+    const names = listHumans(world).map((human) => human.identity.name)
+    expect(names.toSorted()).toEqual(['1', '2', '3', '4', 'E', 'F'])
   })
 
   it('removes a human as a death with cause removed', () => {

@@ -1,5 +1,6 @@
 import { createRng, deriveSeed, nextFloat, nextInt, type RngState } from '../../shared/rng/rng'
 import type { TilePos } from '../../shared/utils/grid'
+import { letterName } from '../../shared/utils/letterName'
 import type { SimConfig } from '../engine/config'
 import type { Archetype, Human, Traits } from '../engine/types'
 import { createMemory } from '../memory/memory'
@@ -110,7 +111,7 @@ export function createHumans(
     return {
       id: newId(),
       identity: {
-        name: String(i + 1),
+        name: letterName(i + 1),
         archetype,
         appearance: { colour: humanColour(i) },
       },

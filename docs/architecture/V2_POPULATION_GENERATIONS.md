@@ -37,7 +37,7 @@ Replaces the stub of T-035. The owner's requirements and the approved plan (chat
 | # | Assumption |
 |---|---|
 | A1 | 1 tick = 1 simulated minute, 1 440 ticks = 1 day [verified: `ui/time.ts:1-5`]. 1x = 1 tick per real second, max 256x, at most 256 ticks per frame [verified: `app/SimulationClock.ts:1-10`]. |
-| A2 | Names are numbers and colours come from the index (`String(i + 1)`, `humanColour(i)`), archetype is `ARCHETYPES[i % 6]`, ids come from `world.nextId` as `human-N` [verified: `human/createHumans.ts:79-86`, `engine/createWorld.ts:101`, `135`]. The archetype is only a label: no simulation code reads it [verified: grep, used only in `HumanInspector.tsx:126`]. |
+| A2 | Names are letters (numbers before D-092) and colours come from the index (`letterName(i + 1)`, `humanColour(i)`), archetype is `ARCHETYPES[i % 6]`, ids come from `world.nextId` as `human-N` [verified: `human/createHumans.ts:79-86`, `engine/createWorld.ts:101`, `135`]. The archetype is only a label: no simulation code reads it [verified: grep, used only in `HumanInspector.tsx:126`]. |
 | A3 | Random streams are separate by label (`deriveSeed(seed, label)`); deer have their own `world.animalRng` and ids `deer-N` [verified: `shared/rng/rng.ts:38-45`, `world/animals.ts:10-24`]. |
 | A4 | Code that follows another human already survives a missing one: conversation, invitation, chase and food sharing fall back to idle [verified: `social/conversation.ts:66-67`, `86-89`, `152-155`; `social/sharing.ts:15-19`; `engine/systems/decision.ts:41-42`]. `interruptConversation` ends a running conversation as interrupted, with the normal `human.conversed` event [verified: `conversation.ts:188-201`]. |
 | A5 | The decision phase reads `percepts.get(id)!` for every human [verified: `systems/decision.ts:15`]. A human added between perception and decision would crash it. |
@@ -264,7 +264,7 @@ No permanent couples, no pregnancy, no chance roll: an eligible pair has a child
 
 The child:
 - Appears on the first grass neighbour of the mother (`neighbors4` order) that is not inside a shelter and not a solid shelter's entry tile; failing that, on the mother's tile. No draw.
-- Id `human-<nextId>`; name the next number (`population.nextNumber`, founders take 1..n); colour `humanColour(number - 1)`. Names and colours stay unique (A2).
+- Id `human-<nextId>`; name from the next number as letters A..Z, AA.. (`population.nextNumber`, founders take 1..n, D-092); colour `humanColour(number - 1)`. Names and colours stay unique (A2).
 - Traits: per trait, the parents' mean plus uniform noise in +/- 0.1, clamped to 0..1, drawn in the fixed order of `Traits`.
 - Archetype label: the archetype whose base traits are nearest to the child's (no draw; Q15).
 - Needs all 100, empty inventory, empty memory except `origin` = birth tile (birthplace is home, D-066). No knowledge (R10).

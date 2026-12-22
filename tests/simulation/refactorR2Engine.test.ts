@@ -14,6 +14,7 @@ import { listHumans, listResources } from '../../src/simulation/selectors'
  * T-046 R2-5: `createWorld` and `memorySystem` were split into helpers without a change in
  * behaviour. Every hash here was taken on main (ab655c5) before the split. `JSON.stringify` keeps
  * the insertion order of keys, so a hash also pins the order in which ids are given out.
+ * D-092 (letter names) retook the hashes: with number names put back, the old ones still pass.
  */
 
 /** FNV-1a, enough to notice any change in a run. */
@@ -60,17 +61,17 @@ const CONFIGS: Record<string, () => SimConfig | undefined> = {
 
 describe('createWorld gives the same world after the split', () => {
   it.each([
-    ['default', 'c5b89f19 2532e5f8 ff6ac64a'],
-    ['no starting shelter', 'ddd87417 63a15501 dd14506c'],
-    ['solid shelters', '38a67df5 fd9a2970 e161eb96'],
-    ['solid bushes round a starting shelter', 'c867b93e 7021499d f37a070b'],
-    ['solid bushes without a shelter', '654509d0 1aa25eb8 69f456ff'],
-    ['population', '7fb84883 fc750580 7a4a0ff8'],
-    ['animals', '60a6b086 66cdf5aa 3e86b6d3'],
-    ['wolves without deer', 'fb76c5d b4516072 e3f1e052'],
-    ['everything with a starting shelter', '65717bc2 81da15c9 63a42118'],
-    ['New Game', 'dfc50c98 8f3ddb1f 1ef799d2'],
-    ['New Game, most humans, few lakes', '3262b3a7 bbe16d48 492767ac'],
+    ['default', '6bbc3c49 92c0f048 43950ffa'],
+    ['no starting shelter', '5e37d407 c0951dd1 addcaa7c'],
+    ['solid shelters', 'f9583125 7e9bf6a0 2266d066'],
+    ['solid bushes round a starting shelter', '495c426e f82a31ed f8c3007b'],
+    ['solid bushes without a shelter', '1f23e540 9f9adaa8 eeaf8ccf'],
+    ['population', 'c1564323 ac80fe00 58a26cf8'],
+    ['animals', '6f416b56 ed2e027a 33975ce3'],
+    ['wolves without deer', 'c9394bfd 7df1b1d2 2dbf11b2'],
+    ['everything with a starting shelter', '2400182 e4f28669 2c4f36f8'],
+    ['New Game', '941d6d98 f084a57f e8c30852'],
+    ['New Game, most humans, few lakes', 'c517d5e5 3c7e58e4 88d20cf2'],
   ])('%s, seeds 1, 2 and 7', (name, expected) => {
     const hashes = [1, 2, 7].map((seed) => hash(JSON.stringify(createWorld({ seed, sim: CONFIGS[name]!() }))))
     expect(hashes.join(' ')).toBe(expected)
@@ -174,15 +175,15 @@ function rumours(seed: number): WorldState {
 
 describe('a run gives the same world and events after the split', () => {
   it.each([
-    [1, { hash: 'c105478f', confirmed: 18, refuted: 18 }],
-    [2, { hash: '2c2b92ab', confirmed: 17, refuted: 17 }],
+    [1, { hash: '278e2eaf', confirmed: 18, refuted: 18 }],
+    [2, { hash: 'bee7d92b', confirmed: 17, refuted: 17 }],
   ])('knowledge on, facts confirmed and refuted, seed %i', (seed, expected) => {
     expect(run(rumours(seed), 400)).toEqual(expected)
   })
 
   it('New Game', () => {
     const world = createWorld({ seed: 2, sim: newGame({ seed: 2 }) })
-    expect(run(world, 100)).toEqual({ hash: 'a92cf800', confirmed: 0, refuted: 0 })
+    expect(run(world, 100)).toEqual({ hash: 'b77da2c0', confirmed: 0, refuted: 0 })
   })
 })
 
@@ -206,8 +207,8 @@ const whatOf = ({ data }: SimEvent) => ('what' in data ? data.what : '')
 
 describe('memorySystem after the split', () => {
   it.each([
-    ['open shelters', undefined, '32bb47db'],
-    ['solid shelters', () => newGame({ humanCount: 3 }), '9039d7b3'],
+    ['open shelters', undefined, 'cbadd68b'],
+    ['solid shelters', () => newGame({ humanCount: 3 }), '9f5e4cf3'],
   ])('settles two refuted facts and one confirmed fact per human in order, %s', (_name, sim, expected) => {
     const world = toldWorld(sim?.())
     const events: SimEvent[] = []

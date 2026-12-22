@@ -25,6 +25,7 @@ import {
  * running worlds; the copies are replayed in `refactorR2SocialCases.ts`, also with changed inputs,
  * to reach branches no golden run reaches. `endConversation` is private: it is reached through
  * `advanceConversation` and `interruptConversation`.
+ * D-092 (letter names) retook the hashes: with number names put back, the old ones still pass.
  */
 
 const store = vi.hoisted(() => ({
@@ -99,15 +100,15 @@ describe('same results after the R2-4 split of the social functions', () => {
 
   it('gives the same sampled worlds: v2.2 seed 1, heard facts seed 3, default seed 7', () => {
     // The v2.2 seed 1 hash at 3000 is its golden hash (see refactorR2Ai.test.ts): the wrappers change nothing.
-    expect(sampledHashes).toEqual(['ee153be9', '237a7893', '99eb4c0b', 'c30c7a9a'])
+    expect(sampledHashes).toEqual(['fb09d9c9', 'e36a6553', '84ef1c0b', 'e6cca58a'])
   })
 
   it('gives the same worlds with facts told early, seeds 2 and 4', { timeout: 120_000 }, () => {
-    expect([...runHashes(knowledgeWorld(2), [800]), ...runHashes(knowledgeWorld(4), [800])]).toEqual(['29fcfd40', '394a5844'])
+    expect([...runHashes(knowledgeWorld(2), [800]), ...runHashes(knowledgeWorld(4), [800])]).toEqual(['a37ab840', 'bf33f0a4'])
   })
 
   it('gives the same default world, seed 11', { timeout: 120_000 }, () => {
-    expect(runHashes(createWorld({ seed: 11 }), [1500])).toEqual(['1e12b64b'])
+    expect(runHashes(createWorld({ seed: 11 }), [1500])).toEqual(['b35bde7b'])
   })
 
   it('took enough samples', () => {
@@ -115,11 +116,11 @@ describe('same results after the R2-4 split of the social functions', () => {
   })
 
   it('gives the same invitations', { timeout: 120_000 }, () => {
-    expect(replaySocialize(samples, fns)).toBe('611f629d')
+    expect(replaySocialize(samples, fns)).toBe('362082a6')
   })
 
   it('gives the same conversation ends', { timeout: 120_000 }, () => {
-    expect(replayConverse(samples, fns)).toBe('98073c9f')
+    expect(replayConverse(samples, fns)).toBe('1c814d66')
   })
 
   it('gives the same fact candidates', { timeout: 120_000 }, () => {
@@ -127,6 +128,6 @@ describe('same results after the R2-4 split of the social functions', () => {
   })
 
   it('gives the same fact exchanges', { timeout: 120_000 }, () => {
-    expect(replayShare(samples, fns)).toBe('c03c92bf')
+    expect(replayShare(samples, fns)).toBe('168c8881')
   })
 })
