@@ -1,6 +1,6 @@
 # Shelter access: owners, kin and requests
 
-Status: **PR 1 (#60) and PR 2 (#61) are merged. PR 3 (section 10) is implemented on `feat/shelter-measure` and awaits owner review of the diff.** **Whole plan (PR 1 to PR 3, then 4a, 4b-1, 4b-2, 4c) approved by the owner (2026-12-18).** Each PR still needs its own detailed design note, verification and the owner's review of the diff before merge. If PR 3 measurements are worse than the agreed limits, work stops after PR 3 and the plan is reopened with the owner. Level: RED (core rules, several systems, changes D-062).
+Status: **PR 1 (#60), PR 2 (#61) and PR 3 (#66, section 10) are merged. Stages 4a to 4c are not built: a demand measurement found almost no need (section 11, D-086).** Whole plan (PR 1 to PR 3, then 4a, 4b-1, 4b-2, 4c) was approved by the owner (2026-12-18); the owner stopped it after PR 3 (2026-12-22). Each PR still needs its own detailed design note, verification and the owner's review of the diff before merge. If PR 3 measurements are worse than the agreed limits, work stops after PR 3 and the plan is reopened with the owner. Level: RED (core rules, several systems, changes D-062).
 
 ## 1. Goal
 
@@ -50,7 +50,7 @@ Today any human may rest in any shelter that has a free place (`shelterCapacity`
 
 Each PR also adds a decision (D-083 onward), updates `V1_SPEC.md` line 30 (shelter rules), `PROGRESS.md`, `TASKS.md`, and this file.
 
-## 5. Stages after PR 3 (approved, start only if PR 3 measurements pass)
+## 5. Stages after PR 3 (not built, see section 11 and D-086)
 
 | Item | Idea | Notes |
 |---|---|---|
@@ -515,3 +515,25 @@ The owner chose option 3 and replaced the grant limit with: builders and kin mus
 - The role-swap request defect and the unexplained request losses are not fixed.
 - `kinReservedPlaces` at or above `shelterCapacity` is not the PR 1 rule: it turns strangers away at the door and marks the shelter full.
 
+## 11. Stages 4a to 4c: not built (D-086)
+
+Step 0 asked whether a bigger shelter would matter, before any 4a design. A harness (`tests/balance/shelterDemand.balance.ts`, `BALANCE_DEMAND=1`) ran New Game worlds with the D-085 rule, 20 seeds x 43 200 ticks per preset, with no game code changed. A turn-away of a family human (builder, kin or guest) at a full shelter opens an episode; it ends when the human rests in a shelter, rests outdoors, dies, or 600 ticks pass. The same seeds gave the same counts in both runs.
+
+| | `normal` | `hard` |
+|---|---|---|
+| Family turn-aways (episodes) | 110, all 20 seeds | 30, 11 seeds |
+| Ended in a shelter | 108 | 20 |
+| Ended resting outdoors | 2 | 10 |
+| Another shelter had a free bed at the start | 109 | 27 |
+| Outdoors although a bed was free elsewhere | 2 | 8 |
+| Mean ticks to the end | 25 | 32 |
+| Stranger turn-aways (D-085 rule, not affected by kin beds) | 1008 | 428 |
+| Share of shelter-ticks with all 3 beds taken | 1.61% | 0.74% |
+| Seeds that reached `maxShelters` | 12 of 20 | 11 of 20 |
+| Wood of at least `buildWoodCost` carried after that | 0 to 34% of human-ticks | 0 to 39% |
+
+Reading: a family human turned away almost always finds another bed within half a minute of game time. Only 0 (`normal`) and 2 (`hard`) of the outdoor rests came with no free bed elsewhere, so extra kin beds could have changed about 2 events in 40 world-runs. The other 2 outdoor rests in `normal` and 8 in `hard` had a free bed elsewhere; they come from the human choosing to rest outside, which an upgrade does not touch. Spare wood after `maxShelters` exists in some seeds, but its amount did not follow the number of kin turn-aways.
+
+Limits: the run sees current behaviour, so it is a lower bound for a world with upgrades; 20 seeds per preset; `hard` has only 30 episodes. The 10 outdoor rests with a free bed elsewhere were not investigated (a choice of the human, or the full-shelter memory of `fullSeenTick`, or the role-swap loss of PR 2).
+
+Decision (owner, 2026-12-22): stop the chain. 4a, 4b-1, 4b-2 and 4c are not built; section 5 stays as the record of the idea. `Structure.level` stays 0 and unread. Reopen this if a later change makes shelters scarcer (a smaller `maxShelters`, a larger population) or the owner wants shelters to grow for how they look and play, not for the measured need.
