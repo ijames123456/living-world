@@ -2,14 +2,14 @@
 
 V2 extends the V1 life simulation toward civilization. It has three themes, built as three separate milestones in this order (D-051). IDs such as D-051 refer to `docs/decisions/DECISION_LOG.md`. V1 behaviour is described in `V1_SPEC.md` and stays valid unless a theme below says otherwise.
 
-Status: **Draft for owner approval.** This document summarizes scope and links to the design of each theme. The theme designs hold the detail; this file does not repeat them.
+Status: **The V2 themes are approved and done.** This document summarizes scope and links to the design of each theme. The theme designs hold the detail; this file does not repeat them.
 
 ## Themes
 
 | Milestone | Theme | Design | Status |
 |---|---|---|---|
 | `v2.0` | Knowledge transfer in conversation | `docs/architecture/V2_KNOWLEDGE_TRANSFER.md` | Done. Design B "hearsay lure" accepted (D-053, D-056). Tag `v2.0` at `28f41c7`. |
-| `v2.1` | Creator intervention | `docs/architecture/V2_CREATOR_INTERVENTION.md` | Design approved (D-078). Implementation in progress. |
+| `v2.1` | Creator intervention | `docs/architecture/V2_CREATOR_INTERVENTION.md` | Design approved (D-078). Done, accepted by the owner (D-079). Tag `v2.1` at `176d26e`. |
 | `v2.2` | Population growth and generations, with wolves | `docs/architecture/V2_POPULATION_GENERATIONS.md` | Design approved (D-081). Implemented and measured (steps C0 to D). Done. M9 passed (D-090). Tag `v2.2` at `ab655c5`. |
 
 Each theme needs its own design, owner approval, verification and tag before the next one starts (D-051).

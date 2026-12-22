@@ -7,11 +7,11 @@ Living World is an Artificial Civilization Simulation. The implementation agent 
 | Need | File |
 |---|---|
 | Purpose and principles | `docs/vision/VISION.md` |
-| V1 scope and exclusions | `docs/specifications/V1_SPEC.md` |
+| Scope and exclusions | `docs/specifications/V*_SPEC.md` |
 | Confirmed decisions | `docs/decisions/DECISION_LOG.md` |
 | Current status | `docs/development/PROGRESS.md`, `docs/development/TASKS.md` |
 
-Read only the files relevant to the task.
+Read only the files relevant to the task. Specs build on `V1_SPEC.md`: a later approved spec or decision overrides earlier scope and exclusions. Every spec has a Status line; check it. A draft spec approves nothing.
 
 ## Technology and architecture
 
@@ -120,7 +120,7 @@ Never bypass a gate.
 
 ## Never
 
-- Implement unapproved major features or V1 exclusions.
+- Implement unapproved major features or exclusions of the approved scope.
 - Change confirmed product decisions or expand scope without approval.
 - Replace technology without justification or add unnecessary abstraction.
 - Claim tests passed without running them.
