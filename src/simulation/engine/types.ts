@@ -133,6 +133,8 @@ export interface Human {
   id: string
   identity: { name: string; archetype: Archetype; appearance: { colour: number } }
   personality: Traits
+  /** The birth value of `personality` (D-091). Present only when `config.traitDrift` is set. */
+  innate?: Traits
   needs: Needs
   position: TilePos
   /** `wood` is chopped from `tree` tiles (D-073) and spent on building a shelter (T-030b). */

@@ -4,7 +4,7 @@ import type { PopulationConfig } from '../engine/config'
 import type { Archetype, Human, Life, LifeRecord, Sex, WorldState } from '../engine/types'
 import { createMemory } from '../memory/memory'
 import { idle } from './activity'
-import { baseTraits, humanColour } from './createHumans'
+import { baseTraits, humanColour, innateOf } from './createHumans'
 
 /** Half of each sex, in a random order; with an odd count the extra one is drawn. */
 function founderSexes(rng: RngState, count: number): Sex[] {
@@ -122,10 +122,12 @@ export function addAdult(
   const number = population.nextNumber++
   const memory = createMemory(world.map.tiles.length)
   memory.origin = { ...choice.pos }
+  const personality = baseTraits(choice.archetype)
   const human: Human = {
     id: `human-${world.nextId++}`,
     identity: { name: letterName(number), archetype: choice.archetype, appearance: { colour: humanColour(number - 1) } },
-    personality: baseTraits(choice.archetype),
+    personality,
+    ...innateOf(world.config, personality),
     needs: { hunger: 100, thirst: 100, energy: 100, social: 100 },
     position: { ...choice.pos },
     inventory: { food: 0, wood: 0 },

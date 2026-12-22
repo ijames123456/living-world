@@ -1,6 +1,7 @@
 import { DEFAULT_CONFIG, SHELTER_ACCESS_CONFIG, validateConfig, type SimConfig } from '../simulation/engine/config'
 import type { WorldState } from '../simulation/engine/types'
 import { idle } from '../simulation/human/activity'
+import { TRAIT_KEYS } from '../simulation/human/createHumans'
 import { SimulationStore } from './store'
 import { packWorld, unpackWorld } from './tileCodec'
 
@@ -15,7 +16,7 @@ export const LEGACY_SAVE_KEY = 'living-world:save:v1'
  * removed or renamed). Older saves are then dropped instead of crashing the page, unless
  * `OLDEST_UPGRADABLE_SCHEMA` covers them and `restoreWorld` upgrades them.
  */
-export const SAVE_SCHEMA = 21
+export const SAVE_SCHEMA = 22
 
 /**
  * Schemas 1 to 12 are upgraded, not dropped: 1 has no `Memory.heard` (V2, D-053); 2 may hold a
@@ -58,6 +59,9 @@ export const SAVE_SCHEMA = 21
  * which means nobody is a guest, so it needs nothing; `mergeConfig` fills the missing config keys.
  * The bump stops schema 20 code from loading a save and silently losing every guest. Older code
  * drops a schema 21 save (one-way).
+ * Schema 22 (D-091) adds the optional `config.traitDrift` and `Human.innate`: an older save has
+ * neither, which means personality never changes, so it needs nothing. Older code drops a schema
+ * 22 save (one-way).
  */
 const OLDEST_UPGRADABLE_SCHEMA = 1
 
@@ -258,7 +262,7 @@ export function restoreWorld(record: unknown): WorldState | null {
     world.config = mergeConfig(world.config)
     unpackWorld(world)
     upgradeBySchema(world, file.schema)
-    if (!hasCreatorLog(world) || !hasPopulation(world) || !hasWolves(world) || !hasShelterOwners(world)) return null
+    if (!hasCreatorLog(world) || !hasPopulation(world) || !hasWolves(world) || !hasShelterOwners(world) || !hasTraitDrift(world)) return null
     return runsCleanly(world) ? world : null
   } catch {
     return null
@@ -459,6 +463,34 @@ function isRecordOfTheDead(record: unknown): boolean {
   if (typeof record.name !== 'string' || !Number.isFinite(record.generation) || !Number.isFinite(record.bornTick)) return false
   if (record.diedTick === null) return record.cause === null
   return Number.isFinite(record.diedTick) && DEATH_CAUSES.has(record.cause)
+}
+
+/**
+ * Tells whether a value holds all seven traits, each a finite number from 0 to 1.
+ *
+ * @param value - The saved traits, of unknown shape.
+ * @returns True when every trait is valid.
+ */
+function isTraits(value: unknown): boolean {
+  if (!isPlainObject(value)) return false
+  return TRAIT_KEYS.every((key) => {
+    const trait = value[key]
+    return typeof trait === 'number' && trait >= 0 && trait <= 1
+  })
+}
+
+/**
+ * With trait drift on, every living human has valid `innate` and `personality`; with it off, none
+ * has `innate` (D-091). A bad value would not throw, only turn scores into NaN.
+ *
+ * @param world - The unpacked world.
+ * @returns True when the humans match the config.
+ */
+function hasTraitDrift(world: WorldState): boolean {
+  const on = world.config.traitDrift !== undefined
+  return Object.values(world.humans).every((human) =>
+    on ? isTraits(human.innate) && isTraits(human.personality) : !('innate' in human),
+  )
 }
 
 /** Runs a copy for a few ticks and builds a snapshot, so a save that is missing fields is caught here. */
