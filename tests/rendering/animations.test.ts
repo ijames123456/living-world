@@ -28,6 +28,23 @@ describe('pose grids', () => {
   })
 })
 
+describe('working movement', () => {
+  const moving = Object.entries(ANIMATIONS).filter(([kind, def]) => def && kind !== 'rest')
+
+  it.each(moving)('%s changes the picture between its frames, for every human', (_, def) => {
+    for (const sex of ['male', 'female'] as const) {
+      for (const child of [false, true]) {
+        for (const facing of FACINGS) {
+          const pictures = def!.frames.map(({ pose }) =>
+            (pose === 'stand' ? humanGrid(facing, 0, sex, child) : poseGrid(facing, pose, sex, child)).join(),
+          )
+          expect(new Set(pictures).size, `${sex} ${child} ${facing}`).toBe(def!.frames.length)
+        }
+      }
+    }
+  })
+})
+
 describe('icons and bar', () => {
   it.each(Object.entries(ICONS))('%s is 7 x 7 in palette colours', (_, grid) => {
     expect(grid.map((row) => row.length)).toEqual(Array.from({ length: 7 }, () => 7))
