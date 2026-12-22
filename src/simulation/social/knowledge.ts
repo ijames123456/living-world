@@ -17,7 +17,13 @@ export interface Candidate {
   seenTick: number
 }
 
-/** Remembered grass with remembered water directly beside it: a drinking spot. */
+/**
+ * Remembered grass with remembered water directly beside it (across joined edges when the map
+ * wraps): a drinking spot.
+ * @param size The map size.
+ * @param tiles The remembered tiles.
+ * @returns Tile indexes of the spots, in ascending order.
+ */
 function drinkingSpots(size: GridSize, tiles: Memory['tiles']): number[] {
   const spots: number[] = []
   for (let index = 0; index < tiles.length; index++) {
@@ -128,7 +134,12 @@ function waterCandidate(memory: Memory, size: GridSize, from: TilePos, tick: num
 
 /**
  * Picks one candidate by weight: the kind's weight split evenly among the candidates of
- * that kind. Draws one random number, or none when there is nothing to tell.
+ * that kind. Draws one random number, or none when there is nothing to tell. When every weight is
+ * zero the last candidate is returned.
+ * @param candidates The facts to choose from.
+ * @param weights Weight of each kind of fact.
+ * @param rng Stream, advanced in place.
+ * @returns The chosen fact, or null when there are no candidates.
  */
 export function chooseFact(
   candidates: Candidate[],
@@ -138,6 +149,11 @@ export function chooseFact(
   if (candidates.length === 0) return null
   const perKind = { water: 0, food: 0, shelter: 0 }
   for (const c of candidates) perKind[c.kind]++
+  /**
+   * Weight of one candidate: its kind's weight shared among the candidates of that kind.
+   * @param c The candidate.
+   * @returns The weight.
+   */
   const weightOf = (c: Candidate) => weights[c.kind] / perKind[c.kind]
   const total = candidates.reduce((sum, c) => sum + weightOf(c), 0)
   let roll = nextFloat(rng) * total
@@ -151,6 +167,9 @@ export function chooseFact(
 /**
  * A speaker below neutral generosity sometimes holds its fact back (D-064). Draws a random
  * number only then, so neutral speakers leave the stream as it was.
+ * @param speaker The human who speaks; only its personality is read.
+ * @param rng Stream, advanced in place when a number is drawn.
+ * @returns True when the speaker keeps the fact to itself.
  */
 function holdsBack({ personality }: Human, rng: WorldState['rng']): boolean {
   return personality.generosity < 0.5 && nextFloat(rng) >= 2 * personality.generosity
