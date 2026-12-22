@@ -104,6 +104,21 @@ export const WOLF_CONFIG: WolfConfig = {
   alarmShelterStepsFactor: 2,
 }
 
+/**
+ * Experience changes personality (D-091). The block is absent when the feature is off, and its
+ * presence is the switch. Not in `DEFAULT_CONFIG`, so `mergeConfig` cannot fill it.
+ */
+export interface TraitDriftConfig {
+  /** A trait never moves further than this from its birth value. */
+  maxShift: number
+  /** Share of every shift lost each simulated day. */
+  dailyReturn: number
+  /** Multiplies every change of the rule table. */
+  gain: number
+}
+
+export const TRAIT_DRIFT_CONFIG: TraitDriftConfig = { maxShift: 0.2, dailyReturn: 0.1, gain: 1 }
+
 export interface AnimalConfig {
   /** False in `DEFAULT_CONFIG` and older saves: no animals exist. */
   enabled: boolean
@@ -190,6 +205,8 @@ export interface SimConfig {
   wolves?: WolfConfig
   /** Absent means anyone may use any shelter, as in `DEFAULT_CONFIG` and older saves. Needs `population`. */
   shelterAccess?: ShelterAccessConfig
+  /** Absent means personality never changes, as in `DEFAULT_CONFIG` and older saves (D-091). */
+  traitDrift?: TraitDriftConfig
   animals: AnimalConfig
   humanCount: number
   visionRadius: number
@@ -520,6 +537,7 @@ export function validateConfig(config: SimConfig): void {
   validatePopulation(config.population)
   validateWolves(config)
   validateShelterAccess(config)
+  validateTraitDrift(config.traitDrift)
   validateWrap(config)
   const { woodInventoryCapacity, buildWoodCost } = config.actions
   if (woodInventoryCapacity < buildWoodCost) {
@@ -589,6 +607,23 @@ function validateShelterAccess({ shelterAccess, population }: SimConfig): void {
   requireRange('shelterAccess.askMinAffinity', shelterAccess.askMinAffinity, -100, 100)
   requireInteger('shelterAccess.refusalCooldownTicks', shelterAccess.refusalCooldownTicks, 1)
   if (shelterAccess.kinReservedPlaces !== undefined) requireInteger('shelterAccess.kinReservedPlaces', shelterAccess.kinReservedPlaces, 0)
+}
+
+/**
+ * Checks the trait drift block when set.
+ *
+ * @param traitDrift - The block, or undefined when the feature is off.
+ * @throws When it is not an object, or a value is missing or out of range.
+ */
+function validateTraitDrift(traitDrift: TraitDriftConfig | undefined): void {
+  if (traitDrift === undefined) return
+  if (traitDrift === null || typeof traitDrift !== 'object' || Array.isArray(traitDrift)) {
+    throw new TypeError(`traitDrift must be an object when set, got ${JSON.stringify(traitDrift)}`)
+  }
+  requireRange('traitDrift.maxShift', traitDrift.maxShift, 0, 1)
+  if (traitDrift.maxShift === 0) throw new Error('traitDrift.maxShift must be more than 0')
+  requireRange('traitDrift.dailyReturn', traitDrift.dailyReturn, 0, 1)
+  requireNumber('traitDrift.gain', traitDrift.gain, 0)
 }
 
 function requireRange(key: string, value: unknown, min: number, max: number): void {

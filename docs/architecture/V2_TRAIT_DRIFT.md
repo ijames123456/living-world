@@ -1,6 +1,6 @@
 # Trait drift: experience changes personality (D-091)
 
-Status: design approved by the owner, not implemented. Target `v2.3`, `v2.2` is tagged (D-090), so step 1 can start.
+Status: step 1 (data and save schema, schema 22) implemented, steps 2 to 5 not implemented. Target `v2.3`, `v2.2` is tagged (D-090), so step 1 can start.
 
 ## Objective
 

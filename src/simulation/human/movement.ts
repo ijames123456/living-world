@@ -8,6 +8,10 @@ import { idle } from './activity'
  * that is out of date, so the human stops and goes idle, with no event.
  * With `stopBefore` (one human per work tile, D-080) the last step is not taken when it says so:
  * someone already works on that tile. The human stops before it and goes idle, with no event.
+ * @param human The walker; its position, path and move progress change, and its activity is replaced when a step is not taken.
+ * @param tilesPerTick Base speed, scaled by the human's speed multiplier.
+ * @param walls Map to check each step against, and the tick.
+ * @param stopBefore Test for the last tile of the path, and the tick.
  */
 export function move(
   human: Human,

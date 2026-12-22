@@ -29,7 +29,11 @@ const EXTRA_TRAITS: Partial<Record<Archetype, ExtraTraits>> = {
 
 const NEUTRAL_EXTRA: ExtraTraits = { courage: 0.5, generosity: 0.5, patience: 0.5 }
 
-/** The unrolled traits of an archetype. It draws nothing (Creator `add_human`, D-081 Q12). */
+/**
+ * The unrolled traits of an archetype. It draws nothing (Creator `add_human`, D-081 Q12).
+ * @param archetype The archetype.
+ * @returns A new object with all seven traits.
+ */
 export function baseTraits(archetype: Archetype): Traits {
   return { ...BASE_TRAITS[archetype], ...(EXTRA_TRAITS[archetype] ?? NEUTRAL_EXTRA) }
 }
@@ -40,6 +44,8 @@ export const TRAIT_KEYS = ['curiosity', 'sociability', 'diligence', 'caution', '
 /**
  * The archetype whose base traits are nearest to `traits` (squared distance over all seven; a tie
  * goes to the earlier archetype). It draws nothing. A child's label only (D-081, Q15).
+ * @param traits The traits to label.
+ * @returns The nearest archetype.
  */
 export function nearestArchetype(traits: Traits): Archetype {
   let best = ARCHETYPES[0]!
@@ -61,12 +67,21 @@ const TRAIT_VARIATION = 0.15
 /** Hue step that keeps neighbouring humans apart however many there are. */
 const GOLDEN_ANGLE = 137.508
 
-/** Colour of the i-th human, as 0xRRGGBB. Distinct for every i in practice. */
+/**
+ * Colour of the i-th human, as 0xRRGGBB. Distinct for every i in practice.
+ * @param index Zero-based number of the human.
+ * @returns The colour as 0xRRGGBB.
+ */
 export function humanColour(index: number): number {
   const hue = ((index * GOLDEN_ANGLE) % 360) / 360
   const saturation = 0.75
   const lightness = 0.6
   const a = saturation * Math.min(lightness, 1 - lightness)
+  /**
+   * Computes one colour channel from the hue, saturation and lightness of this human.
+   * @param n Channel offset on the colour wheel: 0 red, 8 green, 4 blue.
+   * @returns The channel value, 0 to 255.
+   */
   const channel = (n: number) => {
     const k = (n + hue * 12) % 12
     const value = lightness - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))
@@ -75,10 +90,22 @@ export function humanColour(index: number): number {
   return (channel(0) << 16) | (channel(8) << 8) | channel(4)
 }
 
+/**
+ * Moves a base trait by random noise of at most `TRAIT_VARIATION` either way, kept within 0 to 1. Draws one number.
+ * @param rng Stream, advanced in place.
+ * @param value The base trait.
+ * @returns The rolled trait.
+ */
 function roll(rng: RngState, value: number): number {
   return Math.min(1, Math.max(0, value + (nextFloat(rng) * 2 - 1) * TRAIT_VARIATION))
 }
 
+/**
+ * Rolls the four core traits. Draws four numbers: curiosity, sociability, diligence, caution.
+ * @param rng Stream, advanced in place.
+ * @param base Base traits of the archetype.
+ * @returns The rolled traits.
+ */
 function rollTraits(rng: RngState, base: CoreTraits): CoreTraits {
   return {
     curiosity: roll(rng, base.curiosity),
@@ -88,7 +115,12 @@ function rollTraits(rng: RngState, base: CoreTraits): CoreTraits {
   }
 }
 
-/** Uses its own stream, so the draws of the older traits and needs do not move. */
+/**
+ * Uses its own stream, so the draws of the older traits and needs do not move.
+ * @param rng Stream, advanced in place: three draws (courage, generosity, patience), none without `base`.
+ * @param base Base extra traits of the archetype, if it has any.
+ * @returns The rolled traits, or all 0.5 without `base`.
+ */
 function rollExtraTraits(rng: RngState, base: ExtraTraits | undefined): ExtraTraits {
   if (!base) return { courage: 0.5, generosity: 0.5, patience: 0.5 }
   return {
@@ -98,6 +130,39 @@ function rollExtraTraits(rng: RngState, base: ExtraTraits | undefined): ExtraTra
   }
 }
 
+/**
+ * The `innate` field of a new human: a copy of its birth traits when drift is on, else no key.
+ *
+ * @param config - The world settings.
+ * @param traits - The traits the human starts with.
+ * @returns An object to spread into the new human.
+ */
+export function innateOf(config: SimConfig, traits: Traits): { innate?: Traits } {
+  return config.traitDrift ? { innate: { ...traits } } : {}
+}
+
+/**
+ * Rolls the traits of one founder.
+ *
+ * @param rng - The stream of the older traits and needs.
+ * @param extraRng - The stream of the traits added by D-064.
+ * @param archetype - The founder's archetype.
+ * @returns The seven traits.
+ */
+function foundingTraits(rng: RngState, extraRng: RngState, archetype: Archetype): Traits {
+  return { ...rollTraits(rng, BASE_TRAITS[archetype]), ...rollExtraTraits(extraRng, EXTRA_TRAITS[archetype]) }
+}
+
+/**
+ * Makes the founders, one on each spawn point up to `config.humanCount`, taking archetypes in turn.
+ * Traits and needs come from streams derived from the seed.
+ *
+ * @param seed - The world seed.
+ * @param config - The world settings.
+ * @param spawnPoints - Where the founders may stand.
+ * @param newId - Gives the next human id; called once per human, in order.
+ * @returns The new humans, not yet added to a world.
+ */
 export function createHumans(
   seed: number,
   config: SimConfig,
@@ -108,6 +173,7 @@ export function createHumans(
   const extraRng = createRng(deriveSeed(seed, 'humans-extra-traits'))
   return spawnPoints.slice(0, config.humanCount).map((spawn, i) => {
     const archetype = ARCHETYPES[i % ARCHETYPES.length]!
+    const personality = foundingTraits(rng, extraRng, archetype)
     return {
       id: newId(),
       identity: {
@@ -115,10 +181,8 @@ export function createHumans(
         archetype,
         appearance: { colour: humanColour(i) },
       },
-      personality: {
-        ...rollTraits(rng, BASE_TRAITS[archetype]),
-        ...rollExtraTraits(extraRng, EXTRA_TRAITS[archetype]),
-      },
+      personality,
+      ...innateOf(config, personality),
       needs: {
         hunger: nextInt(rng, 70, 100),
         thirst: nextInt(rng, 70, 100),

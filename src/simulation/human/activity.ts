@@ -59,6 +59,11 @@ export interface Activity {
   askShelterId?: string
 }
 
+/**
+ * Makes a fresh idle activity: no target, no path, no progress.
+ * @param tick Tick the activity starts.
+ * @returns A new activity object.
+ */
 export function idle(tick: number): Activity {
   return {
     kind: 'idle',
