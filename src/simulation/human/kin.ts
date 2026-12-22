@@ -15,6 +15,7 @@ function parentIds(record: LifeRecord | undefined): string[] {
 function ancestorsOf(records: Records, id: string): Set<string> {
   const parents = parentIds(records[id])
   const ancestors = new Set(parents)
+  // Loop over the array, not the set: the set grows in the loop and the new ids must not be visited.
   for (const parent of parents) {
     for (const grandparent of parentIds(records[parent])) ancestors.add(grandparent)
   }

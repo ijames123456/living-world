@@ -24,6 +24,7 @@ function parentsOf(human: Human): string[] {
 function ancestorsOf(world: WorldState, human: Human): Set<string> {
   const parents = parentsOf(human)
   const ancestors = new Set(parents)
+  // Loop over the array, not the set: the set grows in the loop and the new ids must not be visited.
   for (const id of parents) {
     const record = world.population!.records[id]
     for (const grandparent of [record?.motherId, record?.fatherId]) {
