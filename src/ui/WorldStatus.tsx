@@ -95,10 +95,10 @@ function PopulationGroup({ status }: Readonly<{ status: WorldSummary }>) {
  * @param props - The label, the meter range and the optimum direction.
  * @returns The meter row.
  */
-function MeterRow({ label, value, max, low, high, optimum }: Readonly<MeterProps>) {
+function MeterRow({ label, value, total, max, low, high, optimum }: Readonly<MeterProps>) {
   return (
     <div className="space-y-1">
-      <Stat label={label} value={`${value} / ${max}`} />
+      <Stat label={label} value={`${value} / ${total}`} />
       <meter aria-label={label} min={0} max={max} low={low} high={high} optimum={optimum} value={value} className={METER} />
     </div>
   )
@@ -107,6 +107,8 @@ function MeterRow({ label, value, max, low, high, optimum }: Readonly<MeterProps
 interface MeterProps {
   label: string
   value: number
+  /** The real total, shown as text. `max` is the same value clamped to at least 1 for the meter. */
+  total: number
   max: number
   low: number
   high: number
@@ -124,8 +126,24 @@ function ResourcesGroup({ status }: Readonly<{ status: WorldSummary }>) {
   const bushes = Math.max(1, status.bushes)
   return (
     <Group label="ทรัพยากร">
-      <MeterRow label="อาหารบนแผนที่" value={status.foodUnits} max={food} low={food * 0.25} high={food * 0.5} optimum={food} />
-      <MeterRow label="พุ่มที่อาหารหมด" value={status.emptyBushes} max={bushes} low={bushes * 0.3} high={bushes * 0.6} optimum={0} />
+      <MeterRow
+        label="อาหารบนแผนที่"
+        value={status.foodUnits}
+        total={status.foodCapacity}
+        max={food}
+        low={food * 0.25}
+        high={food * 0.5}
+        optimum={food}
+      />
+      <MeterRow
+        label="พุ่มที่อาหารหมด"
+        value={status.emptyBushes}
+        total={status.bushes}
+        max={bushes}
+        low={bushes * 0.3}
+        high={bushes * 0.6}
+        optimum={0}
+      />
     </Group>
   )
 }
@@ -138,11 +156,14 @@ function ResourcesGroup({ status }: Readonly<{ status: WorldSummary }>) {
  */
 function ShelterDots({ inside, capacity }: Readonly<{ inside: number; capacity: number }>) {
   if (capacity > MAX_DOTS) return null
-  const places = Array.from({ length: capacity }, (_, place) => place)
+  // Key: content plus the count of identical dots before it (filled dots come first).
+  const places = Array.from({ length: capacity }, (_, place) =>
+    place < inside ? { key: `in-${place}`, filled: true } : { key: `out-${place - inside}`, filled: false },
+  )
   return (
     <span aria-hidden="true" className="flex flex-wrap gap-1">
-      {places.map((place) => (
-        <span key={place} className={`size-2 rounded-full ${place < inside ? 'bg-sky-400' : 'bg-slate-600'}`} />
+      {places.map(({ key, filled }) => (
+        <span key={key} className={`size-2 rounded-full ${filled ? 'bg-sky-400' : 'bg-slate-600'}`} />
       ))}
     </span>
   )
