@@ -96,7 +96,7 @@ export function HumanInspector({ humans, records, names, hpMax, alarmTicks, sele
             key={human.id}
             aria-pressed={human.id === selectedId}
             onClick={() => onSelect(human.id)}
-            className="cursor-pointer rounded-md bg-slate-700 px-2 py-1 text-xs hover:bg-slate-600 aria-pressed:bg-emerald-700 aria-pressed:font-semibold"
+            className="min-h-11 cursor-pointer rounded-md bg-slate-700 px-3 py-1 text-xs hover:bg-slate-600 aria-pressed:bg-emerald-700 aria-pressed:font-semibold"
           >
             {human.identity.name}
           </button>
@@ -106,7 +106,7 @@ export function HumanInspector({ humans, records, names, hpMax, alarmTicks, sele
           aria-pressed={following}
           disabled={!selected}
           onClick={() => onFollow(!following)}
-          className="ml-auto flex cursor-pointer items-center gap-1 rounded-md bg-slate-700 px-2 py-1 text-xs hover:bg-slate-600 disabled:cursor-not-allowed disabled:opacity-40 aria-pressed:bg-sky-700 aria-pressed:font-semibold"
+          className="ml-auto flex min-h-11 cursor-pointer items-center gap-1 rounded-md bg-slate-700 px-3 py-1 text-xs hover:bg-slate-600 disabled:cursor-not-allowed disabled:opacity-40 aria-pressed:bg-sky-700 aria-pressed:font-semibold"
         >
           <Crosshair size={14} aria-hidden />
           ตามกล้อง
@@ -132,34 +132,97 @@ interface DetailsProps {
 }
 
 /**
- * The summary lines of a human: name, archetype, life, parents, wolf bite, activity and inventory.
+ * The identity card of a human: avatar, name, archetype, sex, age, generation and parents.
+ *
+ * @param props - The human, the current tick and the names.
+ * @returns The card.
+ */
+function IdentityCard({ human, tick, names }: Readonly<Pick<DetailsProps, 'human' | 'tick' | 'names'>>) {
+  const { life } = human
+  return (
+    <section aria-label="ข้อมูลตัวละคร" className="mt-3 flex items-center gap-3 rounded-xl bg-slate-800 p-3">
+      <span
+        aria-hidden
+        className="flex size-12 shrink-0 items-center justify-center rounded-full bg-emerald-700 text-xl font-bold"
+      >
+        {Array.from(human.identity.name)[0]}
+      </span>
+      <div className="min-w-0">
+        <h3 className="m-0 text-xl font-bold">{human.identity.name}</h3>
+        <p className="m-0 text-slate-300">
+          {ARCHETYPE_LABELS[human.identity.archetype]}
+          {life && ` · เพศ${SEX_LABELS[life.sex]}`}
+        </p>
+        {life && (
+          <p className="m-0 text-slate-300">
+            อายุ {ageInDays(life.bornTick, tick)} วัน · รุ่นที่ {life.generation}
+          </p>
+        )}
+        {life?.motherId && life.fatherId && (
+          <p className="m-0 text-slate-300">
+            แม่ {nameIn(names, life.motherId)} · พ่อ {nameIn(names, life.fatherId)}
+          </p>
+        )}
+      </div>
+    </section>
+  )
+}
+
+/**
+ * The current activity of a human, with an urgent badge when it was chosen by priority.
+ *
+ * @param props - The activity of the human.
+ * @returns The activity row.
+ */
+function ActivityRow({ activity }: Readonly<{ activity: HumanView['activity'] }>) {
+  const walking = activity.path.length > 0 && activity.kind !== 'explore'
+  return (
+    <p className="m-0 mt-2 flex flex-wrap items-center gap-2">
+      <span className="text-xs text-slate-400">กำลังทำ</span>
+      <span>
+        {ACTIVITY_LABELS[activity.kind]}
+        {walking && ' (กำลังเดินไป)'}
+      </span>
+      {activity.reason === 'priority' && (
+        <span className="rounded-full bg-amber-700 px-2 py-0.5 text-xs font-semibold">เร่งด่วน</span>
+      )}
+    </p>
+  )
+}
+
+/**
+ * The food and wood a human carries, as two small boxes side by side.
+ *
+ * @param props - The inventory.
+ * @returns The two boxes.
+ */
+function InventoryBoxes({ inventory }: Readonly<{ inventory: HumanView['inventory'] }>) {
+  const box = 'm-0 flex-1 rounded-lg bg-slate-800 px-3 py-2 text-xs text-slate-300'
+  return (
+    <div className="mt-2 flex gap-2">
+      <p className={box}>
+        อาหารในกระเป๋า: <strong className="text-sm text-slate-100">{inventory.food}</strong>
+      </p>
+      <p className={box}>
+        ไม้ในกระเป๋า: <strong className="text-sm text-slate-100">{inventory.wood}</strong>
+      </p>
+    </div>
+  )
+}
+
+/**
+ * The summary of a human: identity card, wolf bite, activity and inventory.
  *
  * @param props - The human, the current tick, the names and the alarm length.
- * @returns The summary lines.
+ * @returns The summary.
  */
 function Summary({ human, tick, names, alarmTicks }: Readonly<Pick<DetailsProps, 'human' | 'tick' | 'names' | 'alarmTicks'>>) {
   return (
     <>
-      <h3 className="mb-0 mt-3 text-base font-semibold">{human.identity.name}</h3>
-      <p className="m-0 text-slate-300">{ARCHETYPE_LABELS[human.identity.archetype]}</p>
-      {human.life && (
-        <p className="m-0 text-slate-300">
-          เพศ{SEX_LABELS[human.life.sex]} · อายุ {ageInDays(human.life.bornTick, tick)} วัน · รุ่นที่ {human.life.generation}
-        </p>
-      )}
-      {human.life?.motherId && human.life.fatherId && (
-        <p className="m-0 text-slate-300">
-          แม่ {nameIn(names, human.life.motherId)} · พ่อ {nameIn(names, human.life.fatherId)}
-        </p>
-      )}
+      <IdentityCard human={human} tick={tick} names={names} />
       <WolfAttack attackedTick={human.life?.lastAttackedTick} tick={tick} alarmTicks={alarmTicks} />
-      <p className="m-0">
-        {ACTIVITY_LABELS[human.activity.kind]}
-        {human.activity.path.length > 0 && human.activity.kind !== 'explore' && ' (กำลังเดินไป)'}
-        {human.activity.reason === 'priority' && ' · เร่งด่วน'}
-      </p>
-      <p className="m-0">อาหารในกระเป๋า: {human.inventory.food}</p>
-      <p className="m-0">ไม้ในกระเป๋า: {human.inventory.wood}</p>
+      <ActivityRow activity={human.activity} />
+      <InventoryBoxes inventory={human.inventory} />
     </>
   )
 }
@@ -188,7 +251,7 @@ function InspectorTabList({ tab, onTab }: Readonly<{ tab: TabId; onTab: (tab: Ta
           aria-controls="human-tabpanel"
           onClick={() => onTab(id)}
           onKeyDown={(event) => onTabKeyDown(event, tab, onTab)}
-          className="shrink-0 cursor-pointer whitespace-nowrap rounded-md bg-slate-700 px-1.5 py-1 text-xs hover:bg-slate-600 aria-selected:bg-emerald-700 aria-selected:font-semibold"
+          className="min-h-11 shrink-0 cursor-pointer whitespace-nowrap rounded-md bg-slate-700 px-2 py-1 text-xs hover:bg-slate-600 aria-selected:bg-emerald-700 aria-selected:font-semibold"
         >
           {label}
         </button>
@@ -225,7 +288,7 @@ function WolfAttack({
   if (label === null) return null
   const alarm = isAlarmed(attackedTick, tick, alarmTicks)
   return (
-    <p className={`m-0 ${alarm ? 'text-rose-400' : 'text-slate-300'}`}>
+    <p className={`m-0 mt-2 rounded-lg border px-3 py-2 ${alarm ? 'border-rose-500 bg-rose-950 text-rose-300' : 'border-slate-700 text-slate-300'}`}>
       {label}
       {alarm && ' · ตื่นตัวระวังหมาป่า'}
     </p>
@@ -313,6 +376,11 @@ function Knowledge({
   )
 }
 
+/** Visible "critical" text, so colour is not the only signal. */
+function CriticalBadge() {
+  return <span className="ml-1 rounded bg-rose-950 px-1 text-xs font-semibold text-rose-300">วิกฤต</span>
+}
+
 /**
  * The health meter of a human, red below 30% of the maximum.
  *
@@ -324,7 +392,10 @@ function Health({ life, max }: Readonly<{ life: NonNullable<HumanView['life']>; 
   const low = hp < max * 0.3
   return (
     <div className={`${row} ${low ? 'font-semibold text-rose-400' : ''}`}>
-      <span className="w-28 shrink-0">พลังชีวิต</span>
+      <span className="w-28 shrink-0">
+        พลังชีวิต
+        {low && <CriticalBadge />}
+      </span>
       <meter
         aria-label="พลังชีวิต"
         min={0}
@@ -333,6 +404,31 @@ function Health({ life, max }: Readonly<{ life: NonNullable<HumanView['life']>; 
         className={`${METER_BASE} ${low ? METER_CRITICAL : METER_OK}`}
       />
       <span className="w-8 text-right tabular-nums">{hp}</span>
+    </div>
+  )
+}
+
+/**
+ * One need as a labelled meter, rose with a "critical" text when critical.
+ *
+ * @param props - The need, its value and whether it is critical.
+ * @returns The meter row.
+ */
+function NeedRow({ need, value, critical }: Readonly<{ need: NeedKind; value: number; critical: boolean }>) {
+  return (
+    <div className={`${row} ${critical ? 'font-semibold text-rose-400' : ''}`}>
+      <span className="w-28 shrink-0">
+        {NEED_LABELS[need]}
+        {critical && <CriticalBadge />}
+      </span>
+      <meter
+        aria-label={NEED_LABELS[need]}
+        min={0}
+        max={100}
+        value={Math.floor(value)}
+        className={`${METER_BASE} ${critical ? METER_CRITICAL : METER_OK}`}
+      />
+      <span className="w-8 text-right tabular-nums">{Math.floor(value)}</span>
     </div>
   )
 }
@@ -347,22 +443,9 @@ function Needs({ human, hpMax }: Readonly<{ human: HumanView; hpMax: number }>) 
   return (
     <div className="space-y-1">
       {human.life && <Health life={human.life} max={hpMax} />}
-      {(Object.keys(NEED_LABELS) as NeedKind[]).map((need) => {
-        const critical = human.status.critical.includes(need)
-        return (
-          <div key={need} className={`${row} ${critical ? 'font-semibold text-rose-400' : ''}`}>
-            <span className="w-28 shrink-0">{NEED_LABELS[need]}</span>
-            <meter
-              aria-label={NEED_LABELS[need]}
-              min={0}
-              max={100}
-              value={Math.floor(human.needs[need])}
-              className={`${METER_BASE} ${critical ? METER_CRITICAL : METER_OK}`}
-            />
-            <span className="w-8 text-right tabular-nums">{Math.floor(human.needs[need])}</span>
-          </div>
-        )
-      })}
+      {(Object.keys(NEED_LABELS) as NeedKind[]).map((need) => (
+        <NeedRow key={need} need={need} value={human.needs[need]} critical={human.status.critical.includes(need)} />
+      ))}
     </div>
   )
 }
