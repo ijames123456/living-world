@@ -117,7 +117,7 @@ Measured results, short form (`normal` preset, from the "Step D2 measurements" a
 
 - Slowest cases (full run): long run 61 s of a 600 s limit; knowledge boundary 33 s of 120 s; socialize whole-sim 33 s of 120 s.
 - Three cases with the 20 s default limit use 58 to 69% of it under full-suite load (about 40% alone): `relationships` first meeting, `tick` determinism, `exploration` walks-only. They can time out on a heavily loaded machine.
-- Rendering, React panels and the Save, New world and Follow buttons have no automated test. They are checked by hand in a browser.
+- Not covered by automated tests: the drawing in WorldScene (Phaser) and the click wiring of the Save, New world and Follow buttons. They are checked by hand in a browser. The pure rendering helpers (`tests/rendering`) and the markup of the Inspector, Event Log, World Status and Creator panels (`tests/ui/render.test.ts`) are tested.
 - The build warns that the Phaser chunk is over 500 kB.
 - M8 (v2.2): on this machine the p99 tick time at the population cap is above 25 ms (seed 1: 26.8 and 28.2 ms; seed 3: 31.1 ms in one of two runs). The mean reaches about 10 ms. The cost sits in `decisionSystem` (`V2_POPULATION_GENERATIONS.md` section 2.3). This is a separate performance task outside v2.2. Measurements depend on machine load and vary up to 2x between runs.
 - The population cap (`maxPopulation`) stays at 30. The 60-human targets from C0 were not measured again.
