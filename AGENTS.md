@@ -63,6 +63,15 @@ docs/{vision,architecture,specifications,decisions,development}/
 - `.sort()` on strings takes a compare function (S2871). Use `compareStrings` from `src/shared/utils/compare.ts`, never `localeCompare` in simulation code: order must not depend on locale.
 - Do not apply `| 0` to `Math.trunc` (S7767) in RNG code: `| 0` wraps to int32, `Math.trunc` does not, so the random stream would change. Keep it and mark the line `// NOSONAR S7767` with the reason. Use `NOSONAR` only when the fix would break behaviour, and say why.
 - No array index as React `key` (S6479): use a stable id. No id on the data? Build a key from content plus a count of identical earlier items, counted over the full list before `slice`/`reverse`. Fix all occurrences.
+- Floating Promise (S9383): end the chain with `.catch(...)` or `await` it. A handler that starts async work uses `.then(...).catch(...)`, not an `async` function whose result is dropped. No `void` (S3735).
+- Membership test against a constant list (S7776): declare a `ReadonlySet` and call `.has()`, not `array.includes()`.
+- Regex flags (S6351): never `g` with `y`. For a sticky scan, loop on `regex.exec(text)` without `g`, since `matchAll` needs `g`.
+- `new Array<T>(n)` not `Array<T>(n)` (S7723).
+- A function that always returns the same value (S3516) returns `void`. The caller keeps the value.
+- No `.sort()` inside a larger expression (S4043): sort in its own statement, or use `toSorted`.
+- `for...of` over a `Set` or `Map` needs no `[...copy]` (S7747). If the loop adds to the set and must not see the new items, iterate the source array and build the set from it.
+- A `for` loop's stop condition tests only what its header updates (S1994): use `while` when the body changes the tested value.
+- No deprecated React types (S1874): `SyntheticEvent`, `SubmitEvent`, `ChangeEvent`, not `FormEvent`. Check the JSDoc `@deprecated` before using a type.
 - Cognitive complexity max 15 (S3776), max 7 parameters (S107): split into small named helpers or pass an options object. Simulation changes need tests proving the same result for the same seed.
 
 ## Worktrees

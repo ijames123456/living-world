@@ -98,11 +98,16 @@ function addSitesAround(
       if (!centre) continue
       const pos = { x: centre.x - half, y: centre.y - half }
       if (!inBounds(grid, pos) || found.has(toIndex(grid, pos))) continue
-      if (!siteFits(grid, search.tiles, search.blocked, { pos, size })) continue
-      if (search.fits && !search.fits({ pos, size })) continue
+      if (!siteAccepts(grid, search, pos)) continue
       found.set(toIndex(grid, pos), { pos, d: Math.min(...anchors.map((a) => distance(grid, centre, a))) })
     }
   }
+}
+
+/** Whether the site at top-left `pos` fits the tiles and passes the extra rule, if any. */
+function siteAccepts(grid: GridSize, search: SiteSearch, pos: TilePos): boolean {
+  const area = { pos, size: search.size }
+  return siteFits(grid, search.tiles, search.blocked, area) && (search.fits?.(area) ?? true)
 }
 
 /** Where `sampleTile` draws from: a square of half-width `range` around `centre`. */
@@ -291,28 +296,37 @@ export function placeGroves(
     )
     centres.push(centre)
 
-    const free: TilePos[] = []
-    for (let y = centre.y - radius; y <= centre.y + radius; y++) {
-      for (let x = centre.x - radius; x <= centre.x + radius; x++) {
-        // Never null: on a map with edges a grove keeps `radius + 1` tiles from them.
-        const tile = wrapPos(map, { x, y })!
-        const index = toIndex(map, tile)
-        if (map.tiles[index] === 'water') continue
-        map.tiles[index] = 'grass'
-        free.push(tile)
-      }
-    }
+    const free = clearGrove(map, centre, radius)
     const bushes: TilePos[] = []
     const wanted = nextInt(rng, minBushes, maxBushes)
     if (closed) pickApart(rng, map, free, wanted, closed, bushes)
-    else {
-      while (bushes.length < wanted && free.length > 0) {
-        bushes.push(...free.splice(nextInt(rng, 0, free.length - 1), 1))
-      }
-    }
+    else drawBushes(rng, free, wanted, bushes)
     groves.push(bushes)
   }
   return groves
+}
+
+/** Turns every non-water tile within `radius` of `centre` to grass. Returns those tiles. */
+function clearGrove(map: TileMap, centre: TilePos, radius: number): TilePos[] {
+  const free: TilePos[] = []
+  for (let y = centre.y - radius; y <= centre.y + radius; y++) {
+    for (let x = centre.x - radius; x <= centre.x + radius; x++) {
+      // Never null: on a map with edges a grove keeps `radius + 1` tiles from them.
+      const tile = wrapPos(map, { x, y })!
+      const index = toIndex(map, tile)
+      if (map.tiles[index] === 'water') continue
+      map.tiles[index] = 'grass'
+      free.push(tile)
+    }
+  }
+  return free
+}
+
+/** Moves up to `wanted` tiles drawn from `free` into `bushes`. */
+function drawBushes(rng: RngState, free: TilePos[], wanted: number, bushes: TilePos[]): void {
+  while (bushes.length < wanted && free.length > 0) {
+    bushes.push(...free.splice(nextInt(rng, 0, free.length - 1), 1))
+  }
 }
 
 /**
@@ -399,10 +413,13 @@ export function placeSpawnCluster(
   const [first] = free.splice(nextInt(rng, 0, free.length - 1), 1)
   const spawns = [first!]
   const wanted = Math.min(count - 1, free.length)
-  let near: TilePos[] = []
-  for (let reach = radius; near.length < wanted; reach++) {
-    // A circle, as vision is in `perceive`.
-    near = free.filter((pos) => distanceSquared(map, pos, first!) <= reach * reach)
+  // A circle, as vision is in `perceive`.
+  const within = (reach: number) => free.filter((pos) => distanceSquared(map, pos, first!) <= reach * reach)
+  let reach = radius
+  let near = within(reach)
+  while (near.length < wanted) {
+    reach++
+    near = within(reach)
   }
   while (spawns.length < count && near.length > 0) {
     spawns.push(...near.splice(nextInt(rng, 0, near.length - 1), 1))

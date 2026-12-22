@@ -119,21 +119,30 @@ export function neighbors4(size: GridSize, { x, y }: TilePos): TilePos[] {
  * Index of the neighbour of tile `index` (column `x`) one step up (0), right (1), down (2) or
  * left (3), or -1 when that is off the map. No allocation, for scans over a whole map.
  */
-function sideIndex({ width, height, wrap }: GridSize, index: number, x: number, side: number): number {
-  switch (side) {
-    case 0:
-      if (index >= width) return index - width
-      return wrap ? index + width * (height - 1) : -1
-    case 1:
-      if (x < width - 1) return index + 1
-      return wrap ? index - (width - 1) : -1
-    case 2:
-      if (index < width * (height - 1)) return index + width
-      return wrap ? index - width * (height - 1) : -1
-    default:
-      if (x > 0) return index - 1
-      return wrap ? index + width - 1 : -1
+function sideIndex(size: GridSize, index: number, x: number, side: number): number {
+  if (side === 0 || side === 2) return verticalIndex(size, index, side === 0)
+  return horizontalIndex(size, index, x, side === 1)
+}
+
+/** The neighbour of `index` above (`up`) or below it, or -1 when that is off the map. */
+function verticalIndex({ width, height, wrap }: GridSize, index: number, up: boolean): number {
+  const lastRow = width * (height - 1)
+  if (up) {
+    if (index >= width) return index - width
+    return wrap ? index + lastRow : -1
   }
+  if (index < lastRow) return index + width
+  return wrap ? index - lastRow : -1
+}
+
+/** The neighbour of `index` (column `x`) to the right (`right`) or left of it, or -1 when off the map. */
+function horizontalIndex({ width, wrap }: GridSize, index: number, x: number, right: boolean): number {
+  if (right) {
+    if (x < width - 1) return index + 1
+    return wrap ? index - (width - 1) : -1
+  }
+  if (x > 0) return index - 1
+  return wrap ? index + width - 1 : -1
 }
 
 /**

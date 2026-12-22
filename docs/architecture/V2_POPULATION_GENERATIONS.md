@@ -221,7 +221,7 @@ Reported, not gated:
 | Shelters built in all | 22 | | 19 | |
 
 Readings:
-- Wolves bite but do not kill within 30 days: no seed has a wolf death, so the M7 band of section 15 (5 to 30% of deaths) is not reached [step D measures 20 seeds and 6 against 12 wolves; nothing was tuned here].
+- Wolves bite but do not kill within 30 days: no seed has a wolf death, so the original M7 band (5 to 30% of deaths) was not reached. Step D measured it and amended M7 (sections 12 and 15).
 - Alarm effects are counted from outside, with no new code in `src/simulation`: before each tick, for each alarmed tired human, `restPlan` and `buildAnchors` are asked with and without `attackedTick`; both read only memory and config, not percepts. A plan counts when the human begins it on that tick and only the alarmed answer allows it. The answers are taken before `needsSystem` drains energy for the tick, so a human crossing `buildBelowEnergy` on that very tick may be missed [small, not measured].
 - The doubled shelter reach almost never matters (1 and 2 rests): an alarmed human rarely knows a shelter 26 to 50 steps away that it would not reach otherwise. Most of the reaction is building (12 and 11 humans).
 - Tick time: the worlds diverge after the first bite, so per-seed ratios spread widely (`normal` x0.63 to x1.08, `hard` x0.84 to x1.09) because the populations and their states differ, not because of wolf code. The pooled ratio is the criterion; the direct cost of wolves is the `wolfSystem` share (about 0.3%).
@@ -535,7 +535,21 @@ Estimates [unverified], to be replaced by step D measurements.
 - With the 720-tick sated rule (Q7), one wolf hits a human at most about twice a day: -60 against +33 regenerated, so a human who keeps resting outdoors near one wolf dies in about 3 to 4 days, and shelter or moving saves it.
 - Combined with hunger or thirst at 0, a single hit can kill. On `hard` this is the likely main wolf effect.
 
-Conclusion: with the sated rule wolves are a real but slow danger, larger for the 5 to 9% of humans who never shelter. Measure 6 and 12 wolves with and without the `buildAnchors` fix; band in section 15.
+Conclusion (estimate): with the sated rule wolves are a real but slow danger, larger for the 5 to 9% of humans who never shelter.
+
+### Step D measurements (`normal`, 43 200 ticks, `tests/balance/wolves.balance.ts`)
+
+| Set | Seeds | Bites | Wolf deaths | All deaths | Births |
+|---|---|---|---|---|---|
+| Base: 6 wolves, damage 30 | 0 to 19 | 67 (18 of 20 seeds bitten) | 0 | 121 | 246 (wolves off: 255) |
+| Damage 60 | 0 to 19 | 70 | 3 | 121 | 240 |
+| Cooldown 120 and sated 240 | 0 to 9 | 73 | 0 | 61 | 119 |
+| 12 wolves, damage 30 | 0 to 9 | 81 | 0 | 61 | 116 |
+| 12 wolves, damage 60 | 0 to 9 | 70 | 1 | 61 | 115 |
+
+Findings: more wolves, shorter cooldown and shorter sated time raise bites but not deaths. A hit of 30 HP regenerates, and an attacked human turns alarmed and goes to a shelter, so it is not bitten again. Damage 60 is the only lever that kills, and it reaches a wolf share of 2.5% over 20 seeds, below the original 5% band. Hunger and thirst deaths stay 0. Births with wolves are 2 to 6% below wolves off, within the noise of 10 seeds.
+
+Decision (owner, step D): wolves stay a danger that rarely kills. The original M7 band (5 to 30% of deaths, one wolf death) is replaced by the bite-based criterion in section 15. No `WOLF_CONFIG` or damage value was changed. The alarm reaction is also measured: in the base run 27 of the 56 bitten humans planned an alarm shelter build and 1 rested at a far shelter. Unit proof is in `tests/human/alarmDecision.test.ts`.
 
 ## 13. Risks
 
@@ -545,7 +559,7 @@ Conclusion: with the sated rule wolves are a real but slow danger, larger for th
 | Children know nothing | A newborn must find water within about a day (16 hours of thirst, then 12 hours of HP). Founders on `hard` died at about day 1 (section 2.1). | Parent bond (Q6) makes talk with the parent likely, and talk passes water facts (v2.0). Metric M4. |
 | Population boom | 3 women, a child each every 3 days, can reach the cap within a generation; food and tick time suffer. | Cap; affinity threshold; measure. |
 | Tick time and save size | Section 2.2. | C0 targets; cap 30 first. |
-| Wolves too weak or too strong | Section 12. | Sated rule; measure counts. |
+| Wolves too weak or too strong | Section 12: measured, bites in 18 of 20 seeds, almost no deaths. | Sated rule; accepted as a non-lethal danger (M7 amended). |
 | Golden hashes | New keys or a stream draw while off would move them. | Optional keys, own streams, tests. |
 | Unmerged branches | Conflicts in the same files and schema numbers. | P1, P2. |
 | Scope creep | Grief, inheritance of knowledge, couples, pregnancy, fleeing wolves. | Out of scope; each needs its own approval. |
@@ -577,7 +591,7 @@ Commands per step: `npm run typecheck`, `npm run lint`, `npm test`, `npm run bui
 | M4 | Children reaching adulthood, `normal` | >= 60% |
 | M5 | Extinct by tick 43 200, `normal` | <= 2 of 20 seeds |
 | M6 | Population alive at tick 100 800 (70 days, all founders dead), 5 seeds, `normal` | >= 4 of 5 seeds |
-| M7 | Wolf share of all deaths, `normal`, 20 seeds x 43 200 | Between 5% and 30%, and at least one wolf death in the run |
+| M7 | Wolves, `normal`, 20 seeds x 43 200 (amended in step D, see section 12) | At least one bite in at least 15 of 20 seeds; at least one bitten human plans an alarm shelter build (`alarmBuildHumans`) in at least 10 of 20 seeds; wolf share of all deaths at most 30% (no wolf death required); hunger and thirst deaths not above the wolves-off run |
 | M8 | Tick time and save size at `maxPopulation` | Section 9 targets |
 | M9 | Manual (owner) | Births, deaths, wolves, Inspector, Creator add and remove, extinct banner, Thai texts |
 

@@ -161,18 +161,20 @@ function Game({ store, onNewGame, onImport }: Readonly<GameProps>) {
     if (activeStore !== store) return
     void saver.save(store.world).then((ok) => flash(ok ? 'saved' : 'failed'))
   }
-  const exportFile = async () => {
-    try {
-      const url = URL.createObjectURL(await exportWorld(store.world))
-      const link = document.createElement('a')
-      link.href = url
-      link.download = `living-world-seed${store.world.seed}-tick${store.world.tick}.json.gz`
-      link.click()
-      // Some browsers read the blob after click() returns; revoke it later.
-      window.setTimeout(() => URL.revokeObjectURL(url), REVOKE_DELAY_MS)
-    } catch {
-      flash('failed')
-    }
+  const exportFile = () => {
+    exportWorld(store.world)
+      .then((blob) => {
+        const url = URL.createObjectURL(blob)
+        const link = document.createElement('a')
+        link.href = url
+        link.download = `living-world-seed${store.world.seed}-tick${store.world.tick}.json.gz`
+        link.click()
+        // Some browsers read the blob after click() returns; revoke it later.
+        window.setTimeout(() => URL.revokeObjectURL(url), REVOKE_DELAY_MS)
+      })
+      .catch(() => {
+        flash('failed')
+      })
   }
   const importFile = async (file: File | undefined) => {
     if (!file) return
@@ -249,9 +251,7 @@ function Game({ store, onNewGame, onImport }: Readonly<GameProps>) {
             </button>
             <button
               type="button"
-              onClick={() => {
-                exportFile()
-              }}
+              onClick={exportFile}
               className="whitespace-nowrap rounded border border-slate-600 px-2 py-1 text-sm text-slate-200 hover:bg-slate-700"
             >
               ส่งออก

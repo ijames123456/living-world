@@ -16,6 +16,7 @@ import { perceptionSystem } from '../../src/simulation/engine/systems/perception
 import { resourceSystem } from '../../src/simulation/engine/systems/resources'
 import { wolfSystem } from '../../src/simulation/engine/systems/wolves'
 import type { DeathCause, Human, SimEvent, WorldState } from '../../src/simulation/engine/types'
+import type { SimConfig } from '../../src/simulation/engine/config'
 
 /**
  * T-043 C4 PR 2 measurement (V2_POPULATION_GENERATIONS.md, M7 smoke and tick time): New Game worlds
@@ -23,6 +24,10 @@ import type { DeathCause, Human, SimEvent, WorldState } from '../../src/simulati
  * so both arms see the same machine load (the C0 lesson). Skipped unless `BALANCE_WOLVES=1`:
  *   BALANCE_WOLVES=1 BALANCE_PRESET=normal BALANCE_SEEDS=0-0 BALANCE_OUT=part.json \
  *     npx vitest run --config vitest.balance.config.ts tests/balance/wolves.balance.ts
+ * Optional overrides for the wolf-on world, applied after `toSimConfig` and before `createWorld`
+ * (unset = no change): `BALANCE_WOLF_COUNT`, `BALANCE_WOLF_DAMAGE` (population.hp.wolfDamage),
+ * `BALANCE_WOLF_SATED`, `BALANCE_WOLF_COOLDOWN` (humanCooldownTicks). `BALANCE_SKIP_OFF=1` runs the
+ * wolf-on arm only (the off arm is then all zeros and tick-time ratios are meaningless).
  * `BALANCE_TICKS` defaults to 43 200. `BALANCE_FROM` (file paths, one per line) skips the run and
  * writes the summary of those parts.
  *
@@ -76,6 +81,24 @@ export interface WolfMetrics {
 function seedRange(text: string | undefined): number[] {
   const [first, last] = text ? text.split('-').map(Number) : [0, 4]
   return Array.from({ length: last! - first! + 1 }, (_, i) => first! + i)
+}
+
+/** Test-only: apply the `BALANCE_WOLF_*` overrides to a wolf-on config. Unset or non-numeric = unchanged. */
+export function applyWolfOverrides(sim: SimConfig, env: Record<string, string | undefined>): void {
+  const num = (key: string): number | undefined => {
+    const n = env[key] === undefined || env[key] === '' ? Number.NaN : Number(env[key])
+    return Number.isFinite(n) ? n : undefined
+  }
+  const count = num('BALANCE_WOLF_COUNT')
+  const damage = num('BALANCE_WOLF_DAMAGE')
+  const sated = num('BALANCE_WOLF_SATED')
+  const cooldown = num('BALANCE_WOLF_COOLDOWN')
+  if (sim.wolves) {
+    if (count !== undefined) sim.wolves.count = count
+    if (sated !== undefined) sim.wolves.satedTicks = sated
+    if (cooldown !== undefined) sim.wolves.humanCooldownTicks = cooldown
+  }
+  if (damage !== undefined && sim.population) sim.population.hp.wolfDamage = damage
 }
 
 function emptyArm(): ArmMetrics {
@@ -191,10 +214,11 @@ function addIds(world: WorldState, ids: Set<string>): void {
   for (const id of Object.keys(world.humans)) ids.add(id)
 }
 
-export function measure(seed: number, ticks: number, preset: PresetId): WolfMetrics {
+export function measure(seed: number, ticks: number, preset: PresetId, skipOff = false): WolfMetrics {
   const sim = toSimConfig(normalizeOptions({ seed, ...PRESETS[preset] }))
   const offSim = structuredClone(sim)
   delete offSim.wolves
+  applyWolfOverrides(sim, process.env)
   const onWorld = createWorld({ seed, sim })
   const offWorld = createWorld({ seed, sim: offSim })
   const on: WolfMetrics['on'] = {
@@ -208,11 +232,12 @@ export function measure(seed: number, ticks: number, preset: PresetId): WolfMetr
   const track: AlarmTrack = { farHumans: new Set(), buildHumans: new Set(), planTick: new Map() }
   for (let i = 0; i < ticks; i++) {
     addIds(onWorld, idsOn)
-    addIds(offWorld, idsOff)
+    if (!skipOff) addIds(offWorld, idsOff)
     const before = counterfactuals(onWorld)
     // Alternate which arm goes first, so neither always runs on a warmer cache.
     const order = i % 2 === 0 ? (['on', 'off'] as const) : (['off', 'on'] as const)
     for (const arm of order) {
+      if (arm === 'off' && skipOff) continue
       if (arm === 'on') {
         on.humanTicks += Object.keys(onWorld.humans).length
         const start = performance.now()
@@ -232,11 +257,11 @@ export function measure(seed: number, ticks: number, preset: PresetId): WolfMetr
     }
   }
   addIds(onWorld, idsOn)
-  addIds(offWorld, idsOff)
+  if (!skipOff) addIds(offWorld, idsOff)
   on.humansEver = idsOn.size
   off.humansEver = idsOff.size
   on.aliveAtEnd = Object.keys(onWorld.humans).length
-  off.aliveAtEnd = Object.keys(offWorld.humans).length
+  off.aliveAtEnd = skipOff ? 0 : Object.keys(offWorld.humans).length
   on.bitten = bitten.size
   on.farShelterHumans = track.farHumans.size
   on.alarmBuildHumans = track.buildHumans.size
@@ -301,7 +326,7 @@ describe.runIf(process.env.BALANCE_WOLVES === '1')('wolves (T-043 C4)', () => {
           .split('\n')
           .flatMap((file) => (JSON.parse(fs.readFileSync(file, 'utf8')) as { results: WolfMetrics[] }).results)
           .sort((a, b) => a.seed - b.seed)
-      : seedRange(process.env.BALANCE_SEEDS).map((seed) => measure(seed, ticks, preset))
+      : seedRange(process.env.BALANCE_SEEDS).map((seed) => measure(seed, ticks, preset, process.env.BALANCE_SKIP_OFF === '1'))
     const text = JSON.stringify({ preset, summary: summarizeWolves(results), results }, null, 2)
     const out = process.env.BALANCE_OUT
     if (out) fs.writeFileSync(out, text)

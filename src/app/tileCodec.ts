@@ -28,10 +28,12 @@ export function encodeTiles(tiles: readonly (Tile | null)[]): string {
 /** Throws unless `text` is well formed and describes exactly `count` tiles. */
 export function decodeTiles(text: string, count: number): (Tile | null)[] {
   const tiles = new Array<Tile | null>(count)
-  const runs = /(\d*)(\D)/gy
+  // Sticky: each run must start where the last one ended. `exec` moves `lastIndex` on a match.
+  const runs = /(\d*)(\D)/y
   let filled = 0
   let read = 0
-  for (const [run, digits, code] of text.matchAll(runs)) {
+  for (let match = runs.exec(text); match !== null; match = runs.exec(text)) {
+    const [run, digits, code] = match
     const tile = TILES.get(code!)
     const length = digits ? Number(digits) : 1
     if (tile === undefined || length < 1 || filled + length > count) throw new Error('Bad tile run')
