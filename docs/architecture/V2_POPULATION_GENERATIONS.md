@@ -1,6 +1,6 @@
 # V2 Design: Population, Birth, Aging, Death and Wolves
 
-Status: **Approved by the owner (D-081), with all recommendations in section 17. Not implemented.** Theme 3 of V2 (`v2.2`, D-051). It changes a confirmed decision (D-008 "no death"), adds wolves to the D-051 scope, changes the save format and touches simulation, app, UI and rendering. No code has changed. Task T-043.
+Status: **Approved by the owner (D-081), with all recommendations in section 17. Implemented in steps C0 to D; measured results are in sections 12 and 15. Waiting for M9 and the tag.** Theme 3 of V2 (`v2.2`, D-051). It changes a confirmed decision (D-008 "no death"), adds wolves to the D-051 scope, changes the save format and touches simulation, app, UI and rendering. Task T-043.
 
 Markers: **[verified]** = checked in code on `main` at `6eea399` (clean tree). **[unverified]** = assumption, estimate or result not checked in code or by a run. Measurements in section 2 were run by the owner's agent on `6eea399`; they are quoted, not re-run for this document.
 
@@ -587,13 +587,41 @@ Commands per step: `npm run typecheck`, `npm run lint`, `npm test`, `npm run bui
 |---|---|---|
 | M1 | Golden hashes: default ones, and New Game with v2.2 removed | Unchanged |
 | M2 | Balance without v2.2 (default, `normal`, `hard`) | `BALANCE_OUT` identical to the base commit |
-| M3 | Generation 3 reached within 43 200 ticks, 20 seeds, `normal` | >= 15 of 20 seeds (`hard` reported, as D-070 left `hard` open) |
+| M3 | Generation 3 reached within 57 600 ticks (1.33 lifespans; amended in step D2, see below), 20 seeds, `normal` | >= 15 of 20 seeds (`hard` reported, as D-070 left `hard` open) |
 | M4 | Children reaching adulthood, `normal` | >= 60% |
 | M5 | Extinct by tick 43 200, `normal` | <= 2 of 20 seeds |
 | M6 | Population alive at tick 100 800 (70 days, all founders dead), 5 seeds, `normal` | >= 4 of 5 seeds |
 | M7 | Wolves, `normal`, 20 seeds x 43 200 (amended in step D, see section 12) | At least one bite in at least 15 of 20 seeds; at least one bitten human plans an alarm shelter build (`alarmBuildHumans`) in at least 10 of 20 seeds; wolf share of all deaths at most 30% (no wolf death required); hunger and thirst deaths not above the wolves-off run |
-| M8 | Tick time and save size at `maxPopulation` | Section 9 targets |
+| M8 | Tick time and save size at `maxPopulation` (measured at 28 or more humans, see step D2) | Section 9 targets |
 | M9 | Manual (owner) | Births, deaths, wolves, Inspector, Creator add and remove, extinct banner, Thai texts |
+
+### Step D2 measurements (`tests/balance/generations.balance.ts`)
+
+World: the New Game config of the preset, so population, generations and wolves (6, damage 30) are on. M3 to M5 use 20 seeds x 43 200 ticks, M6 uses seeds 0 to 4 x 100 800 ticks. M4 counts children of generation 2 or later born at least `adultAgeTicks` before the end of the run; a child is grown when it lived to `adultAgeTicks`.
+
+| Metric | `normal` | Pass | Result |
+|---|---|---|---|
+| M2 | `BALANCE_OUT` of main `bd95b3d` equals that of `592e640` (merge of C4c), for default `balance:fast`, and for `normal` and `hard` with `BALANCE_POPULATION_OFF=1` | Identical | Pass. The base is `592e640`, not `d299563`, because the shelter access work (T-045) changed `src/simulation` after C4c. |
+| M3 within 43 200 ticks | 13 of 20 | At least 15 | Not met; amended, see below |
+| M3 within 57 600 ticks | 16 of 20 | At least 15 (amended) | Pass |
+| M4 | 226 of 226 children grown (100%) | At least 60% | Pass |
+| M5 | 0 of 20 seeds extinct | At most 2 | Pass |
+| M6 | 4 of 5 seeds alive at tick 100 800 (27, 29, 30 and 17 humans; seed 2 extinct at tick 80 840) | At least 4 of 5 | Pass, at the limit |
+
+In these 20 seeds no human died of hunger, thirst or wolves; all 121 deaths were old age. `hard` (reported only): M3 12 of 20, M4 190 of 196 (96.9%), M5 1 of 20 extinct (seed 17, tick 33 708, four deaths of thirst and no child). Eighteen humans died of thirst in 8 seeds, none of hunger or wolves.
+
+M3 diagnosis. The 7 seeds that miss generation 3 within 43 200 ticks were measured again to 72 000 ticks. Seeds 19, 11, 14 and 16 reach generation 3 at ticks 47 560, 56 125, 57 278 and 58 527: their pace is slow, not blocked. Seeds 2, 6 and 8 never reach it: the second generation has one woman and 6 to 8 men (seeds 2 and 8) or no man and woman who share no parent (seed 6, which went extinct at tick 64 976). With 3 founder women and 3 founder men, the random sex of children and the kin rule (B7) leave too few pairs. Birth counts do not separate the missing seeds from the others (5 to 14 births against 6 to 16), so `birthCooldownTicks` and `birthAffinity` were not changed. Since the pace is set by the lifespan, not by a defect, the owner approved a window of 57 600 ticks (1.33 lifespans) with the same 15 of 20 threshold. The window was chosen after seeing the data. Known weakness: about 3 of 20 seeds (15%) of `normal` stay at 2 generations and may die out; raising the founder count would reduce it, but changes the goldens and every measurement, and was not done.
+
+M8 was measured when the population is 28 or more, not at tick 4 000: at tick 4 000 `normal` has only the 6 founders, because births start after `adultAgeTicks` 7 200. Seeds 1 and 3, 3 000 ticks each from the first tick with 28 humans, run twice on a shared machine (other sessions used 27 to 34% of the CPU):
+
+| Seed | Run | Mean ms (target 10) | p99 ms (target 25) | Save MB (target 3) |
+|---|---|---|---|---|
+| 1 | 1 | 8.71 | 26.76 | 1.26 |
+| 1 | 2 | 10.12 | 28.21 | 1.26 |
+| 3 | 1 | 8.23 | 31.07 | 1.05 |
+| 3 | 2 | 4.03 | 11.55 | 1.05 |
+
+The save size passes with a wide margin. Time varies up to 2x between runs of the same world, so the numbers are values of this machine. In seed 1 the p99 exceeds 25 ms in both runs and the mean touches 10 ms, so M8 is recorded as not clearly met at 30 humans. The cost is in `decisionSystem` (section 2.3); lowering it is a separate performance task outside v2.2. The cap of 60 humans is not raised: the 60-human targets were not met in C0 and were not measured again.
 
 ## 16. Step plan
 
@@ -606,7 +634,7 @@ Each step ends green on typecheck, lint, tests and build.
 | C2 | Birth: `birthSystem`, inheritance, records, events, UI text. | RED part 2 |
 | C3 | HP and death: `lifeSystem`, `removeHuman`, section 6, extinction, Creator `add_human` and `remove_human`, save schema. | RED part 3 |
 | C4 | PR 1 (C4a, done): `buildAnchors` fix behind its flag, measured alone, left off in New Game (section 2.4). PR 2 (steps C4b to C4d): wolves (placement, movement, attack), the alarmed-human reaction (the A7 rule for alarmed humans only; the flag stays off, owner Q2), events, save schema 19, v2.2 New Game golden (section 2.5). PR 3: drawing, snapshot field, World Status wolf counts, Inspector last attack and alarm. | RED part 4 |
-| D | Multi-generation balance (M3 to M8), tuning within this design's values, cap 60 if M8 allows. | YELLOW |
+| D | Multi-generation balance (M3 to M8), tuning within this design's values, cap 60 if M8 allows. Part 1 (wolves, M7) and part 2 (M2 to M6, M8) are measured; the cap stays 30. | YELLOW |
 | E | Docs: ARCHITECTURE, MODULES, TESTING, V2_SPEC, decision log entry after approval; tag `v2.2` on the owner's word. | GREEN |
 
 At approval the decision entry amends D-008 (death allowed in New Game worlds with population on) and adds wolves to the D-051 scope of `v2.2`.

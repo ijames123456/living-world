@@ -232,8 +232,8 @@ describe('alarm after a wolf bite (T-043 C4)', () => {
   })
 })
 
-// D-087: `ai.restShelterSteps` widens only the walk to rest. The wish to build keeps `maxShelterSteps`.
-describe('rest reach apart from build reach (D-087)', () => {
+// D-088: `ai.restShelterSteps` widens only the walk to rest. The wish to build keeps `maxShelterSteps`.
+describe('rest reach apart from build reach (D-088)', () => {
   /** 29 steps from HERE: beyond `maxShelterSteps` (25), within `restShelterSteps` (50). */
   const MIDDLE = { x: 34, y: 49 }
   const WIDE: SimConfig = { ...DEFAULT_CONFIG, ai: { ...DEFAULT_CONFIG.ai, restShelterSteps: 50 } }
