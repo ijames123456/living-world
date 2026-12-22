@@ -459,7 +459,14 @@ function railItems(
       id: 'status',
       title: 'สถานะโลก',
       icon: Activity,
-      content: <WorldStatus tick={snapshot.tick} status={snapshot.worldStatus} />,
+      content: (
+        <WorldStatus
+          tick={snapshot.tick}
+          status={snapshot.worldStatus}
+          names={snapshot.names}
+          onFocusShelter={store.focusShelter}
+        />
+      ),
     },
     {
       id: 'log',

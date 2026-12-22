@@ -11,7 +11,7 @@ import { GameMenu } from '../../src/ui/GameMenu'
 import { SideRail } from '../../src/ui/SideRail'
 import { TopBar } from '../../src/ui/TopBar'
 
-// Characterization tests for T-052: the Thai markup must not change while the text moves to i18n.
+// Characterization tests for T-053: the Thai markup must not change while the text moves to i18n.
 
 const noop = () => undefined
 
@@ -27,7 +27,7 @@ function newGame(replacesWorld: boolean, onCancel: (() => void) | null): string 
   return markup.replace(/(type="number"[^>]*value=")\d+/, '$1SEED').replace(MAX_SEED.toLocaleString(), 'MAX_SEED')
 }
 
-describe('UI chrome markup (T-052 characterization)', () => {
+describe('UI chrome markup (T-053 characterization)', () => {
   it('renders the game menu', () => {
     const props = { saveLabel: 'save', loadLabel: 'load', onClose: noop, onSave: noop, onExport: noop, onFile: noop, onNewGame: noop }
     expect(renderToStaticMarkup(createElement(GameMenu, props))).toMatchSnapshot()

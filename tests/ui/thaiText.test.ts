@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { compareStrings } from '../../src/shared/utils/compare'
 
-// T-052: the inventory of every Thai fragment in src. Moving text between files keeps this
+// T-053: the inventory of every Thai fragment in src. Moving text between files keeps this
 // snapshot; changing a word breaks it, and new wording needs the owner's review (AGENTS.md, Thai text).
 const SOURCES = import.meta.glob<string>('../../src/**/*.{ts,tsx}', { query: '?raw', import: 'default', eager: true })
 

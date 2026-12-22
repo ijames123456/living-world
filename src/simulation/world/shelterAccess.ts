@@ -52,15 +52,8 @@ export function createShelterAccess(world: WorldState): ShelterAccess | null {
     if (builderId === null || !(humanId in world.humans)) return false
     return humanId === builderId || tests.kin(humanId, builderId)
   }
-  const reserved = world.config.shelterAccess?.kinReservedPlaces
   return {
-    // With kin beds reserved nobody is barred outright: strangers only get fewer beds.
-    mayRest: (humanId, shelter) => reserved !== undefined || family(shelter, humanId),
-    placesFor(humanId, shelter) {
-      const capacity = world.config.shelterCapacity
-      if (reserved === undefined || family(shelter, humanId)) return capacity
-      return Math.max(0, capacity - reserved)
-    },
+    ...bedRules(world, family),
     mayGrant,
     /**
      * The living ids that may grant `shelter`, cached by shelter id.
@@ -74,6 +67,41 @@ export function createShelterAccess(world: WorldState): ShelterAccess | null {
         hosts.set(shelter.id, set)
       }
       return set
+    },
+  }
+}
+
+/**
+ * Builds the two bed rules of the access rule: who may rest, and how many beds they may fill.
+ *
+ * @param world - The world whose config is read.
+ * @param family - A test that is true when a human is not barred from a shelter.
+ * @returns The `mayRest` and `placesFor` rules.
+ */
+function bedRules(
+  world: WorldState,
+  family: (shelter: Owned, humanId: string) => boolean,
+): Pick<ShelterAccess, 'mayRest' | 'placesFor'> {
+  const reserved = world.config.shelterAccess?.kinReservedPlaces
+  return {
+    // With kin beds reserved nobody is barred outright: strangers only get fewer beds.
+    /**
+     * Whether `humanId` may rest in `shelter` (R3, R4).
+     * @param humanId The human asking to rest.
+     * @param shelter The shelter asked about.
+     * @returns True when the human is family, or beds are only reserved.
+     */
+    mayRest: (humanId, shelter) => reserved !== undefined || family(shelter, humanId),
+    /**
+     * The beds `humanId` may fill in `shelter`.
+     * @param humanId The human asking to rest.
+     * @param shelter The shelter asked about.
+     * @returns The capacity, less the reserved kin beds for a stranger, never below 0.
+     */
+    placesFor(humanId, shelter) {
+      const capacity = world.config.shelterCapacity
+      if (reserved === undefined || family(shelter, humanId)) return capacity
+      return Math.max(0, capacity - reserved)
     },
   }
 }
