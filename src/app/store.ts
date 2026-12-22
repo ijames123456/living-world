@@ -128,6 +128,13 @@ export class SimulationStore {
   /** True when the world moved on since the last snapshot. */
   private stale = false
 
+  /**
+   * Wraps a world. A world with nobody left starts paused.
+   *
+   * @param world - The world to run.
+   * @param eventCapacity - How many events the Event Log keeps.
+   * @param now - Clock in milliseconds; tests pass a fake one.
+   */
   constructor(
     world: WorldState,
     eventCapacity: number = EVENT_LOG_CAPACITY,
@@ -258,6 +265,11 @@ export class SimulationStore {
 
   zoom = (): number => this.zoomLevel
 
+  /**
+   * Sets the zoom, clamped to the allowed range, and publishes when it changed.
+   *
+   * @param level - The wanted zoom level.
+   */
   private setZoom(level: number): void {
     const next = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, level))
     if (next === this.zoomLevel) return
@@ -314,6 +326,12 @@ export class SimulationStore {
 
   alpha = (): number => this.clock.alpha
 
+  /**
+   * Builds the command the current tool would issue on a tile.
+   *
+   * @param pos - The tile that was clicked.
+   * @returns The command, or null when the tool is select or there is no selected human to move.
+   */
   private commandAt(pos: TilePos): Command | null {
     if (this.tool === 'place_food') return { type: 'place_food', pos, amount: this.world.config.foodCapacity }
     if (this.tool === 'add_human') return { type: 'add_human', pos, ...this.newcomer }
@@ -323,16 +341,33 @@ export class SimulationStore {
     return null
   }
 
+  /**
+   * Finds why the current tool cannot act on a tile.
+   *
+   * @param tile - The tile under the pointer.
+   * @returns The command error, `no_human` when the tool has no command, or null when the command is valid.
+   */
   private problemAt(tile: TilePos): TileProblem | null {
     const command = this.commandAt(tile)
     return command ? this.check(command) : 'no_human'
   }
 
+  /**
+   * Finds the food bush on a tile.
+   *
+   * @param tile - The tile to look at.
+   * @returns The bush id, or null when the tile holds none.
+   */
   private bushAt({ x, y }: TilePos): string | null {
     const bush = listResources(this.world).find((r) => r.kind === 'food' && r.pos.x === x && r.pos.y === y)
     return bush?.id ?? null
   }
 
+  /**
+   * Describes the selected bush for the Creator panel.
+   *
+   * @returns The id, amount and capacity of the selected bush, or null when none is selected or it is gone.
+   */
   private bushView(): BushView | null {
     const bush = this.bushId === null ? undefined : this.world.resources[this.bushId]
     return bush?.kind === 'food' ? { id: bush.id, amount: bush.amount, capacity: bush.capacity } : null
@@ -345,10 +380,18 @@ export class SimulationStore {
     for (const sink of this.sinks) sink(batch)
   }
 
+  /**
+   * Tells whether a world with a population has no humans left.
+   *
+   * @returns True when the population exists and no human is alive.
+   */
   private isExtinct(): boolean {
     return this.world.population !== undefined && Object.keys(this.world.humans).length === 0
   }
 
+  /**
+   * Stores each living human's tile for smooth movement and forgets the dead.
+   */
   private rememberPositions(): void {
     for (const id of this.previous.keys()) {
       if (!(id in this.world.humans)) this.previous.delete(id)
@@ -358,6 +401,11 @@ export class SimulationStore {
     }
   }
 
+  /**
+   * Maps human ids to names, for the living and for the recorded dead.
+   *
+   * @returns The names keyed by human id.
+   */
   private nameMap(): Record<string, string> {
     const names: Record<string, string> = {}
     for (const record of Object.values(this.world.population?.records ?? {})) names[record.id] = record.name
@@ -365,6 +413,11 @@ export class SimulationStore {
     return names
   }
 
+  /**
+   * Copies the state the UI shows into a new snapshot.
+   *
+   * @returns The snapshot; the world data in it is a copy, not a reference.
+   */
   private takeSnapshot(): Snapshot {
     return {
       seed: this.world.seed,
@@ -399,10 +452,18 @@ export class SimulationStore {
     }
   }
 
+  /**
+   * Publishes a snapshot when the interval has passed.
+   *
+   * @param everyMs - The minimum time between snapshots; 0 means always.
+   */
   private publishIfDue(everyMs: number): void {
     if (everyMs === 0 || this.now() - this.publishedAt >= everyMs) this.publish()
   }
 
+  /**
+   * Takes a new snapshot and tells every listener.
+   */
   private publish(): void {
     this.stale = false
     this.publishedAt = this.now()
@@ -411,6 +472,12 @@ export class SimulationStore {
   }
 }
 
+/**
+ * React hook that re-renders when the store publishes a new snapshot.
+ *
+ * @param store - The store to follow.
+ * @returns The latest snapshot.
+ */
 export function useSimulation(store: SimulationStore): Snapshot {
   return useSyncExternalStore(store.subscribe, store.getSnapshot)
 }
