@@ -10,6 +10,11 @@ import { isInside } from '../world/shelters'
  * A giver standing where its walk ended. Not beside the receiver yet: it waits for the next
  * decision to follow. A receiver that is no longer hungry or already carries food gets nothing.
  * Nor does one inside a solid shelter (D-080): the giver stops with nothing given or recorded.
+ * The giver also goes idle when the receiver is gone, it has less than `sharing.minFood` food, or
+ * after any attempt made beside the receiver.
+ * @param world The world.
+ * @param human The giver, whose activity is `share_food`.
+ * @param events Receives `human.shared_food` when food changes hands.
  */
 export function advanceShare(world: WorldState, human: Human, events: SimEvent[]): void {
   const { tick } = world
@@ -24,6 +29,13 @@ export function advanceShare(world: WorldState, human: Human, events: SimEvent[]
   human.activity = idle(tick)
 }
 
+/**
+ * Moves one food from giver to receiver, raises affinity and familiarity on both sides and records it in both memories. A receiver that is gathering, hunting or exploring goes idle.
+ * @param world The world, for the tick and the config.
+ * @param giver The human who gives.
+ * @param receiver The human who receives.
+ * @param events Receives `human.shared_food`.
+ */
 function give(world: WorldState, giver: Human, receiver: Human, events: SimEvent[]): void {
   const { tick, config } = world
   const { sharing } = config.social

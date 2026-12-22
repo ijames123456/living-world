@@ -14,6 +14,11 @@ import { answerShelterRequest } from './shelterRequest'
  * Length of the conversation between two humans that starts on `tick`: a whole number in
  * the configured range, from a hash of the pair and the tick. It draws nothing from the
  * seeded RNG, so other random outcomes of a seed do not move.
+ * @param social Social settings, for the range of lengths.
+ * @param idA One human id.
+ * @param idB The other id; the order of the two does not matter.
+ * @param tick Tick the conversation starts.
+ * @returns The length in ticks.
  */
 export function conversationLength(
   { conversationTicksMin: min, conversationTicksMax: max }: SimConfig['social'],
@@ -32,21 +37,43 @@ export function conversationLength(
   return min + Math.floor(unit * (max - min + 1))
 }
 
-/** Planned length of the running conversation; older saves without one get the middle of the range. */
+/**
+ * Planned length of the running conversation; older saves without one get the middle of the range.
+ * @param human A human who is conversing.
+ * @param social Social settings, for the range of lengths.
+ * @returns The length in ticks.
+ */
 const plannedLength = (human: Human, social: SimConfig['social']) =>
   human.activity.conversationTicks ??
   Math.round((social.conversationTicksMin + social.conversationTicksMax) / 2)
 
+/**
+ * Tells whether a human is doing an activity of one kind aimed at one target.
+ * @param human The human.
+ * @param kind Activity kind to match.
+ * @param id Target id to match.
+ * @returns True when both match.
+ */
 const aimedAt = (human: Human, kind: Human['activity']['kind'], id: string) =>
   human.activity.kind === kind && human.activity.targetId === id
 
-/** Ends the initiator's Socialize without an answer and leaves the partner alone for a while. */
+/**
+ * Ends the initiator's Socialize without an answer and leaves the partner alone for a while.
+ * @param world The world, for the tick.
+ * @param human The initiator; it remembers the time of this attempt and goes idle.
+ * @param partner The human it was aiming at; not changed.
+ */
 function giveUp(world: WorldState, human: Human, partner: Human): void {
   knowHuman(human.memory, partner.id, world.tick, partner.position).lastInteractionTick = world.tick
   human.activity = idle(world.tick)
 }
 
-/** The same chase limit for a giver walking after a receiver (D-069). */
+/**
+ * The same chase limit for a giver walking after a receiver (D-069).
+ * @param world The world, for the tick and the chase limit.
+ * @param human The giver, whose activity is `share_food`; goes idle when over the limit.
+ * @returns True when the activity ended.
+ */
 function endLongShare(world: WorldState, human: Human): boolean {
   const { activity } = human
   if (world.tick - activity.startedTick <= world.config.social.maxChaseTicks) return false
@@ -57,7 +84,11 @@ function endLongShare(world: WorldState, human: Human): boolean {
 /**
  * Ends a Socialize whose initiator is still walking after `maxChaseTicks`, so that a
  * partner who keeps moving away is not chased forever. Ticks spent waiting next to the
- * partner for an answer (`workTicks`) do not count. Returns whether it ended.
+ * partner for an answer (`workTicks`) do not count. A `share_food` activity ends on the same
+ * limit, counted from its start. Returns whether it ended.
+ * @param world The world.
+ * @param human The human who may be chasing; goes idle when over the limit.
+ * @returns True when a Socialize or `share_food` activity ended.
  */
 export function endLongChase(world: WorldState, human: Human): boolean {
   const { activity } = human
@@ -194,6 +225,9 @@ function recordDecline(world: WorldState, human: Human, partner: Human, events: 
 /**
  * One conversation tick. The initiator runs it while both are conversing with each
  * other side by side. The partner only steps in to end it when the initiator has left.
+ * @param world The world; needs, memories and activities of both may change, and ending draws from `world.rng`.
+ * @param human Either side, whose activity is `converse`.
+ * @param events Receives what ending the conversation emits.
  */
 export function advanceConversation(world: WorldState, human: Human, events: SimEvent[]): void {
   const { activity } = human
@@ -237,6 +271,9 @@ export function advanceConversation(world: WorldState, human: Human, events: Sim
 /**
  * Ends the conversation `human` is in, as interrupted (`move_human`, D-078). Does nothing
  * when the two are not conversing with each other.
+ * @param world The world; ending draws from `world.rng`.
+ * @param human Either side of the conversation.
+ * @param events Receives what ending the conversation emits.
  */
 export function interruptConversation(world: WorldState, human: Human, events: SimEvent[]): void {
   const { kind, targetId, seeking } = human.activity

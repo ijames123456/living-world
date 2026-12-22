@@ -6,7 +6,12 @@ import { createMemory } from '../memory/memory'
 import { idle } from './activity'
 import { baseTraits, humanColour, innateOf } from './createHumans'
 
-/** Half of each sex, in a random order; with an odd count the extra one is drawn. */
+/**
+ * Half of each sex, in a random order; with an odd count the extra one is drawn.
+ * @param rng Population stream, advanced in place: one draw for an odd count, then the shuffle draws.
+ * @param count Number of founders.
+ * @returns One sex per founder.
+ */
 function founderSexes(rng: RngState, count: number): Sex[] {
   const half = Math.floor(count / 2)
   const sexes: Sex[] = [...new Array<Sex>(half).fill('female'), ...new Array<Sex>(half).fill('male')]
@@ -18,7 +23,13 @@ function founderSexes(rng: RngState, count: number): Sex[] {
   return sexes
 }
 
-/** A founder is an adult of generation 1 with no parents (D-081, Q5). */
+/**
+ * A founder is an adult of generation 1 with no parents (D-081, Q5).
+ * @param rng Population stream, advanced in place: age first, then lifespan.
+ * @param config The population settings.
+ * @param sex The sex of the founder.
+ * @returns The life, with `bornTick` counted back from tick 0.
+ */
 function founderLife(rng: RngState, config: PopulationConfig, sex: Sex): Life {
   const age = config.adultAgeTicks + nextInt(rng, 0, config.founderExtraAgeTicks)
   const spread = config.lifespanSpreadTicks
@@ -37,6 +48,9 @@ function founderLife(rng: RngState, config: PopulationConfig, sex: Sex): Life {
 /**
  * Turns a new world into a population world: a sex, an age and a record for every founder. All
  * draws come from the population stream, so `world.rng` and the other streams do not move.
+ * @param world The new world; its `population` is set.
+ * @param config The population settings.
+ * @param founders The founders; each gets a `life`, changed in place.
  */
 export function addFounders(world: WorldState, config: PopulationConfig, founders: readonly Human[]): void {
   const rng = createRng(deriveSeed(world.seed, 'population'))

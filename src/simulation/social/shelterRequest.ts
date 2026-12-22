@@ -13,7 +13,12 @@ import { compareIds } from './pairs'
  * when the requester asked for no shelter, when the shelter or the host's right to grant it is
  * gone, or when the requester may already rest there. Otherwise the host reads its own memory of
  * the requester, which this conversation has just updated: it grants at both thresholds and
- * refuses below either.
+ * refuses below either. A grant clears `refusedTick` on the requester's memory of the shelter,
+ * and a refusal sets it.
+ * @param world The world; a grant updates the shelter's guest list, dropping guests no longer alive. Without shelter access rules nothing happens.
+ * @param requester The human who asked; its memory gets the answer.
+ * @param host The human who answers; its memory gets the answer.
+ * @param events Receives `human.shelter_granted` or `human.shelter_refused`.
  */
 export function answerShelterRequest(world: WorldState, requester: Human, host: Human, events: SimEvent[]): void {
   const shelterId = requester.activity.askShelterId
