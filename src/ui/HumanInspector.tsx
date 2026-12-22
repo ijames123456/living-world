@@ -354,6 +354,12 @@ function Knowledge({
   knowledge: HumanView['knowledge']
   heard: HumanView['heard']
 }>) {
+  /**
+   * Says whether the human knows of something.
+   *
+   * @param value - True when it is known.
+   * @returns The Thai label.
+   */
   const knows = (value: boolean) => (value ? 'รู้แล้ว' : 'ยังไม่รู้')
   return (
     <div className="space-y-1">

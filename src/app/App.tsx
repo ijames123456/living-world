@@ -245,10 +245,17 @@ function useFlashNote(): [SaveNote | null, (note: SaveNote) => void] {
  */
 function useSaveControls(store: SimulationStore, onImport: (file: Blob) => Promise<boolean>) {
   const [saveNote, flash] = useFlashNote()
+  /** Saves the current world and flashes whether it worked. */
   const manualSave = () => {
     if (activeStore !== store) return
-    void saver.save(store.world).then((ok) => flash(ok ? 'saved' : 'failed'))
+    saver
+      .save(store.world)
+      .then((ok) => flash(ok ? 'saved' : 'failed'))
+      .catch(() => {
+        flash('failed')
+      })
   }
+  /** Downloads the world as a file and flashes a note if that fails. */
   const exportFile = () => {
     downloadWorld(store.world).catch(() => {
       flash('failed')
