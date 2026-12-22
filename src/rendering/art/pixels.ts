@@ -294,12 +294,26 @@ const FEMALE_BODIES: Readonly<Record<Facing, PixelGrid>> = {
   left: mirror(FEMALE_SIDE),
 }
 
-/** A human with no sex (population off) is drawn as before. */
+/**
+ * Picks the body rows for a sex.
+ * A human with no sex (population off) is drawn as before.
+ *
+ * @param sex - The sex; absent when population is off.
+ * @returns The body rows of each facing.
+ */
 const bodiesOf = (sex?: Sex) => (sex === 'female' ? FEMALE_BODIES : BODIES)
 
 export const WALK_FRAMES = FRONT_LEGS.length
 
-/** A female wears the skirt over bare legs; `drop` is how far a pose has lowered the waist. */
+/**
+ * A female wears the skirt over bare legs; `drop` is how far a pose has lowered the waist.
+ *
+ * @param grid - The body rows.
+ * @param facing - The way the human faces.
+ * @param sex - The sex; only a female is dressed.
+ * @param drop - How many rows the waist is lowered.
+ * @returns The dressed grid, or `grid` unchanged when not female.
+ */
 function dressed(grid: PixelGrid, facing: Facing, sex: Sex | undefined, drop: number): PixelGrid {
   if (sex !== 'female') return grid
   const [waist, hem] = SKIRTS[facing]
@@ -311,7 +325,14 @@ function dressed(grid: PixelGrid, facing: Facing, sex: Sex | undefined, drop: nu
 const CHILD_CUT = 2
 const TORSO_ROW = 9
 
-/** A child is `CHILD_CUT` pixels shorter, with the same head; the feet stay on the ground. `drop` as in `dressed`. */
+/**
+ * A child is `CHILD_CUT` pixels shorter, with the same head; the feet stay on the ground. `drop` as in `dressed`.
+ *
+ * @param grid - The finished adult picture.
+ * @param child - Whether to shrink it.
+ * @param drop - How many rows the waist is lowered.
+ * @returns The child picture, or `grid` unchanged for an adult.
+ */
 function shrunk(grid: PixelGrid, child: boolean, drop: number): PixelGrid {
   if (!child) return grid
   const cut = TORSO_ROW + drop
@@ -350,7 +371,13 @@ const GLYPHS: Readonly<Record<string, PixelGrid>> = {
   '/': ['..e', '..e', '.e.', 'e..', 'e..'],
 }
 
-/** The `inside/capacity` label of a shelter (D-080): light digits on a dark plate. */
+/**
+ * The `inside/capacity` label of a shelter (D-080): light digits on a dark plate.
+ *
+ * @param inside - How many are in the shelter.
+ * @param capacity - How many it holds.
+ * @returns The pixel grid of the label.
+ */
 export function countGrid(inside: number, capacity: number): PixelGrid {
   const glyphs = [...`${inside}/${capacity}`].map((key) => GLYPHS[key]!)
   const rows = Array.from({ length: 5 }, (_, y) => `o${glyphs.map((glyph) => glyph[y]!.replaceAll('.', 'o')).join('o')}o`)
@@ -365,7 +392,13 @@ export function countGrid(inside: number, capacity: number): PixelGrid {
 export const POSES = ['bend', 'scoop', 'raise', 'strike', 'wave'] as const
 export type Pose = (typeof POSES)[number]
 
-/** `patch` laid over `grid`: a space keeps the pixel under it. */
+/**
+ * `patch` laid over `grid`: a space keeps the pixel under it.
+ *
+ * @param grid - The pixel grid underneath.
+ * @param patch - The rows to lay over it, by row index.
+ * @returns A new grid with the patch applied.
+ */
 function overlay(grid: PixelGrid, patch: Readonly<Record<number, string>>): PixelGrid {
   return grid.map((row, y) => {
     const over = patch[y]
@@ -486,7 +519,12 @@ export type IconName = keyof typeof ICONS
 /** Pixels of a progress bar between its two ends. */
 export const BAR_STEPS = 12
 
-/** A progress bar with `filled` of `BAR_STEPS` pixels done. */
+/**
+ * A progress bar with `filled` of `BAR_STEPS` pixels done.
+ *
+ * @param filled - The number of pixels done.
+ * @returns The pixel grid of the bar.
+ */
 export function barGrid(filled: number): PixelGrid {
   const edge = 'o'.repeat(BAR_STEPS + 2)
   const middle = `o${'y'.repeat(filled)}${'d'.repeat(BAR_STEPS - filled)}o`

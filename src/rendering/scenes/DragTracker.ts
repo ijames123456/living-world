@@ -20,7 +20,13 @@ export class DragTracker {
     this.travelled = 0
   }
 
-  /** Pixels moved since the last call; zero when no drag has started. */
+  /**
+   * Pixels moved since the last call; zero when no drag has started.
+   *
+   * @param x - The pointer x position.
+   * @param y - The pointer y position.
+   * @returns The movement along each axis, in pixels.
+   */
   move(x: number, y: number): { dx: number; dy: number } {
     if (!this.last) return { dx: 0, dy: 0 }
     const dx = x - this.last.x
@@ -30,13 +36,18 @@ export class DragTracker {
     return { dx, dy }
   }
 
-  /** Ends the drag. True when it moved so little that it was a click. */
+  /**
+   * Ends the drag. True when it moved so little that it was a click.
+   *
+   * @returns True for a click, false for a drag or when no drag had started.
+   */
   end(): boolean {
     const wasDrag = this.last !== null
     this.last = null
     return wasDrag && this.travelled <= CLICK_TOLERANCE
   }
 
+  /** Whether a drag has started and not ended. */
   get dragging(): boolean {
     return this.last !== null
   }
