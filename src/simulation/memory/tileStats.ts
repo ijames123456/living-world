@@ -14,7 +14,11 @@ type Remembered = Tiles[number]
 
 const cache = new WeakMap<Tiles, TileStats>()
 
-/** Scans the array on the first call only. */
+/**
+ * Scans the array on the first call only.
+ * @param tiles Remembered tiles of one human.
+ * @returns The cached counts for this array, kept current by `writeTile`. Do not change them.
+ */
 export function tileStats(tiles: Tiles): TileStats {
   let stats = cache.get(tiles)
   if (!stats) {
@@ -25,7 +29,12 @@ export function tileStats(tiles: Tiles): TileStats {
   return stats
 }
 
-/** Every write to remembered tiles goes through here, or the counts go stale. */
+/**
+ * Every write to remembered tiles goes through here, or the counts go stale.
+ * @param tiles Remembered tiles, changed in place.
+ * @param index Map index of the tile, inside `tiles`.
+ * @param tile What is now remembered there.
+ */
 export function writeTile(tiles: Tiles, index: number, tile: Remembered): void {
   const stats = cache.get(tiles)
   if (stats) {
@@ -35,6 +44,12 @@ export function writeTile(tiles: Tiles, index: number, tile: Remembered): void {
   tiles[index] = tile
 }
 
+/**
+ * Adds or removes one remembered tile from the counts; never-seen tiles count for nothing.
+ * @param stats Counts, changed in place.
+ * @param tile The remembered tile.
+ * @param by 1 to add it, -1 to remove it.
+ */
 function count(stats: TileStats, tile: Remembered, by: 1 | -1): void {
   if (tile === null) return
   stats.known += by

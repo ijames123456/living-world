@@ -82,7 +82,13 @@ export interface Memory {
 /** Most failed sites remembered. */
 const MAX_BLOCKED_SITES = 20
 
-/** Remembers that building on `site` failed, so the human neither retries soon nor picks it again. */
+/**
+ * Remembers that building on `site` failed, so the human neither retries soon nor picks it again.
+ * Only the latest `MAX_BLOCKED_SITES` distinct sites are kept, so an older one can be picked again.
+ * @param memory The builder's memory, changed in place.
+ * @param site Site where the build failed.
+ * @param tick Current simulation tick.
+ */
 export function rememberBuildFailure(memory: Memory, site: TilePos, tick: number): void {
   memory.buildFailedTick = tick
   const sites = (memory.blockedSites ??= [])
@@ -109,11 +115,22 @@ export type Experience = { tick: number } & (
   | { type: 'heard' | 'heard_confirmed' | 'heard_wrong'; fromId: string; what: Discovery }
 )
 
+/**
+ * Appends an experience and drops the oldest ones beyond `capacity`.
+ * @param memory Memory, changed in place.
+ * @param experience What happened.
+ * @param capacity Most experiences kept.
+ */
 export function remember(memory: Memory, experience: Experience, capacity: number): void {
   memory.experiences.push(experience)
   memory.experiences.splice(0, memory.experiences.length - capacity)
 }
 
+/**
+ * Creates the memory of a human that has seen nothing yet.
+ * @param tileCount Number of tiles on the map.
+ * @returns Empty memory with every tile never seen.
+ */
 export function createMemory(tileCount: number): Memory {
   return {
     tiles: new Array<Tile | null>(tileCount).fill(null),
@@ -124,7 +141,12 @@ export function createMemory(tileCount: number): Memory {
   }
 }
 
-/** Centre tile of a remembered shelter. */
+/**
+ * Centre tile of a remembered shelter.
+ * @param pos Top-left tile of the shelter.
+ * @param size Side length in tiles, 1 if absent.
+ * @returns The centre position.
+ */
 export function shelterCentre({ pos, size }: Pick<Place, 'pos' | 'size'>): TilePos {
   const half = Math.floor((size ?? 1) / 2)
   return { x: pos.x + half, y: pos.y + half }
@@ -134,6 +156,10 @@ export function shelterCentre({ pos, size }: Pick<Place, 'pos' | 'size'>): TileP
  * The human's home: the remembered shelter whose centre is nearest to `from`, ties to the
  * smaller id, or null if no shelter is known. The choice does not depend on the order in which
  * shelters were learned (T-030c). With one shelter known it is that shelter, as before.
+ * @param memory The human's memory.
+ * @param size Map dimensions and whether its edges join.
+ * @param from Position distances are measured from.
+ * @returns The home shelter's remembered place, or null.
  */
 export function homeShelter(memory: Memory, size: GridSize, from: TilePos): Place | null {
   let best: { id: string; place: Place; d: number } | null = null
@@ -149,6 +175,10 @@ export function homeShelter(memory: Memory, size: GridSize, from: TilePos): Plac
  * The area a human calls home: the home shelter, or the place it was born while it knows no
  * shelter (D-066). Null with neither. A birthplace remembered under a solid shelter (D-080) is
  * replaced by the nearest remembered grass tile.
+ * @param memory The human's memory.
+ * @param grid Map dimensions and whether its edges join.
+ * @param from Position used to choose the home shelter.
+ * @returns The top-left tile and size of the home area, or null.
  */
 export function homeArea(memory: Memory, grid: GridSize, from: TilePos): { pos: TilePos; size: number } | null {
   const shelter = homeShelter(memory, grid, from)
@@ -159,7 +189,13 @@ export function homeArea(memory: Memory, grid: GridSize, from: TilePos): { pos: 
   return near ? { pos: near, size: 1 } : null
 }
 
-/** The remembered grass tile nearest to `pos`; ties go to the first in map order. */
+/**
+ * The remembered grass tile nearest to `pos`; ties go to the first in map order.
+ * @param memory The human's memory.
+ * @param grid Map dimensions and whether its edges join.
+ * @param pos Position distances are measured from.
+ * @returns The nearest remembered grass tile, or null if none is remembered.
+ */
 function nearestGrass(memory: Memory, grid: GridSize, pos: TilePos): TilePos | null {
   let best: TilePos | null = null
   let bestDistance = Infinity
@@ -178,6 +214,10 @@ function nearestGrass(memory: Memory, grid: GridSize, pos: TilePos): TilePos | n
 /**
  * Remembers every tile of a solid shelter as `structure` (D-080), the ones out of view too.
  * A shelter never straddles the seam of a joined map (D-075).
+ * @param memory Memory, changed in place.
+ * @param grid Map dimensions. Only the width is used, so `pos` and `size` must lie inside the map.
+ * @param pos Top-left tile of the shelter.
+ * @param size Side length of the shelter in tiles.
  */
 export function rememberShelterTiles(memory: Memory, grid: GridSize, { pos, size }: { pos: TilePos; size: number }): void {
   for (let y = pos.y; y < pos.y + size; y++) {
@@ -185,7 +225,14 @@ export function rememberShelterTiles(memory: Memory, grid: GridSize, { pos, size
   }
 }
 
-/** The memory of another human, created neutral and unfamiliar if it is new. */
+/**
+ * The memory of another human, created neutral and unfamiliar if it is new.
+ * @param memory Memory, changed in place when the human is new.
+ * @param id Id of the other human.
+ * @param tick Current simulation tick.
+ * @param pos Where the other human is, copied for a new record.
+ * @returns The stored record; an existing one is not updated.
+ */
 export function knowHuman(memory: Memory, id: string, tick: number, pos: TilePos): HumanMemory {
   memory.humans[id] ??= {
     lastSeenTick: tick,
@@ -197,7 +244,12 @@ export function knowHuman(memory: Memory, id: string, tick: number, pos: TilePos
   return memory.humans[id]
 }
 
-/** Writes the tiles in view. Returns true when this is the first water the human sees. */
+/**
+ * Writes the tiles in view. Returns true when this is the first water the human sees.
+ * @param memory Memory, changed in place.
+ * @param tiles Tiles in view.
+ * @returns True when water is in view and none was remembered before.
+ */
 function observeTiles(memory: Memory, tiles: Percepts['tiles']): boolean {
   // Checked before the tiles are written; the whole memory is scanned only if water is in view.
   const seesWater = tiles.some(({ tile }) => tile === 'water')
@@ -209,6 +261,11 @@ function observeTiles(memory: Memory, tiles: Percepts['tiles']): boolean {
 /**
  * Writes the shelters in view. Returns one discovery for each new one. With `solid` (D-080)
  * every tile of each shelter is remembered as `structure`.
+ * @param memory Memory, changed in place; a known shelter keeps its `fullSeenTick` and `refusedTick`.
+ * @param shelters Shelters in view.
+ * @param tick Current simulation tick.
+ * @param solid Map size when shelters are solid, otherwise undefined.
+ * @returns A `shelter` entry for each shelter not known before.
  */
 function observeShelters(
   memory: Memory,
@@ -228,7 +285,13 @@ function observeShelters(
   return discoveries
 }
 
-/** Writes the food in view. Returns one discovery for each new one. */
+/**
+ * Writes the food in view. Returns one discovery for each new one.
+ * @param memory Memory, changed in place.
+ * @param food Food bushes in view.
+ * @param tick Current simulation tick.
+ * @returns A `food` entry for each bush not known before.
+ */
 function observeFood(memory: Memory, food: Percepts['food'], tick: number): Discovery[] {
   const discoveries: Discovery[] = []
   for (const { id, pos, amount } of food) {
@@ -238,7 +301,13 @@ function observeFood(memory: Memory, food: Percepts['food'], tick: number): Disc
   return discoveries
 }
 
-/** Writes the humans in view. Returns the ids seen for the first time. */
+/**
+ * Writes the humans in view. Returns the ids seen for the first time.
+ * @param memory Memory, changed in place.
+ * @param humans Humans in view.
+ * @param tick Current simulation tick.
+ * @returns Ids of the humans not known before.
+ */
 function observeHumans(memory: Memory, humans: Percepts['humans'], tick: number): string[] {
   const met: string[] = []
   for (const { id, pos } of humans) {
@@ -254,6 +323,12 @@ function observeHumans(memory: Memory, humans: Percepts['humans'], tick: number)
  * Writes what was seen into memory and returns what is new to this human:
  * discoveries, and the ids of humans seen for the first time. `solid` is the map's size when
  * shelters are solid (D-080), so that their unseen tiles are remembered too.
+ * @param memory Memory, changed in place; each discovery is also added to its experiences.
+ * @param percepts What the human sees this tick.
+ * @param tick Current simulation tick.
+ * @param experienceCapacity Most experiences kept.
+ * @param solid Map size when shelters are solid.
+ * @returns The new discoveries and the ids of humans met for the first time.
  */
 export function observe(
   memory: Memory,
