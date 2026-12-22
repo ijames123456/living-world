@@ -2,7 +2,8 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import type { HumanView, LoggedEvent } from '../../src/app/store'
-import type { Experience, LifeRecord } from '../../src/simulation/engine/types'
+import type { Experience, LifeRecord, Traits } from '../../src/simulation/engine/types'
+import { baseTraits } from '../../src/simulation/human/createHumans'
 import type { WorldSummary } from '../../src/simulation/worldStatus'
 import { CreatorPanel } from '../../src/ui/CreatorPanel'
 import { EventLog } from '../../src/ui/EventLog'
@@ -87,6 +88,24 @@ function inspector(tab: TabId, extra: Record<string, unknown> = {}): string {
 }
 
 const TABS: TabId[] = ['needs', 'knowledge', 'personality', 'relationships', 'experiences']
+
+describe('Human Inspector with trait drift (D-091)', () => {
+  const innate = baseTraits('explorer')
+  const drifted = (personality: Traits) =>
+    inspector('personality', { humans: [humanView({ identity: { name: 'Ann', archetype: 'explorer' } as HumanView['identity'], innate, personality })] })
+
+  it('shows the change since birth and what the human now acts like', () => {
+    const html = drifted(baseTraits('hunter'))
+    expect(html).toContain(th.archetype.hunter)
+    expect(html).toMatch(/\d+% \([+-]\d+\)/)
+  })
+
+  it('shows neither before any change', () => {
+    const html = drifted({ ...innate })
+    expect(html).not.toContain('ตอนนี้ทำตัวคล้าย')
+    expect(html).not.toMatch(/% \(/)
+  })
+})
 
 describe('UI markup (T-046 R1b characterization)', () => {
   it.each(TABS)('renders the Human Inspector %s tab', (tab) => {
