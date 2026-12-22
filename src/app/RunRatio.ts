@@ -44,6 +44,9 @@ export class RunRatio {
     return this.current !== before
   }
 
+  /**
+   * Forgets the measured ratio and the current window.
+   */
   reset(): void {
     this.due = 0
     this.ran = 0

@@ -20,6 +20,12 @@ export class SimulationClock {
     return this.accumulated / MS_PER_TICK
   }
 
+  /**
+   * Adds real time to the clock and says how many ticks are due. Returns 0 while paused; a long gap is capped.
+   *
+   * @param elapsedMs - Real milliseconds since the last call.
+   * @returns The whole number of ticks to run now.
+   */
   advance(elapsedMs: number): number {
     if (this.paused) return 0
     this.accumulated += elapsedMs * this.speed

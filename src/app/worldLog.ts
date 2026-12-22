@@ -24,6 +24,12 @@ export function newWorldId(): string {
 
 const loading = new WeakMap<SaveStore, Promise<string>>()
 
+/**
+ * Reads the saved world id, or makes and saves a new one. Any storage failure gives a fresh unsaved id.
+ *
+ * @param store - The storage that holds the world id record.
+ * @returns The world id.
+ */
 async function readOrCreateWorldId(store: SaveStore): Promise<string> {
   try {
     const saved = await store.get(WORLD_ID_RECORD)
@@ -58,9 +64,54 @@ export const postToDevServer: LogSender = (worldId, text) => {
 }
 
 /**
+ * The daily summary line of a world: who is alive, who ever lived, what each human heard and explored.
+ *
+ * @param world - The world to summarize.
+ * @returns A `world.daily` record ready to be written as JSON.
+ */
+function dailySummary(world: WorldState) {
+  return {
+    type: 'world.daily',
+    day: Math.floor(world.tick / TICKS_PER_DAY) + 1,
+    tick: world.tick,
+    alive: Object.keys(world.humans).length,
+    everLived: Object.keys(world.population?.records ?? {}).length,
+    humans: Object.values(world.humans).map((human) => ({
+      id: human.id,
+      heard: getHeard(world, human).map(({ kind, fromId, heardTick, confidence }) => ({ kind, fromId, heardTick, confidence })),
+      explored: Number(getKnowledge(human).explored.toFixed(3)),
+    })),
+  }
+}
+
+/**
+ * Joins JSON lines into batches that stay under the body cap and sends each one.
+ *
+ * @param worldId - The id the batches are sent under.
+ * @param lines - The JSON lines to send, in order.
+ * @param send - Receives each batch.
+ */
+function sendInBatches(worldId: string, lines: readonly string[], send: LogSender): void {
+  let batch = ''
+  for (const text of lines) {
+    if (batch.length > 0 && batch.length + text.length > MAX_BATCH_CHARS) {
+      send(worldId, batch)
+      batch = ''
+    }
+    batch += `${text}\n`
+  }
+  send(worldId, batch)
+}
+
+/**
  * Collects a world's events and a daily summary as JSON lines and hands them to `send` in
  * batches. The first line says how the world was made, so a reader can tell, for example,
  * whether knowledge transfer was on.
+ *
+ * @param worldId - The id of the world, written in the header and used as the batch key.
+ * @param world - The world being logged; read for its tick, humans and config.
+ * @param send - Receives each batch of lines.
+ * @returns `record` to call with each run's events, and `flush` to send what is pending.
  */
 export function createWorldLog(worldId: string, world: WorldState, send: LogSender) {
   let pending: string[] = []
@@ -77,30 +128,9 @@ export function createWorldLog(worldId: string, world: WorldState, send: LogSend
     knowledge: world.config.social.knowledge,
   })
 
-  const summary = () => ({
-    type: 'world.daily',
-    day: Math.floor(world.tick / TICKS_PER_DAY) + 1,
-    tick: world.tick,
-    alive: Object.keys(world.humans).length,
-    everLived: Object.keys(world.population?.records ?? {}).length,
-    humans: Object.values(world.humans).map((human) => ({
-      id: human.id,
-      heard: getHeard(world, human).map(({ kind, fromId, heardTick, confidence }) => ({ kind, fromId, heardTick, confidence })),
-      explored: Number(getKnowledge(human).explored.toFixed(3)),
-    })),
-  })
-
   const flush = () => {
     if (pending.length === 0) return
-    let batch = ''
-    for (const text of pending) {
-      if (batch.length > 0 && batch.length + text.length > MAX_BATCH_CHARS) {
-        send(worldId, batch)
-        batch = ''
-      }
-      batch += `${text}\n`
-    }
-    send(worldId, batch)
+    sendInBatches(worldId, pending, send)
     pending = []
   }
 
@@ -111,7 +141,7 @@ export function createWorldLog(worldId: string, world: WorldState, send: LogSend
       const day = Math.floor(world.tick / TICKS_PER_DAY)
       if (day > lastDay) {
         lastDay = day
-        line(summary())
+        line(dailySummary(world))
       }
     },
     flush,
