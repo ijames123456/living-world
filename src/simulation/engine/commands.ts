@@ -164,6 +164,8 @@ const setTrait: Handler<Of<'set_trait'>> = {
     const human = world.humans[humanId]!
     const from = human.personality[trait]
     human.personality[trait] = value
+    // With drift on the edit is permanent and inherited (D-091).
+    if (human.innate) human.innate[trait] = value
     events.push({
       tick: world.tick,
       type: 'creator.trait_set',
