@@ -64,7 +64,7 @@ describe('Creator add_human and remove_human (T-043 C3b)', () => {
     expect(validateCommand(world, add(world))).toBe('population_full')
   })
 
-  it('gives letter names to people added to a save with number names (D-089)', () => {
+  it('gives letter names to people added to a save with number names (D-092)', () => {
     const world = newGame()
     listHumans(world).forEach((human, i) => {
       human.identity.name = String(i + 1)

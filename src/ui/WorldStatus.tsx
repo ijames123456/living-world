@@ -1,7 +1,8 @@
-import type { ReactNode } from 'react'
 import type { DeathCause } from '../simulation/engine/types'
 import type { WorldSummary } from '../simulation/worldStatus'
+import { Group } from './Group'
 import { CAUSE_LABELS } from './labels'
+import { Stat } from './Stat'
 import { formatTime } from './time'
 
 interface Props {
@@ -12,43 +13,9 @@ interface Props {
 /** Shelters with more places than this show no dots, only the text. */
 const MAX_DOTS = 12
 
-const ROW = 'flex items-center justify-between gap-3'
-const NUMBER = 'shrink-0 text-right tabular-nums'
-const GROUP = 'mt-3 space-y-1 border-t border-slate-700 pt-3'
-
 // A native <meter> (S6819). Colour follows the browser's own optimum / suboptimum / even-less-good state.
 const METER =
   'h-2 w-full appearance-none overflow-hidden rounded bg-slate-700 [&::-webkit-meter-bar]:h-2 [&::-webkit-meter-bar]:border-0 [&::-webkit-meter-bar]:bg-none [&::-webkit-meter-bar]:bg-slate-700 [&::-webkit-meter-optimum-value]:bg-emerald-500 [&::-webkit-meter-suboptimum-value]:bg-amber-400 [&::-webkit-meter-even-less-good-value]:bg-rose-500 [&:-moz-meter-optimum::-moz-meter-bar]:bg-emerald-500 [&:-moz-meter-sub-optimum::-moz-meter-bar]:bg-amber-400 [&:-moz-meter-sub-sub-optimum::-moz-meter-bar]:bg-rose-500'
-
-/**
- * A titled group of rows.
- *
- * @param props - The accessible label and the rows.
- * @returns The section.
- */
-function Group({ label, children }: Readonly<{ label: string; children: ReactNode }>) {
-  return (
-    <section aria-label={label} className={GROUP}>
-      <h3 className="m-0 text-xs font-semibold text-slate-400">{label}</h3>
-      {children}
-    </section>
-  )
-}
-
-/**
- * One label and number row.
- *
- * @param props - The label and the value.
- * @returns The row.
- */
-function Stat({ label, value }: Readonly<{ label: string; value: ReactNode }>) {
-  return (
-    <p className={`m-0 ${ROW}`}>
-      <span className="min-w-0 wrap-anywhere text-slate-300">{label}</span>
-      <strong className={`${NUMBER} font-semibold`}>{value}</strong>
-    </p>
-  )
-}
 
 /**
  * The big date and population at the top of the panel.

@@ -12,6 +12,7 @@ import { TRAIT_LABELS } from '../../src/ui/labels'
 import { WorldStatus } from '../../src/ui/WorldStatus'
 
 // Characterization tests for T-046 R1b: the markup must not change when the UI is split.
+// T-048 redesigned the Inspector and Creator on purpose and regenerated their snapshots.
 // The views are written by hand, so a simulation change cannot break these snapshots.
 
 const NAMES = { a: 'Ann', b: 'Bob', c: 'Cay' }

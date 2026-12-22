@@ -14,7 +14,7 @@ import { listHumans, listResources } from '../../src/simulation/selectors'
  * T-046 R2-5: `createWorld` and `memorySystem` were split into helpers without a change in
  * behaviour. Every hash here was taken on main (ab655c5) before the split. `JSON.stringify` keeps
  * the insertion order of keys, so a hash also pins the order in which ids are given out.
- * D-089 (letter names) retook the hashes: with number names put back, the old ones still pass.
+ * D-092 (letter names) retook the hashes: with number names put back, the old ones still pass.
  */
 
 /** FNV-1a, enough to notice any change in a run. */

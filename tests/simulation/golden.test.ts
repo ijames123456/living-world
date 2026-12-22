@@ -17,7 +17,7 @@ function hash(text: string): string {
  * they were cf1abb5f and c4d8f059.
  * T-029 (D-055) changed spawn names and
  * positions, so they were retaken again (before: eca00626 and 5001fe78).
- * D-089 (letter names) retook the hashes: with number names put back, the old ones still pass.
+ * D-092 (letter names) retook the hashes: with number names put back, the old ones still pass.
  */
 const V2_KEYS = new Set(['heard', 'knowledge'])
 

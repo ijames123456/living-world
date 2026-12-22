@@ -15,7 +15,7 @@ function hash(text: string): string {
  * The v2.2 New Game world with shelter owners on: the one run that reads `decisionInput`
  * (barred shelters, hosts) and `kin.ts`, which `golden.test.ts` leaves switched off. Hashes were
  * taken on main before the SonarQube cleanup (chore/sonar-cleanup), so they prove it changed no run.
- * D-089 (letter names) retook the hashes: with number names put back, the old ones still pass.
+ * D-092 (letter names) retook the hashes: with number names put back, the old ones still pass.
  */
 function accessRunHash(seed: number, ticks: number): string {
   const sim = toSimConfig(normalizeOptions({ seed }))

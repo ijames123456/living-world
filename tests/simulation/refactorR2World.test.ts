@@ -72,7 +72,7 @@ function deadBuilderProbe(world: WorldState): string {
 }
 
 // Hashes taken on main dd8653e before T-046 R2-1 split createShelterAccess and placeGroves.
-// D-089 (letter names) retook them: with number names put back, the old ones still pass.
+// D-092 (letter names) retook them: with number names put back, the old ones still pass.
 describe('same seed after T-046 R2-1 (world)', () => {
   it.each([
     [1, '941d6d98', '6bbc3c49'],

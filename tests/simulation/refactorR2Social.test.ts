@@ -25,7 +25,7 @@ import {
  * running worlds; the copies are replayed in `refactorR2SocialCases.ts`, also with changed inputs,
  * to reach branches no golden run reaches. `endConversation` is private: it is reached through
  * `advanceConversation` and `interruptConversation`.
- * D-089 (letter names) retook the hashes: with number names put back, the old ones still pass.
+ * D-092 (letter names) retook the hashes: with number names put back, the old ones still pass.
  */
 
 const store = vi.hoisted(() => ({

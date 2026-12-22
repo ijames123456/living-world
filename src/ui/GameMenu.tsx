@@ -1,0 +1,119 @@
+import { Download, Globe, Save, Upload, X } from 'lucide-react'
+import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { CONTROL, ICON_BUTTON } from './styles'
+
+interface Props {
+  saveLabel: string
+  loadLabel: string
+  onClose: () => void
+  onSave: () => void
+  onExport: () => void
+  onFile: (file: File | undefined) => void
+  onNewGame: () => void
+}
+
+/**
+ * One full width action of the menu.
+ *
+ * @param props - The click handler and the icon with its label.
+ * @returns The button.
+ */
+function MenuButton({ onClick, children }: Readonly<{ onClick: () => void; children: ReactNode }>) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`${CONTROL} flex w-full shrink-0 items-center gap-2 rounded-md bg-slate-700 px-3 text-sm hover:bg-slate-600`}
+    >
+      {children}
+    </button>
+  )
+}
+
+/**
+ * The import action: a real button that opens the hidden file input, which takes a `.gz` save.
+ *
+ * @param props - The label and the handler that gets the chosen file.
+ * @returns The button and its input.
+ */
+function ImportButton({ label, onFile }: Readonly<{ label: string; onFile: Props['onFile'] }>) {
+  const input = useRef<HTMLInputElement>(null)
+  return (
+    <>
+      <MenuButton onClick={() => input.current?.click()}>
+        <Upload size={16} aria-hidden />
+        {label}
+      </MenuButton>
+      <input
+        ref={input}
+        type="file"
+        accept=".gz,application/gzip"
+        className="hidden"
+        onChange={(event) => {
+          onFile(event.target.files?.[0])
+          event.target.value = ''
+        }}
+      />
+    </>
+  )
+}
+
+/**
+ * The title row of the menu with its close button, the first thing to get focus.
+ *
+ * @param props - The id of the title and the close handler.
+ * @returns The header and the pause note.
+ */
+function MenuHeader({ titleId, onClose }: Readonly<{ titleId: string; onClose: () => void }>) {
+  return (
+    <>
+      <header className="flex items-center justify-between">
+        <h2 id={titleId} className="m-0 text-sm font-semibold">
+          เมนู
+        </h2>
+        <button type="button" title="ปิดเมนู" aria-label="ปิดเมนู" onClick={onClose} className={ICON_BUTTON}>
+          <X size={18} aria-hidden />
+        </button>
+      </header>
+      <p className="m-0 text-sm text-slate-400">เกมหยุดชั่วคราว</p>
+    </>
+  )
+}
+
+/**
+ * The modal menu with save, export, import and new game. Mount it to open it, unmount it to close it.
+ *
+ * @param props - The labels that report save and import results, and the action handlers.
+ * @returns The dialog.
+ */
+export function GameMenu({ saveLabel, loadLabel, onClose, onSave, onExport, onFile, onNewGame }: Readonly<Props>) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const titleId = useId()
+  useEffect(() => {
+    // No close() on cleanup: its close event would reach a menu that is still open.
+    if (!dialog.current?.open) dialog.current?.showModal()
+  }, [])
+  return (
+    <dialog
+      ref={dialog}
+      aria-labelledby={titleId}
+      onClose={onClose}
+      className="pointer-events-auto fixed top-16.5 left-3 m-0 max-h-[calc(100%-5rem)] w-70 max-w-[calc(100%-1.5rem)] flex-col gap-1 overflow-y-auto rounded-lg border border-slate-700 bg-slate-900 px-3 pt-2 pb-3 text-slate-100 backdrop:bg-slate-950/70 open:flex"
+    >
+      <MenuHeader titleId={titleId} onClose={onClose} />
+      <MenuButton onClick={onSave}>
+        <Save size={16} aria-hidden />
+        {saveLabel}
+      </MenuButton>
+      <MenuButton onClick={onExport}>
+        <Download size={16} aria-hidden />
+        ส่งออก
+      </MenuButton>
+      <ImportButton label={loadLabel} onFile={onFile} />
+      <MenuButton onClick={onNewGame}>
+        <Globe size={16} aria-hidden />
+        โลกใหม่
+      </MenuButton>
+    </dialog>
+  )
+}

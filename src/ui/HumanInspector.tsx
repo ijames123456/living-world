@@ -13,6 +13,9 @@ import {
   TRAIT_LABELS,
 } from './labels'
 import { isAlarmed } from '../shared/utils/alarm'
+import { Group } from './Group'
+import { Stat } from './Stat'
+import { BUTTON, GROUP, TOGGLE } from './styles'
 import { ageInDays, formatLastAttack, formatTime } from './time'
 
 const RECENT_EXPERIENCES = 10
@@ -72,15 +75,13 @@ function onTabKeyDown(event: KeyboardEvent<HTMLButtonElement>, tab: TabId, onTab
   event.currentTarget.closest('[role="tablist"]')?.querySelector<HTMLElement>(`#human-tab-${id}`)?.focus()
 }
 
-const row = 'flex items-center justify-between gap-3'
-
 // A native <meter> (S6819); the fill colour is set through its vendor pseudo-elements.
 const METER_BASE =
-  'h-2 flex-1 appearance-none overflow-hidden rounded bg-slate-700 [&::-webkit-meter-bar]:h-2 [&::-webkit-meter-bar]:border-0 [&::-webkit-meter-bar]:bg-slate-700'
+  'block h-2 w-full appearance-none overflow-hidden rounded bg-slate-700 [&::-webkit-meter-bar]:h-2 [&::-webkit-meter-bar]:border-0 [&::-webkit-meter-bar]:bg-none [&::-webkit-meter-bar]:bg-slate-700'
 const METER_OK =
   '[&::-webkit-meter-optimum-value]:bg-emerald-500 [&::-webkit-meter-suboptimum-value]:bg-emerald-500 [&::-webkit-meter-even-less-good-value]:bg-emerald-500 [&::-moz-meter-bar]:bg-emerald-500'
 const METER_CRITICAL =
-  '[&::-webkit-meter-optimum-value]:bg-rose-500 [&::-webkit-meter-suboptimum-value]:bg-rose-500 [&::-webkit-meter-even-less-good-value]:bg-rose-500 [&::-moz-meter-bar]:bg-rose-500'
+  '[&::-webkit-meter-optimum-value]:bg-rose-400 [&::-webkit-meter-suboptimum-value]:bg-rose-400 [&::-webkit-meter-even-less-good-value]:bg-rose-400 [&::-moz-meter-bar]:bg-rose-400'
 
 /** Body of the Human Inspector panel. */
 export function HumanInspector({ humans, records, names, hpMax, alarmTicks, selectedId, tick, onSelect, following, onFollow, tab, onTab }: Readonly<Props>) {
@@ -89,29 +90,7 @@ export function HumanInspector({ humans, records, names, hpMax, alarmTicks, sele
   const departed = record?.diedTick === null ? undefined : record
   return (
     <div>
-      <div className="flex flex-wrap gap-1">
-        {humans.map((human) => (
-          <button
-            type="button"
-            key={human.id}
-            aria-pressed={human.id === selectedId}
-            onClick={() => onSelect(human.id)}
-            className="min-h-11 cursor-pointer rounded-md bg-slate-700 px-3 py-1 text-xs hover:bg-slate-600 aria-pressed:bg-emerald-700 aria-pressed:font-semibold"
-          >
-            {human.identity.name}
-          </button>
-        ))}
-        <button
-          type="button"
-          aria-pressed={following}
-          disabled={!selected}
-          onClick={() => onFollow(!following)}
-          className="ml-auto flex min-h-11 cursor-pointer items-center gap-1 rounded-md bg-slate-700 px-3 py-1 text-xs hover:bg-slate-600 disabled:cursor-not-allowed disabled:opacity-40 aria-pressed:bg-sky-700 aria-pressed:font-semibold"
-        >
-          <Crosshair size={14} aria-hidden />
-          ตามกล้อง
-        </button>
-      </div>
+      <HumanPicker humans={humans} selected={selected} onSelect={onSelect} following={following} onFollow={onFollow} />
       {selected && <Details human={selected} tick={tick} names={names} hpMax={hpMax} alarmTicks={alarmTicks} tab={tab} onTab={onTab} />}
       {!selected && departed && <Departed record={departed} names={names} />}
       {!selected && !departed && (
@@ -129,6 +108,42 @@ interface DetailsProps {
   names: Readonly<Record<string, string>>
   tab: TabId
   onTab: (tab: TabId) => void
+}
+
+type PickerProps = Pick<Props, 'humans' | 'onSelect' | 'following' | 'onFollow'> & { selected: HumanView | undefined }
+
+/**
+ * One button per human and the full width follow camera button.
+ *
+ * @param props - The humans, the selected one, and the select and follow handlers.
+ * @returns The buttons.
+ */
+function HumanPicker({ humans, selected, onSelect, following, onFollow }: Readonly<PickerProps>) {
+  return (
+    <div className="flex flex-wrap gap-0.5">
+      {humans.map((human) => (
+        <button
+          type="button"
+          key={human.id}
+          aria-pressed={human.id === selected?.id}
+          onClick={() => onSelect(human.id)}
+          className={`${TOGGLE} min-w-11 rounded-md px-3`}
+        >
+          {human.identity.name}
+        </button>
+      ))}
+      <button
+        type="button"
+        aria-pressed={following}
+        disabled={!selected}
+        onClick={() => onFollow(!following)}
+        className={`${BUTTON} flex w-full items-center justify-center gap-1 rounded-md px-3 enabled:hover:bg-slate-600 aria-pressed:bg-sky-700 aria-pressed:font-semibold aria-pressed:enabled:hover:bg-sky-700`}
+      >
+        <Crosshair size={14} aria-hidden />
+        ตามกล้อง
+      </button>
+    </div>
+  )
 }
 
 /**
@@ -177,36 +192,18 @@ function IdentityCard({ human, tick, names }: Readonly<Pick<DetailsProps, 'human
 function ActivityRow({ activity }: Readonly<{ activity: HumanView['activity'] }>) {
   const walking = activity.path.length > 0 && activity.kind !== 'explore'
   return (
-    <p className="m-0 mt-2 flex flex-wrap items-center gap-2">
-      <span className="text-xs text-slate-400">กำลังทำ</span>
-      <span>
-        {ACTIVITY_LABELS[activity.kind]}
-        {walking && ' (กำลังเดินไป)'}
-      </span>
-      {activity.reason === 'priority' && (
-        <span className="rounded-full bg-amber-700 px-2 py-0.5 text-xs font-semibold">เร่งด่วน</span>
-      )}
-    </p>
-  )
-}
-
-/**
- * The food and wood a human carries, as two small boxes side by side.
- *
- * @param props - The inventory.
- * @returns The two boxes.
- */
-function InventoryBoxes({ inventory }: Readonly<{ inventory: HumanView['inventory'] }>) {
-  const box = 'm-0 flex-1 rounded-lg bg-slate-800 px-3 py-2 text-xs text-slate-300'
-  return (
-    <div className="mt-2 flex gap-2">
-      <p className={box}>
-        อาหารในกระเป๋า: <strong className="text-sm text-slate-100">{inventory.food}</strong>
-      </p>
-      <p className={box}>
-        ไม้ในกระเป๋า: <strong className="text-sm text-slate-100">{inventory.wood}</strong>
-      </p>
-    </div>
+    <Stat
+      label="กำลังทำ"
+      value={
+        <>
+          {ACTIVITY_LABELS[activity.kind]}
+          {walking && ' (กำลังเดินไป)'}
+          {activity.reason === 'priority' && (
+            <span className="ml-2 rounded-full bg-amber-700 px-2 py-0.5 text-xs font-semibold">เร่งด่วน</span>
+          )}
+        </>
+      }
+    />
   )
 }
 
@@ -221,8 +218,11 @@ function Summary({ human, tick, names, alarmTicks }: Readonly<Pick<DetailsProps,
     <>
       <IdentityCard human={human} tick={tick} names={names} />
       <WolfAttack attackedTick={human.life?.lastAttackedTick} tick={tick} alarmTicks={alarmTicks} />
-      <ActivityRow activity={human.activity} />
-      <InventoryBoxes inventory={human.inventory} />
+      <div className={GROUP}>
+        <ActivityRow activity={human.activity} />
+        <Stat label="อาหารในกระเป๋า" value={human.inventory.food} />
+        <Stat label="ไม้ในกระเป๋า" value={human.inventory.wood} />
+      </div>
     </>
   )
 }
@@ -238,7 +238,7 @@ function InspectorTabList({ tab, onTab }: Readonly<{ tab: TabId; onTab: (tab: Ta
     <div
       role="tablist"
       aria-label="ข้อมูลตัวละคร"
-      className="sticky top-0 z-10 -mx-3 mt-3 flex flex-wrap gap-1 border-b border-slate-700 bg-slate-900 px-3 pb-2 pt-1"
+      className="sticky top-0 z-10 -mx-3 mt-3 flex flex-wrap gap-0.5 border-b border-slate-700 bg-slate-900 px-3 pb-2 pt-1"
     >
       {TABS.map(({ id, label }) => (
         <button
@@ -251,7 +251,7 @@ function InspectorTabList({ tab, onTab }: Readonly<{ tab: TabId; onTab: (tab: Ta
           aria-controls="human-tabpanel"
           onClick={() => onTab(id)}
           onKeyDown={(event) => onTabKeyDown(event, tab, onTab)}
-          className="min-h-11 cursor-pointer whitespace-nowrap rounded-md bg-slate-700 px-1.5 py-1 text-xs hover:bg-slate-600 aria-selected:bg-emerald-700 aria-selected:font-semibold"
+          className={`${BUTTON} flex-auto rounded-md px-1 whitespace-nowrap aria-selected:bg-emerald-700 aria-selected:font-semibold aria-[selected=false]:hover:bg-slate-600`}
         >
           {label}
         </button>
@@ -328,13 +328,16 @@ function tabContent(tab: TabId, human: HumanView, names: Readonly<Record<string,
 function HeardFacts({ heard }: Readonly<{ heard: HumanView['heard'] }>) {
   if (heard.length === 0) return <p className="m-0 text-slate-400">ยังไม่เคยได้ยินอะไร</p>
   return heard.map((fact) => (
-    <div key={fact.key} className={row}>
-      <span>
-        {DISCOVERY_LABELS[fact.kind]} จาก {fact.fromName}{' '}
-        <time className="text-xs text-slate-400">{formatTime(fact.heardTick)}</time>
-      </span>
-      <span className="tabular-nums">{Math.round(fact.confidence * 100)}%</span>
-    </div>
+    <Stat
+      key={fact.key}
+      label={
+        <>
+          {DISCOVERY_LABELS[fact.kind]} จาก {fact.fromName}{' '}
+          <time className="text-xs text-slate-400">{formatTime(fact.heardTick)}</time>
+        </>
+      }
+      value={`${Math.round(fact.confidence * 100)}%`}
+    />
   ))
 }
 
@@ -351,27 +354,22 @@ function Knowledge({
   knowledge: HumanView['knowledge']
   heard: HumanView['heard']
 }>) {
+  /**
+   * Says whether the human knows of something.
+   *
+   * @param value - True when it is known.
+   * @returns The Thai label.
+   */
   const knows = (value: boolean) => (value ? 'รู้แล้ว' : 'ยังไม่รู้')
   return (
-    <div className="space-y-0.5">
-      <div className={row}>
-        <span>สำรวจแผนที่แล้ว</span>
-        <span className="tabular-nums">{Math.floor(knowledge.explored * 100)}%</span>
-      </div>
-      <div className={row}>
-        <span>แหล่งน้ำ</span>
-        <span>{knows(knowledge.water)}</span>
-      </div>
-      <div className={row}>
-        <span>ที่พักที่รู้จัก</span>
-        <span className="tabular-nums">{knowledge.shelters}</span>
-      </div>
-      <div className={row}>
-        <span>พุ่มอาหารที่รู้จัก</span>
-        <span className="tabular-nums">{knowledge.food}</span>
-      </div>
-      <h3 className="pt-2 text-xs font-semibold text-slate-300">ได้ยินมา</h3>
-      <HeardFacts heard={heard} />
+    <div className="space-y-1">
+      <Stat label="สำรวจแผนที่แล้ว" value={`${Math.floor(knowledge.explored * 100)}%`} />
+      <Stat label="แหล่งน้ำ" value={knows(knowledge.water)} />
+      <Stat label="ที่พักที่รู้จัก" value={knowledge.shelters} />
+      <Stat label="พุ่มอาหารที่รู้จัก" value={knowledge.food} />
+      <Group label="ได้ยินมา">
+        <HeardFacts heard={heard} />
+      </Group>
     </div>
   )
 }
@@ -384,56 +382,46 @@ function CriticalBadge() {
   return <span className="ml-1 rounded bg-rose-950 px-1 text-xs font-semibold text-rose-300">วิกฤต</span>
 }
 
+interface MeterRowProps {
+  label: string
+  value: number
+  max: number
+  critical: boolean
+}
+
 /**
- * The health meter of a human, red below 30% of the maximum.
+ * A label with its number above a full width meter, rose with a "critical" text when critical.
+ *
+ * @param props - The label, the value, the maximum and whether it is critical.
+ * @returns The meter row.
+ */
+function MeterRow({ label, value, max, critical }: Readonly<MeterRowProps>) {
+  return (
+    <div className="space-y-1">
+      <Stat
+        critical={critical}
+        label={
+          <>
+            {label}
+            {critical && <CriticalBadge />}
+          </>
+        }
+        value={value}
+      />
+      <meter aria-label={label} min={0} max={max} value={value} className={`${METER_BASE} ${critical ? METER_CRITICAL : METER_OK}`} />
+    </div>
+  )
+}
+
+/**
+ * The health meter of a human, critical below 30% of the maximum.
  *
  * @param props - The life data and the maximum HP.
  * @returns The meter row.
  */
 function Health({ life, max }: Readonly<{ life: NonNullable<HumanView['life']>; max: number }>) {
   const hp = Math.max(0, Math.ceil(life.hp))
-  const low = hp < max * 0.3
-  return (
-    <div className={`${row} ${low ? 'font-semibold text-rose-400' : ''}`}>
-      <span className="w-28 shrink-0">
-        พลังชีวิต
-        {low && <CriticalBadge />}
-      </span>
-      <meter
-        aria-label="พลังชีวิต"
-        min={0}
-        max={max}
-        value={hp}
-        className={`${METER_BASE} ${low ? METER_CRITICAL : METER_OK}`}
-      />
-      <span className="w-8 text-right tabular-nums">{hp}</span>
-    </div>
-  )
-}
-
-/**
- * One need as a labelled meter, rose with a "critical" text when critical.
- *
- * @param props - The need, its value and whether it is critical.
- * @returns The meter row.
- */
-function NeedRow({ need, value, critical }: Readonly<{ need: NeedKind; value: number; critical: boolean }>) {
-  return (
-    <div className={`${row} ${critical ? 'font-semibold text-rose-400' : ''}`}>
-      <span className="w-28 shrink-0">
-        {NEED_LABELS[need]}
-        {critical && <CriticalBadge />}
-      </span>
-      <meter
-        aria-label={NEED_LABELS[need]}
-        min={0}
-        max={100}
-        value={Math.floor(value)}
-        className={`${METER_BASE} ${critical ? METER_CRITICAL : METER_OK}`}
-      />
-      <span className="w-8 text-right tabular-nums">{Math.floor(value)}</span>
-    </div>
-  )
+  return <MeterRow label="พลังชีวิต" value={hp} max={max} critical={hp < max * 0.3} />
 }
 
 /**
@@ -447,7 +435,13 @@ function Needs({ human, hpMax }: Readonly<{ human: HumanView; hpMax: number }>) 
     <div className="space-y-1">
       {human.life && <Health life={human.life} max={hpMax} />}
       {(Object.keys(NEED_LABELS) as NeedKind[]).map((need) => (
-        <NeedRow key={need} need={need} value={human.needs[need]} critical={human.status.critical.includes(need)} />
+        <MeterRow
+          key={need}
+          label={NEED_LABELS[need]}
+          value={Math.floor(human.needs[need])}
+          max={100}
+          critical={human.status.critical.includes(need)}
+        />
       ))}
     </div>
   )
@@ -461,12 +455,9 @@ function Needs({ human, hpMax }: Readonly<{ human: HumanView; hpMax: number }>) 
  */
 function Personality({ personality }: Readonly<{ personality: HumanView['personality'] }>) {
   return (
-    <div className="space-y-0.5">
+    <div className="space-y-1">
       {(Object.keys(TRAIT_LABELS) as (keyof Traits)[]).map((trait) => (
-        <div key={trait} className={row}>
-          <span>{TRAIT_LABELS[trait]}</span>
-          <span className="tabular-nums">{Math.round(personality[trait] * 100)}%</span>
-        </div>
+        <Stat key={trait} label={TRAIT_LABELS[trait]} value={`${Math.round(personality[trait] * 100)}%`} />
       ))}
     </div>
   )
@@ -484,9 +475,9 @@ function Relationships({ relationships }: Readonly<{ relationships: HumanView['r
       {relationships.length === 0 ? (
         <p className="m-0 text-slate-400">ยังไม่เคยพบใคร</p>
       ) : (
-        <ul className="m-0 list-none p-0 wrap-anywhere">
+        <ul className="m-0 list-none space-y-1 p-0 wrap-anywhere">
           {relationships.map((relationship) => (
-            <li key={relationship.humanId} className="border-t border-slate-700 py-1.5">
+            <li key={relationship.humanId} className="rounded-lg bg-slate-800 px-2 py-1.5">
               <strong>{relationship.name}</strong>
               <dl className="m-0 mt-1 grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5 text-xs">
                 <dt>ความชอบ (-100 ถึง 100)</dt>
@@ -541,10 +532,10 @@ function Experiences({
       {recent.length === 0 ? (
         <p className="m-0 text-slate-400">ยังไม่มีประสบการณ์</p>
       ) : (
-        <ol className="m-0 list-none p-0 wrap-anywhere">
+        <ol className="m-0 list-none space-y-1 p-0 wrap-anywhere">
           {recent.map(({ key, experience }) => (
-            <li key={key} className="border-t border-slate-700 py-1.5">
-              <time className="text-xs text-slate-400">{formatTime(experience.tick)}</time>
+            <li key={key} className="grid grid-cols-[5.5rem_1fr] items-start gap-2 rounded-lg bg-slate-800 px-2 py-1.5">
+              <time className="pt-0.5 text-xs whitespace-nowrap tabular-nums text-slate-400">{formatTime(experience.tick)}</time>
               <div>{describeExperience(experience, nameOf)}</div>
             </li>
           ))}
