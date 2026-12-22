@@ -1,5 +1,6 @@
 import type { LucideIcon } from 'lucide-react'
 import { useId, type ReactNode } from 'react'
+import { CONTROL } from './styles'
 
 export interface RailItem {
   id: string
@@ -39,7 +40,7 @@ export function SideRail({ items, openId, onOpen }: Readonly<Props>) {
       )}
       <nav
         aria-label="แผงข้อมูล"
-        className="pointer-events-auto flex shrink-0 flex-col gap-1 rounded-lg border border-slate-700 bg-slate-900/90 p-1 shadow-lg backdrop-blur"
+        className="pointer-events-auto flex max-h-full shrink-0 flex-col gap-1 overflow-y-auto rounded-lg border border-slate-700 bg-slate-900/90 p-1 shadow-lg backdrop-blur"
       >
         {items.map(({ id, title, icon: Icon }) => (
           <button
@@ -50,7 +51,7 @@ export function SideRail({ items, openId, onOpen }: Readonly<Props>) {
             aria-expanded={id === openId}
             aria-controls={id === openId ? panelId : undefined}
             onClick={() => onOpen(id === openId ? null : id)}
-            className="cursor-pointer rounded-md p-2 text-slate-300 hover:bg-slate-700 aria-expanded:bg-emerald-700 aria-expanded:text-white"
+            className={`${CONTROL} flex w-11 shrink-0 items-center justify-center rounded-md text-slate-300 aria-[expanded=false]:hover:bg-slate-700 aria-expanded:bg-emerald-700 aria-expanded:text-white`}
           >
             <Icon size={20} aria-hidden />
           </button>

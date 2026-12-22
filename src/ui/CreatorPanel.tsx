@@ -1,7 +1,9 @@
 import { useState, type SyntheticEvent } from 'react'
 import type { BushView, HumanView, Newcomer, TileProblem, ToolMode } from '../app/store'
 import type { Archetype, Command, CommandError, NeedKind, Sex, Traits } from '../simulation/engine/types'
+import { Group } from './Group'
 import { ARCHETYPE_LABELS, NEED_LABELS, PROBLEM_LABELS, SEX_LABELS, TRAIT_LABELS } from './labels'
+import { BUTTON, CONTROL, GROUP, TOGGLE } from './styles'
 
 interface Props {
   tool: ToolMode
@@ -31,31 +33,45 @@ const TOOLS: { id: ToolMode; label: string; hint: string }[] = [
  * @returns The panel body.
  */
 export function CreatorPanel({ tool, onTool, newcomer, onNewcomer, population, problem, human, bush, onIssue }: Readonly<Props>) {
+  // With a tool armed, narrow screens keep only what the tool needs so the map stays tappable.
+  // CSS only: unmounting would lose half-typed values.
+  const editorsClass = tool === 'select' ? undefined : 'max-md:hidden'
   return (
-    <div className="flex flex-col gap-3">
+    <div>
       <ToolPicker tool={tool} onTool={onTool} population={population} />
-      <p className="m-0 text-slate-400">{TOOLS.find(({ id }) => id === tool)!.hint}</p>
+      <p className="m-0 mt-2 text-slate-400">{TOOLS.find(({ id }) => id === tool)!.hint}</p>
       {tool === 'add_human' && <NewcomerPicker newcomer={newcomer} onChange={onNewcomer} />}
-      {problem && <output className="text-rose-300">{PROBLEM_LABELS[problem]}</output>}
-      {bush && (
-        <section aria-label="พุ่มอาหาร" className="flex flex-col gap-1">
-          <h3 className="m-0 text-xs font-semibold text-slate-300">พุ่มอาหารที่เลือก</h3>
-          <ValueEditor
-            key={bush.id}
-            label="อาหาร"
-            current={bush.amount}
-            max={bush.capacity}
-            step={1}
-            onApply={(amount) => onIssue({ type: 'set_food', resourceId: bush.id, amount })}
-          />
-        </section>
-      )}
-      {human ? (
-        <HumanEditors key={human.id} human={human} onIssue={onIssue} population={population} />
-      ) : (
-        <p className="m-0 text-slate-400">เลือกตัวละครเพื่อแก้ความต้องการและบุคลิก</p>
-      )}
+      {problem && <output className="mt-2 block text-rose-300">{PROBLEM_LABELS[problem]}</output>}
+      <div className={editorsClass}>
+        {bush && <BushEditor bush={bush} onIssue={onIssue} />}
+        {human ? (
+          <HumanEditors key={human.id} human={human} onIssue={onIssue} population={population} />
+        ) : (
+          <p className="m-0 mt-3 text-slate-400">เลือกตัวละครเพื่อแก้ความต้องการและบุคลิก</p>
+        )}
+      </div>
     </div>
+  )
+}
+
+/**
+ * The food editor of the selected bush.
+ *
+ * @param props - The bush and the command handler.
+ * @returns The section.
+ */
+function BushEditor({ bush, onIssue }: Readonly<{ bush: BushView; onIssue: Props['onIssue'] }>) {
+  return (
+    <Group label="พุ่มอาหาร" heading="พุ่มอาหารที่เลือก">
+      <ValueEditor
+        key={bush.id}
+        label="อาหาร"
+        current={bush.amount}
+        max={bush.capacity}
+        step={1}
+        onApply={(amount) => onIssue({ type: 'set_food', resourceId: bush.id, amount })}
+      />
+    </Group>
   )
 }
 
@@ -68,14 +84,14 @@ export function CreatorPanel({ tool, onTool, newcomer, onNewcomer, population, p
 function ToolPicker({ tool, onTool, population }: Readonly<Pick<Props, 'tool' | 'onTool' | 'population'>>) {
   const tools = TOOLS.filter(({ id }) => population || id !== 'add_human')
   return (
-    <fieldset aria-label="เครื่องมือ" className="m-0 flex flex-wrap gap-1 border-0 p-0">
+    <fieldset aria-label="เครื่องมือ" className="m-0 grid min-w-0 grid-cols-4 gap-1 border-0 p-0">
       {tools.map(({ id, label }) => (
         <button
           type="button"
           key={id}
           aria-pressed={id === tool}
           onClick={() => onTool(id)}
-          className="cursor-pointer rounded-md bg-slate-700 px-2 py-1 text-xs hover:bg-slate-600 aria-pressed:bg-emerald-700 aria-pressed:font-semibold"
+          className={`${TOGGLE} min-w-0 rounded-md px-0.5`}
         >
           {label}
         </button>
@@ -92,12 +108,12 @@ function ToolPicker({ tool, onTool, population }: Readonly<Pick<Props, 'tool' | 
  */
 function NewcomerPicker({ newcomer, onChange }: Readonly<{ newcomer: Newcomer; onChange: Props['onNewcomer'] }>) {
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className="mt-2 flex flex-wrap gap-2">
       <select
         aria-label="เพศ"
         value={newcomer.sex}
         onChange={(event) => onChange({ ...newcomer, sex: event.target.value as Sex })}
-        className="rounded-md bg-slate-700 px-2 py-1 text-xs"
+        className={`${BUTTON} rounded-md px-2`}
       >
         {(Object.keys(SEX_LABELS) as Sex[]).map((sex) => (
           <option key={sex} value={sex}>{SEX_LABELS[sex]}</option>
@@ -107,7 +123,7 @@ function NewcomerPicker({ newcomer, onChange }: Readonly<{ newcomer: Newcomer; o
         aria-label="บุคลิกหลัก"
         value={newcomer.archetype}
         onChange={(event) => onChange({ ...newcomer, archetype: event.target.value as Archetype })}
-        className="rounded-md bg-slate-700 px-2 py-1 text-xs"
+        className={`${BUTTON} rounded-md px-2`}
       >
         {(Object.keys(ARCHETYPE_LABELS) as Archetype[]).map((archetype) => (
           <option key={archetype} value={archetype}>{ARCHETYPE_LABELS[archetype]}</option>
@@ -125,8 +141,7 @@ function NewcomerPicker({ newcomer, onChange }: Readonly<{ newcomer: Newcomer; o
  */
 function NeedEditors({ human, onIssue }: Readonly<{ human: HumanView; onIssue: Props['onIssue'] }>) {
   return (
-    <section aria-label="ความต้องการ" className="flex flex-col gap-1">
-      <h3 className="m-0 text-xs font-semibold text-slate-300">ความต้องการของ {human.identity.name} (0–100)</h3>
+    <Group label="ความต้องการ" heading={`ความต้องการของ ${human.identity.name} (0–100)`}>
       {(Object.keys(NEED_LABELS) as NeedKind[]).map((need) => (
         <ValueEditor
           key={need}
@@ -137,7 +152,7 @@ function NeedEditors({ human, onIssue }: Readonly<{ human: HumanView; onIssue: P
           onApply={(value) => onIssue({ type: 'set_need', humanId: human.id, need, value })}
         />
       ))}
-    </section>
+    </Group>
   )
 }
 
@@ -149,8 +164,7 @@ function NeedEditors({ human, onIssue }: Readonly<{ human: HumanView; onIssue: P
  */
 function TraitEditors({ human, onIssue }: Readonly<{ human: HumanView; onIssue: Props['onIssue'] }>) {
   return (
-    <section aria-label="บุคลิก" className="flex flex-col gap-1">
-      <h3 className="m-0 text-xs font-semibold text-slate-300">บุคลิกของ {human.identity.name} (0–1)</h3>
+    <Group label="บุคลิก" heading={`บุคลิกของ ${human.identity.name} (0–1)`}>
       {(Object.keys(TRAIT_LABELS) as (keyof Traits)[]).map((trait) => (
         <ValueEditor
           key={trait}
@@ -161,7 +175,7 @@ function TraitEditors({ human, onIssue }: Readonly<{ human: HumanView; onIssue: 
           onApply={(value) => onIssue({ type: 'set_trait', humanId: human.id, trait, value })}
         />
       ))}
-    </section>
+    </Group>
   )
 }
 
@@ -175,13 +189,15 @@ function HumanEditors({ human, onIssue, population }: Readonly<{ human: HumanVie
   return (
     <>
       {population && (
-        <button
-          type="button"
-          onClick={() => onIssue({ type: 'remove_human', humanId: human.id })}
-          className="cursor-pointer self-start rounded-md bg-rose-800 px-2 py-1 text-xs hover:bg-rose-700"
-        >
-          นำ {human.identity.name} ออกจากโลก
-        </button>
+        <div className={GROUP}>
+          <button
+            type="button"
+            onClick={() => onIssue({ type: 'remove_human', humanId: human.id })}
+            className={`${CONTROL} w-full rounded-md bg-rose-800 px-2 text-xs hover:bg-rose-700`}
+          >
+            นำ {human.identity.name} ออกจากโลก
+          </button>
+        </div>
       )}
       <NeedEditors human={human} onIssue={onIssue} />
       <TraitEditors human={human} onIssue={onIssue} />
@@ -214,8 +230,8 @@ function ValueEditor({ label, current, max, step, onApply }: Readonly<EditorProp
   }
   return (
     <form onSubmit={submit} className="flex flex-wrap items-center gap-2">
-      <span className="flex-1">{label}</span>
-      <span className="w-10 text-right tabular-nums text-slate-400">{current}</span>
+      <span className="min-w-0 flex-1 wrap-anywhere text-slate-300">{label}</span>
+      <span className="w-10 text-right font-semibold tabular-nums">{current}</span>
       <input
         type="number"
         aria-label={`ค่าใหม่ของ${label}`}
@@ -224,12 +240,12 @@ function ValueEditor({ label, current, max, step, onApply }: Readonly<EditorProp
         step={step}
         value={draft}
         onChange={(event) => setDraft(event.target.value)}
-        className="w-16 rounded border border-slate-600 bg-slate-800 px-1 py-0.5 text-right"
+        className="min-h-11 w-16 rounded-md border border-slate-600 bg-slate-800 px-1 text-right focus-visible:outline-2 focus-visible:outline-sky-400"
       />
       <button
         type="submit"
         disabled={draft === ''}
-        className="cursor-pointer rounded-md bg-slate-700 px-2 py-0.5 text-xs hover:bg-slate-600 disabled:cursor-not-allowed disabled:opacity-40"
+        className={`${BUTTON} rounded-md px-3 enabled:hover:bg-slate-600`}
       >
         ตั้งค่า
       </button>
