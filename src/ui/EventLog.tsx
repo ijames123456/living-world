@@ -47,6 +47,12 @@ function describe(event: SimEvent, nameOf: (id: string | undefined) => string): 
     }
     case 'human.shared_food':
       return `${self} ให้อาหารแก่ ${other}`
+    case 'human.shelter_granted':
+      return `${self} อนุญาตให้ ${other} เข้าพักที่พัก`
+    case 'human.shelter_refused':
+      return `${self} ปฏิเสธไม่ให้ ${other} เข้าพักที่พัก`
+    case 'human.shelter_turned_away':
+      return `${self} เข้าที่พักไม่ได้เพราะเต็ม`
     case 'human.hunted':
       return `${self} ล่ากวางได้`
     case 'human.attacked':

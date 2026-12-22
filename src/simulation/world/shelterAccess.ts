@@ -1,58 +1,85 @@
 /**
- * Who may rest in a shelter (docs/architecture/SHELTER_ACCESS.md R3, R4). Derived from the builder
- * and the life records, so nothing here is saved. Capacity is a separate check by the caller.
- * No random draw is made, and no answer depends on iteration order.
+ * Who may rest in a shelter (docs/architecture/SHELTER_ACCESS.md R3, R4, 9.4). Derived from the
+ * builder, the guest list and the life records, so nothing here is saved. Capacity is a separate
+ * check by the caller. No random draw is made, and no answer depends on iteration order.
  */
 import { hasShelterAccess } from '../engine/config'
 import type { Structure, WorldState } from '../engine/types'
-import { areKin, hasLivingKin } from '../human/kin'
+import { areKin, coParentIndex, hasLivingKin, type CoParentIndex } from '../human/kin'
 
-type Owned = Pick<Structure, 'id' | 'builderId'>
+type Owned = Pick<Structure, 'id' | 'builderId' | 'guestIds'>
+type Hosted = Pick<Structure, 'id' | 'builderId'>
 
 export interface ShelterAccess {
   /** R3 and R4: true when `humanId` may rest in `shelter`. */
   mayRest(humanId: string, shelter: Owned): boolean
-}
-
-/**
- * Open (no builder), the builder, a kin of the builder, or anyone once the builder is dead and
- * no kin of the builder is alive. Access only widens: a human let in by the first three never
- * loses it, so nobody resting inside has to be sent out (SHELTER_ACCESS.md 8.5).
- */
-function isBarred(world: WorldState, humanId: string, builderId: string, familyAlive: () => boolean): boolean {
-  const records = world.population?.records
-  if (records !== undefined && areKin(records, humanId, builderId)) return false
-  if (builderId in world.humans) return true
-  return familyAlive()
+  /** Builder alive, or a living kin of the builder (R5). Never a guest: guests do not grant. */
+  mayGrant(humanId: string, shelter: Hosted): boolean
+  /** Living ids that may grant `shelter`, cached per shelter. Empty for an open shelter. */
+  hostsOf(shelter: Hosted): ReadonlySet<string>
 }
 
 /**
  * The access rule for this tick, or null when `config.shelterAccess` is absent: callers then
- * behave exactly as before. Answers are cached per shelter and human, so build one per tick.
+ * behave exactly as before. Answers are cached per shelter and human, so build one per tick. A
+ * grant written later in the tick is not seen by this object: build a new one to read it.
  */
 export function createShelterAccess(world: WorldState): ShelterAccess | null {
   if (!hasShelterAccess(world.config)) return null
   const cache = new Map<string, boolean>()
   const livingKin = new Map<string, boolean>()
+  const hosts = new Map<string, ReadonlySet<string>>()
+  // One scan of the records, and only when a kin test needs it (9.11 item 1).
+  let coParents: CoParentIndex | undefined
+  const index = (): CoParentIndex => (coParents ??= coParentIndex(world.population?.records ?? {}))
+  const kin = (a: string, b: string): boolean => {
+    const records = world.population?.records
+    return records !== undefined && areKin(records, a, b, index())
+  }
   // One scan of the living per dead builder, not one per human and shelter.
-  const familyAliveOf = (builderId: string) => () => {
+  const familyAlive = (builderId: string): boolean => {
     let alive = livingKin.get(builderId)
     if (alive === undefined) {
-      alive = hasLivingKin(world, builderId)
+      alive = hasLivingKin(world, builderId, index())
       livingKin.set(builderId, alive)
     }
     return alive
   }
+  /**
+   * The builder, a kin of the builder, a guest, or anyone once the builder is dead and no kin of
+   * the builder is alive. Access only widens: a human let in never loses it, so nobody resting
+   * inside has to be sent out (SHELTER_ACCESS.md 8.5). A guest keeps it after the builder dies.
+   */
+  const isBarred = ({ guestIds }: Owned, humanId: string, builderId: string): boolean => {
+    if (kin(humanId, builderId)) return false
+    if (guestIds?.includes(humanId) === true) return false
+    if (builderId in world.humans) return true
+    return familyAlive(builderId)
+  }
+  const mayGrant = (humanId: string, { builderId }: Hosted): boolean => {
+    if (builderId === null || !(humanId in world.humans)) return false
+    return humanId === builderId || kin(humanId, builderId)
+  }
   return {
-    mayRest(humanId, { id, builderId }) {
+    mayRest(humanId, shelter) {
+      const { id, builderId } = shelter
       if (builderId === null || humanId === builderId) return true
       const key = `${id}|${humanId}`
       let barred = cache.get(key)
       if (barred === undefined) {
-        barred = isBarred(world, humanId, builderId, familyAliveOf(builderId))
+        barred = isBarred(shelter, humanId, builderId)
         cache.set(key, barred)
       }
       return !barred
+    },
+    mayGrant,
+    hostsOf(shelter) {
+      let set = hosts.get(shelter.id)
+      if (set === undefined) {
+        set = new Set(shelter.builderId === null ? [] : Object.keys(world.humans).filter((id) => mayGrant(id, shelter)))
+        hosts.set(shelter.id, set)
+      }
+      return set
     },
   }
 }

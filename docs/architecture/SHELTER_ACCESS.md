@@ -1,6 +1,6 @@
 # Shelter access: owners, kin and requests
 
-Status: **PR 1 implemented on `feat/shelter-access` (not committed), awaiting owner review.** **Whole plan (PR 1 to PR 3, then 4a, 4b-1, 4b-2, 4c) approved by the owner (2026-12-18).** Each PR still needs its own detailed design note, verification and the owner's review of the diff before merge. If PR 3 measurements are worse than the agreed limits, work stops after PR 3 and the plan is reopened with the owner. No code has changed. Level: RED (core rules, several systems, changes D-062).
+Status: **PR 1 is commit 00c8458, open as PR #60, awaiting owner review. PR 2 design (section 9) approved by the owner on 2026-12-18 with the review fixes below; PR 2 implemented on `feat/shelter-requests`, awaiting owner review of the diff.** **Whole plan (PR 1 to PR 3, then 4a, 4b-1, 4b-2, 4c) approved by the owner (2026-12-18).** Each PR still needs its own detailed design note, verification and the owner's review of the diff before merge. If PR 3 measurements are worse than the agreed limits, work stops after PR 3 and the plan is reopened with the owner. Level: RED (core rules, several systems, changes D-062).
 
 ## 1. Goal
 
@@ -262,3 +262,226 @@ Plan and code contradictions, stated plainly:
 2. R2's list omits grandchildren. A symmetric kin rule must include them, as B7 already does.
 3. Line references in R8, F4 and F6 are off (8.0). "`ai/rest`" is `restPlan` in `ai/targets.ts`.
 4. Golden hashes can stay "identical" only by leaving the new keys out of the hash, the way wood was handled. Without that, the hashes change even though behaviour does not.
+
+## 9. PR 2 design
+
+Status: **approved by the owner (2026-12-18), "ตามแนะนำ" on all seven questions, with the review fixes in 9.11.** Written against `feat/shelter-access` at 00c8458 (PR 1 committed). Every file, function and line number below was checked in that commit. Question numbers are `PR2-Q1` to `PR2-Q7` (they are not the PR 1 questions in section 8).
+
+### 9.0 Checks of the plan against the code
+
+| Plan text | Code | Effect on the design |
+|---|---|---|
+| PR 2 row: "read the conversation and relationship code to confirm what can drive a decision" | The only relationship data is `HumanMemory` (`memory.ts:24-35`): `affinity` (-100..100), `familiarity` (0..100), `lastInteractionTick`, `lastSharedTick`. There is no trust or bond field. "Trust" is only `knowledge.trustPerAffinity`, which turns affinity into hearsay confidence (`heard.ts:29-31`). `bond` is a birth helper that sets affinity (`birth.ts:86`). | The grant rule reads `affinity` and `familiarity` only (9.3). |
+| R5: the requester "walks to the builder or a kin it knows" | AI approaches only humans in view. `socializeTargets` and `shareTargets` read `percepts.humans` (`social.ts:61`, `share.ts:17`). A human inside a solid shelter is never seen (`perceive.ts:127`). | Asking is limited to a host in view, as with talking and sharing. Q4. |
+| R5: "starts a conversation with a `request_shelter` intent" | A conversation is invite, answer, converse (`conversation.ts:79-150`, `social.ts:116-156`). The answer draws a noise value (`social.ts:153`) and the end draws affinity noise and fact choices (`conversation.ts:228-240`). | The request rides on the existing Socialize. No new draw is added (R6), but the existing draws run for each request conversation, so the stream moves when the flag is on. Q1 offers the simpler sharing-style alternative. |
+| R7: the grant is "kept in the requester's memory" | Access is world truth, checked in the action phase (`enterShelter`, `action.ts:269-292`, via `mayEnter`, `:255-258`). `barredShelterIds` (`shelterAccess.ts:64-71`) already derives the AI's view from `mayRest`. | The grant is stored on the shelter, so `mayRest` sees it and the AI learns it for free. The requester also gets an experience for the story. This departs from R7's wording. Q2. |
+| 8.9 risk: "PR 2 must still put `builderId` into perception or memory, so that a human knows whom to ask" | `DecisionInput` already carries family knowledge (`barredShelters`, `decide.ts:36`). | Not needed. Hosts go through `DecisionInput.shelterHosts` (9.4), the same kind of knowledge as Q2. |
+| 8.3: "A PR 1 save with `{}` then fails to load" | `mergeConfig` validates before any upgrade (`saveGame.ts:211`, `:244`). | Better: `mergeConfig` fills missing `shelterAccess` keys from `SHELTER_ACCESS_CONFIG` when the block is present. Old test and dev saves then load. |
+| R6: "`config.social` values only" | PR 2 needs its own thresholds. | New keys go in `config.shelterAccess` (9.6). |
+| 6 risk: Creator `move_human` | `move_human` ends the conversation as interrupted, then sets the human idle (`commands.ts:123-126`). | An interrupted request gets no answer (9.3). No other issue. |
+| Status line at the top of this file | It still says "not committed" and "No code has changed". PR 1 is commit 00c8458. | Fix the status line in step 8 (docs). |
+
+### 9.1 Reuse and add
+
+| Reuse as is | Change | Add |
+|---|---|---|
+| Invite, answer and converse flow (`advanceSocialize`, `advanceConversation`, `answerInvitation`); `approachRoute` (`social.ts:25-38`); `knowHuman`, `remember`; `createShelterAccess`, `barredShelterIds`; `areKin`; `begin`; picker in `utility.ts` | `endConversation` (`conversation.ts:210-262`): one call at the end. `continueSocialize` (`social.ts:105-109`): keep the request when it re-routes. `mayRest` (`shelterAccess.ts:47-56`): guest step. `observeShelters` (`memory.ts:217-218`): keep `refusedTick`. `decisionSystem`: fill `shelterHosts`. `decideByUtility`: `considerAsk`. `mergeConfig`, `hasShelterOwners`, `SAVE_SCHEMA`. | `social/shelterRequest.ts` (grant or refuse, world side). `ai/askShelter.ts` (whom to ask, AI side), modelled on `share.ts`. Two events, four experience types, UI text. |
+
+Food sharing (D-069) is the model for the split: the AI chooses and walks, the action phase decides from world truth, both memories get an experience, one event per outcome.
+
+### 9.2 Data model
+
+| Field | Type | Where | Notes |
+|---|---|---|---|
+| `Shelter.guestIds` | `string[]`, optional | `types.ts:43-56` | Living humans the family let in. Absent until the first grant, so a world with the flag off is byte for byte the same JSON, and the golden filter needs no new key. Kept sorted with `compareIds` (`pairs.ts:5-7`) and free of duplicates. |
+| `Place.refusedTick` | `number`, optional | `memory.ts:10-21` | Requester's memory: last tick it was refused for this shelter. `observeShelters` rewrites the place (`memory.ts:217`) and today keeps only `fullSeenTick` (`:218`); it must keep `refusedTick` the same way. |
+| `Activity.askShelterId` | `string`, optional | `activity.ts:3-55` | Set only on the requester's `socialize` and, after acceptance, on its `converse`. The spread at `conversation.ts:114` carries it into `converse`. `continueSocialize` builds a new activity with `begin` (`social.ts:106`) and must copy it. |
+| Experiences | `{ type: 'granted_shelter' \| 'was_granted_shelter' \| 'refused_shelter' \| 'was_refused_shelter'; withId: string; placeId: string }` | `memory.ts:88-103` | Story and Inspector only. Decisions never read experiences (the cap can push them out). |
+| Events | `human.shelter_granted` and `human.shelter_refused`, actors `[host, requester]`, `data: { shelterId }` | `types.ts:144-206` | Same actor order as `human.declined` (`types.ts:156-157`). |
+
+Grants, revocation and death:
+
+- A grant is permanent (R7). There is no revocation in PR 2, so "access only widens" (8.4, 8.5) still holds and nobody inside is ever sent out.
+- A grant belongs to the shelter, not to the host. It survives the death of the builder and of the host. If the whole family dies the shelter opens anyway (step 7), so the grant no longer matters.
+- Dead guests are dropped from `guestIds` when the next grant is written for that shelter (filter on `id in world.humans`). The list is therefore bounded by the living (at most `maxPopulation`). Nothing else prunes it: a dead guest's id is never reused, so a stale entry is harmless.
+- A refusal is per shelter, not per host. After a refusal the requester does not ask any family member about that shelter until `refusalCooldownTicks` have passed. It may ask about another shelter at once.
+
+Save schema 21:
+
+1. `SAVE_SCHEMA = 21`. Add `const SHELTER_REQUESTS_SCHEMA = 21` and a schema comment: "Schema 21 adds the optional `Shelter.guestIds`, `Place.refusedTick` and `Activity.askShelterId`, and request keys in `config.shelterAccess`. An older save has none, which means nobody is a guest, so it needs nothing. Older code drops a schema 21 save (one-way)." The bump stops schema 20 code from loading a save and silently losing every guest.
+2. Upgrade: no data upgrade is needed (all fields optional). The config is handled in `mergeConfig` (`saveGame.ts:233-246`): when the saved `shelterAccess` is a plain object, merge `SHELTER_ACCESS_CONFIG` under it before `validateConfig`. This works for every schema.
+3. `hasShelterOwners` (`saveGame.ts:331-341`) also checks `guestIds`: absent, or an array of unique strings; with the flag on, each id has a life record. `refusedTick` and `askShelterId` are not checked: a bad value only makes a request skip or fail, never breaks a tick (same as `fullSeenTick` today).
+
+### 9.3 Grant or refuse
+
+Where: `social/shelterRequest.ts`, `export function answerShelterRequest(world, requester, host, events): void`. `endConversation` calls it once, after `human.conversed` is pushed (`conversation.ts:253-258`) and before both humans are set idle (`:259-261`), only when all of these hold:
+
+1. The conversation completed (`completed` true, the call from `conversation.ts:178`). An interrupted or abandoned talk gets no answer and no cooldown.
+2. The initiator is the requester: `requester.activity.kind === 'converse'` and `askShelterId` is set.
+
+World checks at answer time (world truth, as in `advanceShare`, `sharing.ts:14-25`). With a fresh `createShelterAccess(world)`:
+
+- The shelter still exists, the host may still grant it (`mayGrant`, 9.4), and the requester is still barred (`!mayRest`). If any fails, nothing happens: no event, no memory.
+
+Rule. The host reads its own memory of the requester, after this conversation has already updated it (`conversation.ts:228-251`):
+
+```text
+grant  when  affinity >= grantMinAffinity  and  familiarity >= grantMinFamiliarity
+refuse otherwise
+```
+
+No random draw, no trait, no order dependence. The same state gives the same answer. Starting values: `grantMinAffinity` 10, `grantMinFamiliarity` 10. A stranger's first talk adds about 5 familiarity (`familiarityPerConversation`) and about 0 to 5 affinity, so a first request is usually refused. A second talk, or food received from the requester (`receiverAffinity` 8, D-069), usually tips it. Help earns trust.
+
+Effects:
+
+| Outcome | World | Host memory | Requester memory | Event |
+|---|---|---|---|---|
+| Grant | Add requester to `guestIds` (drop dead ids, keep sorted). | `granted_shelter` | `was_granted_shelter`; clear `refusedTick` on the place | `human.shelter_granted` |
+| Refuse | none | `refused_shelter` | `was_refused_shelter`; `places[shelterId].refusedTick = tick` | `human.shelter_refused` |
+
+No extra affinity change: the conversation already changed it. Capacity still applies after a grant (R3). A guest turned away at the door is marked full like anyone else.
+
+Timing: the grant is written in the action phase. The next tick's decision sees it through `barredShelters` (from `mayRest`), so the requester's `restPlan` picks the shelter at once.
+
+### 9.4 Access function and what the AI learns
+
+`ShelterAccess` (`shelterAccess.ts:12-15`) gains two members:
+
+```ts
+/** Builder alive, or a living kin of the builder (R5). Never a guest: guests do not grant. */
+mayGrant(humanId: string, shelter: Pick<Structure, 'id' | 'builderId'>): boolean
+/** Living ids that may grant `shelter`, cached per shelter for the tick. Empty for an open shelter. */
+hostsOf(shelter: Pick<Structure, 'id' | 'builderId'>): ReadonlySet<string>
+```
+
+`mayRest` rule order (8.4) gets step 4: after "kin of the builder", `shelter.guestIds?.includes(humanId) === true` gives access. It needs `guestIds` in the `Owned` pick (`shelterAccess.ts:10`). It is checked before "builder alive", so a grant outlives the builder (9.2).
+
+`hostsOf` scans the living once per owned shelter per tick: at most 5 shelters × 30 humans `areKin` calls, cached. No draw, and `Set` membership only.
+
+`DecisionInput` (`decide.ts:15-37`) gains:
+
+```ts
+/**
+ * Per owned shelter, the living humans who may let this human in (SHELTER_ACCESS.md 9.4). Family
+ * knowledge like `barredShelters`. Absent when the feature is off.
+ */
+shelterHosts?: ReadonlyMap<string, ReadonlySet<string>>
+```
+
+`decisionSystem` (`decision.ts:10-40`) builds this map once per tick from `access.hostsOf` for every structure with a builder, and gives the same object to every human (it does not depend on who asks). With the flag off it is absent (`access` is null at `decision.ts:13`). A grant needs no new field: `barredShelters` (`decision.ts:26`) already comes from `mayRest`.
+
+### 9.5 Choosing to ask
+
+New `ai/askShelter.ts`, modelled on `share.ts`:
+
+```ts
+/** Hosts in view to ask, each with the shelter to ask about and a route. Empty when the feature is off. */
+export function askTargets(input: DecisionInput): { id: string; shelterId: string; path: TilePos[]; affinity: number }[]
+```
+
+A human asks only when all hold:
+
+1. `input.shelterHosts` is present (flag on).
+2. It wants a shelter: `energy < ai.buildBelowEnergy` (the same threshold as building, `targets.ts:383`). No new key.
+3. It has no usable shelter in reach: no known shelter that is not barred, not believed full, and within `shelterSteps` (the `restPlan` test, `targets.ts:353-361`). Export a helper from `targets.ts`, `reachableShelters(input, barred: boolean)`, so `shelterRoute` (`:344-347`) and the alarm factor are reused.
+4. Candidate shelters: known, barred, within reach, and not refused within `refusalCooldownTicks` (`place.refusedTick`).
+5. Candidate hosts: in `percepts.humans`, in `shelterHosts.get(shelterId)`, not occupied, cooled down (`retryAfterTicks`), with an `approachRoute`. `occupied` and `cooledDown` are private in `social.ts` (`:14-18`, `:40-43`) and get exported. A host serving several candidate shelters is offered once, for the nearest shelter (ties by id). At most `social.maxCandidates` hosts are routed.
+
+`utility.ts` gets `considerAsk(input, picker)`, called right after `considerShare` (`utility.ts:256`) so the order of other offers does not change:
+
+```text
+score = ASK_WEIGHT * (0.8 + 0.4 * sociability) * (1 + affinity / 200) - travel(path)
+ASK_WEIGHT = 0.6  (a constant like BUILD_WEIGHT 0.5 and SHARE_WEIGHT 0.9)
+```
+
+Best host by score, ties to the lowest id; one `picker.consider` call, and none when `askTargets` is empty. With the flag off `askTargets` returns `[]` before any work, so the number of noise draws is unchanged. The offer is `{ ...begin(input, 'socialize', path, hostId, true), askShelterId: shelterId }`.
+
+Interactions:
+
+| With | Behaviour |
+|---|---|
+| `restPlan` | Unchanged. Asking is offered only when `restPlan` would rest outdoors. After a grant the shelter is no longer barred, so `restPlan` takes it. |
+| Priority rules | Not changed. A critical energy need still rests on the spot (`priority.ts:44-47`) and ends a running request. Asking starts at `buildBelowEnergy` (70), well before critical. |
+| `considerBuild` | Both are offered. `ASK_WEIGHT` above `BUILD_WEIGHT` makes a host in view win over building, which spends wood and a world slot (`maxShelters`). With no host in view, building goes on as in PR 1. |
+| `considerSocial` | Separate. A request is not gated by `social.seekBelow`. |
+| Mutual invitation | If the host invites the requester at the same time and has the lower id, the host leads the talk (`conversation.ts:104-106`) and the request is dropped. The requester may ask again after `retryAfterTicks`. Accepted. |
+| Declined invitation | Normal `declined`/`was_declined`, `lastInteractionTick` set. Not a refusal of shelter, no `refusedTick`. |
+| `homeShelter` | Unchanged (8.9 risk stays). A barred shelter can still be "home", which keeps the stranger near its family: that helps asking. Revisit in PR 3. Q5. |
+| `move_human` | Interrupts the talk (`commands.ts:123`): no answer. |
+
+### 9.6 Config
+
+`ShelterAccessConfig` (`config.ts:44`) becomes an interface. The `NOSONAR S6564` comment goes away.
+
+| Key | Type | Start value | Validation |
+|---|---|---|---|
+| `grantMinAffinity` | number | 10 | finite, -100..100 |
+| `grantMinFamiliarity` | number | 10 | finite, 0..100 |
+| `refusalCooldownTicks` | integer | 1440 (one day) | integer, at least 1 |
+
+`SHELTER_ACCESS_CONFIG` holds the start values. `validateShelterAccess` (`config.ts:550-556`) checks them after the object and population checks. Tests that write `shelterAccess: {}` (`tests/world/shelterAccess.test.ts:57`) need the full block, or rely on `mergeConfig` only where a save is restored.
+
+### 9.7 Implementation steps
+
+Each step ends green on `npm run typecheck`, `npm run lint` and `npm run test:quick`; the golden constants never change.
+
+| # | Step | Files |
+|---|---|---|
+| 1 | Config keys, defaults, validation, `mergeConfig` fill; update tests that use `{}`. Config tests. | `engine/config.ts`, `app/saveGame.ts`, `tests/world/shelterAccess.test.ts` |
+| 2 | Types only: `guestIds`, `refusedTick`, `askShelterId`, four experiences, two events; Thai text in `EventLog.tsx` and `HumanInspector.tsx` (the switch at `HumanInspector.tsx:399-432` has no default, so typecheck forces it); `observeShelters` keeps `refusedTick`. | `engine/types.ts`, `memory/memory.ts`, `human/activity.ts`, `ui/EventLog.tsx`, `ui/HumanInspector.tsx` |
+| 3 | Schema 21 and `hasShelterOwners` guest check. Save tests. | `app/saveGame.ts`, `tests/app/saveGame.test.ts` |
+| 4 | `mayRest` guest step, `mayGrant`, `hostsOf`. Rule-table tests. | `world/shelterAccess.ts`, `tests/world/shelterAccess.test.ts` |
+| 5 | `answerShelterRequest` and the call in `endConversation`. Scripted tests: grant, refuse, cooldown written, interrupted talk gives nothing, requester no longer barred gives nothing, dead guests pruned. | `social/shelterRequest.ts`, `social/conversation.ts`, new `tests/social/shelterRequest.test.ts` |
+| 6 | `DecisionInput.shelterHosts`, filled in `decisionSystem`; `askTargets`; export `occupied`, `cooledDown`, `reachableShelters`; `continueSocialize` keeps `askShelterId`; `considerAsk`. AI tests. | `ai/decide.ts`, `engine/systems/decision.ts`, `ai/askShelter.ts`, `ai/social.ts`, `ai/targets.ts`, `ai/utility.ts`, new `tests/human/askShelter.test.ts` |
+| 7 | Flag-on replay and save tests (extend `tests/simulation/shelterAccess.test.ts`). Full `npm test`, `npm run build`, `npm run balance:fast` with the flag off (numbers unchanged). | tests |
+| 8 | Docs: D-084, `V1_SPEC.md` lines 29-30, `PROGRESS.md`, `TASKS.md` (T-045 PR 2), `MODULES.md` (`social/shelterRequest.ts`, `ai/askShelter.ts`, `shelterHosts`), this file's status line and 9. | docs |
+
+Repo rules to watch: S3776 in `endConversation` (keep the request in its own function, call it with one `if`) and in `askTargets` (split candidate shelters and hosts). S6582 (`shelterHosts?.get(id)`, `guestIds?.includes(id) === true`). S2871 and no `localeCompare` (sort guests with `compareIds`). S4138 (`for...of`). S3358 (no nested ternary in the score).
+
+### 9.8 Tests
+
+| File | Cases |
+|---|---|
+| `tests/world/shelterAccess.test.ts` | Guest may rest; guest keeps access after the builder dies; guest of a shelter whose family died out (open anyway). `mayGrant`: builder yes, living kin yes (also while the builder lives), guest no, stranger no, dead builder no. `hostsOf` empty for open shelters. Config: each new key rejected when out of range; `DEFAULT_CONFIG` still has no `shelterAccess`. |
+| `tests/social/shelterRequest.test.ts` (new) | Scripted conversation to completion: grant at the threshold, refuse just below each threshold. Grant writes `guestIds` sorted, both experiences, one event; refuse writes `refusedTick`. No answer when interrupted, when the host is no longer a host, or when the requester is no longer barred. |
+| `tests/human/askShelter.test.ts` (new) | Asks the builder in view when every known shelter in reach is barred. Asks a kin when the builder is out of view. No offer: flag off, energy above `buildBelowEnergy`, a usable shelter in reach, refused within cooldown, host occupied, host not cooled down. Offer carries `askShelterId`; `continueSocialize` keeps it on re-route. Ties go to the lowest id. |
+| `tests/world/shelterAccessAction.test.ts` (extend) | After a grant the requester enters on its next rest. A guest is turned away when full (capacity still applies, `fullSeenTick` set). |
+| `tests/app/saveGame.test.ts` (extend) | A schema 20 save with `shelterAccess: {}` loads and gets the start values. A world with guests and a refusal round-trips at schema 21 and continues tick for tick. A save is dropped for a non-array `guestIds`, a duplicate guest, or (flag on) a guest with no record. |
+| `tests/simulation/golden.test.ts` | No change at all. All constants unchanged proves the flag-off path is untouched. |
+| `tests/simulation/shelterAccess.test.ts` (extend, may be `.long`) | Flag on, v2.2 New Game config: two runs deep-equal; save and reload mid-run continue equal. Wiring check on a scripted scene: a stranger asks, is refused, talks again, is granted and enters, so the test does not depend on a seed producing a request. Count `shelter_granted` and `shelter_refused` over a seed for the PR 3 baseline. |
+
+### 9.9 Risks
+
+| Risk | Handling |
+|---|---|
+| Guests crowd the builder's kin out of a 3-place shelter. | No guest cap in PR 2. PR 3 counts kin turned away at the door. Q3. |
+| Request conversations add RNG draws (answer noise, affinity noise, facts), so a flag-on run diverges early from a flag-off one. | Expected. R6 forbids a new draw in the decision, which holds. Same seed still gives the same world. |
+| Thresholds too high: nobody is ever granted, and PR 2 changes nothing. Too low: everyone is granted, and ownership means little. | Start values from the arithmetic in 9.3; PR 3 measures grants, refusals and hours outdoors and tunes. |
+| `continueSocialize` or another path drops `askShelterId`. | Test in 9.8; the field is copied in the one place that rebuilds the activity. |
+| A host resting inside a solid shelter is invisible and cannot be asked at night. | Accepted: matches talking and sharing (D-080). Asking starts at energy 70, usually before the family goes in. |
+| `endConversation` grows past complexity 15. | The request is one guarded call to a separate function. |
+
+### 9.10 Questions for the owner (all answered: recommendation accepted)
+
+In the text above, Q1 to Q7 mean `PR2-Q1` to `PR2-Q7`.
+
+- **Q1. How the request happens.** (a) Ride on the existing conversation: invite, accept, talk, then the host answers. Matches R5. More realistic, and the talk itself can raise affinity enough to tip the answer. Reuses tested code, but touches `conversation.ts` and `social.ts`. (b) A new `ask_shelter` activity like `share_food`: walk up, answer at once, no talk. Simpler and fewer draws, but no conversation, which contradicts R5. **Recommendation: (a).**
+- **Q2. Where a grant lives.** (a) On the shelter (`guestIds`), the world truth that `enterShelter` and `barredShelterIds` read; plus an experience in both memories. (b) In the requester's memory only, as R7 says; then the action phase would decide access from a belief, and `observeShelters` and saves must protect it. **Recommendation: (a); R7's wording is amended to "kept on the shelter, and remembered by the requester as an experience".**
+- **Q3. Guest cap.** Unlimited guests, or at most N per shelter? **Recommendation: no cap in PR 2; measure kin turned away in PR 3, add `maxGuests` then if needed.**
+- **Q4. Whom to ask.** Only a host in view (as talking and sharing work), or also walk to a host's last remembered position? **Recommendation: in view only. Walking to a remembered position is a new kind of search with no model in the code.**
+- **Q5. `homeShelter` and barred shelters.** Leave as in PR 1? **Recommendation: leave it. A barred home keeps the human near the family it can ask.**
+- **Q6. Thresholds.** `grantMinAffinity` 10, `grantMinFamiliarity` 10, `refusalCooldownTicks` 1440, `ASK_WEIGHT` 0.6. **Recommendation: accept as start values; PR 3 tunes them.**
+- **Q7. Who may grant.** Builder or any living kin, even while the builder lives (R5); guests never re-grant. **Recommendation: as stated.**
+
+### 9.11 Fixes from the design review (owner approved 2026-12-18)
+
+These override the text above where they differ.
+
+1. **Kin index (step 4).** `areKin` calls `areCoParents`, which scans all of `population.records`; records are never deleted, so `hostsOf` (5 shelters x 30 humans per tick) costs more every day. `createShelterAccess` builds a co-parent index (id to set of co-parent ids) once per tick, and `mayRest`, `mayGrant` and `hostsOf` use it. Same answers as `areKin`: a test compares both over a generated family tree. Measure the tick cost in PR 3.
+2. **Flag-off proof (step 7).** `npm run balance:fast` prints no numbers, so it is not evidence. The proof that the flag-off path is untouched is the golden hashes with every constant unchanged. Do not claim "balance numbers unchanged".
+3. **Door counter (step 5 or 6).** New event `human.shelter_turned_away`, actors `[human]`, `data: { shelterId }`, written in `enterShelter` only when the flag is on and an allowed human is refused because the shelter is full. PR 3 uses it to count kin and guests crowded out (PR2-Q3). Without it PR 3 cannot measure.
+4. **Grant yield (PR 3).** The 10/10 thresholds are a guess. PR 3 reports grants, refusals, hours outdoors and the number of requests per seed. Few grants is a PR 3 stop-point finding, not something to tune around.
+5. **No asking an enemy.** New key `askMinAffinity` (number, -100..100, start 0). `askTargets` skips a host whose affinity in the requester's memory is below it, so a human who dislikes the family builds its own shelter instead of being refused in turn. A stranger with no memory counts as 0 and may ask.
+6. **`refusedTick` key.** `observeShelters` writes `refusedTick` only when the old place has one (no key with value `undefined`). A test checks a flag-off world JSON has no such key.
+7. **Old test for schema 20 plus `{}`.** The PR 1 save test that rejects `shelterAccess: {}` becomes "loads and gets the start values" (step 3).
+8. **Mutual invitation count.** The step 7 scripted test counts requests dropped by the lower-id host leading the talk, so PR 3 sees how often it happens.

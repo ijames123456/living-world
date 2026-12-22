@@ -2,6 +2,7 @@ import { nextFloat, type RngState } from '../../shared/rng/rng'
 import { distance, type TilePos } from '../../shared/utils/grid'
 import type { Activity } from '../human/activity'
 import { homeArea, homeShelter, shelterCentre } from '../memory/memory'
+import { askTargets } from './askShelter'
 import type { DecisionInput } from './decide'
 import { huntTarget } from './hunt'
 import { shareTargets } from './share'
@@ -39,6 +40,8 @@ const BUILD_WEIGHT = 0.5
 
 /** Weight of giving food at neutral generosity (D-069): above an ordinary explore. */
 const SHARE_WEIGHT = 0.9
+/** Above BUILD_WEIGHT: a family in view is asked before a shelter is built (SHELTER_ACCESS.md 9.5). */
+const ASK_WEIGHT = 0.6
 
 /** Weight of hunting with no food and neutral courage (T-031d): about an eager explore. */
 const HUNT_WEIGHT = 0.7
@@ -194,6 +197,21 @@ function considerShare(input: DecisionInput, picker: Picker): void {
   if (best) picker.consider(best.score, best.activity)
 }
 
+/**
+ * Offers asking the best host in view for leave to rest in its shelter. Ties go to the lowest id.
+ * Nothing is offered with `config.shelterAccess` off.
+ */
+function considerAsk(input: DecisionInput, picker: Picker): void {
+  const { sociability } = input.self.personality
+  let best: { score: number; activity: Activity } | null = null
+  for (const { id, shelterId, path, affinity } of askTargets(input)) {
+    const score = ASK_WEIGHT * (0.8 + 0.4 * sociability) * (1 + affinity / 200) - travel(path)
+    if (best && score <= best.score) continue
+    best = { score, activity: { ...begin(input, 'socialize', path, id, true), askShelterId: shelterId } }
+  }
+  if (best) picker.consider(best.score, best.activity)
+}
+
 /** Offers hunting; courage sets the wish, and it fades as the inventory fills (T-031d). */
 function considerHunt(input: DecisionInput, picker: Picker, leaveForWater: boolean): void {
   // A chase must not delay a walk to water that has to start now.
@@ -254,6 +272,8 @@ export function decideByUtility(input: DecisionInput): Activity | null {
   if (needs.social < config.social.seekBelow) considerSocial(input, picker)
 
   considerShare(input, picker)
+
+  considerAsk(input, picker)
 
   considerHunt(input, picker, leaveForWater)
 

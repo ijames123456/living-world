@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Human, LifeRecord, WorldState } from '../../src/simulation/engine/types'
-import { areKin, hasLivingKin } from '../../src/simulation/human/kin'
+import { areKin, coParentIndex, hasLivingKin } from '../../src/simulation/human/kin'
 
 function record(id: string, motherId: string | null = null, fatherId: string | null = null): LifeRecord {
   return {
@@ -111,5 +111,28 @@ describe('hasLivingKin', () => {
 
   it('is false without a population', () => {
     expect(hasLivingKin(worldWith(['kid1'], false), 'm')).toBe(false)
+  })
+})
+
+describe('coParentIndex (SHELTER_ACCESS.md 9.11 item 1)', () => {
+  it('gives the same answer as the scan for every pair', () => {
+    const index = coParentIndex(records)
+    const ids = Object.keys(records)
+    for (const a of ids) {
+      for (const b of ids) expect(areKin(records, a, b, index), `${a} ${b}`).toBe(areKin(records, a, b))
+    }
+  })
+
+  it('links both parents of a child to each other, and nobody else', () => {
+    const index = coParentIndex(records)
+    expect(index.get('m')?.has('f')).toBe(true)
+    expect(index.get('f')?.has('m')).toBe(true)
+    expect(index.get('m')?.has('g')).toBe(true)
+    expect(index.get('kid2')).toBeUndefined()
+  })
+
+  it('hasLivingKin takes the index too', () => {
+    const world = { humans: { f: { id: 'f' } as Human }, population: { records } } as unknown as WorldState
+    expect(hasLivingKin(world, 'm', coParentIndex(records))).toBe(true)
   })
 })

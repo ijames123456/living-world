@@ -36,15 +36,29 @@ export const POPULATION_CONFIG: PopulationConfig = {
 
 /**
  * Shelter owners (docs/architecture/SHELTER_ACCESS.md). The block is absent when the feature is
- * off, and its presence is the switch: a shelter then admits only its builder, the builder's kin
- * and, once the whole family is dead, anyone. PR 1 has no tunable value; PR 2 adds the request
- * keys. It needs `population`, because kin are read from `population.records`. Not in
- * `DEFAULT_CONFIG`, so `mergeConfig` cannot fill it.
+ * off, and its presence is the switch: a shelter then admits only its builder, the builder's kin,
+ * the guests the family let in and, once the whole family is dead, anyone. It needs `population`,
+ * because kin are read from `population.records`. Not in `DEFAULT_CONFIG`, so `mergeConfig` cannot
+ * fill it as a whole; it fills missing keys of a block the save already has.
  */
-export type ShelterAccessConfig = Record<string, never> // NOSONAR S6564: PR 2 adds the request keys
+export interface ShelterAccessConfig {
+  /** A host grants a request only at this affinity or more (9.3). */
+  grantMinAffinity: number
+  /** A host grants a request only at this familiarity or more (9.3). */
+  grantMinFamiliarity: number
+  /** Ticks after a refusal before the requester asks again about that shelter (9.2). */
+  refusalCooldownTicks: number
+  /** A human does not ask a host it likes less than this (9.11 item 5). */
+  askMinAffinity: number
+}
 
 /** The config block that turns shelter owners on, for tests and, later, New Game (PR 3). */
-export const SHELTER_ACCESS_CONFIG: ShelterAccessConfig = {}
+export const SHELTER_ACCESS_CONFIG: ShelterAccessConfig = {
+  grantMinAffinity: 10,
+  grantMinFamiliarity: 10,
+  refusalCooldownTicks: 1440,
+  askMinAffinity: 0,
+}
 
 /**
  * Wolves (T-043 C4). The whole block is absent when the feature is off, as `population` is, and it
@@ -553,6 +567,16 @@ function validateShelterAccess({ shelterAccess, population }: SimConfig): void {
     throw new TypeError(`shelterAccess must be an object when set, got ${JSON.stringify(shelterAccess)}`)
   }
   if (population === undefined) throw new Error('shelterAccess needs population: kin are read from population.records')
+  requireRange('shelterAccess.grantMinAffinity', shelterAccess.grantMinAffinity, -100, 100)
+  requireRange('shelterAccess.grantMinFamiliarity', shelterAccess.grantMinFamiliarity, 0, 100)
+  requireRange('shelterAccess.askMinAffinity', shelterAccess.askMinAffinity, -100, 100)
+  requireInteger('shelterAccess.refusalCooldownTicks', shelterAccess.refusalCooldownTicks, 1)
+}
+
+function requireRange(key: string, value: unknown, min: number, max: number): void {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < min || value > max) {
+    throw new Error(`${key} must be a number from ${min} to ${max}, got ${String(value)}`)
+  }
 }
 
 function requireNumber(key: string, value: unknown, min: number): void {

@@ -52,6 +52,11 @@ export interface Activity {
    * means the middle of the configured range.
    */
   conversationTicks?: number
+  /**
+   * `socialize` and `converse`, requester side only: the shelter the human asks to use. The host
+   * answers when the conversation completes (SHELTER_ACCESS.md 9.3).
+   */
+  askShelterId?: string
 }
 
 export function idle(tick: number): Activity {

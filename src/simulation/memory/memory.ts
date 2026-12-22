@@ -18,6 +18,11 @@ export interface Place {
    * shelter does not clear it: who rests inside cannot be seen from outside.
    */
   fullSeenTick?: number
+  /**
+   * Shelter: the last tick the family refused this human's request to use it (SHELTER_ACCESS.md
+   * 9.2). Decides when it may ask again.
+   */
+  refusedTick?: number
 }
 
 /** What one human knows about another. */
@@ -91,6 +96,8 @@ export type Experience = { tick: number } & (
   | { type: 'conversed'; withId: string; affinityChange: number }
   | { type: 'declined' | 'was_declined'; withId: string }
   | { type: 'gave_food' | 'received_food'; withId: string }
+  /** A shelter request answered (SHELTER_ACCESS.md 9.2): story and Inspector only. */
+  | { type: 'granted_shelter' | 'was_granted_shelter' | 'refused_shelter' | 'was_refused_shelter'; withId: string; placeId: string }
   | { type: 'hunted' }
   /** A parent's memory of a child born to it (v2.2, D-081). */
   | { type: 'child_born'; withId: string }
@@ -216,6 +223,7 @@ function observeShelters(
     if (!known) discoveries.push('shelter')
     memory.places[id] = { kind: 'shelter', pos, size, lastSeenTick: tick }
     if (known?.fullSeenTick !== undefined) memory.places[id].fullSeenTick = known.fullSeenTick
+    if (known?.refusedTick !== undefined) memory.places[id].refusedTick = known.refusedTick
   }
   return discoveries
 }

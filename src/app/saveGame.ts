@@ -1,4 +1,4 @@
-import { DEFAULT_CONFIG, validateConfig, type SimConfig } from '../simulation/engine/config'
+import { DEFAULT_CONFIG, SHELTER_ACCESS_CONFIG, validateConfig, type SimConfig } from '../simulation/engine/config'
 import type { WorldState } from '../simulation/engine/types'
 import { idle } from '../simulation/human/activity'
 import { SimulationStore } from './store'
@@ -15,7 +15,7 @@ export const LEGACY_SAVE_KEY = 'living-world:save:v1'
  * removed or renamed). Older saves are then dropped instead of crashing the page, unless
  * `OLDEST_UPGRADABLE_SCHEMA` covers them and `restoreWorld` upgrades them.
  */
-export const SAVE_SCHEMA = 20
+export const SAVE_SCHEMA = 21
 
 /**
  * Schemas 1 to 12 are upgraded, not dropped: 1 has no `Memory.heard` (V2, D-053); 2 may hold a
@@ -53,6 +53,11 @@ export const SAVE_SCHEMA = 20
  * `config.shelterAccess`: older shelters get `null` and 0, so they stay open to everyone, and an
  * older save has no config block, which means the feature is off. See `upgradeToShelterOwners`.
  * Older code drops a schema 20 save (one-way).
+ * Schema 21 (SHELTER_ACCESS.md PR 2) adds the optional `Shelter.guestIds`, `Place.refusedTick` and
+ * `Activity.askShelterId`, and the request keys in `config.shelterAccess`. An older save has none,
+ * which means nobody is a guest, so it needs nothing; `mergeConfig` fills the missing config keys.
+ * The bump stops schema 20 code from loading a save and silently losing every guest. Older code
+ * drops a schema 21 save (one-way).
  */
 const OLDEST_UPGRADABLE_SCHEMA = 1
 
@@ -240,6 +245,8 @@ function mergeConfig(saved: SimConfig): SimConfig {
     return out
   }
   const merged = merge(structuredClone(DEFAULT_CONFIG) as unknown as Record<string, unknown>, saved as unknown as Record<string, unknown>) as unknown as SimConfig
+  // The block is the switch, so only a saved one is filled (SHELTER_ACCESS.md 9.2): a key added after the save gets its start value.
+  if (isPlainObject(merged.shelterAccess)) merged.shelterAccess = { ...SHELTER_ACCESS_CONFIG, ...merged.shelterAccess }
   // Throws for an unusable config; the caller treats that as an unreadable save.
   validateConfig(merged)
   return merged
@@ -334,10 +341,19 @@ function hasShelterOwners(world: WorldState): boolean {
   return Object.values(world.structures).every((structure) => {
     const { builderId, level } = structure as { builderId: unknown; level: unknown }
     if (!Number.isSafeInteger(level) || (level as number) < 0) return false
+    if (!hasValidGuests((structure as { guestIds?: unknown }).guestIds, needsRecord ? records : undefined, needsRecord)) return false
     if (builderId === null) return true
     if (typeof builderId !== 'string') return false
     return !needsRecord || (isPlainObject(records) && isPlainObject(records[builderId]))
   })
+}
+
+/** `guestIds` is absent, or an array of unique strings; with the feature on each has a life record. */
+function hasValidGuests(guestIds: unknown, records: unknown, needsRecord: boolean): boolean {
+  if (guestIds === undefined) return true
+  if (!Array.isArray(guestIds) || guestIds.some((id) => typeof id !== 'string')) return false
+  if (new Set(guestIds).size !== guestIds.length) return false
+  return !needsRecord || (isPlainObject(records) && guestIds.every((id) => isPlainObject(records[id as string])))
 }
 
 function isLife(value: unknown): boolean {
