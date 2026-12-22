@@ -93,6 +93,11 @@ function RangeField({ field: { key, label, hint }, options, onPatch }: Readonly<
 function useEscapeToCancel(onCancel: (() => void) | null): void {
   useEffect(() => {
     if (!onCancel) return
+    /**
+     * Calls the cancel handler when the pressed key is Escape.
+     *
+     * @param event - The keyboard event.
+     */
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onCancel()
     }
@@ -251,10 +256,20 @@ function DialogActions({ onCancel }: Readonly<{ onCancel: (() => void) | null }>
 function useNewGameForm(onStart: (options: NewGameOptions) => void) {
   const [options, setOptions] = useState<NewGameOptions>(() => ({ ...DEFAULT_OPTIONS, seed: randomSeed() }))
   const [failed, setFailed] = useState(false)
+  /**
+   * Applies a change to the options and clears the failure flag.
+   *
+   * @param change - The options to overwrite; the result is normalized.
+   */
   const patch = (change: Partial<NewGameOptions>) => {
     setFailed(false)
     setOptions((current) => normalizeOptions({ ...current, ...change }))
   }
+  /**
+   * Handles the form submit: starts the game, or flags the failure when that throws.
+   *
+   * @param event - The submit event, whose default is prevented.
+   */
   const submit = (event: SyntheticEvent) => {
     event.preventDefault()
     try {
