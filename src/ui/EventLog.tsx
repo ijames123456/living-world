@@ -217,8 +217,8 @@ function EventRow({ event, nameOf, mine }: Readonly<{ event: LoggedEvent; nameOf
   const tone = severe ? 'bg-rose-950 font-semibold text-rose-200' : 'bg-slate-800 text-slate-100'
   const bar = mine ? 'border-sky-400' : 'border-transparent'
   return (
-    <li className={`grid grid-cols-[3.5rem_auto_1fr] items-start gap-2 rounded-lg border-l-4 px-2 py-1.5 ${tone} ${bar}`}>
-      <time className="pt-0.5 text-xs font-normal tabular-nums text-slate-400">{formatTime(event.tick)}</time>
+    <li className={`grid grid-cols-[5.5rem_auto_1fr] items-start gap-2 rounded-lg border-l-4 px-2 py-1.5 ${tone} ${bar}`}>
+      <time className="whitespace-nowrap pt-0.5 text-xs font-normal tabular-nums text-slate-400">{formatTime(event.tick)}</time>
       <span className={`flex size-6 items-center justify-center rounded-full ${severe ? 'bg-rose-800 text-rose-100' : chip}`}>
         {severe ? <TriangleAlert size={14} aria-hidden /> : <Icon size={14} aria-hidden />}
         <span className="sr-only">{label}</span>
