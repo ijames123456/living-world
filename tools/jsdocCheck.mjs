@@ -1,5 +1,5 @@
 // Lists named functions under src/ whose JSDoc does not meet the "Code rules" of AGENTS.md
-// (T-046). Exits with 1 when any is found. Inline callbacks are exempt.
+// (T-046). Exits with 1 when any is found. Inline callbacks and message table entries are exempt.
 // Usage: npm run jsdoc:check
 import ts from 'typescript'
 import { fileURLToPath } from 'node:url'
@@ -19,6 +19,15 @@ function isInlineCallback(node) {
   let holder = node.parent.parent
   while (ts.isParenthesizedExpression(holder) || ts.isConditionalExpression(holder)) holder = holder.parent
   return ts.isCallExpression(holder) || ts.isNewExpression(holder) || ts.isSpreadAssignment(holder)
+}
+
+/**
+ * Whether a property is a sentence in a message table; `messages.ts` types its shape.
+ * @param node Any syntax node.
+ * @returns True when the rule exempts it.
+ */
+function isMessageEntry(node) {
+  return ts.isPropertyAssignment(node) && /\/src\/ui\/i18n\/(th|en)\.ts$/.test(node.getSourceFile().fileName)
 }
 
 /**
@@ -59,7 +68,7 @@ function namedFunction(node) {
     ts.isVariableDeclaration(node) || ts.isPropertyDeclaration(node) || ts.isPropertyAssignment(node)
   if (!holds) return namedExpression(node)
   const fn = functionIn(node.initializer)
-  return fn && !isInlineCallback(node) ? { fn, name: node.name.getText(), host: node } : null
+  return fn && !isInlineCallback(node) && !isMessageEntry(node) ? { fn, name: node.name.getText(), host: node } : null
 }
 
 /**

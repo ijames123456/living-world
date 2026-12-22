@@ -1,6 +1,7 @@
 import { Clock, Pause, Play } from 'lucide-react'
 import { SPEEDS, type Speed } from '../app/store'
 import { ICON_BUTTON, TOGGLE } from './styles'
+import { useMessages } from './i18n'
 import { formatEffectiveSpeed, formatTime } from './time'
 
 interface Props {
@@ -45,11 +46,12 @@ export function TimeControls({ tick, paused, speed, effectiveSpeed, onPause, onS
  * @returns The clock cell.
  */
 function ClockBox({ tick, behind }: Readonly<{ tick: number; behind: string | null }>) {
+  const m = useMessages()
   return (
     <div className="col-start-1 row-start-2 flex h-11 min-w-0 flex-col justify-center md:row-start-1 md:w-44">
       <span className="flex items-center gap-1.5 text-sm leading-5 font-semibold whitespace-nowrap tabular-nums md:text-base">
         <Clock size={16} aria-hidden />
-        {formatTime(tick)}
+        {formatTime(tick, m)}
       </span>
       {behind !== null && (
         <span className="pl-5.5 text-xs leading-4 whitespace-nowrap tabular-nums text-amber-300">{behind}</span>
