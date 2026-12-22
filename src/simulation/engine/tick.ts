@@ -2,6 +2,7 @@ import type { Percepts } from '../perception/perceive'
 import { applyCommands } from './commands'
 import { birthSystem } from '../human/birth'
 import { lifeSystem } from '../human/life'
+import { traitDriftSystem } from '../human/traitDrift'
 import { actionSystem } from './systems/action'
 import { animalSystem } from './systems/animals'
 import { decisionSystem } from './systems/decision'
@@ -17,6 +18,7 @@ export function tick(world: WorldState, commands: readonly Command[] = []): Tick
   const events: SimEvent[] = []
   // Commands apply between two ticks, before this one starts (D-078).
   applyCommands(world, commands, events)
+  const commandEvents = events.length
   world.tick += 1
   // Systems run in a fixed order (D-018).
   needsSystem(world, events)
@@ -29,5 +31,7 @@ export function tick(world: WorldState, commands: readonly Command[] = []): Tick
   resourceSystem(world)
   animalSystem(world)
   wolfSystem(world, events)
+  // Last, and blind to command events (D-091).
+  traitDriftSystem(world, events.slice(commandEvents))
   return { events }
 }

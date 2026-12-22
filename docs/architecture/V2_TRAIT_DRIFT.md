@@ -1,6 +1,6 @@
 # Trait drift: experience changes personality (D-091)
 
-Status: step 1 (data and save schema, schema 22) implemented, steps 2 to 5 not implemented. Target `v2.3`, `v2.2` is tagged (D-090), so step 1 can start.
+Status: steps 1 (data and save schema, schema 22) and 2 (rules) implemented, steps 3 to 5 not implemented. Target `v2.3`, `v2.2` is tagged (D-090), so step 1 can start.
 
 ## Objective
 
@@ -34,6 +34,7 @@ Food discovery is left out: it happens often enough to swamp curiosity.
 ## Bounds and return
 
 - A shift never exceeds ±`maxShift`; a trait stays in 0..1.
+- On a day tick the daily return runs first, then that tick's events.
 - An outward push is `delta * (1 - |shift| / maxShift)`; an inward push applies in full.
 - When `tick % 1440 === 0`, every shift loses `dailyReturn` of itself. Without this, one-way rules drive long-lived humans to the limit and make them alike.
 
