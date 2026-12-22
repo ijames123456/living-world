@@ -125,6 +125,14 @@ function roamTarget(rng: RngState, reachable: number[]): number {
   return reachable.length > 0 ? reachable[nextInt(rng, 0, reachable.length - 1)]! : -1
 }
 
+/** The config values `chooseExplorePath` reads. */
+interface ExploreConfig {
+  visionRadius: number
+  exploreGain: number
+  ai: { roamRadius: number; homeRangePerCuriosity: number }
+  social: { knowledge: { lurePerStep: number } }
+}
+
 /** Optional inputs to `chooseExplorePath`. */
 export interface ExploreOptions {
   /** A heard place to lean toward. */
@@ -140,6 +148,14 @@ export interface ExploreOptions {
  * the human's home range are ignored: the range grows with curiosity (D-049).
  * A `lure` adds `lurePerStep * confidence * distance` to each frontier's cost, so frontiers
  * near the heard place win. The home range and the noise draws are unchanged.
+ * @param size - The map's size as the human knows it.
+ * @param memory - The human's memory of tiles and places.
+ * @param from - The human's tile.
+ * @param personality - The human's traits.
+ * @param rng - The random stream the noise is drawn from.
+ * @param config - The vision, explore and home range values used.
+ * @param options - A lure to lean toward and a search already made from `from`.
+ * @returns The path to the chosen tile, or null if no tile can be walked to.
  */
 export function chooseExplorePath(
   size: GridSize,
@@ -147,21 +163,11 @@ export function chooseExplorePath(
   from: TilePos,
   personality: Traits,
   rng: RngState,
-  {
-    visionRadius,
-    exploreGain,
-    ai: { roamRadius, homeRangePerCuriosity },
-    social: {
-      knowledge: { lurePerStep },
-    },
-  }: {
-    visionRadius: number
-    exploreGain: number
-    ai: { roamRadius: number; homeRangePerCuriosity: number }
-    social: { knowledge: { lurePerStep: number } }
-  },
+  config: ExploreConfig,
   { lure = null, search: given = null }: ExploreOptions = {},
 ): TilePos[] | null {
+  const { visionRadius, exploreGain } = config
+  const { roamRadius, homeRangePerCuriosity } = config.ai
   const { tiles } = memory
   const search = given ?? searchMatching(size, from, tiles, 'grass')
   const { steps } = search
@@ -169,16 +175,53 @@ export function chooseExplorePath(
   // Until water can be walked to, everyone searches near home first: on a large map a
   // human who heads straight out can miss the nearby lakes and run dry far from any (D-031).
   const knowsWater = reachesWater(size, tiles, search)
-  const { homePull, homeRange } = homeLimits(
-    personality,
-    knowsWater,
+  const { homePull, homeRange } = homeLimits(personality, knowsWater, roamRadius, homeRangePerCuriosity)
+  const { target: frontier, reachable } = bestFrontier({
+    size,
+    memory,
+    steps,
+    home,
+    rng,
+    homePull,
+    homeRange,
     roamRadius,
-    homeRangePerCuriosity,
-  )
+    lure,
+    lurePerStep: config.social.knowledge.lurePerStep,
+    exploreGain,
+    visionRadius,
+  })
+  const target = frontier < 0 ? roamTarget(rng, reachable) : frontier
+  return target < 0 ? null : pathTo(size, search, target)
+}
 
+/** What `bestFrontier` reads: the remembered map, home, the human's limits and the lure. */
+interface FrontierScan {
+  size: GridSize
+  memory: Memory
+  /** Steps from the human over remembered grass, as in a complete search. */
+  steps: Search['steps']
+  home: TilePos
+  rng: RngState
+  homePull: number
+  homeRange: number
+  roamRadius: number
+  lure: Lure | null
+  lurePerStep: number
+  exploreGain: number
+  visionRadius: number
+}
+
+/**
+ * The cheapest frontier within the home range, or -1 if there is none, and every walked tile
+ * within `roamRadius` of home. Tiles are visited in map order, so the noise is drawn in a fixed order.
+ * @param scan - The remembered map, home, limits and lure to weigh frontiers with.
+ * @returns The frontier tile index or -1, and the tiles to roam to.
+ */
+function bestFrontier(scan: FrontierScan): { target: number; reachable: number[] } {
+  const { size, memory, steps, home, rng, homePull, homeRange, roamRadius } = scan
+  const { lure, lurePerStep, exploreGain, visionRadius } = scan
+  const { tiles } = memory
   const fullView = viewArea(visionRadius)
-
-  // Tiles are visited in map order, so the noise is drawn in a fixed order.
   let target = -1
   let best = Infinity
   const reachable: number[] = []
@@ -200,6 +243,5 @@ export function chooseExplorePath(
       target = index
     }
   }
-  if (target < 0) target = roamTarget(rng, reachable)
-  return target < 0 ? null : pathTo(size, search, target)
+  return { target, reachable }
 }
