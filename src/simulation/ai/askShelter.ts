@@ -18,12 +18,21 @@ export interface AskTarget {
   affinity: number
 }
 
-/** The family refused this human about this shelter not long ago (`refusalCooldownTicks`). */
+/**
+ * The family refused this human about this shelter not long ago (`refusalCooldownTicks`).
+ * @param input - What the human knows and perceives this tick.
+ * @param place - The remembered shelter.
+ * @returns True while the cooldown lasts.
+ */
 function refusedLately({ tick, config }: DecisionInput, place: Place): boolean {
   return place.refusedTick !== undefined && tick - place.refusedTick < config.shelterAccess!.refusalCooldownTicks
 }
 
-/** Barred shelters this human knows, can walk to, and was not refused lately, with the walk length. */
+/**
+ * Barred shelters this human knows, can walk to, and was not refused lately, with the walk length.
+ * @param input - What the human knows and perceives this tick.
+ * @returns Each shelter's id and route length, in id order.
+ */
 function askableShelters(input: DecisionInput): { id: string; steps: number }[] {
   const found: { id: string; steps: number }[] = []
   for (const [id, place] of knownShelters(input)) {
@@ -34,7 +43,13 @@ function askableShelters(input: DecisionInput): { id: string; steps: number }[] 
   return found
 }
 
-/** Of the shelters `hostId` may grant, the nearest to walk to; ties go to the smaller id. */
+/**
+ * Of the shelters `hostId` may grant, the nearest to walk to; ties go to the smaller id.
+ * @param input - What the human knows and perceives this tick.
+ * @param hostId - The host's id.
+ * @param shelters - The shelters that can be asked about.
+ * @returns The shelter id, or null if the host may grant none.
+ */
 function nearestServed(input: DecisionInput, hostId: string, shelters: { id: string; steps: number }[]): string | null {
   let best: { id: string; steps: number } | null = null
   for (const shelter of shelters) {
@@ -49,7 +64,9 @@ function nearestServed(input: DecisionInput, hostId: string, shelters: { id: str
 /**
  * Hosts in view to ask, each with the shelter to ask about and a route. Empty when the feature is
  * off, when the human is not tired enough to want a shelter, or when it could rest in one now.
- * Hosts are tried nearest first, and at most `social.maxCandidates` are routed.
+ * Hosts are tried nearest first (ties by id) until `social.maxCandidates` have a route.
+ * @param input - What the human knows and perceives this tick.
+ * @returns The hosts, nearest first.
  */
 export function askTargets(input: DecisionInput): AskTarget[] {
   const { self, config, memory, percepts } = input

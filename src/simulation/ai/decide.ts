@@ -41,11 +41,20 @@ export interface DecisionInput {
   shelterHosts?: ReadonlyMap<string, ReadonlySet<string>>
 }
 
-/** Returns a new activity, or null to carry on with the current one. */
+/**
+ * Returns a new activity, or null to carry on with the current one.
+ * @param input - What the human knows and perceives this tick.
+ * @returns The new activity, or null.
+ */
 export function decide(input: DecisionInput): Activity | null {
   return withSharedSearch(input, () => decideWith(input))
 }
 
+/**
+ * Picks the decision rule: urgent needs first, then continuing the current activity, then utility.
+ * @param input - What the human knows and perceives this tick.
+ * @returns A new activity, or null to carry on.
+ */
 function decideWith(input: DecisionInput): Activity | null {
   const urgent = urgentNeeds(input)
   if (urgent.length > 0) return decideUrgent(input, urgent)

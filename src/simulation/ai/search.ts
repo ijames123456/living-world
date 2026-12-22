@@ -34,6 +34,10 @@ export interface SearchBuffers {
   queue: Int32Array
 }
 
+/**
+ * Creates empty search arrays; the first search that uses them sizes them to its map.
+ * @returns New buffers of length 0.
+ */
 export function createSearchBuffers(): SearchBuffers {
   return { steps: new Int32Array(0), parent: new Int32Array(0), queue: new Int32Array(0) }
 }
@@ -43,7 +47,13 @@ const shared = createSearchBuffers()
 
 const MOVES = DIAGONAL ? 8 : 4
 
-/** Sizes `buffers` for the map and seeds them with `start`, the only reached tile. */
+/**
+ * Sizes `buffers` for the map and seeds them with `start`, the only reached tile.
+ * @param size - The map's size.
+ * @param start - The tile the search starts from.
+ * @param buffers - The arrays to reallocate if their size differs, then overwrite.
+ * @returns The same `buffers`.
+ */
 function startSearch({ width, height }: GridSize, start: TilePos, buffers: SearchBuffers) {
   if (buffers.steps.length !== width * height) {
     buffers.steps = new Int32Array(width * height)
@@ -63,6 +73,11 @@ function startSearch({ width, height }: GridSize, start: TilePos, buffers: Searc
 /**
  * The tile one move `m` away from (`x`, `y`): across a joined edge (D-075), or -1 if that is
  * off a map with hard edges.
+ * @param size - The map's size and whether its edges are joined.
+ * @param x - The column moved from.
+ * @param y - The row moved from.
+ * @param m - The index of the move in `STEP_X` and `STEP_Y`.
+ * @returns The tile index reached, or -1.
  */
 function stepTo({ width, height, wrap }: GridSize, x: number, y: number, m: number): number {
   let nx = x + STEP_X[m]!
@@ -82,6 +97,13 @@ function stepTo({ width, height, wrap }: GridSize, x: number, y: number, m: numb
  * Whether move `m` from (`x`, `y`) to tile `next` is diagonal and one of the two tiles it
  * passes is blocked. Those tiles are found from `next`, so a step across a joined edge is
  * checked the same way.
+ * @param width - The map's width.
+ * @param x - The column moved from.
+ * @param y - The row moved from.
+ * @param m - The index of the move.
+ * @param next - The tile index moved to.
+ * @param isPassable - Whether a tile index can be walked on.
+ * @returns True if the move cuts a corner; false for a straight move.
  */
 function cutsCorner(
   width: number,
@@ -97,7 +119,17 @@ function cutsCorner(
   return !(isPassable(y * width + nx) && isPassable(ny * width + x))
 }
 
-/** `cutsCorner` where a tile is passable if `tiles[index] === passable`. */
+/**
+ * `cutsCorner` where a tile is passable if `tiles[index] === passable`.
+ * @param width - The map's width.
+ * @param x - The column moved from.
+ * @param y - The row moved from.
+ * @param m - The index of the move.
+ * @param next - The tile index moved to.
+ * @param tiles - The value of each tile, indexed like the map.
+ * @param passable - The value of a tile that can be walked on.
+ * @returns True if the move cuts a corner; false for a straight move.
+ */
 function cutsCornerIn<T>(
   width: number,
   x: number,
@@ -117,6 +149,12 @@ function cutsCornerIn<T>(
  * Steps from `start` to every tile through passable tiles, with the same moves
  * as `findPath` but without allocating per tile, for searches over a large map.
  * With `isGoal`, stops at the first matching tile, as `findPath` does.
+ * @param size - The map's size.
+ * @param start - The tile the search starts from.
+ * @param isPassable - Whether a tile index can be walked on.
+ * @param isGoal - Whether a tile index ends the search.
+ * @param buffers - The arrays written into; the shared set by default, overwriting the previous search.
+ * @returns The search, backed by `buffers`.
  */
 export function searchFrom(
   size: GridSize,
@@ -150,6 +188,12 @@ export function searchFrom(
 /**
  * `searchFrom` without a goal where a tile is passable if `tiles[index] === passable`.
  * The same search, but faster: comparing in place avoids a call per neighbour.
+ * @param size - The map's size.
+ * @param start - The tile the search starts from.
+ * @param tiles - The value of each tile, indexed like the map.
+ * @param passable - The value of a tile that can be walked on.
+ * @param buffers - The arrays written into; the shared set by default, overwriting the previous search.
+ * @returns The complete search, with `goal` -1.
  */
 export function searchMatching<T>(
   size: GridSize,
@@ -183,6 +227,9 @@ export function searchMatching<T>(
  * The first tile matching `isGoal` in a complete search (one without `isGoal`), or -1.
  * Breadth-first order does not depend on the goal, so this is the tile a search with
  * `isGoal` would stop at, and the path to it is the same.
+ * @param search - A complete search.
+ * @param isGoal - Whether a tile index is a goal.
+ * @returns The tile index, or -1.
  */
 export function firstGoal({ order, reached }: Search, isGoal: (index: number) => boolean): number {
   for (let i = 0; i < reached; i++) {
@@ -191,7 +238,13 @@ export function firstGoal({ order, reached }: Search, isGoal: (index: number) =>
   return -1
 }
 
-/** The path from the search start to `index`, both included. */
+/**
+ * The path from the search start to `index`, both included.
+ * @param size - The map's size.
+ * @param search - The search that reached `index`.
+ * @param index - The tile index the path ends at.
+ * @returns The tiles in walking order.
+ */
 export function pathTo(size: GridSize, { parent }: Search, index: number): TilePos[] {
   const path: TilePos[] = []
   for (let at = index; at !== -1; at = parent[at]!) {
@@ -200,7 +253,14 @@ export function pathTo(size: GridSize, { parent }: Search, index: number): TileP
   return path.reverse()
 }
 
-/** Like `findPath`, with goals and passability given by tile index. */
+/**
+ * Like `findPath`, with goals and passability given by tile index. Overwrites the shared search arrays.
+ * @param size - The map's size.
+ * @param start - The tile the route starts from.
+ * @param isGoal - Whether a tile index is a goal.
+ * @param isPassable - Whether a tile index can be walked on.
+ * @returns The path to the first goal reached, or null if none can be reached.
+ */
 export function findRoute(
   size: GridSize,
   start: TilePos,

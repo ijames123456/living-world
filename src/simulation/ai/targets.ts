@@ -12,7 +12,11 @@ import { blockArea, buildSites } from '../world/structures'
 import { besideTile, chooseExplorePath, isFrontier, type Lure } from './explore'
 import { createSearchBuffers, findRoute, firstGoal, pathTo, searchMatching, type Search } from './search'
 
-/** The map's size as the human knows it: memory is indexed like the map, edges joined or not (D-075). */
+/**
+ * The map's size as the human knows it: memory is indexed like the map, edges joined or not (D-075).
+ * @param input - What the human knows and perceives this tick.
+ * @returns The map's width, height and wrap setting.
+ */
 export const mapSize = ({ config }: DecisionInput): GridSize => ({
   width: config.mapSize,
   height: config.mapSize,
@@ -31,6 +35,10 @@ const scopeBuffers = createSearchBuffers()
 /**
  * Runs `decide` with routes for `input` sharing one search. Not re-entrant: a nested scope
  * would overwrite the shared arrays of the outer one, so it throws.
+ * @param input - The decision input whose routes share a search.
+ * @param decide - The decision to run.
+ * @returns What `decide` returns.
+ * @throws Error if called while another scope is running.
  */
 export function withSharedSearch<T>(input: DecisionInput, decide: () => T): T {
   if (scope) throw new Error('withSharedSearch is not re-entrant')
@@ -42,7 +50,11 @@ export function withSharedSearch<T>(input: DecisionInput, decide: () => T): T {
   }
 }
 
-/** The shared complete search for `input`, or null outside its decision. */
+/**
+ * The shared complete search for `input`, or null outside its decision. It is made on first use.
+ * @param input - What the human knows and perceives this tick.
+ * @returns The search over remembered grass, or null.
+ */
 export function sharedSearch(input: DecisionInput): Search | null {
   if (scope?.input !== input) return null
   scope.search ??= searchMatching(
@@ -68,7 +80,9 @@ const avoidCache = new WeakMap<DecisionInput, Avoid>()
 
 /**
  * Where not to plan work, from percepts and memory only. Both sets are empty while
- * `exclusiveSpots` is off, so every route is as before.
+ * `exclusiveSpots` is off, so every route is as before. The result is cached per `input`.
+ * @param input - What the human knows and perceives this tick.
+ * @returns The tiles to avoid.
  */
 export function avoidTiles(input: DecisionInput): Avoid {
   if (!hasExclusiveSpots(input.config)) return NOTHING
@@ -95,6 +109,9 @@ export function avoidTiles(input: DecisionInput): Avoid {
 /**
  * A route to a goal not in `avoid.all`; failing that, to one not in `avoid.entries`. A need such
  * as thirst then still walks to a spot someone uses and waits beside it until it is free.
+ * @param input - What the human knows and perceives this tick.
+ * @param isGoal - Whether a tile index is a goal.
+ * @returns The route, or null if no allowed goal can be reached.
  */
 function routeAvoiding(input: DecisionInput, isGoal: (index: number) => boolean): TilePos[] | null {
   const { entries, all } = avoidTiles(input)
@@ -104,7 +121,14 @@ function routeAvoiding(input: DecisionInput, isGoal: (index: number) => boolean)
   return routeTo(input, (index) => !entries.has(index) && isGoal(index))
 }
 
-/** Shortest route over remembered grass to a goal tile index, starting with the current tile. */
+/**
+ * Shortest route over remembered grass to a goal tile index, starting with the current tile.
+ * Uses the shared search of the decision when there is one and `within` is not given.
+ * @param input - What the human knows and perceives this tick.
+ * @param isGoal - Whether a tile index is a goal.
+ * @param within - Limits the tiles the search may visit.
+ * @returns The route, or null if no goal can be reached.
+ */
 function routeTo(
   input: DecisionInput,
   isGoal: (index: number) => boolean,
@@ -127,6 +151,10 @@ function routeTo(
 /**
  * Shortest route over remembered grass, starting with the current tile.
  * `within` optionally limits the tiles the search may visit.
+ * @param input - What the human knows and perceives this tick.
+ * @param isGoal - Whether a tile is a goal.
+ * @param within - Whether the search may visit a tile.
+ * @returns The route, or null if no goal can be reached.
  */
 export function route(
   input: DecisionInput,
@@ -134,6 +162,11 @@ export function route(
   within?: (pos: TilePos) => boolean,
 ): TilePos[] | null {
   const size = mapSize(input)
+  /**
+   * The position of a tile index.
+   * @param index - The tile index.
+   * @returns Its position.
+   */
   const at = (index: number) => toPos(size, index)
   return routeTo(
     input,
@@ -145,6 +178,10 @@ export function route(
 /**
  * Shortest route over remembered grass into a square area such as a shelter, starting with
  * the current tile. Same as `route` with `contains`, without a position per tile.
+ * @param input - What the human knows and perceives this tick.
+ * @param area - The square's top-left tile and side length.
+ * @param avoid - Tile indexes that are not goals.
+ * @returns The route, or null if the area cannot be reached.
  */
 export function areaRoute(
   input: DecisionInput,
@@ -164,6 +201,10 @@ export function areaRoute(
  * Shortest route over remembered grass into a shelter (or a build site): to the tile outside
  * its door when shelters are solid (D-080), otherwise onto any of its tiles. Null when the
  * entry tile is off a map with hard edges or cannot be reached. Tiles in `avoid` are not goals.
+ * @param input - What the human knows and perceives this tick.
+ * @param area - The shelter's top-left tile and side length.
+ * @param avoid - Tile indexes that are not goals.
+ * @returns The route, or null.
  */
 export function enterRoute(
   input: DecisionInput,
@@ -179,6 +220,15 @@ export function enterRoute(
   return routeTo(input, (index) => index === goal)
 }
 
+/**
+ * Creates a new utility activity that follows `path`, keeping the current move progress.
+ * @param input - What the human knows and perceives this tick.
+ * @param kind - The kind of activity.
+ * @param path - The route, starting with the current tile; its last tile is the target.
+ * @param targetId - The id of what is acted on, or null.
+ * @param seeking - Whether the trip is after something, e.g. an explore toward a frontier.
+ * @returns The activity, with the current tile dropped from its path.
+ */
 export function begin(
   { self, tick }: DecisionInput,
   kind: Activity['kind'],
@@ -199,12 +249,23 @@ export function begin(
   }
 }
 
-/** A drinking spot is remembered grass next to remembered water (D-023). */
+/**
+ * A drinking spot is remembered grass next to remembered water (D-023).
+ * @param input - What the human knows and perceives this tick.
+ * @returns The route to a drinking spot, or null if none can be reached.
+ */
 export function waterRoute(input: DecisionInput): TilePos[] | null {
   const size = mapSize(input)
   return routeAvoiding(input, (index) => besideTile(size, input.memory.tiles, index, 'water'))
 }
 
+/**
+ * Whether a place is a food place last seen with food, or seen empty at least
+ * `ai.emptyBushRecheckTicks` ago.
+ * @param place - The remembered place.
+ * @param input - What the human knows and perceives this tick.
+ * @returns True if it is worth walking to for food.
+ */
 export function believedToHaveFood(place: Place, { tick, config }: DecisionInput): boolean {
   if (place.kind !== 'food') return false
   return place.lastKnownAmount! > 0 || tick - place.lastSeenTick >= config.ai.emptyBushRecheckTicks
@@ -213,6 +274,8 @@ export function believedToHaveFood(place: Place, { tick, config }: DecisionInput
 /**
  * The nearest reachable bush believed to have food: a route onto it, or with solid bushes
  * (D-082) to a tile beside it.
+ * @param input - What the human knows and perceives this tick.
+ * @returns The route and the bush's place id, or null.
  */
 export function bushRoute(input: DecisionInput): { path: TilePos[]; id: string } | null {
   const size = mapSize(input)
@@ -231,6 +294,9 @@ export function bushRoute(input: DecisionInput): { path: TilePos[]; id: string }
  * to place id), never onto a bush. One gatherer per bush (D-080): a bush that a human in view is
  * gathering is a goal only when no free one can be reached, so a hungry human still walks to it
  * and waits beside it until it is free.
+ * @param input - What the human knows and perceives this tick.
+ * @param bushes - Place ids of the bushes by tile index.
+ * @returns The route and the bush's place id, or null.
  */
 function besideBushRoute(
   input: DecisionInput,
@@ -249,6 +315,10 @@ function besideBushRoute(
  * Tiles beside a bush in `bushes` whose id passes `keep`, mapped to that bush. A tile beside two
  * bushes goes to the smaller id. A tile remembered as a bush's own tile is never a goal, even
  * when memory there still shows grass.
+ * @param input - What the human knows and perceives this tick.
+ * @param bushes - Place ids of the bushes by tile index.
+ * @param keep - Whether a bush id is included.
+ * @returns Bush ids by the index of the tile beside them.
  */
 function besideBushes(
   input: DecisionInput,
@@ -268,7 +338,11 @@ function besideBushes(
   return beside
 }
 
-/** Ids of bushes that a human in view is gathering now (`SeenHuman.busy`); empty unless `exclusiveSpots`. */
+/**
+ * Ids of bushes that a human in view is gathering now (`SeenHuman.busy`); empty unless `exclusiveSpots`.
+ * @param input - What the human knows and perceives this tick.
+ * @returns The taken bush ids.
+ */
 function takenBushes({ config, percepts }: DecisionInput): Set<string> {
   const taken = new Set<string>()
   if (!hasExclusiveSpots(config)) return taken
@@ -281,6 +355,8 @@ function takenBushes({ config, percepts }: DecisionInput): Set<string> {
 /**
  * A chopping spot is remembered grass next to a remembered `tree` tile (D-073). A tree that was
  * felled out of sight is still remembered as a tree until the human sees the grass.
+ * @param input - What the human knows and perceives this tick.
+ * @returns The route to a chopping spot not in use, or null.
  */
 export function treeRoute(input: DecisionInput): TilePos[] | null {
   const size = mapSize(input)
@@ -292,6 +368,8 @@ export function treeRoute(input: DecisionInput): TilePos[] | null {
  * Walks to the nearest chopping spot to gather wood, or null if no tree is known or the human
  * already carries all it can. Only building asks for it (T-030b, `buildPlan`). There is no
  * target id: the tree chopped is picked on arrival (D-073).
+ * @param input - What the human knows and perceives this tick.
+ * @returns The gather wood activity, or null.
  */
 export function gatherWoodPlan(input: DecisionInput): Activity | null {
   if (input.self.inventory.wood >= input.config.actions.woodInventoryCapacity) return null
@@ -299,28 +377,51 @@ export function gatherWoodPlan(input: DecisionInput): Activity | null {
   return path && begin(input, 'gather_wood', path)
 }
 
+/**
+ * Whether the human remembers any shelter, barred or not.
+ * @param input - What the human knows and perceives this tick.
+ * @returns True if a shelter is remembered.
+ */
 export function knowsShelter({ memory }: DecisionInput): boolean {
   return Object.values(memory.places).some((place) => place.kind === 'shelter')
 }
 
-/** The shelter's owner and kin bar this human (`config.shelterAccess`); false when the feature is off. */
+/**
+ * The shelter's owner and kin bar this human (`config.shelterAccess`); false when the feature is off.
+ * @param input - What the human knows and perceives this tick.
+ * @param shelterId - The shelter's id.
+ * @returns True if the human may not rest in it.
+ */
 export function isBarred(input: DecisionInput, shelterId: string): boolean {
   return input.barredShelters?.has(shelterId) === true
 }
 
-/** Knows a shelter it may rest in. The same as `knowsShelter` when nothing is barred. */
+/**
+ * Knows a shelter it may rest in. The same as `knowsShelter` when nothing is barred.
+ * @param input - What the human knows and perceives this tick.
+ * @returns True if such a shelter is remembered.
+ */
 export function knowsUsableShelter(input: DecisionInput): boolean {
   return knownShelters(input).some(([id]) => !isBarred(input, id))
 }
 
-/** Remembered shelters in id order. */
+/**
+ * Remembered shelters in id order.
+ * @param input - What the human knows and perceives this tick.
+ * @returns Pairs of id and place.
+ */
 export function knownShelters({ memory }: DecisionInput): [string, Place][] {
   return Object.entries(memory.places)
     .filter(([, place]) => place.kind === 'shelter')
     .sort(([a], [b]) => compareStrings(a, b))
 }
 
-/** The human was turned away from this shelter not long ago, so it counts as full (T-030b). */
+/**
+ * The human was turned away from this shelter not long ago, so it counts as full (T-030b).
+ * @param place - The remembered shelter.
+ * @param input - What the human knows and perceives this tick.
+ * @returns True while it is still believed full.
+ */
 export function believedFull(place: Place, { tick, config }: DecisionInput): boolean {
   return place.fullSeenTick !== undefined && tick - place.fullSeenTick < config.ai.fullShelterRecheckTicks
 }
@@ -329,22 +430,38 @@ export function believedFull(place: Place, { tick, config }: DecisionInput): boo
  * Whether a wolf bit the human less than `wolves.alarmTicks` ago (T-043 C4). An alarmed human
  * walks further to a shelter and builds one when none is in reach. Read from
  * `life.lastAttackedTick`, which the cap on experiences cannot push out.
+ * @param input - What the human knows and perceives this tick.
+ * @returns True while alarmed.
  */
 export function alarmed({ attackedTick, tick, config }: DecisionInput): boolean {
   return isAlarmed(attackedTick, tick, config.wolves?.alarmTicks)
 }
 
-/** `steps`, times `alarmShelterStepsFactor` when the human is alarmed. */
+/**
+ * `steps`, times `alarmShelterStepsFactor` when the human is alarmed.
+ * @param input - What the human knows and perceives this tick.
+ * @param steps - The walk limit when calm.
+ * @returns The walk limit that applies now.
+ */
 function alarmedSteps(input: DecisionInput, steps: number): number {
   return alarmed(input) ? steps * input.config.wolves!.alarmShelterStepsFactor : steps
 }
 
-/** Most steps the human walks to a shelter it wants to build beside or ask: `maxShelterSteps`, wider when alarmed. */
+/**
+ * Most steps the human walks to a shelter it wants to build beside or ask: `maxShelterSteps`, wider when alarmed.
+ * @param input - What the human knows and perceives this tick.
+ * @returns The step limit.
+ */
 function shelterSteps(input: DecisionInput): number {
   return alarmedSteps(input, input.config.ai.maxShelterSteps)
 }
 
-/** Most steps the human walks to rest in a shelter: `restShelterSteps` when set, else `maxShelterSteps`. */
+/**
+ * Most steps the human walks to rest in a shelter: `restShelterSteps` when set, else `maxShelterSteps`,
+ * wider when alarmed.
+ * @param input - What the human knows and perceives this tick.
+ * @returns The step limit.
+ */
 function restSteps(input: DecisionInput): number {
   return alarmedSteps(input, input.config.ai.restShelterSteps ?? input.config.ai.maxShelterSteps)
 }
@@ -352,6 +469,10 @@ function restSteps(input: DecisionInput): number {
 /**
  * Route into a remembered shelter, or null if it is unreachable or too far to walk tired. `steps`
  * is the longest walk allowed, `maxShelterSteps` (wider when alarmed) when not given.
+ * @param input - What the human knows and perceives this tick.
+ * @param place - The remembered shelter.
+ * @param steps - The longest walk allowed.
+ * @returns The route, or null.
  */
 export function shelterRoute(input: DecisionInput, place: Place, steps: number = shelterSteps(input)): TilePos[] | null {
   const path = enterRoute(input, { pos: place.pos, size: place.size! })
@@ -359,8 +480,10 @@ export function shelterRoute(input: DecisionInput, place: Place, steps: number =
 }
 
 /**
- * Into the nearest shelter near enough that is not believed full, otherwise on the spot.
+ * Into the nearest shelter near enough that is not believed full or barred, otherwise on the spot.
  * Ties go to the smaller id.
+ * @param input - What the human knows and perceives this tick.
+ * @returns The route and shelter id; the current tile and a null id to rest on the spot.
  */
 export function restPlan(input: DecisionInput): { path: TilePos[]; id: string | null } {
   let best: { path: TilePos[]; id: string } | null = null
@@ -372,6 +495,11 @@ export function restPlan(input: DecisionInput): { path: TilePos[]; id: string | 
   return best ?? { path: [input.self.position], id: null }
 }
 
+/**
+ * The centre tile of a remembered square place.
+ * @param place - A place with a size.
+ * @returns The tile half the size, rounded down, from its top-left.
+ */
 const centreOf = ({ pos, size }: Place): TilePos => {
   const half = Math.floor(size! / 2)
   return { x: pos.x + half, y: pos.y + half }
@@ -381,7 +509,9 @@ const centreOf = ({ pos, size }: Place): TilePos => {
  * The tiles to build beside, or null when the human does not want to build (T-030b): it is
  * tired and either knows no shelter at all (T-030c: it builds beside its birthplace, D-066) or knows
  * fewer than `maxShelters` shelters and every remembered shelter near enough to rest in turned
- * it away recently (it builds beside those). With `ai.buildWithoutReachableShelter` on (T-043
+ * it away recently (it builds beside those). A human with
+ * fewer than `maxShelters` known shelters that all bar it (`shelterAccess`) builds beside its birthplace.
+ * With `ai.buildWithoutReachableShelter` on (T-043
  * C4a, A7), a human with fewer than `maxShelters` known shelters, none of them near enough, also
  * wants to build: beside its birthplace, else where it stands (D-066), so the shelters of those
  * born together stay together. Off, such a human rests outdoors for ever, unless a wolf bit it
@@ -389,6 +519,8 @@ const centreOf = ({ pos, size }: Place): TilePos => {
  * reach to a shelter is `maxShelterSteps` times `alarmShelterStepsFactor`.
  * Only memory is read: the human cannot know how full a shelter is until it tries to get in,
  * nor whether a shelter exists that it never saw.
+ * @param input - What the human knows and perceives this tick.
+ * @returns The anchor tiles, or null.
  */
 export function buildAnchors(input: DecisionInput): TilePos[] | null {
   const { self, config } = input
@@ -397,6 +529,10 @@ export function buildAnchors(input: DecisionInput): TilePos[] | null {
   const failed = input.memory.buildFailedTick
   if (failed !== undefined && input.tick - failed < config.ai.buildRetryTicks) return null
   const known = knownShelters(input)
+  /**
+   * The build anchor at the birthplace, or where the human stands if none is remembered.
+   * @returns A list with a copy of that tile.
+   */
   const birthplace = (): TilePos[] => [{ ...(input.memory.origin ?? self.position) }]
   // No shelter known (the start state without a starting shelter): the site is near the
   // birthplace, so the shelters of those born together end up together (D-066).
@@ -514,8 +650,14 @@ function siteNear(sites: SiteSearch, near: readonly TilePos[]): TilePos | undefi
 
 /**
  * Whether a complete search reached the site: its entry tile when shelters are solid (D-080),
- * otherwise any of its tiles. Same answer as `enterRoute` to it. A solid site whose entry tile is
- * in `avoid` is not reached.
+ * otherwise any of its tiles. For solid shelters this is the same answer as `enterRoute`, and an
+ * entry tile in `avoid` is not reached; otherwise `avoid` is ignored here.
+ * @param grid - The map's size.
+ * @param search - A complete search from the human's tile.
+ * @param area - The site's top-left tile and side length.
+ * @param solid - Whether shelters are solid.
+ * @param avoid - Tile indexes no human builds at.
+ * @returns True if the site can be reached.
  */
 function siteReached(
   grid: GridSize,
@@ -531,7 +673,13 @@ function siteReached(
   return !avoid.has(index) && search.steps[index]! >= 0
 }
 
-/** Whether a complete search reached any tile of the square `area`. Same answer as a route to it. */
+/**
+ * Whether a complete search reached any tile of the square `area`. Same answer as a route to it.
+ * @param grid - The map's size.
+ * @param search - A complete search.
+ * @param area - The square's top-left tile and side length.
+ * @returns True if any of its tiles was reached.
+ */
 function areaReached(grid: GridSize, { steps }: Search, { pos, size }: { pos: TilePos; size: number }): boolean {
   for (let y = pos.y; y < pos.y + size; y++) {
     for (let x = pos.x; x < pos.x + size; x++) {
@@ -541,7 +689,11 @@ function areaReached(grid: GridSize, { steps }: Search, { pos, size }: { pos: Ti
   return false
 }
 
-/** True while the current explore trip is still worth finishing. */
+/**
+ * True while the current explore trip is still worth finishing.
+ * @param input - What the human knows and perceives this tick.
+ * @returns True if exploring with path left, and roaming or its target is still a frontier.
+ */
 export function stillExploring(input: DecisionInput): boolean {
   const { activity } = input.self
   // No time limit: re-picking a far target every so often makes humans dither.
@@ -553,7 +705,12 @@ export function stillExploring(input: DecisionInput): boolean {
   )
 }
 
-/** The best heard fact of `kind` above `minConfidence`: most confident, then nearest, then key. */
+/**
+ * The best heard fact of `kind` above `minConfidence`: most confident, then nearest, then key.
+ * @param input - What the human knows and perceives this tick.
+ * @param kind - The kind of heard fact.
+ * @returns The place as a lure, or null if none qualifies.
+ */
 function bestHeard(input: DecisionInput, kind: HeardFact['kind']): Lure | null {
   const { memory, tick, self, config } = input
   const knowledge = config.social.knowledge
@@ -577,6 +734,8 @@ function bestHeard(input: DecisionInput, kind: HeardFact['kind']): Lure | null {
 /**
  * At most one heard place that fills a need with no known source: water first, then food,
  * then shelter (V2). Hearsay only pulls Explore; the human must see the place itself.
+ * @param input - What the human knows and perceives this tick.
+ * @returns The lure, or null; always null with `social.knowledge` off.
  */
 function lureFor(input: DecisionInput): Lure | null {
   if (!input.config.social.knowledge.enabled || Object.keys(input.memory.heard).length === 0) return null
@@ -587,6 +746,11 @@ function lureFor(input: DecisionInput): Lure | null {
   )
 }
 
+/**
+ * Plans an explore or roam trip, leaning toward a heard place when one applies. Draws from `input.rng`.
+ * @param input - What the human knows and perceives this tick.
+ * @returns The explore activity, seeking if it ends on a frontier, or null if nowhere can be walked to.
+ */
 export function explorePlan(input: DecisionInput): Activity | null {
   const { self, memory, config, rng } = input
   const size = mapSize(input)
