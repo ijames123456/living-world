@@ -102,3 +102,4 @@
 ## 2026-12-22
 
 - TypeScript 7 (D-093): `tsc` is 7.1.2, lint stays on the TypeScript 6 API. Typecheck, lint, 1088 tests and build passed.
+- Walk animation (branch `feat/walk-animation`, rendering only): humans have three walk frames (stand, two steps) with swinging hands and their own side-view legs; deer and wolves slide between tiles (`creatureMotion.ts`) and step. Verified: `tsc --noEmit`, lint, build, 1118 tests; frames checked on a screenshot sheet. Not checked: the motion by eye in a running game. Work poses follow in a second PR.

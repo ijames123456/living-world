@@ -86,6 +86,20 @@ export function animationFor(
 }
 
 /**
+ * The walk frame of a creature on its way to a tile: a step for the first half of the way, then
+ * standing. The step alternates with the tile, so each foot leads in turn.
+ *
+ * @param moving - Whether it moves in this tick.
+ * @param alpha - How far between the last and the current tick the picture is, from 0 to 1.
+ * @param to - The tile it moves to.
+ * @returns 0 standing, 1 or 2 stepping.
+ */
+export function walkStep(moving: boolean, alpha: number, to: { x: number; y: number }): number {
+  if (!moving || alpha >= 0.5) return 0
+  return 1 + ((to.x + to.y) % 2)
+}
+
+/**
  * Picks the frame to show at a point in time, looping over the frames.
  *
  * @param def - The animation, with its frames and the length of each frame.

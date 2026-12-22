@@ -4,6 +4,7 @@ import {
   ART_SIZE,
   BERRIES,
   DEER,
+  DEER_STEPS,
   FACINGS,
   ICONS,
   PALETTE,
@@ -12,6 +13,7 @@ import {
   WALK_FRAMES,
   WATER,
   WOLF,
+  WOLF_STEPS,
   barGrid,
   countGrid,
   humanGrid,
@@ -27,7 +29,17 @@ import { COMPOSED, RECIPES, SHEET_COLUMNS, SHEET_TILES } from './sprites'
 export const SHEET_KEY = 'tiny-town'
 export const ATLAS_KEY = 'tiles'
 
-const GRIDS = { water: WATER, rock: ROCK, berries: BERRIES, deer: DEER, wolf: WOLF }
+const GRIDS = {
+  water: WATER,
+  rock: ROCK,
+  berries: BERRIES,
+  deer: DEER,
+  wolf: WOLF,
+  deerStepA: DEER_STEPS[0]!,
+  deerStepB: DEER_STEPS[1]!,
+  wolfStepA: WOLF_STEPS[0]!,
+  wolfStepB: WOLF_STEPS[1]!,
+}
 
 /**
  * Draws a pixel grid on a canvas, one pixel per grid cell.
