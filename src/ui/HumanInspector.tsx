@@ -9,6 +9,8 @@ import { Group } from './Group'
 import { Stat } from './Stat'
 import { BUTTON, GROUP, TOGGLE } from './styles'
 import { ageInDays, formatLastAttack, formatTime } from './time'
+import { watchList } from './watchList'
+import { WatchSection } from './WatchSection'
 
 const RECENT_EXPERIENCES = 10
 
@@ -82,6 +84,7 @@ export function HumanInspector({ humans, records, names, hpMax, alarmTicks, sele
   const departed = record?.diedTick === null ? undefined : record
   return (
     <div>
+      <WatchSection entries={watchList({ humans, tick, alarmTicks, hpMax })} onSelect={onSelect} onFollow={onFollow} />
       <HumanPicker humans={humans} selected={selected} onSelect={onSelect} following={following} onFollow={onFollow} />
       {selected && <Details human={selected} tick={tick} names={names} hpMax={hpMax} alarmTicks={alarmTicks} tab={tab} onTab={onTab} />}
       {!selected && departed && <Departed record={departed} names={names} />}
