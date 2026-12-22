@@ -223,6 +223,11 @@ function useFlashNote(): [SaveNote | null, (note: SaveNote) => void] {
   const [note, setNote] = useState<SaveNote | null>(null)
   const timer = useRef<number | undefined>(undefined)
   useEffect(() => () => window.clearTimeout(timer.current), [])
+  /**
+   * Shows a note and restarts its timer.
+   *
+   * @param next - The note to show.
+   */
   const flash = (next: SaveNote) => {
     window.clearTimeout(timer.current)
     setNote(next)
