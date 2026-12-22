@@ -6,6 +6,7 @@ import type { Experience, LifeRecord } from '../../src/simulation/engine/types'
 import type { WorldSummary } from '../../src/simulation/worldStatus'
 import { CreatorPanel } from '../../src/ui/CreatorPanel'
 import { EventLog } from '../../src/ui/EventLog'
+import { EVENT_GROUPS } from '../../src/ui/eventGroups'
 import { HumanInspector, type TabId } from '../../src/ui/HumanInspector'
 import { TRAIT_LABELS } from '../../src/ui/labels'
 import { WorldStatus } from '../../src/ui/WorldStatus'
@@ -145,8 +146,8 @@ describe('UI markup (T-046 R1b characterization)', () => {
       { ...at, actors: ['a'], type: 'creator.human_removed', data: {} },
       { ...at, actors: ['a'], type: 'creator.trait_set', data: { trait: 'courage', from: 0.1, to: 0.9 } },
     ].map((event, id) => ({ ...event, id }) as unknown as LoggedEvent)
-    expect(renderToStaticMarkup(createElement(EventLog, { events, names: NAMES }))).toMatchSnapshot()
-    expect(renderToStaticMarkup(createElement(EventLog, { events: [], names: NAMES }))).toMatchSnapshot()
+    expect(renderToStaticMarkup(createElement(EventLog, { events, names: NAMES, active: new Set(EVENT_GROUPS), onToggle: noop }))).toMatchSnapshot()
+    expect(renderToStaticMarkup(createElement(EventLog, { events: [], names: NAMES, active: new Set(EVENT_GROUPS), onToggle: noop }))).toMatchSnapshot()
   })
 
   it('renders World Status with and without a population, wolves and shelters', () => {
