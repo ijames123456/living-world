@@ -6,8 +6,9 @@ import { TRAIT_DRIFT_CONFIG, type SimConfig } from '../../src/simulation/engine/
 import { createWorld } from '../../src/simulation/engine/createWorld'
 import { tick } from '../../src/simulation/engine/tick'
 import type { Human, SimEvent, Traits, WorldState } from '../../src/simulation/engine/types'
+import { baseTraits } from '../../src/simulation/human/createHumans'
 import { traitDriftSystem } from '../../src/simulation/human/traitDrift'
-import { listHumans } from '../../src/simulation/selectors'
+import { actsLike, listHumans } from '../../src/simulation/selectors'
 import { liveRun, replay } from './commandScript'
 
 function driftSim(): SimConfig {
@@ -133,6 +134,31 @@ describe('trait drift rules (D-091 step 2)', () => {
     a.personality.courage = 0.6
     applyCommands(world, [{ type: 'set_trait', humanId: a.id, trait: 'courage', value: 0.25 }], [])
     expect([a.personality.courage, a.innate!.courage]).toEqual([0.25, 0.25])
+  })
+})
+
+describe('actsLike (D-091 step 3)', () => {
+  const hunter = baseTraits('hunter')
+  const explorer = baseTraits('explorer')
+  const of = (innate: Traits | undefined, personality: Traits) =>
+    actsLike({ identity: { name: 'A', archetype: 'hunter', appearance: { colour: 0 } }, personality, innate })
+  /** `share` of the way from hunter to explorer. */
+  const between = (share: number) =>
+    Object.fromEntries(
+      (Object.keys(hunter) as (keyof Traits)[]).map((t) => [t, hunter[t] + (explorer[t] - hunter[t]) * share]),
+    ) as unknown as Traits
+
+  it('names the archetype a human has shifted to', () => {
+    expect(of(hunter, explorer)).toBe('explorer')
+  })
+
+  it.each<[string, Traits | undefined, Traits]>([
+    ['drift is off', undefined, explorer],
+    ['it was born nearest to it', explorer, between(2)],
+    ['it is back to its own label', explorer, hunter],
+    ['no shift is notable', between(0.49), between(0.51)],
+  ])('says nothing when %s', (_, innate, personality) => {
+    expect(of(innate, personality)).toBeNull()
   })
 })
 

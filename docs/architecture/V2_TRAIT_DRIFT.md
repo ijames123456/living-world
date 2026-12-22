@@ -1,6 +1,6 @@
 # Trait drift: experience changes personality (D-091)
 
-Status: steps 1 (data and save schema, schema 22) and 2 (rules) implemented, steps 3 to 5 not implemented. Target `v2.3`, `v2.2` is tagged (D-090), so step 1 can start.
+Status: steps 1 (data and save schema, schema 22), 2 (rules) and 3 (visibility, Inspector only) implemented, steps 4 and 5 not implemented. Target `v2.3`, `v2.2` is tagged (D-090), so step 1 can start.
 
 ## Objective
 
@@ -43,9 +43,9 @@ Food discovery is left out: it happens often enough to swamp curiosity.
 - Inheritance: a child inherits from the parents' `innate`, with the same formula, noise and draws as today.
 - Determinism: no new random draws. The system runs last in `tick()` (after `wolfSystem`) and reads only events added after `applyCommands`, so live play (`store.issue`) matches replay. Events for a dead human are skipped.
 - Creator `set_trait` with drift on sets both `personality` and `innate`, so the edit is permanent and inherited.
-- `identity.archetype` never changes. The Inspector may show "now acts like X" when `nearestArchetype(personality)` differs from `nearestArchetype(innate)`.
+- `identity.archetype` never changes. The Inspector shows "now acts like X" when a shift is 0.1 or more and `nearestArchetype(personality)` differs from both `nearestArchetype(innate)` and `identity.archetype`.
 - Inspector personality tab shows the difference from birth, for example `56% (+6)`.
-- New event `human.trait_shifted { trait, direction, cause }` when a shift crosses 0.1 outward ("life" group). If it exceeds 1 per human per 5 days on average, keep the Inspector only.
+- No Event Log entry (D-096). A `human.trait_shifted` event on each outward crossing of 0.1 was measured at 1.49 (`normal`) and 1.19 (`hard`) per human per 5 days (8 seeds x 30 days), over the limit of 1: the daily return pulls a shift under 0.1 and the rules push it back.
 - Saves: `SAVE_SCHEMA` takes the next free number (22 at design time). Older saves stay drift-free. Load check: flag on requires seven finite 0..1 values in `innate` and `personality`; flag off requires no `innate`.
 - Flag off: no new keys, all golden hashes unchanged. `DEFAULT_CONFIG` stays off. Existing saves never turn it on.
 
@@ -55,7 +55,7 @@ Food discovery is left out: it happens often enough to swamp curiosity.
 |---|---|---|
 | 1. Data | `innate`, config and validation, set at creation, birth and `add_human`, inherit, save schema | `engine/types.ts`, `engine/config.ts`, `engine/createWorld.ts`, `human/birth.ts`, `human/population.ts`, `app/saveGame.ts` |
 | 2. Rules | `traitDriftSystem`; `set_trait` sets both | new `human/traitDrift.ts`, `engine/tick.ts`, `engine/commands.ts` |
-| 3. Visibility | event, log text, Inspector | `engine/types.ts`, `simulation/selectors.ts`, `ui/HumanInspector.tsx`, `ui/labels.ts`, `ui/EventLog.tsx`, `ui/eventGroups.ts` |
+| 3. Visibility | Inspector | `simulation/selectors.ts`, `ui/HumanInspector.tsx`, `simulation/engine/config.ts` |
 | 4. Balance | paired off/on runs, tune `gain` and table | new `tests/balance/traitDrift.balance.ts` |
 | 5. Turn on | New Game flag, second golden hash, docs. Needs owner approval of step 4 results | `app/newGameOptions.ts`, `tests/simulation/golden.test.ts`, `docs/` |
 

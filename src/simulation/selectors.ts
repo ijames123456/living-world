@@ -1,15 +1,33 @@
 /** Read-only access for rendering and UI (D-013). */
 import { toIndex } from '../shared/utils/grid'
+import { isNotableShift } from './engine/config'
+import { nearestArchetype } from './human/createHumans'
 import { effectiveConfidence } from './memory/heard'
 import { tileStats } from './memory/tileStats'
 import { occupantsOf } from './world/shelters'
-import type { Animal, Discovery, Human, ResourceNode,Structure, Tile, TileMap, Wolf, WorldState } from './engine/types'
+import type { Animal, Archetype, Traits, Discovery, Human, ResourceNode,Structure, Tile, TileMap, Wolf, WorldState } from './engine/types'
 
 export function getTile(map: TileMap, x: number, y: number): Tile {
   return map.tiles[toIndex(map, { x, y })]!
 }
 
 const byId = (a: { id: string }, b: { id: string }) => (a.id < b.id ? -1 : 1)
+
+/**
+ * The archetype a human has come to behave like (D-091). Birth traits vary, so it must differ
+ * both from the label and from what the birth traits were nearest to, after a notable shift.
+ *
+ * @param human - A human, or its view.
+ * @returns The other archetype, or null when there is nothing to say.
+ */
+export function actsLike(human: Readonly<Pick<Human, 'identity' | 'personality' | 'innate'>>): Archetype | null {
+  const { identity, personality, innate } = human
+  if (!innate) return null
+  const shifted = (Object.keys(innate) as (keyof Traits)[]).some((trait) => isNotableShift(personality[trait] - innate[trait]))
+  if (!shifted) return null
+  const now = nearestArchetype(personality)
+  return now === identity.archetype || now === nearestArchetype(innate) ? null : now
+}
 
 export function listResources(world: WorldState): ResourceNode[] {
   return Object.values(world.resources).sort(byId)

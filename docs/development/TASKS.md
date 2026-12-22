@@ -125,3 +125,4 @@ Needs T-030b merged first. Changes D-009 (shelter pre-placed) and the world layo
 | T-048 | UI redesign (D-089): shared panel and button styles, new layout, game Menu with pause and Esc | YELLOW | Done: PR #86 merged (`444184c`) |
 | T-049 | Trait drift step 1: data and save schema 22 (D-091, `docs/architecture/V2_TRAIT_DRIFT.md`) | YELLOW | Done, merged in PR #98 |
 | T-050 | Trait drift step 2: rules (`traitDriftSystem`, `set_trait` sets both, D-091) | YELLOW | Done, PR #101. Next: step 3 (visibility) |
+| T-054 | Trait drift step 3: change since birth and "now acts like X" in the Inspector (D-091, D-096) | YELLOW | Implemented on `feat/trait-drift-visibility`, waiting for the owner's review. Next: step 4 (balance) |
