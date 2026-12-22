@@ -15,12 +15,13 @@ What each module does in V1. The design and the reasons are in `ARCHITECTURE.md`
 | Module | Role |
 |---|---|
 | `engine/types.ts` | `WorldState`, `Human`, `SimEvent`, `Command` and the other shared types. |
-| `engine/config.ts` | `DEFAULT_CONFIG`: map size, rates, thresholds, radii, social and AI tuning. |
+| `engine/config.ts` | `DEFAULT_CONFIG`: map size, rates, thresholds, radii, social and AI tuning. `WOLF_CONFIG`: wolf count, move interval, sense radius, spawn distance, bite cooldown, sated and alarm times (T-043 C4). Wolves are off in `DEFAULT_CONFIG`; New Game turns them on with population. |
 | `engine/systems/animals.ts`, `world/animals.ts` | Deer: placement and wandering, own random stream; off unless `config.animals.enabled` (D-067). |
+| `engine/systems/wolves.ts`, `world/wolves.ts` | Wolves (T-043 C4, `config.wolves`, off in `DEFAULT_CONFIG`). `nearSpawns` and `placeWolves` put each wolf at least `minSpawnDistance` (Chebyshev, across joined edges) from every spawn, on distinct reachable grass outside shelters, with their own stream. `wolfSystem` acts on every `moveEveryTicks` tick, in id order: a wolf that is not sated and stands beside a human resting outdoors bites it (`population.hp.wolfDamage`, `lastAttackedTick`, alarm); otherwise it chases a human within `senseRadius` or wanders. A bite sates the wolf for `satedTicks`; a human is not bitten again for `humanCooldownTicks`. |
 | `ai/hunt.ts`, `world/hunting.ts` | Deciding to hunt, and taking a deer in the action phase (D-071). |
 | `engine/createWorld.ts` | Builds a world from a seed: map, resources, structures, humans. Wood lives in the `tree` terrain tiles (D-073), so there are no wood resources. With `startingShelter` false there is no shelter, the map centre is the base and humans spawn anywhere (D-063). |
 | `engine/tick.ts` | `tick(state, commands?)` applies commands, runs the systems below in a fixed order and returns events. |
-| `engine/commands.ts` | `validateCommand` and `applyCommands`: the only way the world is changed from outside; records each applied command in `world.creator` (V2.1, D-078). |
+| `engine/commands.ts` | `validateCommand` and `applyCommands`: the only way the world is changed from outside; records each applied command in `world.creator` (V2.1, D-078). Includes the population commands `add_human` (a new adult, C3b) and `remove_human` (the human dies with cause `removed`). |
 | `world/base.ts` | The base tile and the cached region reachable from it, where position commands are accepted; dropped when a tree is felled. |
 | `engine/systems/needs.ts` | Drains needs; sets critical status and the starving penalty (D-008). |
 | `engine/systems/perception.ts` | Runs `perceive` for each human. |
@@ -54,13 +55,13 @@ What each module does in V1. The design and the reasons are in `ARCHITECTURE.md`
 | `ai/social.ts` | Partner choice and the answer to an invitation (D-045, D-046). |
 | `social/knowledge.ts` | Which fact each side tells, and storing it in the listener. |
 | `social/conversation.ts`, `affinity.ts`, `pairs.ts` | Invitation, chase, conversation and affinity changes. |
-| `selectors.ts`, `worldStatus.ts` | Read-only views for UI and rendering; world totals. |
+| `selectors.ts`, `worldStatus.ts` | Read-only views for UI and rendering (`listWolves` among them); world totals, including the wolf count when wolves are on. |
 
 ## `src/rendering`
 
 | File | Role |
 |---|---|
-| `scenes/WorldScene.ts` | One Phaser scene: terrain as a tilemap layer built once, with felled trees redrawn as grass once per tick (`changedTreeTiles`, D-073), bush, shelter and human sprites, draggable camera, click to select or to use the active Creator tool, tile highlight, camera follow. With hard edges the camera stays inside the map. On a joined map (D-075) it has no bounds: its scroll is folded back onto the map every frame and extra cameras draw the copies beside it (terrain cameras first, then object cameras, so no copy's terrain covers a sprite; the selection ring and the tile highlight are drawn by the object cameras). Copy cameras the view does not reach are hidden. Zoom is a whole level, 1 to 4 (D-078). Clicks and the highlight take the pointer from the main camera. Reads snapshots and calls the `WorldView` store methods. |
+| `scenes/WorldScene.ts` | One Phaser scene: terrain as a tilemap layer built once, with felled trees redrawn as grass once per tick (`changedTreeTiles`, D-073), bush, shelter, human and wolf sprites (`drawWolves`), draggable camera, click to select or to use the active Creator tool, tile highlight, camera follow. With hard edges the camera stays inside the map. On a joined map (D-075) it has no bounds: its scroll is folded back onto the map every frame and extra cameras draw the copies beside it (terrain cameras first, then object cameras, so no copy's terrain covers a sprite; the selection ring and the tile highlight are drawn by the object cameras). Copy cameras the view does not reach are hidden. Zoom is a whole level, 1 to 4 (D-078). Clicks and the highlight take the pointer from the main camera. Reads snapshots and calls the `WorldView` store methods. |
 | `scenes/wrapView.ts` | Pure maths for a joined map (D-075): folding, the short way round for interpolation and facing, how many copies a view needs and which of them it reaches, click distance. |
 | `scenes/DragTracker.ts` | Tells a drag from a click. |
 | `scenes/WheelSteps.ts` | Turns mouse wheel events into single zoom steps (D-077). |
@@ -72,7 +73,7 @@ What each module does in V1. The design and the reasons are in `ARCHITECTURE.md`
 
 ## `src/ui`
 
-React panels: `HumanInspector`, `CreatorPanel` (tools, refusal reason, bush, need and trait editors), `WorldStatus`, `EventLog`, `TimeControls`, `ZoomControls`, `SideRail` (icon buttons that open one panel at a time; the Creator panel is one of them, and the tool returns to select whenever another panel or none is open), plus `labels.ts` (names for display) and `time.ts` (tick to clock text). They read snapshots and call store methods; a change to the world goes only through a Creator command.
+React panels: `HumanInspector` (its `WolfAttack` line shows the last wolf bite and whether the human is alarmed; `isAlarmed` in `shared/utils/alarm.ts`), `CreatorPanel` (tools, refusal reason, bush, need and trait editors), `WorldStatus` (the wolf count, shown when wolves are on), `EventLog`, `TimeControls`, `ZoomControls`, `SideRail` (icon buttons that open one panel at a time; the Creator panel is one of them, and the tool returns to select whenever another panel or none is open), plus `labels.ts` (names for display) and `time.ts` (tick to clock text). They read snapshots and call store methods; a change to the world goes only through a Creator command.
 
 ## `src/app`
 

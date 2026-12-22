@@ -334,16 +334,28 @@ export function alarmed({ attackedTick, tick, config }: DecisionInput): boolean 
   return isAlarmed(attackedTick, tick, config.wolves?.alarmTicks)
 }
 
-/** Most steps the human walks to a shelter: `maxShelterSteps`, times `alarmShelterStepsFactor` when alarmed. */
-function shelterSteps(input: DecisionInput): number {
-  const steps = input.config.ai.maxShelterSteps
+/** `steps`, times `alarmShelterStepsFactor` when the human is alarmed. */
+function alarmedSteps(input: DecisionInput, steps: number): number {
   return alarmed(input) ? steps * input.config.wolves!.alarmShelterStepsFactor : steps
 }
 
-/** Route into a remembered shelter, or null if it is unreachable or too far to walk tired. */
-export function shelterRoute(input: DecisionInput, place: Place): TilePos[] | null {
+/** Most steps the human walks to a shelter it wants to build beside or ask: `maxShelterSteps`, wider when alarmed. */
+function shelterSteps(input: DecisionInput): number {
+  return alarmedSteps(input, input.config.ai.maxShelterSteps)
+}
+
+/** Most steps the human walks to rest in a shelter: `restShelterSteps` when set, else `maxShelterSteps`. */
+function restSteps(input: DecisionInput): number {
+  return alarmedSteps(input, input.config.ai.restShelterSteps ?? input.config.ai.maxShelterSteps)
+}
+
+/**
+ * Route into a remembered shelter, or null if it is unreachable or too far to walk tired. `steps`
+ * is the longest walk allowed, `maxShelterSteps` (wider when alarmed) when not given.
+ */
+export function shelterRoute(input: DecisionInput, place: Place, steps: number = shelterSteps(input)): TilePos[] | null {
   const path = enterRoute(input, { pos: place.pos, size: place.size! })
-  return path && path.length - 1 <= shelterSteps(input) ? path : null
+  return path && path.length - 1 <= steps ? path : null
 }
 
 /**
@@ -354,7 +366,7 @@ export function restPlan(input: DecisionInput): { path: TilePos[]; id: string | 
   let best: { path: TilePos[]; id: string } | null = null
   for (const [id, place] of knownShelters(input)) {
     if (isBarred(input, id) || believedFull(place, input)) continue
-    const path = shelterRoute(input, place)
+    const path = shelterRoute(input, place, restSteps(input))
     if (path && (!best || path.length < best.path.length)) best = { path, id }
   }
   return best ?? { path: [input.self.position], id: null }

@@ -3,7 +3,7 @@ import { normalizeOptions, toSimConfig } from '../../src/app/newGameOptions'
 import { createRng } from '../../src/shared/rng/rng'
 import { toIndex } from '../../src/shared/utils/grid'
 import type { DecisionInput } from '../../src/simulation/ai/decide'
-import { alarmed, buildAnchors, buildPlan, restPlan } from '../../src/simulation/ai/targets'
+import { alarmed, buildAnchors, buildPlan, restPlan, shelterRoute } from '../../src/simulation/ai/targets'
 import { DEFAULT_CONFIG, validateConfig, WOLF_CONFIG, type SimConfig } from '../../src/simulation/engine/config'
 import { createWorld } from '../../src/simulation/engine/createWorld'
 import { tick } from '../../src/simulation/engine/tick'
@@ -229,5 +229,53 @@ describe('alarm after a wolf bite (T-043 C4)', () => {
     const memory = field()
     for (let i = 1; i <= DEFAULT_CONFIG.maxShelters; i++) addShelter(memory, `shelter-${i}`, { x: FAR.x + 4 * i, y: FAR.y })
     expect(buildAnchors(bitten(memory, WOLVES, TICK))).toBeNull()
+  })
+})
+
+// D-088: `ai.restShelterSteps` widens only the walk to rest. The wish to build keeps `maxShelterSteps`.
+describe('rest reach apart from build reach (D-088)', () => {
+  /** 29 steps from HERE: beyond `maxShelterSteps` (25), within `restShelterSteps` (50). */
+  const MIDDLE = { x: 34, y: 49 }
+  const WIDE: SimConfig = { ...DEFAULT_CONFIG, ai: { ...DEFAULT_CONFIG.ai, restShelterSteps: 50 } }
+
+  it('absent: a shelter 29 steps away is out of reach, as before', () => {
+    const memory = field()
+    addShelter(memory, 'shelter-1', MIDDLE)
+    expect(restPlan(input(memory, DEFAULT_CONFIG))).toEqual({ path: [HERE], id: null })
+  })
+
+  it('set: a tired human rests in a shelter 26 to 50 steps away', () => {
+    const memory = field()
+    addShelter(memory, 'shelter-1', MIDDLE)
+    const rest = restPlan(input(memory, WIDE))
+    expect(rest.id).toBe('shelter-1')
+    expect(rest.path.length - 1).toBeGreaterThan(DEFAULT_CONFIG.ai.maxShelterSteps)
+    expect(rest.path.length - 1).toBeLessThanOrEqual(50)
+  })
+
+  it('set: the build reach stays 25, so the same shelter does not count as near for building', () => {
+    const memory = field()
+    addShelter(memory, 'shelter-1', MIDDLE)
+    memory.places['shelter-1']!.fullSeenTick = 90
+    // At build reach 50 the shelter would be near and believed full, so its centre would be an anchor.
+    expect(buildAnchors(input(memory, WIDE))).toBeNull()
+    expect(buildAnchors(input(memory, DEFAULT_CONFIG))).toBeNull()
+  })
+
+  it('a bed request keeps the build reach: `shelterRoute` without `steps` ignores the rest reach', () => {
+    const memory = field()
+    addShelter(memory, 'shelter-1', MIDDLE)
+    const place = memory.places['shelter-1']!
+    expect(shelterRoute(input(memory, WIDE), place)).toBeNull()
+    expect(shelterRoute(input(memory, WIDE), place, 50)).not.toBeNull()
+  })
+
+  it('validateConfig: restShelterSteps is absent or an integer of at least 1', () => {
+    expect(() => validateConfig(WIDE)).not.toThrow()
+    expect(() => validateConfig(DEFAULT_CONFIG)).not.toThrow()
+    for (const bad of [0, -5, 2.5, Number.NaN]) {
+      const config: SimConfig = { ...DEFAULT_CONFIG, ai: { ...DEFAULT_CONFIG.ai, restShelterSteps: bad } }
+      expect(() => validateConfig(config)).toThrow(/restShelterSteps/)
+    }
   })
 })

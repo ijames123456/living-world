@@ -1,6 +1,6 @@
 # V2 Design: Population, Birth, Aging, Death and Wolves
 
-Status: **Approved by the owner (D-081), with all recommendations in section 17. Not implemented.** Theme 3 of V2 (`v2.2`, D-051). It changes a confirmed decision (D-008 "no death"), adds wolves to the D-051 scope, changes the save format and touches simulation, app, UI and rendering. No code has changed. Task T-043.
+Status: **Approved by the owner (D-081), with all recommendations in section 17. Implemented in steps C0 to D; measured results are in sections 12 and 15. M9 passed; tag `v2.2` (D-090).** Theme 3 of V2 (`v2.2`, D-051). It changes a confirmed decision (D-008 "no death"), adds wolves to the D-051 scope, changes the save format and touches simulation, app, UI and rendering. Task T-043.
 
 Markers: **[verified]** = checked in code on `main` at `6eea399` (clean tree). **[unverified]** = assumption, estimate or result not checked in code or by a run. Measurements in section 2 were run by the owner's agent on `6eea399`; they are quoted, not re-run for this document.
 

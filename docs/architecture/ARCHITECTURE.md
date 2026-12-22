@@ -72,6 +72,9 @@ interface WorldState {
   animals?: Record<string, Animal>  // deer, absent when off (D-067)
   treeWood?: Record<string, number> // wood left in chopped, standing tree tiles by tile index; absent until the first chop (D-073)
   animalRng?: RngState          // their own stream
+  population?: Population       // life records and population stream; only in a New Game world with `config.population` (v2.2, D-081)
+  wolves?: Record<string, Wolf> // only with `config.wolves`; `wolfRng` is their own stream (v2.2)
+  wolfRng?: RngState
   humans: Record<HumanId, Human>
   nextId: number                // id generator, also used for placed bushes
   creator: CreatorLog           // applied commands, `nextSeq`, `since` (D-078)
@@ -95,6 +98,7 @@ interface Human {
   memory: Memory
   activity: Activity                  // current multi-tick action
   status: { critical: NeedKind[]; speedMultiplier: number }
+  life?: Life                         // sex, birth tick, lifespan, HP, generation, parents; only in a population world (v2.2)
 }
 ```
 
@@ -106,11 +110,14 @@ Systems are plain functions `(state, ctx) => void` that run in a fixed order. `c
 |---|---|---|
 | 1 | commands | apply the commands passed in, before the tick counter increments (`engine/commands.ts`) |
 | 2 | needs | decay needs; set critical status (D-008) |
+| 2a | life | population worlds only: old age, HP drain and regeneration, death and removal of the dead (`human/life.ts`, section 4.9) |
 | 3 | perception | compute what each human sees within vision radius |
 | 4 | memory | write observations into memory; age old entries |
 | 5 | decision | humans with no activity, or interrupted by a priority rule, choose a new activity |
 | 6 | action | advance each activity one step: move, gather, chop wood from a tree tile beside the human (a felled tree becomes grass, D-073), eat, drink, rest (shelter capacity, D-062), converse, build (D-062), share food (D-069) |
+| 6a | birth | population worlds only: a woman and a man who meet B1 to B7 of D-081 have a child (`human/birth.ts`) |
 | 7 | resources | regrow food (D-010); felled trees do not regrow (D-073) |
+| 7a | animals, wolves | deer move; wolves move and bite (`engine/systems/animals.ts`, `wolves.ts`); wolves only with `config.wolves` |
 | 8 | events | flush events for the log |
 
 Humans are processed in sorted id order. Conflicts (two humans gathering the last food) resolve in that order. Seeded shuffling can replace it later if the bias shows.
@@ -194,6 +201,16 @@ Creator events (V2.1) have no actors, except `creator.human_moved`, `creator.nee
 
 The store keeps the newest `EVENT_LOG_CAPACITY` (200) events, each with a sequence `id`.
 
+### 4.9 Population, death and wolves (v2.2, D-081, D-087)
+
+Present only in a New Game world with `config.population`. The default config and saves from before v2.2 contain none of it, so their golden hashes do not move.
+
+- **Life.** `Human.life` holds sex, `bornTick`, `lifespan`, HP and parents. `WorldState.population` holds the compact `LifeRecord` of everyone ever created, the dead included, and the population's own random stream, so the main `rng` is never drawn from.
+- **Death.** `lifeSystem` runs after `needsSystem`. A human dies of old age at `lifespan`, or when HP reaches 0 after hunger, thirst or a wolf bite. `removeHuman` takes the human out of `humans` and clears references (design section 6). The Creator `remove_human` uses the same path. If nobody is left the world keeps ticking and shows the extinct banner.
+- **Birth.** `birthSystem` runs after the actions. The child is placed beside the mother, inherits traits, and knows nothing. The population cap is 30 (D-087).
+- **Wolves.** `wolfSystem` moves wolves every `moveEveryTicks` ticks and bites a human resting outdoors. Wolves have their own stream (`wolfRng`) and ids, and cannot enter shelters. An attacked human is alarmed and plans a shelter. Wolves do not see or flee humans.
+- **Independence.** All of it lives in `simulation/`. Rendering only draws `listWolves`; UI shows counts and the life record. Neither decides anything.
+
 ## 5. Time (`app/SimulationClock`)
 
 - A fixed-step accumulator driven by `requestAnimationFrame`. At 1×, one tick per second. 2× to 32× run two to 32 ticks per real second; simulated time per tick does not change.
@@ -242,7 +259,7 @@ Nothing else without approval: no noise, ECS, pathfinding or state libraries.
 
 | Future capability | V1 hook |
 |---|---|
-| Population growth, generations | id-keyed records, `nextId` |
+| Population growth, generations | id-keyed records, `nextId`; implemented in v2.2 (section 4.9, `V2_POPULATION_GENERATIONS.md`) |
 | Creator intervention | implemented in V2.1 (section 3.1, `V2_CREATOR_INTERVENTION.md`); more command types go through the same entry point |
 | Knowledge transfer, collective knowledge | memory as discrete facts |
 | Historical records | event stream |
