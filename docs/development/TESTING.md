@@ -70,9 +70,56 @@ Before a milestone: all four, then a browser check (`npm run dev`, speed 32×, s
 
 `tests/balance/` holds the balance harness (20 seeds × 10 000 ticks, about 5 minutes). It is not part of `npm test`: the file is `tests/balance/knowledge.balance.ts`, run by `npm run balance` (or `npm run balance:fast`, the same run split across processes, `BALANCE_SHARDS` sets how many) (config `vitest.balance.config.ts`). To save the numbers, set `BALANCE_OUT=file.json` (PowerShell: `$env:BALANCE_OUT='file.json'; npm run balance`; bash: `BALANCE_OUT=file.json npm run balance`). It is manual: no CI job runs it; add `BALANCE_OFF=1` for the V1 baseline (`knowledge.enabled` false). The balance run also checks M1 to M7 of `V2_KNOWLEDGE_TRANSFER.md` section 11.1 for the knowledge-on run. Add `BALANCE_NO_SHELTER=1` to measure New Game worlds without a starting shelter (D-063); those runs check only that no seed reaches 0, because the bands were measured with a starting shelter. The checks in `survival.long.test.ts` and `socialize.test.ts` are the fast subset. `tests/balance/shelterRest.balance.ts` (T-043 C4a) measures where New Game humans rest with `ai.buildWithoutReachableShelter` off and on; it is skipped unless `BALANCE_REST=1`, so `npm run balance` is unchanged. Set `BALANCE_PRESET`, `BALANCE_REST_FLAG=off|on`, `BALANCE_SEEDS`, `BALANCE_TICKS` (default 43 200) and `BALANCE_OUT`, and run it with `npx vitest run --config vitest.balance.config.ts tests/balance/shelterRest.balance.ts`. `tests/balance/births.balance.ts` (`BALANCE_BIRTHS=1`, same variables) counts births, failing birth clauses, fond-pair distance and shared shelter rest for the C4a birth diagnosis. Both C4a harnesses delete `wolves` from the config, so they still measure the flag alone. `tests/balance/wolves.balance.ts` (T-043 C4 PR 2, `BALANCE_WOLVES=1`, same variables, default seeds 0 to 4) runs a New Game world with wolves and the same seed without, alternating tick by tick in one process, and reports bites, deaths by cause, births on and off, tick time per living human on and off, the share of `wolfSystem` in the tick, and alarm effects counted from outside (a rest begun towards a shelter only the alarmed `restPlan` reaches; a build plan begun when only the alarmed `buildAnchors` wants one). Tests and harnesses built on `toSimConfig` that are not about wolves delete `sim.wolves`; `BALANCE_POPULATION_OFF=1` drops wolves too, since they need population.
 
+### v2.2 balance runs
+
+The three v2.2 harnesses are skipped unless their own gate variable is set, so `npm run balance` is unchanged. None has an npm script. Run one with:
+
+```text
+BALANCE_GENERATIONS=1 BALANCE_PRESET=normal BALANCE_SEEDS=0-19 BALANCE_OUT=part.json npx vitest run --config vitest.balance.config.ts tests/balance/generations.balance.ts
+```
+
+PowerShell: `$env:BALANCE_GENERATIONS='1'; $env:BALANCE_SEEDS='0-19'; npx vitest run --config vitest.balance.config.ts tests/balance/generations.balance.ts`. Run M8 timing alone, with no other process running.
+
+| File | Gate | What it measures |
+|---|---|---|
+| `tests/balance/generations.balance.ts` | `BALANCE_GENERATIONS=1` | A New Game world with population, generations and wolves on. Reports the M3 to M6 and M8 figures of `V2_POPULATION_GENERATIONS.md` section 15: generation 3 reached, grown children, extinction, population at tick 100 800, and tick time at the cap. |
+| `tests/balance/wolves.balance.ts` | `BALANCE_WOLVES=1` | The same seed with and without wolves, run in one process and alternated tick by tick. Reports bites, deaths by cause, births, tick time per human, the share of `wolfSystem` in a tick, and the alarm effects (a rest or a build begun only because of an alarm). |
+| `tests/balance/births.balance.ts` | `BALANCE_BIRTHS=1` | Birth counts, the birth clauses B1 to B7 that fail, the distance of fond pairs, and shared shelter rest (the C4a birth diagnosis). Wolves are removed unless `BALANCE_KEEP_WOLVES=1`. |
+
+Variables read by these three files:
+
+- `BALANCE_PRESET`: `normal` (default) or `hard`, read by all three.
+- `BALANCE_SEEDS`: a range such as `0-19` or a list such as `1,3`; default `0-19` in `generations` and `births`, `0-4` in `wolves`.
+- `BALANCE_TICKS`: default 43 200, read by all three (M6 uses 100 800).
+- `BALANCE_OUT`: writes the JSON summary to that file, read by all three.
+- `BALANCE_STOP_AFTER_CAP=n`: stops a run n ticks after the population is within 2 of `maxPopulation` (M8), `generations.balance.ts` only.
+- `BALANCE_KEEP_WOLVES=1`: keeps wolves in the births run, `births.balance.ts` only.
+- `BALANCE_REST_FLAG`: `on` (default) or `off` for `ai.buildWithoutReachableShelter`, `births.balance.ts` only.
+- `BALANCE_FROM`: a file of part-result paths, one per line; writes the summary of those parts without running, `wolves.balance.ts` only.
+- `BALANCE_SKIP_OFF=1`: runs the wolf-on arm only, `wolves.balance.ts` only.
+- `BALANCE_WOLF_COUNT`, `BALANCE_WOLF_DAMAGE`, `BALANCE_WOLF_SATED`, `BALANCE_WOLF_COOLDOWN`: override the wolf count, bite damage, sated ticks and bite cooldown for the wolf-on world, `wolves.balance.ts` only.
+
+Measured results, short form (`normal` preset, from the "Step D2 measurements" and section 12 "Step D measurements" of `V2_POPULATION_GENERATIONS.md`):
+
+| # | Criterion | Result | Status |
+|---|---|---|---|
+| M1 | Golden hashes unchanged | Not recorded in the D2 section; covered by `tests/simulation/golden.test.ts` | Check with `npm test` |
+| M2 | Balance without v2.2 identical to the base commit | Identical (base `592e640`) | Pass |
+| M3 | Generation 3 within 57 600 ticks (amended from 43 200), 20 seeds, at least 15 | 16 of 20. Within 43 200 ticks: 13 of 20 | Pass (amended) |
+| M4 | Grown children, at least 60% | 226 of 226 (100%) | Pass |
+| M5 | Extinct by tick 43 200, at most 2 of 20 | 0 of 20 | Pass |
+| M6 | Alive at tick 100 800, at least 4 of 5 seeds | 4 of 5 (seed 2 extinct at tick 80 840) | Pass, at the limit |
+| M7 | Wolves (amended in step D): at least one bite in at least 15 of 20 seeds | 18 of 20 seeds bitten (67 bites, base run). Wolf-death band dropped. 27 of 56 bitten humans planned an alarm shelter build (per-seed count not recorded) | Pass (bite criterion) |
+| M8 | Tick time and save size at the population cap (targets: mean 10 ms, p99 25 ms, save 3 MB) | Save 1.05 to 1.26 MB. Mean 4 to 10 ms. p99 26.8 and 28.2 ms (seed 1), 31.1 and 11.6 ms (seed 3) | Not clearly met; separate performance task |
+| M9 | Manual owner check: births, deaths, wolves, Inspector, Creator add and remove, extinct banner, Thai texts | Pending | Owner |
+
 ## Known limitations
 
 - Slowest cases (full run): long run 61 s of a 600 s limit; knowledge boundary 33 s of 120 s; socialize whole-sim 33 s of 120 s.
 - Three cases with the 20 s default limit use 58 to 69% of it under full-suite load (about 40% alone): `relationships` first meeting, `tick` determinism, `exploration` walks-only. They can time out on a heavily loaded machine.
 - Rendering, React panels and the Save, New world and Follow buttons have no automated test. They are checked by hand in a browser.
 - The build warns that the Phaser chunk is over 500 kB.
+- M8 (v2.2): on this machine the p99 tick time at the population cap is above 25 ms (seed 1: 26.8 and 28.2 ms; seed 3: 31.1 ms in one of two runs). The mean reaches about 10 ms. The cost sits in `decisionSystem` (`V2_POPULATION_GENERATIONS.md` section 2.3). This is a separate performance task outside v2.2. Measurements depend on machine load and vary up to 2x between runs.
+- The population cap (`maxPopulation`) stays at 30. The 60-human targets from C0 were not measured again.
+- About 15% of `normal` seeds (3 of 20 in the D2 run) stay at two generations and may die out. Raising the founder count would reduce this, but it would change the golden hashes and every measurement, so it was not done.
+- M9 (owner manual check of births, deaths, wolves, Inspector, Creator add and remove, the extinct banner and Thai texts) is pending and is not covered by any automated test.
