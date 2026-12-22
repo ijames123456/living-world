@@ -21,57 +21,30 @@ export interface ShelterAccess {
   hostsOf(shelter: Hosted): ReadonlySet<string>
 }
 
+/** The kin tests the access rule needs, sharing one lazy co-parent index. */
+interface KinTests {
+  /** True when `a` and `b` are kin by the life records. */
+  kin(a: string, b: string): boolean
+  /** True when a kin of the (dead) builder is alive, cached per builder. */
+  familyAlive(builderId: string): boolean
+}
+
 /**
  * The access rule for this tick, or null when `config.shelterAccess` is absent: callers then
  * behave exactly as before. Answers are cached per shelter and human, so build one per tick. A
  * grant written later in the tick is not seen by this object: build a new one to read it.
+ *
+ * @param world - The world to read builders, guests and life records from.
+ * @returns The access rule, or null when shelter owners are off.
  */
 export function createShelterAccess(world: WorldState): ShelterAccess | null {
   if (!hasShelterAccess(world.config)) return null
-  const cache = new Map<string, boolean>()
-  const livingKin = new Map<string, boolean>()
   const hosts = new Map<string, ReadonlySet<string>>()
-  // One scan of the records, and only when a kin test needs it (9.11 item 1).
-  let coParents: CoParentIndex | undefined
-  const index = (): CoParentIndex => (coParents ??= coParentIndex(world.population?.records ?? {}))
-  const kin = (a: string, b: string): boolean => {
-    const records = world.population?.records
-    return records !== undefined && areKin(records, a, b, index())
-  }
-  // One scan of the living per dead builder, not one per human and shelter.
-  const familyAlive = (builderId: string): boolean => {
-    let alive = livingKin.get(builderId)
-    if (alive === undefined) {
-      alive = hasLivingKin(world, builderId, index())
-      livingKin.set(builderId, alive)
-    }
-    return alive
-  }
-  /**
-   * The builder, a kin of the builder, a guest, or anyone once the builder is dead and no kin of
-   * the builder is alive. Access only widens: a human let in never loses it, so nobody resting
-   * inside has to be sent out (SHELTER_ACCESS.md 8.5). A guest keeps it after the builder dies.
-   */
-  const isBarred = ({ guestIds }: Owned, humanId: string, builderId: string): boolean => {
-    if (kin(humanId, builderId)) return false
-    if (guestIds?.includes(humanId) === true) return false
-    if (builderId in world.humans) return true
-    return familyAlive(builderId)
-  }
+  const tests = kinTests(world)
+  const family = familyTest(world, tests)
   const mayGrant = (humanId: string, { builderId }: Hosted): boolean => {
     if (builderId === null || !(humanId in world.humans)) return false
-    return humanId === builderId || kin(humanId, builderId)
-  }
-  const family = (shelter: Owned, humanId: string): boolean => {
-    const { id, builderId } = shelter
-    if (builderId === null || humanId === builderId) return true
-    const key = `${id}|${humanId}`
-    let barred = cache.get(key)
-    if (barred === undefined) {
-      barred = isBarred(shelter, humanId, builderId)
-      cache.set(key, barred)
-    }
-    return !barred
+    return humanId === builderId || tests.kin(humanId, builderId)
   }
   const reserved = world.config.shelterAccess?.kinReservedPlaces
   return {
@@ -92,6 +65,75 @@ export function createShelterAccess(world: WorldState): ShelterAccess | null {
       return set
     },
   }
+}
+
+/**
+ * Builds the kin tests over the life records of `world`.
+ *
+ * @param world - The world whose records and living humans are read.
+ * @returns The kin test and the cached living-kin test.
+ */
+function kinTests(world: WorldState): KinTests {
+  const livingKin = new Map<string, boolean>()
+  // One scan of the records, and only when a kin test needs it (9.11 item 1).
+  let coParents: CoParentIndex | undefined
+  const index = (): CoParentIndex => (coParents ??= coParentIndex(world.population?.records ?? {}))
+  return {
+    kin(a, b) {
+      const records = world.population?.records
+      return records !== undefined && areKin(records, a, b, index())
+    },
+    // One scan of the living per dead builder, not one per human and shelter.
+    familyAlive(builderId) {
+      let alive = livingKin.get(builderId)
+      if (alive === undefined) {
+        alive = hasLivingKin(world, builderId, index())
+        livingKin.set(builderId, alive)
+      }
+      return alive
+    },
+  }
+}
+
+/**
+ * Builds the family test, cached per shelter and human.
+ *
+ * @param world - The world whose living humans are read.
+ * @param tests - The kin tests to use.
+ * @returns A test that is true when `humanId` is not barred from `shelter`.
+ */
+function familyTest(world: WorldState, tests: KinTests): (shelter: Owned, humanId: string) => boolean {
+  const cache = new Map<string, boolean>()
+  return (shelter, humanId) => {
+    const { id, builderId } = shelter
+    if (builderId === null || humanId === builderId) return true
+    const key = `${id}|${humanId}`
+    let barred = cache.get(key)
+    if (barred === undefined) {
+      barred = isBarred(world, tests, shelter, humanId, builderId)
+      cache.set(key, barred)
+    }
+    return !barred
+  }
+}
+
+/**
+ * The builder, a kin of the builder, a guest, or anyone once the builder is dead and no kin of
+ * the builder is alive. Access only widens: a human let in never loses it, so nobody resting
+ * inside has to be sent out (SHELTER_ACCESS.md 8.5). A guest keeps it after the builder dies.
+ *
+ * @param world - The world whose living humans are read.
+ * @param tests - The kin tests to use.
+ * @param shelter - The shelter, read for its guest list.
+ * @param humanId - The human asking to rest.
+ * @param builderId - The shelter's builder.
+ * @returns True when `humanId` may not rest in `shelter`.
+ */
+function isBarred(world: WorldState, tests: KinTests, { guestIds }: Owned, humanId: string, builderId: string): boolean {
+  if (tests.kin(humanId, builderId)) return false
+  if (guestIds?.includes(humanId) === true) return false
+  if (builderId in world.humans) return true
+  return tests.familyAlive(builderId)
 }
 
 /**
