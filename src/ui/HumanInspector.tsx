@@ -238,7 +238,7 @@ function InspectorTabList({ tab, onTab }: Readonly<{ tab: TabId; onTab: (tab: Ta
     <div
       role="tablist"
       aria-label="ข้อมูลตัวละคร"
-      className="sticky top-0 z-10 -mx-3 mt-3 flex flex-nowrap gap-1 overflow-x-auto border-b border-slate-700 bg-slate-900 px-3 pb-2 pt-1"
+      className="sticky top-0 z-10 -mx-3 mt-3 flex flex-wrap gap-1 border-b border-slate-700 bg-slate-900 px-3 pb-2 pt-1"
     >
       {TABS.map(({ id, label }) => (
         <button
@@ -251,7 +251,7 @@ function InspectorTabList({ tab, onTab }: Readonly<{ tab: TabId; onTab: (tab: Ta
           aria-controls="human-tabpanel"
           onClick={() => onTab(id)}
           onKeyDown={(event) => onTabKeyDown(event, tab, onTab)}
-          className="min-h-11 shrink-0 cursor-pointer whitespace-nowrap rounded-md bg-slate-700 px-2 py-1 text-xs hover:bg-slate-600 aria-selected:bg-emerald-700 aria-selected:font-semibold"
+          className="min-h-11 cursor-pointer whitespace-nowrap rounded-md bg-slate-700 px-1.5 py-1 text-xs hover:bg-slate-600 aria-selected:bg-emerald-700 aria-selected:font-semibold"
         >
           {label}
         </button>
