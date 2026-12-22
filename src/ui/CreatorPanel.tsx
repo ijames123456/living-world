@@ -24,24 +24,16 @@ const TOOLS: { id: ToolMode; label: string; hint: string }[] = [
   { id: 'add_human', label: 'เพิ่มคน', hint: 'คลิกพื้นหญ้าเพื่อเพิ่มผู้ใหญ่คนใหม่ตามเพศและบุคลิกที่เลือก กด Esc เพื่อเลิก' },
 ]
 
-/** The Creator's controls (V2.1, D-078). Everything here goes through a command. */
+/**
+ * The Creator's controls (V2.1, D-078). Everything here goes through a command.
+ *
+ * @param props - The tool state, the selected human and bush, and the command handler.
+ * @returns The panel body.
+ */
 export function CreatorPanel({ tool, onTool, newcomer, onNewcomer, population, problem, human, bush, onIssue }: Readonly<Props>) {
-  const tools = TOOLS.filter(({ id }) => population || id !== 'add_human')
   return (
     <div className="flex flex-col gap-3">
-      <fieldset aria-label="เครื่องมือ" className="m-0 flex flex-wrap gap-1 border-0 p-0">
-        {tools.map(({ id, label }) => (
-          <button
-            type="button"
-            key={id}
-            aria-pressed={id === tool}
-            onClick={() => onTool(id)}
-            className="cursor-pointer rounded-md bg-slate-700 px-2 py-1 text-xs hover:bg-slate-600 aria-pressed:bg-emerald-700 aria-pressed:font-semibold"
-          >
-            {label}
-          </button>
-        ))}
-      </fieldset>
+      <ToolPicker tool={tool} onTool={onTool} population={population} />
       <p className="m-0 text-slate-400">{TOOLS.find(({ id }) => id === tool)!.hint}</p>
       {tool === 'add_human' && <NewcomerPicker newcomer={newcomer} onChange={onNewcomer} />}
       {problem && <output className="text-rose-300">{PROBLEM_LABELS[problem]}</output>}
@@ -67,6 +59,37 @@ export function CreatorPanel({ tool, onTool, newcomer, onNewcomer, population, p
   )
 }
 
+/**
+ * The tool buttons; adding a human is offered only when the world has a population.
+ *
+ * @param props - The active tool, the pick handler and whether the world has a population.
+ * @returns The fieldset with one button per tool.
+ */
+function ToolPicker({ tool, onTool, population }: Readonly<Pick<Props, 'tool' | 'onTool' | 'population'>>) {
+  const tools = TOOLS.filter(({ id }) => population || id !== 'add_human')
+  return (
+    <fieldset aria-label="เครื่องมือ" className="m-0 flex flex-wrap gap-1 border-0 p-0">
+      {tools.map(({ id, label }) => (
+        <button
+          type="button"
+          key={id}
+          aria-pressed={id === tool}
+          onClick={() => onTool(id)}
+          className="cursor-pointer rounded-md bg-slate-700 px-2 py-1 text-xs hover:bg-slate-600 aria-pressed:bg-emerald-700 aria-pressed:font-semibold"
+        >
+          {label}
+        </button>
+      ))}
+    </fieldset>
+  )
+}
+
+/**
+ * The sex and archetype selects for the human the Creator is about to add.
+ *
+ * @param props - The current choice and the change handler.
+ * @returns The two selects.
+ */
 function NewcomerPicker({ newcomer, onChange }: Readonly<{ newcomer: Newcomer; onChange: Props['onNewcomer'] }>) {
   return (
     <div className="flex flex-wrap gap-2">
@@ -94,45 +117,74 @@ function NewcomerPicker({ newcomer, onChange }: Readonly<{ newcomer: Newcomer; o
   )
 }
 
+/**
+ * The need editors of one human, one value editor per need.
+ *
+ * @param props - The human and the command handler.
+ * @returns The section.
+ */
+function NeedEditors({ human, onIssue }: Readonly<{ human: HumanView; onIssue: Props['onIssue'] }>) {
+  return (
+    <section aria-label="ความต้องการ" className="flex flex-col gap-1">
+      <h3 className="m-0 text-xs font-semibold text-slate-300">ความต้องการของ {human.identity.name} (0–100)</h3>
+      {(Object.keys(NEED_LABELS) as NeedKind[]).map((need) => (
+        <ValueEditor
+          key={need}
+          label={NEED_LABELS[need]}
+          current={Math.round(human.needs[need])}
+          max={100}
+          step={1}
+          onApply={(value) => onIssue({ type: 'set_need', humanId: human.id, need, value })}
+        />
+      ))}
+    </section>
+  )
+}
+
+/**
+ * The trait editors of one human, one value editor per trait.
+ *
+ * @param props - The human and the command handler.
+ * @returns The section.
+ */
+function TraitEditors({ human, onIssue }: Readonly<{ human: HumanView; onIssue: Props['onIssue'] }>) {
+  return (
+    <section aria-label="บุคลิก" className="flex flex-col gap-1">
+      <h3 className="m-0 text-xs font-semibold text-slate-300">บุคลิกของ {human.identity.name} (0–1)</h3>
+      {(Object.keys(TRAIT_LABELS) as (keyof Traits)[]).map((trait) => (
+        <ValueEditor
+          key={trait}
+          label={TRAIT_LABELS[trait]}
+          current={Math.round(human.personality[trait] * 100) / 100}
+          max={1}
+          step={0.01}
+          onApply={(value) => onIssue({ type: 'set_trait', humanId: human.id, trait, value })}
+        />
+      ))}
+    </section>
+  )
+}
+
+/**
+ * The editors of the selected human: remove button, needs and traits.
+ *
+ * @param props - The human, the command handler and whether the world has a population.
+ * @returns The editors.
+ */
 function HumanEditors({ human, onIssue, population }: Readonly<{ human: HumanView; onIssue: Props['onIssue']; population: boolean }>) {
-  const humanId = human.id
   return (
     <>
       {population && (
         <button
           type="button"
-          onClick={() => onIssue({ type: 'remove_human', humanId })}
+          onClick={() => onIssue({ type: 'remove_human', humanId: human.id })}
           className="cursor-pointer self-start rounded-md bg-rose-800 px-2 py-1 text-xs hover:bg-rose-700"
         >
           นำ {human.identity.name} ออกจากโลก
         </button>
       )}
-      <section aria-label="ความต้องการ" className="flex flex-col gap-1">
-        <h3 className="m-0 text-xs font-semibold text-slate-300">ความต้องการของ {human.identity.name} (0–100)</h3>
-        {(Object.keys(NEED_LABELS) as NeedKind[]).map((need) => (
-          <ValueEditor
-            key={need}
-            label={NEED_LABELS[need]}
-            current={Math.round(human.needs[need])}
-            max={100}
-            step={1}
-            onApply={(value) => onIssue({ type: 'set_need', humanId, need, value })}
-          />
-        ))}
-      </section>
-      <section aria-label="บุคลิก" className="flex flex-col gap-1">
-        <h3 className="m-0 text-xs font-semibold text-slate-300">บุคลิกของ {human.identity.name} (0–1)</h3>
-        {(Object.keys(TRAIT_LABELS) as (keyof Traits)[]).map((trait) => (
-          <ValueEditor
-            key={trait}
-            label={TRAIT_LABELS[trait]}
-            current={Math.round(human.personality[trait] * 100) / 100}
-            max={1}
-            step={0.01}
-            onApply={(value) => onIssue({ type: 'set_trait', humanId, trait, value })}
-          />
-        ))}
-      </section>
+      <NeedEditors human={human} onIssue={onIssue} />
+      <TraitEditors human={human} onIssue={onIssue} />
     </>
   )
 }
@@ -145,7 +197,12 @@ interface EditorProps {
   onApply: (value: number) => CommandError | null
 }
 
-/** The live value beside a draft. One command per Apply, so the log stays small. */
+/**
+ * The live value beside a draft. One command per Apply, so the log stays small.
+ *
+ * @param props - The label, the live value, the input range and the apply handler.
+ * @returns The editor form.
+ */
 function ValueEditor({ label, current, max, step, onApply }: Readonly<EditorProps>) {
   const [draft, setDraft] = useState('')
   const [error, setError] = useState<CommandError | null>(null)

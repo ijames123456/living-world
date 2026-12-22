@@ -9,12 +9,77 @@ interface Props {
   names: Readonly<Record<string, string>>
 }
 
-/** No default case: a missing event type fails typecheck. */
-function describe(event: SimEvent, nameOf: (id: string | undefined) => string): string {
-  // actors[0] does the verb, actors[1] is the other human.
-  const self = nameOf(event.actors[0])
-  const other = nameOf(event.actors[1])
+type EventOf<T extends SimEvent['type']> = Extract<SimEvent, { type: T }>
+type NameOf = (id: string | undefined) => string
 
+const BODY_TYPES = [
+  'human.need_critical',
+  'human.discovered',
+  'human.ate',
+  'human.drank',
+  'human.rested',
+  'human.found_empty',
+] as const satisfies readonly SimEvent['type'][]
+type BodyEvent = EventOf<(typeof BODY_TYPES)[number]>
+const BODY_SET: ReadonlySet<SimEvent['type']> = new Set(BODY_TYPES)
+
+const SOCIAL_TYPES = [
+  'human.met',
+  'human.invited',
+  'human.declined',
+  'human.conversation_started',
+  'human.shared_knowledge',
+  'human.confirmed_knowledge',
+  'human.conversed',
+  'human.shared_food',
+  'human.shelter_granted',
+  'human.shelter_refused',
+  'human.shelter_turned_away',
+] as const satisfies readonly SimEvent['type'][]
+type SocialEvent = EventOf<(typeof SOCIAL_TYPES)[number]>
+const SOCIAL_SET: ReadonlySet<SimEvent['type']> = new Set(SOCIAL_TYPES)
+
+type CreatorEvent = Extract<SimEvent, { type: `creator.${string}` }>
+
+/**
+ * Tells whether an event is about the body of one human: needs, discoveries, eating, drinking, rest.
+ *
+ * @param event - The event to test.
+ * @returns True for a body event.
+ */
+function isBodyEvent(event: SimEvent): event is BodyEvent {
+  return BODY_SET.has(event.type)
+}
+
+/**
+ * Tells whether an event is between two humans: meeting, talking, sharing, shelter requests.
+ *
+ * @param event - The event to test.
+ * @returns True for a social event.
+ */
+function isSocialEvent(event: SimEvent): event is SocialEvent {
+  return SOCIAL_SET.has(event.type)
+}
+
+/**
+ * Tells whether an event is the Creator's doing.
+ *
+ * @param event - The event to test.
+ * @returns True for a Creator event.
+ */
+function isCreatorEvent(event: SimEvent): event is CreatorEvent {
+  return event.type.startsWith('creator.')
+}
+
+/**
+ * Describes an event about one human's body. No default case: a missing type fails typecheck.
+ *
+ * @param event - The body event.
+ * @param nameOf - Turns a human id into a name.
+ * @returns The Thai sentence.
+ */
+function describeBody(event: BodyEvent, nameOf: NameOf): string {
+  const self = nameOf(event.actors[0])
   switch (event.type) {
     case 'human.need_critical':
       return `${self} อยู่ในภาวะวิกฤต: ${NEED_LABELS[event.data.need]}`
@@ -28,6 +93,21 @@ function describe(event: SimEvent, nameOf: (id: string | undefined) => string): 
       return `${self} พักผ่อนเสร็จแล้ว (${event.data.sheltered ? 'ในที่พัก' : 'นอกที่พัก'})`
     case 'human.found_empty':
       return isTreeId(event.data.placeId) ? `${self} พบว่าต้นไม้ไม่มีไม้เหลือ` : `${self} พบว่าพุ่มอาหารไม่มีอาหารเหลือ`
+  }
+}
+
+/**
+ * Describes an event between two humans. actors[0] does the verb, actors[1] is the other human.
+ * No default case: a missing type fails typecheck.
+ *
+ * @param event - The social event.
+ * @param nameOf - Turns a human id into a name.
+ * @returns The Thai sentence.
+ */
+function describeSocial(event: SocialEvent, nameOf: NameOf): string {
+  const self = nameOf(event.actors[0])
+  const other = nameOf(event.actors[1])
+  switch (event.type) {
     case 'human.met':
       return `${self} ได้พบกับ ${other}`
     case 'human.invited':
@@ -53,18 +133,19 @@ function describe(event: SimEvent, nameOf: (id: string | undefined) => string): 
       return `${self} ปฏิเสธไม่ให้ ${other} เข้าพักที่พัก`
     case 'human.shelter_turned_away':
       return `${self} เข้าที่พักไม่ได้เพราะเต็ม`
-    case 'human.hunted':
-      return `${self} ล่ากวางได้`
-    case 'human.attacked':
-      return `${self} ถูกหมาป่าโจมตี เหลือพลังชีวิต ${Math.max(0, Math.round(event.data.hp))}`
-    case 'human.born':
-      return `${self} เกิดแล้ว (แม่ ${other}, พ่อ ${nameOf(event.actors[2])})`
-    case 'human.died':
-      return `${self} เสียชีวิตเพราะ${CAUSE_LABELS[event.data.cause]} อายุ ${event.data.ageDays} วัน`
-    case 'world.extinct':
-      return 'ไม่มีผู้อยู่อาศัยเหลืออยู่แล้ว'
-    case 'structure.built':
-      return `${self} สร้างที่พักใหม่เสร็จแล้ว`
+  }
+}
+
+/**
+ * Describes what the Creator did. No default case: a missing type fails typecheck.
+ *
+ * @param event - The Creator event.
+ * @param nameOf - Turns a human id into a name.
+ * @returns The Thai sentence.
+ */
+function describeCreator(event: CreatorEvent, nameOf: NameOf): string {
+  const self = nameOf(event.actors[0])
+  switch (event.type) {
     case 'creator.food_placed':
       return `ผู้สร้างวางพุ่มอาหารที่ (${event.data.pos.x}, ${event.data.pos.y})`
     case 'creator.food_set':
@@ -82,7 +163,52 @@ function describe(event: SimEvent, nameOf: (id: string | undefined) => string): 
   }
 }
 
-/** Body of the Event Log panel, newest first. */
+/**
+ * Describes the remaining events: hunting, wolf attacks, births, deaths, extinction, new shelters.
+ * No default case: a new event type must be placed in a group or fail typecheck here.
+ *
+ * @param event - An event that is not a body, social or Creator event.
+ * @param nameOf - Turns a human id into a name.
+ * @returns The Thai sentence.
+ */
+function describeLife(event: Exclude<SimEvent, BodyEvent | SocialEvent | CreatorEvent>, nameOf: NameOf): string {
+  const self = nameOf(event.actors[0])
+  switch (event.type) {
+    case 'human.hunted':
+      return `${self} ล่ากวางได้`
+    case 'human.attacked':
+      return `${self} ถูกหมาป่าโจมตี เหลือพลังชีวิต ${Math.max(0, Math.round(event.data.hp))}`
+    case 'human.born':
+      return `${self} เกิดแล้ว (แม่ ${nameOf(event.actors[1])}, พ่อ ${nameOf(event.actors[2])})`
+    case 'human.died':
+      return `${self} เสียชีวิตเพราะ${CAUSE_LABELS[event.data.cause]} อายุ ${event.data.ageDays} วัน`
+    case 'world.extinct':
+      return 'ไม่มีผู้อยู่อาศัยเหลืออยู่แล้ว'
+    case 'structure.built':
+      return `${self} สร้างที่พักใหม่เสร็จแล้ว`
+  }
+}
+
+/**
+ * The Thai sentence for any event, by handing it to the group that knows it.
+ *
+ * @param event - The event to describe.
+ * @param nameOf - Turns a human id into a name.
+ * @returns The Thai sentence.
+ */
+function describe(event: SimEvent, nameOf: NameOf): string {
+  if (isBodyEvent(event)) return describeBody(event, nameOf)
+  if (isSocialEvent(event)) return describeSocial(event, nameOf)
+  if (isCreatorEvent(event)) return describeCreator(event, nameOf)
+  return describeLife(event, nameOf)
+}
+
+/**
+ * Body of the Event Log panel, newest first.
+ *
+ * @param props - The events, oldest first, and the names by human id.
+ * @returns The event list, or a note when there are none.
+ */
 export function EventLog({ events, names }: Readonly<Props>) {
   const nameOf = (id: string | undefined = '') => names[id] ?? id
 
