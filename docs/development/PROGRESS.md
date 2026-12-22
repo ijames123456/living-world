@@ -111,3 +111,10 @@
 - T-046 R3-8 to R3-10: completed the JSDoc gaps in `src/rendering` (PR #112), `src/app` (PRs #114, #116) and `src/ui`; 12 of the 15 `src/ui` gaps were already gone after PR #115. R3-8, R3-9 and R3-10 changed comments only. R3-9b (#116) moved the nested functions of `indexedDbStore` to module level, with a new test. `npm run jsdoc:check` finds no gap in `src/`.
 - Watch list (T-054, D-096, branch `feat/watch-list`, not merged): "น่าจับตาตอนนี้" at the top of the Human Inspector (`src/ui/watchList.ts`, `WatchSection.tsx`). Verified: typecheck, lint, `vitest run tests/ui tests/app tests/architecture`, build. Checked in a browser before merging main: rows show, a click selects and follows, a 390 px screen works.
 - Trait drift step 3 (T-055, D-097): the Inspector shows each trait's change since birth and `actsLike` in `simulation/selectors.ts`. A shift event was built, measured over its limit and removed. Drift stays off.
+
+## 2026-12-23
+
+- All sessions stopped by owner order. Verify state before resuming.
+- T-046 R3 complete (PR #117 merged). R4 plan not approved.
+- T-053 step 4 (PR #118) NOT merged. Trait drift step 4 (balance) unfinished.
+- Details: docs/development/HANDOFF.md.
