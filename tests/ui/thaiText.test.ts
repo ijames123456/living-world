@@ -1,0 +1,13 @@
+import { describe, expect, it } from 'vitest'
+import { compareStrings } from '../../src/shared/utils/compare'
+
+// T-052: the inventory of every Thai fragment in src. Moving text between files keeps this
+// snapshot; changing a word breaks it, and new wording needs the owner's review (AGENTS.md, Thai text).
+const SOURCES = import.meta.glob<string>('../../src/**/*.{ts,tsx}', { query: '?raw', import: 'default', eager: true })
+
+describe('Thai text inventory', () => {
+  it('keeps every Thai fragment unchanged', () => {
+    const fragments = new Set(Object.values(SOURCES).flatMap((source) => source.match(/[\u0E00-\u0E7F]+/g) ?? []))
+    expect([...fragments].sort(compareStrings)).toMatchSnapshot()
+  })
+})
