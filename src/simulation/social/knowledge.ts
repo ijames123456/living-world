@@ -4,7 +4,7 @@ import { compareStrings } from '../../shared/utils/compare'
 import { besideValue, distance, toPos, type GridSize, type TilePos } from '../../shared/utils/grid'
 import type { KnowledgeConfig } from '../engine/config'
 import type { Discovery, Human, SimEvent, ToldOutcome, WorldState } from '../engine/types'
-import { confidenceFor, factKey, storeHeard } from '../memory/heard'
+import { confidenceFor, factKey, storeHeard, type StoreResult } from '../memory/heard'
 import { homeShelter, remember, type HeardFact, type Memory } from '../memory/memory'
 
 /** A fact a speaker could tell. */
@@ -30,6 +30,12 @@ function drinkingSpots(size: GridSize, tiles: Memory['tiles']): number[] {
  * What the speaker may tell: one drinking spot (the one nearest its home shelter, see
  * `homeShelter`, or nearest itself with no shelter known), the freshest few bushes that held
  * food and are not too old, and every shelter. Sorted by key so the order never depends on insertion order.
+ * @param memory The speaker's memory.
+ * @param size The map size.
+ * @param from Where the speaker stands.
+ * @param tick The current tick.
+ * @param config The knowledge config.
+ * @returns The facts the speaker may tell, sorted by key.
  */
 export function factCandidates(
   memory: Memory,
@@ -38,23 +44,46 @@ export function factCandidates(
   tick: number,
   config: KnowledgeConfig,
 ): Candidate[] {
-  const out: Candidate[] = []
   const placeIds = Object.keys(memory.places).sort(compareStrings)
+  const out = [...shelterCandidates(memory, placeIds), ...bushCandidates(memory, placeIds, tick, config)]
+  const water = waterCandidate(memory, size, from, tick)
+  if (water) out.push(water)
+  return out.sort((a, b) => compareStrings(a.key, b.key))
+}
 
-  const shelters = placeIds.filter((id) => memory.places[id]!.kind === 'shelter')
-  for (const id of shelters) {
-    const place = memory.places[id]!
-    out.push({
-      key: factKey('shelter', place.pos, id),
-      kind: 'shelter',
-      pos: place.pos,
-      placeId: id,
-      size: place.size,
-      seenTick: place.lastSeenTick,
+/**
+ * Every remembered shelter as a fact.
+ * @param memory The speaker's memory.
+ * @param placeIds The ids of its remembered places, sorted.
+ * @returns One candidate per shelter, in the order of `placeIds`.
+ */
+function shelterCandidates(memory: Memory, placeIds: string[]): Candidate[] {
+  return placeIds
+    .filter((id) => memory.places[id]!.kind === 'shelter')
+    .map((id): Candidate => {
+      const place = memory.places[id]!
+      return {
+        key: factKey('shelter', place.pos, id),
+        kind: 'shelter',
+        pos: place.pos,
+        placeId: id,
+        size: place.size,
+        seenTick: place.lastSeenTick,
+      }
     })
-  }
+}
 
-  const bushes = placeIds
+/**
+ * The freshest bushes that held food when last seen and are not older than `maxFactAgeTicks`,
+ * at most `foodCandidates` of them; ties in freshness go to the smaller id.
+ * @param memory The speaker's memory.
+ * @param placeIds The ids of its remembered places, sorted.
+ * @param tick The current tick.
+ * @param config The knowledge config.
+ * @returns One candidate per bush chosen, freshest first.
+ */
+function bushCandidates(memory: Memory, placeIds: string[], tick: number, config: KnowledgeConfig): Candidate[] {
+  return placeIds
     .filter((id) => {
       const place = memory.places[id]!
       return (
@@ -65,34 +94,36 @@ export function factCandidates(
     })
     .sort((a, b) => memory.places[b]!.lastSeenTick - memory.places[a]!.lastSeenTick || (a < b ? -1 : 1))
     .slice(0, config.foodCandidates)
-  for (const id of bushes) {
-    const place = memory.places[id]!
-    out.push({
-      key: factKey('food', place.pos, id),
-      kind: 'food',
-      pos: place.pos,
-      placeId: id,
-      seenTick: place.lastSeenTick,
+    .map((id): Candidate => {
+      const place = memory.places[id]!
+      return { key: factKey('food', place.pos, id), kind: 'food', pos: place.pos, placeId: id, seenTick: place.lastSeenTick }
     })
-  }
+}
 
+/**
+ * The remembered drinking spot nearest the speaker's home shelter, or nearest the speaker when it
+ * knows no shelter; the first spot in tile order on a tie.
+ * @param memory The speaker's memory.
+ * @param size The map size.
+ * @param from Where the speaker stands.
+ * @param tick The current tick, the time the spot counts as seen.
+ * @returns The water fact, or null when no drinking spot is remembered.
+ */
+function waterCandidate(memory: Memory, size: GridSize, from: TilePos, tick: number): Candidate | null {
   const spots = drinkingSpots(size, memory.tiles)
-  if (spots.length > 0) {
-    const home = homeShelter(memory, size, from)?.pos ?? from
-    let best = spots[0]!
-    let bestDistance = Infinity
-    for (const index of spots) {
-      const d = distance(size, home, toPos(size, index))
-      if (d < bestDistance) {
-        best = index
-        bestDistance = d
-      }
+  if (spots.length === 0) return null
+  const home = homeShelter(memory, size, from)?.pos ?? from
+  let best = spots[0]!
+  let bestDistance = Infinity
+  for (const index of spots) {
+    const d = distance(size, home, toPos(size, index))
+    if (d < bestDistance) {
+      best = index
+      bestDistance = d
     }
-    const pos = toPos(size, best)
-    out.push({ key: factKey('water', pos), kind: 'water', pos, seenTick: tick })
   }
-
-  return out.sort((a, b) => compareStrings(a.key, b.key))
+  const pos = toPos(size, best)
+  return { key: factKey('water', pos), kind: 'water', pos, seenTick: tick }
 }
 
 /**
@@ -131,6 +162,12 @@ function holdsBack({ personality }: Human, rng: WorldState['rng']): boolean {
  * affinity each side gains for new facts, in the order `[a, b]`; the caller adds it
  * to the conversation's affinity change. `outcomes`, when given, receives what each
  * speaker did (diagnostic only; it draws no random numbers).
+ * @param world The world, for the tick, the map, the config and the random stream.
+ * @param a One side of the conversation.
+ * @param b The other side.
+ * @param events Receives `human.shared_knowledge` for each new fact heard.
+ * @param outcomes Receives what each speaker did, `a` first, when given.
+ * @returns The affinity each side gains for new facts heard, in the order `[a, b]`.
  */
 export function shareKnowledge(
   world: WorldState,
@@ -139,49 +176,75 @@ export function shareKnowledge(
   events: SimEvent[],
   outcomes?: ToldOutcome[],
 ): [number, number] {
-  const { tick, map } = world
   const config = world.config.social.knowledge
-  const counts: number[] = []
-  const chosen = ([a, b] as const).map((speaker) => {
-    const candidates = factCandidates(speaker.memory, map, speaker.position, tick, config)
-    counts.push(candidates.length)
-    const fact = chooseFact(candidates, config.kindWeights, world.rng)
-    return fact && holdsBack(speaker, world.rng) ? null : fact
-  })
+  // Both facts are chosen, a's draws first, before either is stored.
+  const chosen = ([a, b] as const).map((speaker) => pickFact(world, speaker))
   const bonus: [number, number] = [0, 0]
   const sides = [
-    { speaker: a, listener: b, fact: chosen[0]!, listenerIndex: 1 },
-    { speaker: b, listener: a, fact: chosen[1]!, listenerIndex: 0 },
+    { speaker: a, listener: b, pick: chosen[0]!, listenerIndex: 1 },
+    { speaker: b, listener: a, pick: chosen[1]!, listenerIndex: 0 },
   ]
-  for (const [side, { speaker, listener, fact, listenerIndex }] of sides.entries()) {
-    const outcome: ToldOutcome = { candidates: counts[side]!, kind: fact?.kind ?? null, result: null }
+  for (const { speaker, listener, pick, listenerIndex } of sides) {
+    const { fact } = pick
+    const outcome: ToldOutcome = { candidates: pick.candidates, kind: fact?.kind ?? null, result: null }
     outcomes?.push(outcome)
     if (!fact) continue
-    const affinity = listener.memory.humans[speaker.id]?.affinity ?? 0
-    const heard: HeardFact = {
-      kind: fact.kind,
-      pos: fact.pos,
-      placeId: fact.placeId,
-      size: fact.size,
-      fromId: speaker.id,
-      heardTick: tick,
-      seenTick: fact.seenTick,
-      confidence: confidenceFor(affinity, config),
-    }
-    outcome.result = storeHeard(listener.memory, map, heard, tick, config)
-    if (outcome.result !== 'new') continue
-    bonus[listenerIndex]! += config.affinityPerNewFact
-    remember(
-      listener.memory,
-      { tick, type: 'heard', fromId: speaker.id, what: fact.kind },
-      world.config.experienceCapacity,
-    )
-    events.push({
-      tick,
-      type: 'human.shared_knowledge',
-      actors: [speaker.id, listener.id],
-      data: { what: fact.kind },
-    })
+    outcome.result = tellFact(world, speaker, listener, fact, events)
+    if (outcome.result === 'new') bonus[listenerIndex]! += config.affinityPerNewFact
   }
   return bonus
+}
+
+/**
+ * Chooses the fact a speaker tells: one random draw when it has something to tell, and one more
+ * when a speaker below neutral generosity may hold it back (D-064).
+ * @param world The world, for the tick, the map, the config and the random stream.
+ * @param speaker The human who speaks.
+ * @returns How many facts it could tell, and the one it tells or null.
+ */
+function pickFact(world: WorldState, speaker: Human): { candidates: number; fact: Candidate | null } {
+  const config = world.config.social.knowledge
+  const candidates = factCandidates(speaker.memory, world.map, speaker.position, world.tick, config)
+  const fact = chooseFact(candidates, config.kindWeights, world.rng)
+  return { candidates: candidates.length, fact: fact && holdsBack(speaker, world.rng) ? null : fact }
+}
+
+/**
+ * The listener stores what the speaker told, trusted by its affinity for the speaker. A new fact
+ * is also written to the listener's experiences and emitted as `human.shared_knowledge`.
+ * @param world The world, for the tick, the map and the config.
+ * @param speaker The human who tells.
+ * @param listener The human who hears.
+ * @param fact The fact told.
+ * @param events Receives `human.shared_knowledge` for a new fact.
+ * @returns How the listener's memory took the fact.
+ */
+function tellFact(world: WorldState, speaker: Human, listener: Human, fact: Candidate, events: SimEvent[]): StoreResult {
+  const { tick, map } = world
+  const config = world.config.social.knowledge
+  const affinity = listener.memory.humans[speaker.id]?.affinity ?? 0
+  const heard: HeardFact = {
+    kind: fact.kind,
+    pos: fact.pos,
+    placeId: fact.placeId,
+    size: fact.size,
+    fromId: speaker.id,
+    heardTick: tick,
+    seenTick: fact.seenTick,
+    confidence: confidenceFor(affinity, config),
+  }
+  const result = storeHeard(listener.memory, map, heard, tick, config)
+  if (result !== 'new') return result
+  remember(
+    listener.memory,
+    { tick, type: 'heard', fromId: speaker.id, what: fact.kind },
+    world.config.experienceCapacity,
+  )
+  events.push({
+    tick,
+    type: 'human.shared_knowledge',
+    actors: [speaker.id, listener.id],
+    data: { what: fact.kind },
+  })
+  return result
 }
