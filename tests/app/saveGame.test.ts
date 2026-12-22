@@ -18,7 +18,7 @@ import { toSimConfig, normalizeOptions } from '../../src/app/newGameOptions'
 import { DEFAULT_CONFIG, hasStartingShelter, SHELTER_ACCESS_CONFIG, WOLF_CONFIG } from '../../src/simulation/engine/config'
 import { createWorld } from '../../src/simulation/engine/createWorld'
 import { tick } from '../../src/simulation/engine/tick'
-import type { Human, LifeRecord, WorldState } from '../../src/simulation/engine/types'
+import type { Human, LifeRecord, Shelter, WorldState } from '../../src/simulation/engine/types'
 import { idle } from '../../src/simulation/human/activity'
 import { baseRegion } from '../../src/simulation/world/base'
 import { footprintOf } from '../../src/simulation/world/shelters'
@@ -743,8 +743,8 @@ describe('shelter owners (SHELTER_ACCESS.md PR 1, schema 20)', () => {
     return restoreWorld({ schema: SAVE_SCHEMA, world: bad })
   }
 
-  it('is schema 20', () => {
-    expect(SAVE_SCHEMA).toBe(20)
+  it('is at least schema 20', () => {
+    expect(SAVE_SCHEMA).toBeGreaterThanOrEqual(20)
   })
 
   it('gives a schema 19 shelter no owner and level 0, so it stays open', () => {
@@ -803,5 +803,75 @@ describe('shelter owners (SHELTER_ACCESS.md PR 1, schema 20)', () => {
       delete (structure as Partial<typeof structure>).level
     }
     expect(restoreWorld({ schema: 18, world: structuredClone(old) })).not.toBeNull()
+  })
+})
+
+describe('shelter requests (SHELTER_ACCESS.md PR 2, schema 21)', () => {
+  function world(ticks = 5): WorldState {
+    const sim = toSimConfig(normalizeOptions({ seed: 4 }))
+    delete sim.wolves
+    sim.shelterAccess = structuredClone(SHELTER_ACCESS_CONFIG)
+    const made = createWorld({ seed: 4, sim })
+    for (let i = 0; i < ticks; i++) tick(made)
+    return made
+  }
+  const load = (made: WorldState, damage: (bad: WorldState) => void, schema = SAVE_SCHEMA) => {
+    const bad = structuredClone(made)
+    damage(bad)
+    return restoreWorld({ schema, world: bad })
+  }
+
+  const withShelter = (made: WorldState): Shelter => {
+    const shelter: Shelter = { id: 'shelter-90', kind: 'shelter', pos: { x: 3, y: 3 }, size: 3, builderId: null, level: 0 }
+    made.structures[shelter.id] = shelter
+    return shelter
+  }
+
+  it('is schema 21', () => {
+    expect(SAVE_SCHEMA).toBe(21)
+  })
+
+  it('loads a schema 20 save with an empty shelterAccess block and gives it the start values', () => {
+    const made = world()
+    const loaded = load(made, (bad) => ((bad.config as { shelterAccess: unknown }).shelterAccess = {}), 20)!
+    expect(loaded).not.toBeNull()
+    expect(loaded.config.shelterAccess).toEqual(SHELTER_ACCESS_CONFIG)
+  })
+
+  it('keeps a saved value over the start value', () => {
+    const made = world()
+    const loaded = load(made, (bad) => ((bad.config as { shelterAccess: unknown }).shelterAccess = { grantMinAffinity: 30 }))!
+    expect(loaded.config.shelterAccess).toEqual({ ...SHELTER_ACCESS_CONFIG, grantMinAffinity: 30 })
+  })
+
+  it('round trips guests and a refusal, and goes on tick for tick', async () => {
+    const store = fakeStore()
+    const saved = world()
+    const [a, b] = Object.keys(saved.humans)
+    const shelter = withShelter(saved)
+    shelter.builderId = a!
+    shelter.guestIds = [b!]
+    saved.humans[b!]!.memory.places[shelter.id] = { kind: 'shelter', pos: shelter.pos, size: shelter.size, lastSeenTick: 1, refusedTick: 3 }
+    expect(await saveWorld(store, saved)).toBe(true)
+    const loaded = (await loadWorld(store))!
+    expect(loaded).toEqual(saved)
+    for (let i = 0; i < 30; i++) {
+      tick(saved)
+      tick(loaded)
+    }
+    expect(loaded).toEqual(saved)
+  })
+
+  it('drops a save with a bad guest list', () => {
+    const made = world()
+    const [a, b] = Object.keys(made.humans)
+    const shelter = withShelter(made)
+    shelter.builderId = a!
+    shelter.guestIds = [b!]
+    expect(load(made, () => undefined)).not.toBeNull()
+    expect(load(made, (bad) => ((bad.structures['shelter-90'] as { guestIds: unknown }).guestIds = 'x'))).toBeNull()
+    expect(load(made, (bad) => ((bad.structures['shelter-90'] as { guestIds: unknown }).guestIds = [5]))).toBeNull()
+    expect(load(made, (bad) => (bad.structures['shelter-90']!.guestIds = [b!, b!]))).toBeNull()
+    expect(load(made, (bad) => (bad.structures['shelter-90']!.guestIds = ['human-ghost']))).toBeNull()
   })
 })

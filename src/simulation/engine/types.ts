@@ -53,6 +53,11 @@ export interface Shelter {
   builderId: string | null
   /** Upgrade level, 0 when new. Not read yet (SHELTER_ACCESS.md 4a). */
   level: number
+  /**
+   * Living humans the family let in (SHELTER_ACCESS.md 9.2), sorted by `compareIds`. Absent until
+   * the first grant, so a world with `config.shelterAccess` off is unchanged.
+   */
+  guestIds?: string[]
 }
 
 export type Structure = Shelter
@@ -186,6 +191,12 @@ export type SimEvent = { tick: number; actors: string[] } & (
   | { type: 'human.died'; data: { cause: DeathCause; ageDays: number } }
   /** No human is left. */
   | { type: 'world.extinct'; data: Record<string, never> }
+  /** [host, requester]. The family let the requester rest in a shelter (SHELTER_ACCESS.md 9.3). */
+  | { type: 'human.shelter_granted'; data: { shelterId: string } }
+  /** [host, requester]. The host said no to a request to rest in a shelter. */
+  | { type: 'human.shelter_refused'; data: { shelterId: string } }
+  /** [human]. A human who may rest in a shelter found it full (only with `config.shelterAccess`). */
+  | { type: 'human.shelter_turned_away'; data: { shelterId: string } }
   /** [builder]. A new shelter was finished (T-030b). */
   | { type: 'structure.built'; data: { structureId: string; pos: TilePos } }
   // Creator events (V2.1, D-078). For the Creator's log only: inhabitants never read events.

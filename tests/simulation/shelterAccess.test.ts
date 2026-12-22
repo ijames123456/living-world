@@ -43,4 +43,18 @@ describe('shelter access run (SHELTER_ACCESS.md R9)', () => {
     const owned = Object.values(world.structures).filter((structure) => structure.builderId !== null)
     expect(owned.length).toBeGreaterThan(0)
   })
+
+  it('the same seed gives the same requests, grants, refusals and turn-aways', { timeout: 120_000 }, () => {
+    const count = (seed: number) => {
+      const world = newGame(seed)
+      const totals: Record<string, number> = {}
+      for (let i = 0; i < 3000; i++) {
+        for (const event of tick(world).events) {
+          if (event.type.startsWith('human.shelter_')) totals[event.type] = (totals[event.type] ?? 0) + 1
+        }
+      }
+      return totals
+    }
+    expect(count(24)).toEqual(count(24))
+  })
 })

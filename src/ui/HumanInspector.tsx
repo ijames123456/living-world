@@ -416,6 +416,14 @@ function describeExperience(experience: Experience, nameOf: (id: string) => stri
       return `ให้อาหารแก่ ${nameOf(experience.withId)}`
     case 'received_food':
       return `ได้รับอาหารจาก ${nameOf(experience.withId)}`
+    case 'granted_shelter':
+      return `อนุญาตให้ ${nameOf(experience.withId)} เข้าพักที่พัก`
+    case 'was_granted_shelter':
+      return `ได้รับอนุญาตจาก ${nameOf(experience.withId)} ให้เข้าพักที่พัก`
+    case 'refused_shelter':
+      return `ปฏิเสธไม่ให้ ${nameOf(experience.withId)} เข้าพักที่พัก`
+    case 'was_refused_shelter':
+      return `ถูก ${nameOf(experience.withId)} ปฏิเสธไม่ให้เข้าพักที่พัก`
     case 'hunted':
       return 'ล่ากวางได้'
     case 'attacked':

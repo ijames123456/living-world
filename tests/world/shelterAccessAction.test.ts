@@ -96,3 +96,36 @@ describe('resting in an owned shelter (SHELTER_ACCESS.md R3)', () => {
     expect(other!.activity).toMatchObject({ kind: 'rest', targetId: shelterId })
   })
 })
+
+describe('guests and the door (SHELTER_ACCESS.md 9.3, 9.11 item 3)', () => {
+  it('a guest enters on its next rest, and a barred stranger is still kept out', () => {
+    const { world, humans, shelterId } = scene(true)
+    world.structures[shelterId]!.guestIds = [humans[1]!.id]
+    tick(world)
+    expect(humans[1]!.activity).toMatchObject({ kind: 'rest', targetId: shelterId })
+    expect(humans[2]!.activity.kind).toBe('idle')
+  })
+
+  it('a guest is turned away by a full shelter, which is marked full and reported', () => {
+    const { world, humans, shelterId } = scene(true)
+    const records = world.population!.records
+    for (const child of humans.slice(1, 4)) {
+      records[child.id]!.motherId = humans[0]!.id
+      child.life!.motherId = humans[0]!.id
+    }
+    world.structures[shelterId]!.guestIds = [humans[4]!.id]
+    const { events } = tick(world)
+    expect(humans[4]!.activity.kind).toBe('idle')
+    expect(humans[4]!.memory.places[shelterId]?.fullSeenTick).toBe(world.tick)
+    const turned = events.filter((event) => event.type === 'human.shelter_turned_away')
+    expect(turned.map((event) => event.actors[0])).toContain(humans[4]!.id)
+    expect(turned.every((event) => event.type === 'human.shelter_turned_away' && event.data.shelterId === shelterId)).toBe(true)
+  })
+
+  it('reports no turned-away event for a barred human or with the feature off', () => {
+    const on = scene(true)
+    expect(tick(on.world).events.some((event) => event.type === 'human.shelter_turned_away')).toBe(false)
+    const off = scene(false)
+    expect(tick(off.world).events.some((event) => event.type === 'human.shelter_turned_away')).toBe(false)
+  })
+})

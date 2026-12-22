@@ -11,7 +11,7 @@ import { avoidTiles, begin, mapSize, route } from './targets'
 type SeenHuman = Percepts['humans'][number]
 
 /** Doing something that cannot be interrupted, or seeking someone else. */
-function occupied(seen: SeenHuman, selfId: string): boolean {
+export function occupied(seen: SeenHuman, selfId: string): boolean {
   const { activity, targetId } = seen
   if (activity === 'converse' || activity === 'drink' || activity === 'eat') return true
   return activity === 'socialize' && targetId !== selfId
@@ -37,7 +37,7 @@ export function approachRoute(input: DecisionInput, pos: TilePos): TilePos[] | n
   return path && path.length - 1 <= maxApproachSteps ? path : null
 }
 
-function cooledDown({ memory, tick, config }: DecisionInput, id: string): boolean {
+export function cooledDown({ memory, tick, config }: DecisionInput, id: string): boolean {
   const last = memory.humans[id]?.lastInteractionTick ?? null
   return last === null || tick - last >= config.social.retryAfterTicks
 }
@@ -106,6 +106,8 @@ export function continueSocialize(input: DecisionInput): Activity | null {
     ...begin(input, 'socialize', path, seen.id, true),
     startedTick: activity.startedTick,
     workTicks: activity.workTicks,
+    // A request for a shelter goes on with the new route (SHELTER_ACCESS.md 9.5).
+    ...(activity.askShelterId === undefined ? {} : { askShelterId: activity.askShelterId }),
   }
 }
 

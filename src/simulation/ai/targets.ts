@@ -304,7 +304,7 @@ export function knowsShelter({ memory }: DecisionInput): boolean {
 }
 
 /** The shelter's owner and kin bar this human (`config.shelterAccess`); false when the feature is off. */
-function isBarred(input: DecisionInput, shelterId: string): boolean {
+export function isBarred(input: DecisionInput, shelterId: string): boolean {
   return input.barredShelters?.has(shelterId) === true
 }
 
@@ -314,7 +314,7 @@ export function knowsUsableShelter(input: DecisionInput): boolean {
 }
 
 /** Remembered shelters in id order. */
-function knownShelters({ memory }: DecisionInput): [string, Place][] {
+export function knownShelters({ memory }: DecisionInput): [string, Place][] {
   return Object.entries(memory.places)
     .filter(([, place]) => place.kind === 'shelter')
     .sort(([a], [b]) => compareStrings(a, b))
@@ -341,7 +341,7 @@ function shelterSteps(input: DecisionInput): number {
 }
 
 /** Route into a remembered shelter, or null if it is unreachable or too far to walk tired. */
-function shelterRoute(input: DecisionInput, place: Place): TilePos[] | null {
+export function shelterRoute(input: DecisionInput, place: Place): TilePos[] | null {
   const path = enterRoute(input, { pos: place.pos, size: place.size! })
   return path && path.length - 1 <= shelterSteps(input) ? path : null
 }

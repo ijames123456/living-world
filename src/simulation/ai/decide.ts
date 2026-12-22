@@ -34,6 +34,11 @@ export interface DecisionInput {
    * means none is barred. The world is not read here: `decisionSystem` works it out.
    */
   barredShelters?: ReadonlySet<string>
+  /**
+   * Per owned shelter, the living humans who may let this human in (SHELTER_ACCESS.md 9.4). Family
+   * knowledge like `barredShelters`, the same for every human. Absent when the feature is off.
+   */
+  shelterHosts?: ReadonlyMap<string, ReadonlySet<string>>
 }
 
 /** Returns a new activity, or null to carry on with the current one. */

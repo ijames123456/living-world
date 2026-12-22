@@ -2,7 +2,7 @@ import { decide, type DecisionInput } from '../../ai/decide'
 import { acceptInvitation, answerInvitation } from '../../ai/social'
 import type { Percepts } from '../../perception/perceive'
 import { listHumans } from '../../selectors'
-import { barredShelterIds, createShelterAccess } from '../../world/shelterAccess'
+import { barredShelterIds, createShelterAccess, type ShelterAccess } from '../../world/shelterAccess'
 import { isInside } from '../../world/shelters'
 import type { Human, WorldState } from '../types'
 import { clearDeclines, noteDecline } from './answers'
@@ -11,6 +11,8 @@ export function decisionSystem(world: WorldState, percepts: Map<string, Percepts
   clearDeclines(world)
   // Null with `config.shelterAccess` off: nothing is barred and nothing is computed.
   const access = createShelterAccess(world)
+  // The same for every human: who may let anyone in, per owned shelter (SHELTER_ACCESS.md 9.4).
+  const shelterHosts = access === null ? undefined : hostsByShelter(world, access)
   for (const human of listHumans(world)) {
     const { id, personality, needs, position, inventory, status, activity, memory } = human
     const input: DecisionInput = {
@@ -24,6 +26,7 @@ export function decisionSystem(world: WorldState, percepts: Map<string, Percepts
     const attackedTick = human.life?.lastAttackedTick
     if (attackedTick !== undefined) input.attackedTick = attackedTick
     if (access !== null) input.barredShelters = barredShelterIds(world, access, id)
+    if (shelterHosts !== undefined) input.shelterHosts = shelterHosts
     // Nobody can invite a human inside a solid shelter (D-080), so it has nothing to answer.
     const answer = isInside(world, human) ? null : answerInvitation(input)
     if (answer?.accept) {
@@ -37,6 +40,14 @@ export function decisionSystem(world: WorldState, percepts: Map<string, Percepts
     const next = decide(answer ? { ...input, declinedId: answer.initiatorId } : input)
     if (next && !mustCloseConversation(world, human)) human.activity = next
   }
+}
+
+function hostsByShelter(world: WorldState, access: ShelterAccess): Map<string, ReadonlySet<string>> {
+  const hosts = new Map<string, ReadonlySet<string>>()
+  for (const structure of Object.values(world.structures)) {
+    if (structure.builderId !== null) hosts.set(structure.id, access.hostsOf(structure))
+  }
+  return hosts
 }
 
 /**

@@ -37,6 +37,28 @@ describe('config.shelterAccess (SHELTER_ACCESS.md R8)', () => {
     }
   })
 
+  it('rejects each request key out of range (9.6)', () => {
+    const cases: [string, unknown][] = [
+      ['grantMinAffinity', 101],
+      ['grantMinAffinity', Number.NaN],
+      ['grantMinFamiliarity', -1],
+      ['grantMinFamiliarity', 101],
+      ['askMinAffinity', -101],
+      ['refusalCooldownTicks', 0],
+      ['refusalCooldownTicks', 1.5],
+    ]
+    for (const [key, value] of cases) {
+      const config = { ...withPopulation(), shelterAccess: { ...SHELTER_ACCESS_CONFIG, [key]: value } }
+      expect(() => validateConfig(config), `${key} ${String(value)}`).toThrow(`shelterAccess.${key}`)
+    }
+    const missing = { ...withPopulation(), shelterAccess: {} as never }
+    expect(() => validateConfig(missing)).toThrow('shelterAccess.grantMinAffinity')
+  })
+
+  it('has the start values from SHELTER_ACCESS.md 9.6', () => {
+    expect(SHELTER_ACCESS_CONFIG).toEqual({ grantMinAffinity: 10, grantMinFamiliarity: 10, refusalCooldownTicks: 1440, askMinAffinity: 0 })
+  })
+
   it('is not set by New Game before PR 3', () => {
     expect(toSimConfig(normalizeOptions({ seed: 1 })).shelterAccess).toBeUndefined()
   })
@@ -54,11 +76,11 @@ function worldWith(living: string[], feature = true): WorldState {
   const list = [record('gm'), record('builder', 'gm'), record('sis', 'gm'), record('mate'), record('kid', 'mate', 'builder'), record('far')]
   const records = Object.fromEntries(list.map((entry) => [entry.id, entry]))
   const humans = Object.fromEntries(living.map((id) => [id, { id } as Human]))
-  const config = feature ? { shelterAccess: {} } : {}
+  const config = feature ? { shelterAccess: structuredClone(SHELTER_ACCESS_CONFIG) } : {}
   return { config, humans, population: { records }, structures: {} } as unknown as WorldState
 }
 
-const owned = { id: 'shelter-1', builderId: 'builder' }
+const owned: { id: string; builderId: string; guestIds?: string[] } = { id: 'shelter-1', builderId: 'builder' }
 const open = { id: 'shelter-0', builderId: null }
 const ALL = ['builder', 'sis', 'mate', 'kid', 'far']
 
@@ -107,5 +129,51 @@ describe('createShelterAccess (SHELTER_ACCESS.md 8.4)', () => {
     expect([...barredShelterIds(world, access, 'far')]).toEqual(['shelter-1'])
     expect(barredShelterIds(world, access, 'kid').size).toBe(0)
     expect(barredShelterIds(world, null, 'far').size).toBe(0)
+  })
+})
+
+describe('guests and hosts (SHELTER_ACCESS.md 9.4)', () => {
+  const guestOf = { ...owned, guestIds: ['far'] }
+
+  it('lets a guest rest, and bars a stranger who is not on the list', () => {
+    // One access object per tick: a grant is read through a new one, as `enterShelter` does.
+    expect(createShelterAccess(worldWith(ALL))!.mayRest('far', guestOf)).toBe(true)
+    expect(createShelterAccess(worldWith(ALL))!.mayRest('far', owned)).toBe(false)
+  })
+
+  it('keeps a guest in after the builder dies, while a kin is alive', () => {
+    const access = createShelterAccess(worldWith(['sis', 'far']))!
+    expect(access.mayRest('far', guestOf)).toBe(true)
+  })
+
+  it('opens a shelter to a guest and to anyone else when the family has died out', () => {
+    const access = createShelterAccess(worldWith(['far', 'x']))!
+    expect(access.mayRest('far', guestOf)).toBe(true)
+    expect(access.mayRest('x', guestOf)).toBe(true)
+  })
+
+  it('mayGrant: the builder and living kin yes, also while the builder lives', () => {
+    const access = createShelterAccess(worldWith(ALL))!
+    for (const id of ['builder', 'sis', 'mate', 'kid']) expect(access.mayGrant(id, owned)).toBe(true)
+  })
+
+  it('mayGrant: a guest, a stranger and the dead no', () => {
+    const access = createShelterAccess(worldWith(['sis', 'far']))!
+    expect(access.mayGrant('far', guestOf)).toBe(false)
+    expect(access.mayGrant('far', owned)).toBe(false)
+    expect(access.mayGrant('builder', owned)).toBe(false)
+    expect(access.mayGrant('kid', owned)).toBe(false)
+  })
+
+  it('mayGrant is false for a shelter with no builder', () => {
+    const access = createShelterAccess(worldWith(ALL))!
+    expect(access.mayGrant('builder', open)).toBe(false)
+  })
+
+  it('hostsOf lists the living family, is empty for an open shelter, and is the same object each time', () => {
+    const access = createShelterAccess(worldWith(['sis', 'mate', 'far']))!
+    expect([...access.hostsOf(owned)].sort()).toEqual(['mate', 'sis'])
+    expect(access.hostsOf(open).size).toBe(0)
+    expect(access.hostsOf(owned)).toBe(access.hostsOf(owned))
   })
 })

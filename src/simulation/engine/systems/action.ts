@@ -12,7 +12,7 @@ import { entryOf, occupantsOf, ringFits, ringOf, shelterEnteredFrom, stampShelte
 import { blockArea, contains, siteFits } from '../../world/structures'
 import { chopTree, woodLeft } from '../../world/trees'
 import { createWorkSpots, type WorkSpots } from '../../world/workSpots'
-import { hasSolidBushes, hasSolidShelters } from '../config'
+import { hasShelterAccess, hasSolidBushes, hasSolidShelters } from '../config'
 import { wasDeclined } from './answers'
 import type { Human, SimEvent, Structure, WorldState } from '../types'
 
@@ -224,7 +224,7 @@ function workRest(world: WorldState, human: Human, events: SimEvent[], spots: Wo
   const { activity, needs } = human
   const { actions } = world.config
   const { tick } = world
-  if (activity.workTicks === 0 && !startRest(world, human, spots)) return
+  if (activity.workTicks === 0 && !startRest(world, human, spots, events)) return
   activity.workTicks += 1
   const sheltered = activity.targetId !== null
   const gain = sheltered ? actions.restInShelterPerTick : actions.restOutsidePerTick
@@ -238,8 +238,8 @@ function workRest(world: WorldState, human: Human, events: SimEvent[], spots: Wo
  * The first rest tick: into a shelter if there is room. With work tiles (D-080) a human resting
  * outside holds its tile, so one turned away at a door, or standing where another works, steps aside.
  */
-function startRest(world: WorldState, human: Human, spots: WorkSpots | undefined): boolean {
-  if (!enterShelter(world, human)) return false
+function startRest(world: WorldState, human: Human, spots: WorkSpots | undefined, events: SimEvent[]): boolean {
+  if (!enterShelter(world, human, events)) return false
   return !spots || human.activity.targetId !== null || spots.claim(human)
 }
 
@@ -266,7 +266,7 @@ function mayEnter(world: WorldState, human: Human, shelter: Structure): boolean 
  * came for, it stops, so that its next decision picks another shelter or rests outside, and
  * false is returned.
  */
-function enterShelter(world: WorldState, human: Human): boolean {
+function enterShelter(world: WorldState, human: Human, events: SimEvent[]): boolean {
   const { activity, memory } = human
   // A solid shelter is entered only from the tile outside its door, and the human stays on that
   // tile while inside (D-080).
@@ -282,6 +282,10 @@ function enterShelter(world: WorldState, human: Human): boolean {
     // A shelter the human may not use (SHELTER_ACCESS.md R3) is not full, so it is not marked.
     const place = memory.places[shelter.id]
     if (place && allowed) place.fullSeenTick = world.tick
+    // For PR 3 to count who is crowded out (SHELTER_ACCESS.md 9.11 item 3); off with the feature.
+    if (allowed && hasShelterAccess(world.config)) {
+      events.push({ tick: world.tick, type: 'human.shelter_turned_away', actors: [human.id], data: { shelterId: shelter.id } })
+    }
     if (activity.targetId === shelter.id) {
       human.activity = idle(world.tick)
       return false

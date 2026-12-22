@@ -8,6 +8,7 @@ import { shareKnowledge } from './knowledge'
 import { manhattan } from '../../shared/utils/grid'
 import { isInside } from '../world/shelters'
 import { compareIds } from './pairs'
+import { answerShelterRequest } from './shelterRequest'
 
 /**
  * Length of the conversation between two humans that starts on `tick`: a whole number in
@@ -256,6 +257,8 @@ function endConversation(
     actors: [initiator.id, partner.id],
     data: { ticks, completed, affinityChange, ...(told ? { told: outcomes as [ToldOutcome, ToldOutcome] } : {}) },
   })
+  // The request is read before the humans go idle, which clears it (SHELTER_ACCESS.md 9.3).
+  if (completed) answerShelterRequest(world, initiator, partner, events)
   for (const [self, other] of pairs) {
     if (aimedAt(self, 'converse', other.id)) self.activity = idle(tick)
   }
