@@ -6,9 +6,9 @@ Status: **v2.2** is the latest tagged release. It completes V1 (humans explore, 
 
 What the simulation does in v2.2:
 
-- Generates a seeded 256 × 256 world with lakes, rock, trees, food bushes and shelters. Deer roam the grass.
+- Generates a seeded 256 × 256 world with lakes, rock, trees, food bushes and shelters. New Game worlds also add deer that roam the grass.
 - Humans have hunger, thirst, energy and social needs. They choose actions with priority rules and a Utility AI, and they perceive and remember what they see.
-- Actions: explore, gather food, eat, drink, rest, chop wood, build shelters (up to 5), hunt deer and share food.
+- Actions: explore, gather food, eat, drink, rest, chop wood, build shelters (up to 5). In New Game worlds, humans also hunt deer and share food.
 - Humans hold conversations, build affinity and familiarity, and pass on first-hand facts about water, food and shelter. Listeners keep these as heard facts until they see the place or it fades.
 - The Creator can place or set food, move a human, set a need or trait, and in a population world add or remove a human.
 - New Game worlds add population: humans have sexes and ages, adult couples who are fond of each other and not kin can have children, humans die of old age, hunger, thirst or wolves, and wolves bite humans who rest outdoors.
@@ -56,7 +56,7 @@ src/simulation/   engine, world, human, ai, perception, memory, social
 src/rendering/    Phaser scene (WorldScene) and pixel art drawn in code
 src/ui/           React panels (Inspector, Event Log, World Status, Creator, side rail)
 src/shared/       rng and utils
-tests/            app, architecture, balance, human, rendering, simulation, social, ui, world
+tests/            app, architecture, balance, human, rendering, simulation, social, tools, ui, world
 tools/            balance script and the dev-only world log plugin
 docs/             vision, architecture, specifications, decisions, development
 ```
@@ -80,6 +80,6 @@ docs/             vision, architecture, specifications, decisions, development
 - The population is capped at 30 humans (`maxPopulation`). At the cap, p99 tick time is above 25 ms on the measuring machine.
 - Shelter upgrades (more capacity, bigger buildings, stone) are not built. Outdoor rest with a free bed elsewhere is not fixed; the option `ai.restShelterSteps` exists but is off.
 - About 15% of `normal` seeds stay at two generations and may die out.
-- Rendering, React panels and the Save, New world and Follow buttons have no automated test; they are checked by hand in a browser.
+- Not covered by automated tests: the drawing in WorldScene (Phaser) and the click wiring of the Save, New world and Follow buttons. They are checked by hand in a browser. The pure rendering helpers (`tests/rendering`) and the markup of the Inspector, Event Log, World Status and Creator panels (`tests/ui/render.test.ts`) are tested.
 - The owner's manual check of births, deaths, wolves, the Inspector, Creator add and remove and the extinct banner is pending.
 - The Phaser chunk is over 500 kB, so Vite warns about chunk size.

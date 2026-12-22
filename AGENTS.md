@@ -82,7 +82,7 @@ Create git worktrees only under `.claude/worktrees/<name>` (git-ignored), never 
 
 ## Releases
 
-Before creating any new tag, update `README.md` (status, version, features, known limitations) and merge it, so the tagged commit has a README that matches that version.
+Before creating any new tag, update `README.md` (status line and version text, features, known limitations) and merge it with owner approval, so the tagged commit has a README that matches that version.
 
 ## Future compatibility
 
