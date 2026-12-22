@@ -271,29 +271,12 @@ export function placeGroves(
   lakes: TilePos[],
   keepClear?: ReadonlySet<number>,
 ): TilePos[][] {
-  const { count, nearCount, maxNearDistance, radius, minBushes, maxBushes } = config.groves
-  const { minShelterDistance, minSpacing } = config.groves
-  const minLakeDistance = config.lake.radius + radius + 2
+  const { count, nearCount, radius, minBushes, maxBushes } = config.groves
   const centres: TilePos[] = []
   const groves: TilePos[][] = []
   const closed = keepClear && new Set(keepClear)
   for (let i = 0; i < count; i++) {
-    const near = i < nearCount
-    const centre = sampleTile(
-      rng,
-      map,
-      radius + 1,
-      (pos) => {
-        const d = distance(map, pos, shelter)
-        return Math.min(
-          d - minShelterDistance,
-          near ? maxNearDistance - d : Infinity,
-          ...lakes.map((lake) => distance(map, pos, lake) - minLakeDistance),
-          ...centres.map((other) => distance(map, pos, other) - minSpacing),
-        )
-      },
-      near ? { centre: shelter, range: maxNearDistance } : undefined,
-    )
+    const centre = groveCentre(rng, map, config, { shelter, lakes, centres, near: i < nearCount })
     centres.push(centre)
 
     const free = clearGrove(map, centre, radius)
@@ -304,6 +287,49 @@ export function placeGroves(
     groves.push(bushes)
   }
   return groves
+}
+
+/** What a new grove centre must keep its distance from. */
+interface GroveSite {
+  /** The shelter tile, or the map centre without one. */
+  shelter: TilePos
+  /** Lake centres. */
+  lakes: TilePos[]
+  /** Centres of the groves placed so far. */
+  centres: TilePos[]
+  /** True for a grove that must lie within reach of `shelter`. */
+  near: boolean
+}
+
+/**
+ * Draws the centre of the next grove: far enough from the shelter, the lakes and the other
+ * groves, and for a near grove within `maxNearDistance` of the shelter.
+ *
+ * @param rng - The world random stream.
+ * @param map - The tile map.
+ * @param config - The sim config, read for `groves` and `lake.radius`.
+ * @param site - What the centre must keep its distance from.
+ * @returns The chosen centre tile.
+ */
+function groveCentre(rng: RngState, map: TileMap, config: SimConfig, site: GroveSite): TilePos {
+  const { maxNearDistance, radius, minShelterDistance, minSpacing } = config.groves
+  const { shelter, lakes, centres, near } = site
+  const minLakeDistance = config.lake.radius + radius + 2
+  return sampleTile(
+    rng,
+    map,
+    radius + 1,
+    (pos) => {
+      const d = distance(map, pos, shelter)
+      return Math.min(
+        d - minShelterDistance,
+        near ? maxNearDistance - d : Infinity,
+        ...lakes.map((lake) => distance(map, pos, lake) - minLakeDistance),
+        ...centres.map((other) => distance(map, pos, other) - minSpacing),
+      )
+    },
+    near ? { centre: shelter, range: maxNearDistance } : undefined,
+  )
 }
 
 /** Turns every non-water tile within `radius` of `centre` to grass. Returns those tiles. */
