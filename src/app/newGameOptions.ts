@@ -46,7 +46,12 @@ export const PRESETS: Record<PresetId, Pick<NewGameOptions, 'lakeCount' | 'grove
   hard: { lakeCount: 6, groveCount: 24, foodRegrowTicks: 720 },
 }
 
-/** The preset the options match exactly, or null when they have been tuned by hand. */
+/**
+ * The preset the options match exactly, or null when they have been tuned by hand.
+ *
+ * @param options - The options to compare with each preset.
+ * @returns The matching preset id, or null.
+ */
 export function matchingPreset(options: NewGameOptions): PresetId | null {
   for (const id of Object.keys(PRESETS) as PresetId[]) {
     const preset = PRESETS[id]
@@ -75,7 +80,12 @@ function clamp(value: unknown, range: OptionRange, fallback: number): number {
   return Math.min(range.max, Math.max(range.min, stepped))
 }
 
-/** Always returns usable options: bad or missing values fall back to the defaults, others are clamped. */
+/**
+ * Always returns usable options: bad or missing values fall back to the defaults, others are clamped.
+ *
+ * @param input - The raw options, possibly partial or of the wrong type.
+ * @returns A complete set of usable options.
+ */
 export function normalizeOptions(input: Partial<Record<keyof NewGameOptions, unknown>>): NewGameOptions {
   const seed = typeof input.seed === 'number' && Number.isFinite(input.seed) ? Math.trunc(input.seed) : DEFAULT_OPTIONS.seed
   return {
@@ -94,6 +104,9 @@ export function normalizeOptions(input: Partial<Record<keyof NewGameOptions, unk
  * solid and each work tile takes one human (D-080). Food bushes are solid (D-082).
  * Humans have a sex and an age (D-081). Wolves roam and bite humans resting outdoors (T-043 C4);
  * the C4a build flag `ai.buildWithoutReachableShelter` stays off, only a bitten human builds.
+ *
+ * @param options - The New Game options.
+ * @returns The config for the new world.
  */
 export function toSimConfig(options: NewGameOptions): SimConfig {
   const config = structuredClone(DEFAULT_CONFIG)

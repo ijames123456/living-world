@@ -31,7 +31,14 @@ export function encodeTiles(tiles: readonly (Tile | null)[]): string {
   return runs.join('')
 }
 
-/** Throws unless `text` is well formed and describes exactly `count` tiles. */
+/**
+ * Throws unless `text` is well formed and describes exactly `count` tiles.
+ *
+ * @param text - The run-length text written by `encodeTiles`.
+ * @param count - The number of tiles expected.
+ * @returns The tiles in map order; null is an unseen tile.
+ * @throws When a run is malformed or the text does not describe exactly `count` tiles.
+ */
 export function decodeTiles(text: string, count: number): (Tile | null)[] {
   const tiles = new Array<Tile | null>(count)
   // Sticky: each run must start where the last one ended. `exec` moves `lastIndex` on a match.
@@ -51,7 +58,12 @@ export function decodeTiles(text: string, count: number): (Tile | null)[] {
   return tiles
 }
 
-/** The world as it is written to a save. The live world is not touched. */
+/**
+ * The world as it is written to a save. The live world is not touched.
+ *
+ * @param world - The running world.
+ * @returns A copy whose remembered tiles are packed as text.
+ */
 export function packWorld(world: WorldState): unknown {
   const humans = Object.entries(world.humans).map(([id, human]) => [
     id,
@@ -60,7 +72,11 @@ export function packWorld(world: WorldState): unknown {
   return { ...world, humans: Object.fromEntries(humans) }
 }
 
-/** Puts the tile arrays of a packed world back, in place. Older saves hold arrays already. */
+/**
+ * Puts the tile arrays of a packed world back, in place. Older saves hold arrays already.
+ *
+ * @param world - The loaded world; changed in place.
+ */
 export function unpackWorld(world: WorldState): void {
   const count = world.config.mapSize ** 2
   for (const human of Object.values(world.humans)) {

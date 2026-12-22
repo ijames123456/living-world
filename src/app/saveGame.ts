@@ -116,7 +116,13 @@ export interface SaveStore {
 /** The part of `Storage` the one-time migration reads. */
 export type LegacyStorage = Pick<Storage, 'getItem' | 'removeItem'>
 
-/** False when the browser refuses (quota, private mode, no IndexedDB). */
+/**
+ * False when the browser refuses (quota, private mode, no IndexedDB).
+ *
+ * @param store - The storage to write to.
+ * @param world - The world to save.
+ * @returns True when the write succeeded.
+ */
 export async function saveWorld(store: SaveStore, world: WorldState): Promise<boolean> {
   try {
     await store.put(SAVE_RECORD, saveFile(world))
@@ -126,7 +132,12 @@ export async function saveWorld(store: SaveStore, world: WorldState): Promise<bo
   }
 }
 
-/** Returns the saved world, or null when there is none or it cannot be used. */
+/**
+ * Returns the saved world, or null when there is none or it cannot be used.
+ *
+ * @param store - The storage to read from.
+ * @returns The restored world, or null.
+ */
 export async function loadWorld(store: SaveStore): Promise<WorldState | null> {
   try {
     return restoreWorld(await store.get(SAVE_RECORD))
@@ -152,6 +163,9 @@ export async function clearSave(store: SaveStore): Promise<void> {
 /**
  * Moves an old localStorage save into the store, unless the store already has one.
  * The old key is removed once the copy is in.
+ *
+ * @param legacy - The old storage that may hold a save.
+ * @param store - The storage to copy the save into.
  */
 export async function migrateLegacySave(legacy: LegacyStorage, store: SaveStore): Promise<void> {
   try {
@@ -169,28 +183,58 @@ export async function migrateLegacySave(legacy: LegacyStorage, store: SaveStore)
 /**
  * Serialises writes so a slow save of the old world can never land after the new one.
  * Calls run in order; none rejects.
+ *
+ * @param store - The storage every write goes to.
+ * @returns An object with `save` and `clear` that run one at a time.
  */
 export function createSaver(store: SaveStore) {
   let chain: Promise<unknown> = Promise.resolve()
+  /**
+   * Runs a job after the earlier ones have settled.
+   *
+   * @param job - The storage operation to run.
+   * @returns The result of the job.
+   */
   const enqueue = <T>(job: () => Promise<T>): Promise<T> => {
     const run = chain.then(job)
     chain = run.catch(() => undefined)
     return run
   }
   return {
+    /**
+     * Saves a world, after the earlier writes.
+     *
+     * @param world - The world to save.
+     * @returns True when the write succeeded.
+     */
     save: (world: WorldState) => enqueue(() => saveWorld(store, world)),
+    /**
+     * Deletes the saved world, after the earlier writes.
+     *
+     * @returns A promise that settles once the delete was tried.
+     */
     clear: () => enqueue(() => clearSave(store)),
   }
 }
 
-/** Gzipped JSON of the world, for the user to keep or move. */
+/**
+ * Gzipped JSON of the world, for the user to keep or move.
+ *
+ * @param world - The world to export.
+ * @returns The gzipped save file.
+ */
 export async function exportWorld(world: WorldState): Promise<Blob> {
   const json = JSON.stringify(saveFile(world))
   const stream = new Blob([json]).stream().pipeThrough(new CompressionStream('gzip'))
   return new Response(stream).blob()
 }
 
-/** Reads a file made by `exportWorld`. Returns null for anything else. */
+/**
+ * Reads a file made by `exportWorld`. Returns null for anything else.
+ *
+ * @param file - The chosen file.
+ * @returns The restored world, or null when the file is unusable.
+ */
 export async function importWorld(file: Blob): Promise<WorldState | null> {
   try {
     const stream = file.stream().pipeThrough(new DecompressionStream('gzip'))
@@ -279,8 +323,21 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
 }
 
-/** Defaults first, saved values on top, so a key added after the save was made still has a value. */
+/**
+ * Defaults first, saved values on top, so a key added after the save was made still has a value.
+ *
+ * @param saved - The config stored in the save.
+ * @returns The merged and validated config.
+ * @throws When the merged config fails validation.
+ */
 function mergeConfig(saved: SimConfig): SimConfig {
+  /**
+   * Merges two plain objects, going into nested objects and replacing every other value.
+   *
+   * @param base - The default values.
+   * @param over - The values that win over the defaults.
+   * @returns A new merged object.
+   */
   const merge = (base: Record<string, unknown>, over: Record<string, unknown>): Record<string, unknown> => {
     const out: Record<string, unknown> = { ...base }
     for (const [key, value] of Object.entries(over)) {
@@ -297,7 +354,11 @@ function mergeConfig(saved: SimConfig): SimConfig {
   return merged
 }
 
-/** Adds what schema 2 needs. Leaves a shape it does not recognise alone: `runsCleanly` rejects it. */
+/**
+ * Adds what schema 2 needs. Leaves a shape it does not recognise alone: `runsCleanly` rejects it.
+ *
+ * @param world - The world to upgrade; changed in place.
+ */
 function upgradeFromSchema1(world: WorldState): void {
   if (world === null || typeof world !== 'object') return
   if (world.humans === null || typeof world.humans !== 'object') return
@@ -306,7 +367,11 @@ function upgradeFromSchema1(world: WorldState): void {
   }
 }
 
-/** Gives an older world the `inventory.wood` it lacks. Wood now comes from `tree` tiles (D-073). */
+/**
+ * Gives an older world the `inventory.wood` it lacks. Wood now comes from `tree` tiles (D-073).
+ *
+ * @param world - The world to upgrade; changed in place.
+ */
 function upgradeToWood(world: WorldState): void {
   for (const human of Object.values(world.humans)) {
     if (human?.inventory && typeof human.inventory === 'object') human.inventory.wood ??= 0
@@ -318,6 +383,8 @@ function upgradeToWood(world: WorldState): void {
  * remembered trees and the old config keys go. A human gathering wood stops and decides again
  * next tick, since its target tree is gone; the wood it carries is kept. The map is unchanged:
  * the old trees stood on grass, and every `tree` tile starts full.
+ *
+ * @param world - The world to upgrade; changed in place.
  */
 function upgradeToChoppableTrees(world: WorldState): void {
   dropKind(world.resources, 'tree')
@@ -329,7 +396,12 @@ function upgradeToChoppableTrees(world: WorldState): void {
   for (const key of OBSOLETE_TREE_KEYS) delete config[key]
 }
 
-/** Deletes every entry of `kind` from a record of places or resources, if it is one. */
+/**
+ * Deletes every entry of `kind` from a record of places or resources, if it is one.
+ *
+ * @param record - A record of places or resources, of unknown shape; changed in place.
+ * @param kind - The kind of entry to delete.
+ */
 function dropKind(record: unknown, kind: string): void {
   if (!isPlainObject(record)) return
   for (const [id, value] of Object.entries(record)) {
@@ -337,7 +409,11 @@ function dropKind(record: unknown, kind: string): void {
   }
 }
 
-/** A missing trait would not throw, only turn scores into NaN, so `runsCleanly` cannot catch it. */
+/**
+ * A missing trait would not throw, only turn scores into NaN, so `runsCleanly` cannot catch it.
+ *
+ * @param world - The world to upgrade; changed in place.
+ */
 function upgradeToExtraTraits(world: WorldState): void {
   for (const human of Object.values(world.humans)) {
     const traits = human?.personality
@@ -351,12 +427,19 @@ function upgradeToExtraTraits(world: WorldState): void {
 /**
  * Starts an empty Creator log (D-078). `since` is the tick of the load: commands applied before it,
  * if any, are unknown, so the world cannot be replayed from tick 0.
+ *
+ * @param world - The world to upgrade; changed in place.
  */
 function upgradeToCreatorLog(world: WorldState): void {
   world.creator ??= { records: [], nextSeq: 1, since: world.tick }
 }
 
-/** Ticks never read `creator`, so `runsCleanly` cannot catch a missing or malformed one. */
+/**
+ * Ticks never read `creator`, so `runsCleanly` cannot catch a missing or malformed one.
+ *
+ * @param world - The upgraded world.
+ * @returns True when the log has a records array and whole numbers `nextSeq` and `since`.
+ */
 function hasCreatorLog(world: WorldState): boolean {
   const log: unknown = world.creator
   return isPlainObject(log) && Array.isArray(log.records) && Number.isSafeInteger(log.nextSeq) && Number.isSafeInteger(log.since)
@@ -365,6 +448,8 @@ function hasCreatorLog(world: WorldState): boolean {
 /**
  * Older shelters have no owner and no level: they stay open to everyone (SHELTER_ACCESS.md R1).
  * A shape it does not know is left alone, for `hasShelterOwners` to refuse.
+ *
+ * @param world - The world to upgrade; changed in place.
  */
 function upgradeToShelterOwners(world: WorldState): void {
   for (const structure of Object.values(world.structures ?? {})) {
@@ -379,6 +464,9 @@ function upgradeToShelterOwners(world: WorldState): void {
  * `undefined` would not equal null, so it would silently make a shelter owned by nobody and
  * barred to all, and `runsCleanly` cannot catch that. With the feature on, an owner needs a
  * life record, where kin are read from.
+ *
+ * @param world - The upgraded world.
+ * @returns True when every shelter is well formed.
  */
 function hasShelterOwners(world: WorldState): boolean {
   const records: unknown = world.population?.records
@@ -393,7 +481,14 @@ function hasShelterOwners(world: WorldState): boolean {
   })
 }
 
-/** `guestIds` is absent, or an array of unique strings; with the feature on each has a life record. */
+/**
+ * `guestIds` is absent, or an array of unique strings; with the feature on each has a life record.
+ *
+ * @param guestIds - The saved guest list, of unknown shape.
+ * @param records - The population records, read only when a record is needed.
+ * @param needsRecord - True when each guest must have a life record.
+ * @returns True when the guest list is valid.
+ */
 function hasValidGuests(guestIds: unknown, records: unknown, needsRecord: boolean): boolean {
   if (guestIds === undefined) return true
   if (!Array.isArray(guestIds) || guestIds.some((id) => typeof id !== 'string')) return false
@@ -419,12 +514,21 @@ function isLife(value: unknown): boolean {
  * Wolves (T-043 C4) are present exactly when `config.wolves` is: each one keyed by its id, on an
  * integer tile of the map, with a finite `satedUntil`, and the wolf stream beside them. A bad
  * position would not throw, only let a wolf stand off the map, so `runsCleanly` cannot catch it.
+ *
+ * @param world - The upgraded world.
+ * @returns True when the wolf data matches the config.
  */
 function hasWolves(world: WorldState): boolean {
   if (world.config.wolves === undefined) return !('wolves' in world) && !('wolfRng' in world)
   const { wolves, wolfRng } = world as { wolves?: unknown; wolfRng?: unknown }
   if (!isPlainObject(wolves) || !Array.isArray(wolfRng) || wolfRng.length !== 4) return false
   const size = world.config.mapSize
+  /**
+   * Tells whether a coordinate is a whole number inside the map.
+   *
+   * @param n - The coordinate, of unknown type.
+   * @returns True when it is on the map.
+   */
   const onMap = (n: unknown) => Number.isInteger(n) && (n as number) >= 0 && (n as number) < size
   return Object.entries(wolves).every(([id, wolf]) => {
     if (!isPlainObject(wolf) || wolf.id !== id || !isPlainObject(wolf.pos)) return false
@@ -432,7 +536,12 @@ function hasWolves(world: WorldState): boolean {
   })
 }
 
-/** Ticks read none of the population data yet, so `runsCleanly` cannot catch it missing or malformed. */
+/**
+ * Ticks read none of the population data yet, so `runsCleanly` cannot catch it missing or malformed.
+ *
+ * @param world - The upgraded world.
+ * @returns True when there is no population config, or the population data is consistent.
+ */
 function hasPopulation(world: WorldState): boolean {
   if (world.config.population === undefined) return true
   const population: unknown = world.population
@@ -457,7 +566,12 @@ function isOpenRecord(record: unknown): boolean {
   return isPlainObject(record) && record.diedTick === null
 }
 
-/** A record is open (no death) or closed with a tick and a known cause. */
+/**
+ * A record is open (no death) or closed with a tick and a known cause.
+ *
+ * @param record - The saved record, of unknown shape.
+ * @returns True when the record is well formed.
+ */
 function isRecordOfTheDead(record: unknown): boolean {
   if (!isPlainObject(record)) return false
   if (typeof record.name !== 'string' || !Number.isFinite(record.generation) || !Number.isFinite(record.bornTick)) return false
@@ -493,7 +607,12 @@ function hasTraitDrift(world: WorldState): boolean {
   )
 }
 
-/** Runs a copy for a few ticks and builds a snapshot, so a save that is missing fields is caught here. */
+/**
+ * Runs a copy for a few ticks and builds a snapshot, so a save that is missing fields is caught here.
+ *
+ * @param world - The world to probe; it is not changed.
+ * @returns True when nothing threw.
+ */
 function runsCleanly(world: WorldState): boolean {
   try {
     const probe = structuredClone(world)
@@ -510,43 +629,95 @@ const DB_NAME = 'living-world'
 const DB_VERSION = 1
 const OBJECT_STORE = 'saves'
 
-/** The real store. Opens the database on first use; every call rejects when IndexedDB is unavailable. */
-export function indexedDbStore(): SaveStore {
+/**
+ * Opens the save database, creating its object store on first use.
+ *
+ * @returns The open database; rejects when IndexedDB is missing or the open fails.
+ */
+function requestDatabase(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    if (typeof indexedDB === 'undefined') {
+      reject(new Error('IndexedDB is not available'))
+      return
+    }
+    const request = indexedDB.open(DB_NAME, DB_VERSION)
+    request.onupgradeneeded = () => request.result.createObjectStore(OBJECT_STORE)
+    request.onsuccess = () => resolve(request.result)
+    request.onerror = () => reject(request.error ?? new Error('IndexedDB could not be opened'))
+  })
+}
+
+/**
+ * Makes a function that opens the database once and reuses it; a failed open is retried.
+ *
+ * @returns The function that gives the database.
+ */
+function databaseOpener(): () => Promise<IDBDatabase> {
   let opened: Promise<IDBDatabase> | null = null
-  const open = (): Promise<IDBDatabase> => {
-    opened ??= new Promise((resolve, reject) => {
-      if (typeof indexedDB === 'undefined') {
-        reject(new Error('IndexedDB is not available'))
-        return
-      }
-      const request = indexedDB.open(DB_NAME, DB_VERSION)
-      request.onupgradeneeded = () => request.result.createObjectStore(OBJECT_STORE)
-      request.onsuccess = () => resolve(request.result)
-      request.onerror = () => reject(request.error ?? new Error('IndexedDB could not be opened'))
-    })
+  return () => {
+    opened ??= requestDatabase()
     opened.catch(() => {
       opened = null
     })
     return opened
   }
-  /** Resolves when the transaction has committed, not merely when the request was queued. */
-  const run = async <T>(mode: IDBTransactionMode, action: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> => {
-    const db = await open()
-    return new Promise<T>((resolve, reject) => {
-      const tx = db.transaction(OBJECT_STORE, mode)
-      const request = action(tx.objectStore(OBJECT_STORE))
-      tx.oncomplete = () => resolve(request.result)
-      // A failed request also aborts, and `tx.error` is only set by then, not yet at `error`.
-      tx.onabort = () => reject(tx.error ?? new Error('IndexedDB transaction failed'))
-    })
-  }
+}
+
+/**
+ * Runs one request in its own transaction.
+ * Resolves when the transaction has committed, not merely when the request was queued.
+ *
+ * @param open - Gives the database.
+ * @param mode - The transaction mode.
+ * @param action - Queues the request on the object store.
+ * @returns The result of the request.
+ */
+async function runTransaction<T>(
+  open: () => Promise<IDBDatabase>,
+  mode: IDBTransactionMode,
+  action: (store: IDBObjectStore) => IDBRequest<T>,
+): Promise<T> {
+  const db = await open()
+  return new Promise<T>((resolve, reject) => {
+    const tx = db.transaction(OBJECT_STORE, mode)
+    const request = action(tx.objectStore(OBJECT_STORE))
+    tx.oncomplete = () => resolve(request.result)
+    // A failed request also aborts, and `tx.error` is only set by then, not yet at `error`.
+    tx.onabort = () => reject(tx.error ?? new Error('IndexedDB transaction failed'))
+  })
+}
+
+/**
+ * The real store. Opens the database on first use; every call rejects when IndexedDB is unavailable.
+ *
+ * @returns A `SaveStore` backed by IndexedDB.
+ */
+export function indexedDbStore(): SaveStore {
+  const open = databaseOpener()
   return {
-    get: (key) => run('readonly', (store) => store.get(key)),
+    /**
+     * Reads a value.
+     *
+     * @param key - The key to read.
+     * @returns The stored value, or undefined.
+     */
+    get: (key) => runTransaction(open, 'readonly', (store) => store.get(key)),
+    /**
+     * Writes a value.
+     *
+     * @param key - The key to write.
+     * @param value - The value to store.
+     */
     put: async (key, value) => {
-      await run('readwrite', (store) => store.put(value, key))
+      await runTransaction(open, 'readwrite', (store) => store.put(value, key))
     },
+    /**
+     * Removes a value.
+     *
+     * @param key - The key to remove.
+     */
     delete: async (key) => {
-      await run('readwrite', (store) => store.delete(key))
+      await runTransaction(open, 'readwrite', (store) => store.delete(key))
     },
   }
 }

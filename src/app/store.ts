@@ -156,10 +156,19 @@ export class SimulationStore {
     this.snapshot = this.takeSnapshot()
   }
 
-  /** Drives the clock from the browser's frame loop. Returns a stop function. */
+  /**
+   * Drives the clock from the browser's frame loop. Returns a stop function.
+   *
+   * @returns A function that cancels the frame loop.
+   */
   start(): () => void {
     let frame = 0
     let last: number | null = null
+    /**
+     * Runs the ticks due for one frame, publishes if needed and requests the next frame.
+     *
+     * @param now - The frame timestamp in milliseconds.
+     */
     const loop = (now: number) => {
       const elapsed = last === null ? 0 : now - last
       const ticks = this.clock.advance(elapsed)
@@ -180,6 +189,11 @@ export class SimulationStore {
    * With a budget it stops once that many milliseconds are spent and
    * drops the rest, so a slow world runs slower instead of freezing the UI. At
    * least one tick always runs, so the world keeps moving.
+   *
+   * @param count - The most ticks to run.
+   * @param budgetMs - How many milliseconds may be spent on ticks.
+   * @param publishEveryMs - The minimum time between snapshots; 0 means publish now.
+   * @returns How many ticks ran.
    */
   runTicks(count: number, budgetMs: number = Infinity, publishEveryMs: number = 0): number {
     const limited = budgetMs !== Infinity
@@ -209,6 +223,9 @@ export class SimulationStore {
   /**
    * Applies one Creator command now, between two ticks, also while paused. Returns why it was
    * rejected, or null when it was applied.
+   *
+   * @param command - The Creator command to apply.
+   * @returns The rejection reason, or null when the command was applied.
    */
   issue = (command: Command): CommandError | null => {
     const error = this.check(command)
@@ -222,22 +239,48 @@ export class SimulationStore {
     return null
   }
 
-  /** Why `issue` would reject the command now, or null. Changes nothing. */
+  /**
+   * Why `issue` would reject the command now, or null. Changes nothing.
+   *
+   * @param command - The command to validate.
+   * @returns The rejection reason, or null when `issue` would accept it.
+   */
   check = (command: Command): CommandError | null => validateCommand(this.world, command)
 
-  /** Receives every event of each run of ticks, not only the last `eventCapacity`. Returns a remove function. */
+  /**
+   * Receives every event of each run of ticks, not only the last `eventCapacity`. Returns a remove function.
+   *
+   * @param sink - Called with each batch of events.
+   * @returns A function that removes the sink.
+   */
   addEventSink(sink: (events: readonly SimEvent[]) => void): () => void {
     this.sinks.add(sink)
     return () => this.sinks.delete(sink)
   }
 
+  /**
+   * Registers a listener that is called whenever a new snapshot is published.
+   *
+   * @param listener - Called after each publish.
+   * @returns A function that removes the listener.
+   */
   subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener)
     return () => this.listeners.delete(listener)
   }
 
+  /**
+   * Gives the latest published snapshot.
+   *
+   * @returns The snapshot.
+   */
   getSnapshot = (): Snapshot => this.snapshot
 
+  /**
+   * Pauses or resumes the clock and publishes; an extinct world cannot be resumed.
+   *
+   * @param paused - True to pause, false to resume.
+   */
   setPaused = (paused: boolean): void => {
     // Nobody is left to watch: the world stays stopped until a new one starts.
     if (!paused && this.isExtinct()) return
@@ -246,12 +289,22 @@ export class SimulationStore {
     this.publish()
   }
 
+  /**
+   * Sets the simulation speed and publishes.
+   *
+   * @param speed - The new speed.
+   */
   setSpeed = (speed: Speed): void => {
     this.clock.speed = speed
     this.runRatio.reset()
     this.publish()
   }
 
+  /**
+   * Selects a human, drops the picked bush and publishes; clearing the selection also stops following.
+   *
+   * @param id - The human to select, or null for none.
+   */
   selectHuman = (id: string | null): void => {
     this.selected = id
     this.bushId = null
@@ -259,7 +312,11 @@ export class SimulationStore {
     this.publish()
   }
 
-  /** Following needs a selected human; with none, it stays off. */
+  /**
+   * Following needs a selected human; with none, it stays off.
+   *
+   * @param following - True to make the camera follow the selected human.
+   */
   setFollowing = (following: boolean): void => {
     const next = following && this.selected !== null && this.selected in this.world.humans
     if (next === this.follow) return
@@ -291,10 +348,17 @@ export class SimulationStore {
     return focus
   }
 
+  /** Zooms the camera in by one level, within the allowed range. */
   zoomIn = (): void => this.setZoom(this.zoomLevel + 1)
 
+  /** Zooms the camera out by one level, within the allowed range. */
   zoomOut = (): void => this.setZoom(this.zoomLevel - 1)
 
+  /**
+   * Gives the current camera zoom level.
+   *
+   * @returns The zoom level.
+   */
   zoom = (): number => this.zoomLevel
 
   /**
@@ -309,6 +373,11 @@ export class SimulationStore {
     this.publish()
   }
 
+  /**
+   * Switches the current tool, clears the tile problem and publishes; the same tool does nothing.
+   *
+   * @param tool - The tool to use.
+   */
   setTool = (tool: ToolMode): void => {
     if (tool === this.tool) return
     this.tool = tool
@@ -316,6 +385,11 @@ export class SimulationStore {
     this.publish()
   }
 
+  /**
+   * Sets what the `add_human` tool will put on the map, clears the tile problem and publishes.
+   *
+   * @param newcomer - The sex and archetype of the next human.
+   */
   setNewcomer = (newcomer: Newcomer): void => {
     this.newcomer = { ...newcomer }
     this.tileProblem = null
@@ -325,6 +399,9 @@ export class SimulationStore {
   /**
    * Whether the current tool can act on `tile`; null means the pointer is off the map. A new
    * reason is published, so the panel can show it. Always true with the select tool.
+   *
+   * @param tile - The tile under the pointer, or null when it is off the map.
+   * @returns True when the tool can act there, or there is nothing to check.
    */
   checkTile = (tile: TilePos | null): boolean => {
     const problem = tile && this.tool !== 'select' ? this.problemAt(tile) : null
@@ -335,7 +412,11 @@ export class SimulationStore {
     return problem === null
   }
 
-  /** A click on `tile`: the current tool acts on it; with the select tool its bush is picked. */
+  /**
+   * A click on `tile`: the current tool acts on it; with the select tool its bush is picked.
+   *
+   * @param tile - The clicked tile.
+   */
   pickTile = (tile: TilePos): void => {
     if (this.tool === 'select') {
       this.bushId = this.bushAt(tile)
@@ -347,15 +428,40 @@ export class SimulationStore {
     this.checkTile(tile)
   }
 
+  /**
+   * Gives the current tool.
+   *
+   * @returns The tool mode.
+   */
   toolMode = (): ToolMode => this.tool
 
+  /**
+   * Gives the id of the selected human.
+   *
+   * @returns The id, or null when nobody is selected.
+   */
   selectedHumanId = (): string | null => this.selected
 
+  /**
+   * Tells whether the camera follows the selected human.
+   *
+   * @returns True when following.
+   */
   isFollowing = (): boolean => this.follow
 
-  /** Where a human was one tick ago, for smooth movement. */
+  /**
+   * Where a human was one tick ago, for smooth movement.
+   *
+   * @param id - The human to look up.
+   * @returns The tile, or undefined when none is stored.
+   */
   previousPosition = (id: string): TilePos | undefined => this.previous.get(id)
 
+  /**
+   * Gives the interpolation factor of the clock, for smooth movement.
+   *
+   * @returns The clock's `alpha` value.
+   */
   alpha = (): number => this.clock.alpha
 
   /**
@@ -405,7 +511,11 @@ export class SimulationStore {
     return bush?.kind === 'food' ? { id: bush.id, amount: bush.amount, capacity: bush.capacity } : null
   }
 
-  /** Puts events in the Event Log buffer and passes them to the sinks. */
+  /**
+   * Puts events in the Event Log buffer and passes them to the sinks.
+   *
+   * @param batch - The events of one run, in order.
+   */
   private record(batch: readonly SimEvent[]): void {
     for (const event of batch) this.events.push({ ...event, id: this.nextEventId++ })
     this.events.splice(0, this.events.length - this.eventCapacity)
