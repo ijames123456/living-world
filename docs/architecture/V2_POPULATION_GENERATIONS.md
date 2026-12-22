@@ -264,7 +264,7 @@ No permanent couples, no pregnancy, no chance roll: an eligible pair has a child
 
 The child:
 - Appears on the first grass neighbour of the mother (`neighbors4` order) that is not inside a shelter and not a solid shelter's entry tile; failing that, on the mother's tile. No draw.
-- Id `human-<nextId>`; name the next number (`population.nextNumber`, founders take 1..n); colour `humanColour(number - 1)`. Names and colours stay unique (A2).
+- Id `human-<nextId>`; name from the next number as letters A..Z, AA.. (`population.nextNumber`, founders take 1..n, D-089); colour `humanColour(number - 1)`. Names and colours stay unique (A2).
 - Traits: per trait, the parents' mean plus uniform noise in +/- 0.1, clamped to 0..1, drawn in the fixed order of `Traits`.
 - Archetype label: the archetype whose base traits are nearest to the child's (no draw; Q15).
 - Needs all 100, empty inventory, empty memory except `origin` = birth tile (birthplace is home, D-066). No knowledge (R10).

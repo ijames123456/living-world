@@ -143,9 +143,9 @@ function IdentityCard({ human, tick, names }: Readonly<Pick<DetailsProps, 'human
     <section aria-label="สรุปตัวละคร" className="mt-3 flex items-center gap-3 rounded-xl bg-slate-800 p-3">
       <span
         aria-hidden
-        className="flex size-12 shrink-0 items-center justify-center rounded-full bg-emerald-700 text-xl font-bold"
+        className={`flex size-12 shrink-0 items-center justify-center rounded-full bg-emerald-700 ${human.identity.name.length > 2 ? 'text-sm' : 'text-xl'} font-bold`}
       >
-        {Array.from(human.identity.name)[0]}
+        {human.identity.name}
       </span>
       <div className="min-w-0">
         <h3 className="m-0 text-xl font-bold">{human.identity.name}</h3>

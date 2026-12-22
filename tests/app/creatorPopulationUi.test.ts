@@ -41,13 +41,13 @@ describe('Creator population tools (T-043 C3b)', () => {
       if (store.check({ type: 'add_human', pos: { x, y }, sex: 'male', archetype: 'loner' }) === null) tile = { x, y }
     }
     store.pickTile(tile)
-    const added = store.getSnapshot().humans.find((human) => human.identity.name === '5')!
+    const added = store.getSnapshot().humans.find((human) => human.identity.name === 'E')!
     expect(added).toMatchObject({ identity: { archetype: 'loner' } })
     expect(store.getSnapshot().events.at(-1)!.type).toBe('creator.human_added')
 
     store.setTool('select')
     store.selectHuman(added.id)
-    expect(panel(store)).toContain('นำ 5 ออกจากโลก')
+    expect(panel(store)).toContain('นำ E ออกจากโลก')
     expect(store.issue({ type: 'remove_human', humanId: added.id })).toBeNull()
     expect(store.getSnapshot().humans.some((human) => human.id === added.id)).toBe(false)
     expect(store.getSnapshot().records[added.id]!.cause).toBe('removed')

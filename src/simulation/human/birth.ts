@@ -1,5 +1,6 @@
 import { nextFloat, nextInt, type RngState } from '../../shared/rng/rng'
 import { manhattan, neighbors4, toIndex, type TilePos } from '../../shared/utils/grid'
+import { letterName } from '../../shared/utils/letterName'
 import type { PopulationConfig } from '../engine/config'
 import type { Human, SimEvent, Traits, WorldState } from '../engine/types'
 import { createMemory, knowHuman, remember } from '../memory/memory'
@@ -103,7 +104,7 @@ function bear(world: WorldState, config: PopulationConfig, mother: Human, father
   memory.origin = { ...position }
   const child: Human = {
     id: `human-${world.nextId++}`,
-    identity: { name: String(number), archetype: nearestArchetype(personality), appearance: { colour: humanColour(number - 1) } },
+    identity: { name: letterName(number), archetype: nearestArchetype(personality), appearance: { colour: humanColour(number - 1) } },
     personality,
     needs: { hunger: 100, thirst: 100, energy: 100, social: 100 },
     position,

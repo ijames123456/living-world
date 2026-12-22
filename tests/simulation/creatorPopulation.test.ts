@@ -44,7 +44,7 @@ describe('Creator add_human and remove_human (T-043 C3b)', () => {
     expect(human.personality).toEqual(baseTraits('hunter'))
     expect(human.life).toMatchObject({ sex: 'female', generation: 1, motherId: null, fatherId: null })
     expect(world.tick - human.life!.bornTick).toBe(world.config.population!.adultAgeTicks)
-    expect(world.population!.records[human.id]).toMatchObject({ name: '5', diedTick: null })
+    expect(world.population!.records[human.id]).toMatchObject({ name: 'E', diedTick: null })
     expect(events.map((e) => e.type)).toEqual(['creator.human_added'])
     expect(events[0]!.actors).toEqual([human.id])
   })

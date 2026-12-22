@@ -1,4 +1,5 @@
 import { createRng, deriveSeed, nextInt, type RngState } from '../../shared/rng/rng'
+import { letterName } from '../../shared/utils/letterName'
 import type { PopulationConfig } from '../engine/config'
 import type { Archetype, Human, Life, Sex, WorldState } from '../engine/types'
 import { createMemory } from '../memory/memory'
@@ -76,7 +77,7 @@ export function addAdult(
   memory.origin = { ...choice.pos }
   const human: Human = {
     id: `human-${world.nextId++}`,
-    identity: { name: String(number), archetype: choice.archetype, appearance: { colour: humanColour(number - 1) } },
+    identity: { name: letterName(number), archetype: choice.archetype, appearance: { colour: humanColour(number - 1) } },
     personality: baseTraits(choice.archetype),
     needs: { hunger: 100, thirst: 100, energy: 100, social: 100 },
     position: { ...choice.pos },

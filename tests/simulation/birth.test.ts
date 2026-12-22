@@ -63,7 +63,7 @@ describe('birth (T-043 C2)', () => {
     const child = world.humans[events[0]!.actors[0]!]!
     expect(events[0]).toMatchObject({ type: 'human.born', actors: [child.id, mother.id, father.id] })
     expect(child.id).toBe(`human-${world.nextId - 1}`)
-    expect(child.identity.name).toBe('7')
+    expect(child.identity.name).toBe('G')
     expect(world.population!.nextNumber).toBe(8)
     expect(child.life).toMatchObject({
       bornTick: 500,
@@ -79,7 +79,7 @@ describe('birth (T-043 C2)', () => {
     expect(child.memory.origin).toEqual(child.position)
     expect(child.memory.places).toEqual({})
     expect(child.memory.heard).toEqual({})
-    expect(world.population!.records[child.id]).toMatchObject({ name: '7', generation: 2, motherId: mother.id, diedTick: null })
+    expect(world.population!.records[child.id]).toMatchObject({ name: 'G', generation: 2, motherId: mother.id, diedTick: null })
     expect(mother.life!.lastBirthTick).toBe(500)
     expect(father.life!.lastBirthTick).toBe(500)
   })

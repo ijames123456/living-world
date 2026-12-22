@@ -17,6 +17,7 @@ function hash(text: string): string {
  * they were cf1abb5f and c4d8f059.
  * T-029 (D-055) changed spawn names and
  * positions, so they were retaken again (before: eca00626 and 5001fe78).
+ * D-089 (letter names) retook the hashes: with number names put back, the old ones still pass.
  */
 const V2_KEYS = new Set(['heard', 'knowledge'])
 
@@ -126,40 +127,40 @@ function v22RunHash(seed: number, ticks: number): string {
 describe('golden run', () => {
   // Taken when the edges were joined (D-075). Retake, and say why, when New Game behaviour changes.
   it.each([
-    [1, '9639349'],
-    [2, 'd8f76c25'],
+    [1, '87cc10a9'],
+    [2, '580f3245'],
   ])('seed %i gives an older joined New Game world the same after 1500 ticks', { timeout: 60_000 }, (seed, expected) => {
     expect(joinedRunHash(seed, 1500, false)).toBe(expected)
   })
 
   // Retaken for D-080 (solid shelters, one human per work tile) and D-082 (solid food bushes).
   it.each([
-    [1, 'd71618ce'],
-    [2, '408d6582'],
+    [1, '2e60150e'],
+    [2, 'c22f96a2'],
   ])('seed %i gives the same joined New Game world after 1500 ticks', { timeout: 60_000 }, (seed, expected) => {
     expect(joinedRunHash(seed, 1500, true)).toBe(expected)
   })
 
   // Taken when wolves were turned on in New Game (T-043 C4 PR 2); retaken for D-085 (shelter owners and kin beds on). Retake, and say why, when v2.2 behaviour changes.
   it.each([
-    [1, '237a7893'],
-    [2, '986e4dec'],
+    [1, 'e36a6553'],
+    [2, 'a905f9cc'],
   ])('seed %i gives the same v2.2 New Game world (population and wolves) after 3000 ticks', { timeout: 180_000 }, (seed, expected) => {
     expect(v22RunHash(seed, 3000)).toBe(expected)
   })
 
   it.each([
-    [1, '69f52e1f'],
-    [2, 'a1c5ec75'],
+    [1, '87bbd34f'],
+    [2, '4c69f445'],
   ])('seed %i gives the same world after 1500 ticks as before V2 (after D-054)', (seed, expected) => {
     expect(runHash(seed, 1500)).toBe(expected)
   })
 
   // Taken on main at 94191ea, before wood existed (T-030a), retaken for T-030b: the whole world, knowledge on.
   it.each([
-    [1, '359e3bdc'],
-    [2, 'a02a1539'],
-    [7, '8aff2c29'],
+    [1, '4350ff0c'],
+    [2, 'b4a52ea9'],
+    [7, '7493679'],
   ])('seed %i with the default config gives the same world after 3000 ticks as before wood', (seed, expected) => {
     expect(defaultRunHash(seed, 3000)).toBe(expected)
   })
