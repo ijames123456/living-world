@@ -105,6 +105,12 @@ export interface Snapshot {
   worldStatus: WorldSummary
 }
 
+/** A square of tiles for the camera to centre on. */
+export interface CameraFocus {
+  pos: TilePos
+  size: number
+}
+
 export class SimulationStore {
   readonly world: WorldState
   private readonly clock = new SimulationClock()
@@ -112,6 +118,8 @@ export class SimulationStore {
   private readonly listeners = new Set<() => void>()
   private selected: string | null = null
   private follow = false
+  /** A shelter the camera was asked to go to, until the scene takes it. */
+  private focus: CameraFocus | null = null
   private zoomLevel = DEFAULT_ZOOM
   private tool: ToolMode = 'select'
   private newcomer: Newcomer = { sex: 'female', archetype: 'explorer' }
@@ -257,6 +265,30 @@ export class SimulationStore {
     if (next === this.follow) return
     this.follow = next
     this.publish()
+  }
+
+  /**
+   * Asks the camera to go to a shelter and stops following; an unknown id does nothing.
+   *
+   * @param id - The shelter.
+   */
+  focusShelter = (id: string): void => {
+    const shelter = this.world.structures[id]
+    if (!shelter) return
+    this.focus = { pos: { ...shelter.pos }, size: shelter.size }
+    this.follow = false
+    this.publish()
+  }
+
+  /**
+   * Hands the pending camera request to the scene, once.
+   *
+   * @returns The request, or null when there is none.
+   */
+  takeFocus = (): CameraFocus | null => {
+    const focus = this.focus
+    this.focus = null
+    return focus
   }
 
   zoomIn = (): void => this.setZoom(this.zoomLevel + 1)
