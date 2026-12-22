@@ -61,6 +61,14 @@ export function matchingPreset(options: NewGameOptions): PresetId | null {
   return null
 }
 
+/**
+ * Forces a value into an option range, snapped to its step.
+ *
+ * @param value - The raw value; anything that is not a finite number uses the fallback.
+ * @param range - The minimum, maximum and step of the option.
+ * @param fallback - The value to use when `value` is unusable.
+ * @returns A number inside the range, on a step.
+ */
 function clamp(value: unknown, range: OptionRange, fallback: number): number {
   const n = typeof value === 'number' && Number.isFinite(value) ? value : fallback
   const stepped = Math.round((n - range.min) / range.step) * range.step + range.min
@@ -106,6 +114,12 @@ export function toSimConfig(options: NewGameOptions): SimConfig {
   return config
 }
 
+/**
+ * Picks a new world seed.
+ *
+ * @param random - A source of numbers in [0, 1), `Math.random` by default.
+ * @returns A whole number from 1 up to the largest allowed seed.
+ */
 export function randomSeed(random: () => number = Math.random): number {
   return 1 + Math.floor(random() * MAX_SEED)
 }
