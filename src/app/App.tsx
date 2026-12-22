@@ -136,6 +136,8 @@ export function App() {
   const { store, setStore, worldId, setWorldId, booted, dialogOpen, setDialogOpen } = useAppState()
   useDevWorldLog(store, worldId)
 
+  /** Installs a world as the active one and closes the New Game dialog.
+   * @param world - The world to play. */
   const replaceWorld = (world: WorldState) => {
     const next = installWorld(world)
     setStore(next.store)
@@ -143,6 +145,9 @@ export function App() {
     setDialogOpen(false)
   }
 
+  /** Replaces the world with the one in a file.
+   * @param file - The exported save file.
+   * @returns True when the file could be used. */
   const importFile = async (file: Blob) => {
     const world = await importWorld(file)
     if (world) replaceWorld(world)
@@ -299,9 +304,11 @@ function useStoreClock(store: SimulationStore): void {
 function useAutosave(store: SimulationStore): void {
   useEffect(() => {
     if (!autosaveEnabled) return
+    /** Saves the world, unless the store has been replaced. */
     const save = () => {
       if (activeStore === store) void saver.save(store.world)
     }
+    /** Saves when the page becomes hidden. */
     const onHide = () => {
       if (document.visibilityState === 'hidden') save()
     }
@@ -345,6 +352,11 @@ function usePhaserGame(store: SimulationStore, container: RefObject<HTMLDivEleme
  */
 function useRailPanel(store: SimulationStore) {
   const [openPanel, setOpenPanel] = useState<string | null>(null)
+  /**
+   * Opens a rail panel and, unless it is the Creator panel, goes back to the select tool.
+   *
+   * @param id - The panel to open, or null to close.
+   */
   const openRailPanel = (id: string | null) => {
     if (id !== CREATOR_PANEL) store.setTool('select')
     setOpenPanel(id)
@@ -552,7 +564,10 @@ function Game({ store, newGameOpen, onNewGame, onImport }: Readonly<GameProps>) 
   const [inspectorTab, setInspectorTab] = useState<TabId>('needs')
   const { openPanel, openRailPanel } = useRailPanel(store)
   const [logGroups, setLogGroups] = useState<ReadonlySet<EventGroup>>(() => new Set(EVENT_GROUPS))
-  const log = { active: logGroups, onToggle: (group: EventGroup) => setLogGroups((groups) => toggleGroup(groups, group)) }
+  const log = { active: logGroups,
+    /** Turns one Event Log group on or off.
+     * @param group - The group to toggle. */
+    onToggle: (group: EventGroup) => setLogGroups((groups) => toggleGroup(groups, group)) }
   const save = useSaveControls(store, onImport)
   const menu = useGameMenu(store, newGameOpen)
   useStoreClock(store)

@@ -26,6 +26,11 @@ export class RunRatio {
    * Adds one frame. Returns true when `ratio` changed, so the caller can publish it.
    * A gap frame drops the old ratio (it no longer describes the present). A window in
    * which no tick was due keeps the old ratio: at low speed that is normal, not a change.
+   *
+   * @param due - Ticks the clock asked for in this frame.
+   * @param ran - Ticks that actually ran.
+   * @param elapsedMs - Length of the frame in milliseconds.
+   * @returns True when `ratio` changed.
    */
   record(due: number, ran: number, elapsedMs: number): boolean {
     const before = this.current

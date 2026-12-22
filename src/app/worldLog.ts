@@ -12,7 +12,11 @@ export const WORLD_ID_RECORD = 'worldId'
 
 export type LogSender = (worldId: string, text: string) => void
 
-/** `crypto.randomUUID` exists only in secure contexts (https, localhost); `getRandomValues` works everywhere. */
+/**
+ * `crypto.randomUUID` exists only in secure contexts (https, localhost); `getRandomValues` works everywhere.
+ *
+ * @returns A random UUID string.
+ */
 export function newWorldId(): string {
   if (typeof crypto.randomUUID === 'function') return crypto.randomUUID()
   const bytes = crypto.getRandomValues(new Uint8Array(16))
@@ -45,6 +49,9 @@ async function readOrCreateWorldId(store: SaveStore): Promise<string> {
 /**
  * The id saved beside the world, or a new one when there is none. Calls that overlap (React's
  * StrictMode runs the boot effect twice) share one lookup, so they cannot make two ids.
+ *
+ * @param store - The storage that holds the world id record.
+ * @returns A promise of the world id.
  */
 export function loadOrCreateWorldId(store: SaveStore): Promise<string> {
   let pending = loading.get(store)
@@ -56,7 +63,12 @@ export function loadOrCreateWorldId(store: SaveStore): Promise<string> {
   return pending
 }
 
-/** Never throws: a failed post only loses log lines. */
+/**
+ * Never throws: a failed post only loses log lines.
+ *
+ * @param worldId - The world the lines belong to.
+ * @param text - The JSON lines to post.
+ */
 export const postToDevServer: LogSender = (worldId, text) => {
   void fetch(`/__worldlog/${worldId}`, { method: 'POST', body: text, keepalive: text.length < MAX_BATCH_CHARS }).catch(
     () => undefined,
@@ -116,6 +128,9 @@ function sendInBatches(worldId: string, lines: readonly string[], send: LogSende
 export function createWorldLog(worldId: string, world: WorldState, send: LogSender) {
   let pending: string[] = []
   let lastDay = Math.floor(world.tick / TICKS_PER_DAY)
+  /** Queues one value as a JSON line.
+   * @param value - The object to write.
+   * @returns The new number of pending lines. */
   const line = (value: object) => pending.push(JSON.stringify(value))
 
   line({
@@ -128,6 +143,7 @@ export function createWorldLog(worldId: string, world: WorldState, send: LogSend
     knowledge: world.config.social.knowledge,
   })
 
+  /** Sends the pending lines in batches and empties the queue. */
   const flush = () => {
     if (pending.length === 0) return
     sendInBatches(worldId, pending, send)
@@ -135,7 +151,8 @@ export function createWorldLog(worldId: string, world: WorldState, send: LogSend
   }
 
   return {
-    /** Call after each run of ticks with the events it produced. */
+    /** Call after each run of ticks with the events it produced.
+     * @param events - The events of the run. */
     record(events: readonly SimEvent[]) {
       for (const event of events) line(event)
       const day = Math.floor(world.tick / TICKS_PER_DAY)
