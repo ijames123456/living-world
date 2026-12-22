@@ -122,29 +122,30 @@ function addAdults(seed: number): string[] {
 }
 
 // Hashes taken on main 2685f6c before T-046 R2-2 split bear and addAdult.
+// D-092 (letter names) retook them: with number names put back, the old ones still pass.
 describe('same seed after T-046 R2-2 (human)', () => {
   it.each([
-    [4, ['@500:6:c594e876', '978:male:g2:329ac780', '@1000:7:4e6dab91', '1383:male:g2:3e20605c', '@1500:8:d431ed8e', '1665:female:g2:f34b735a', '1999:male:g2:65a3aafa', '@2000:10:3efa8ece', '2074:male:g2:7320f2b8', '@2500:11:28c2ef14']],
-    [5, ['@500:6:efe6da7', '@1000:6:af8ae195', '1057:male:g2:327e1685', '@1500:7:a6aaa45', '1838:male:g2:3c467839', '1921:female:g2:e95c4752', '@2000:9:6b7792e7', '@2500:9:2d3ba9d5']],
+    [4, ['@500:6:8fbca7d6', '978:male:g2:8316a6b0', '@1000:7:ea03f551', '1383:male:g2:a956040c', '@1500:8:7d1a192e', '1665:female:g2:372676ea', '1999:male:g2:6c6312b1', '@2000:10:6ae7cb56', '2074:male:g2:17f72c21', '@2500:11:20b4e61e']],
+    [5, ['@500:6:dac6e9a7', '@1000:6:379b9295', '1057:male:g2:7c0b4f5', '@1500:7:42e3e1e5', '1838:male:g2:5a95e809', '1921:female:g2:39bd9ec2', '@2000:9:68206d47', '@2500:9:d6c0295']],
   ])('seed %i gives the same natural births (bear)', { timeout: 120_000 }, (seed, expected) => {
     expect(naturalBirths(seed, 2500, 500)).toEqual(expected)
   })
 
   it.each([
-    [1, false, ['born:female:g3:43fa0500:8ee069d7', '+5:9dc25dfc']],
-    [1, true, ['born:female:g4:70dd9687:20f910be', '+5:c531419f']],
-    [2, false, ['born:male:g3:b64b75de:c0408741', '+5:3d20e82f']],
-    [2, true, ['born:male:g4:7d521f1:a4a1cab8', '+5:71a8871c']],
-    [3, false, ['born:male:g3:f5e02f8b:c6ef06', '+5:4a33c2c6']],
-    [3, true, ['born:male:g4:11c4be4:aad15fb7', '+5:f396ada9']],
+    [1, false, ['born:female:g3:a73ee270:7130fb7', '+5:d9fd133c']],
+    [1, true, ['born:female:g4:8b202db7:95a3b9fe', '+5:fccbaf9f']],
+    [2, false, ['born:male:g3:635b7eae:db07d901', '+5:dbc2862f']],
+    [2, true, ['born:male:g4:d48ad801:733ac718', '+5:9946dc7c']],
+    [3, false, ['born:male:g3:a9a5e55b:6cae0c66', '+5:ff806586']],
+    [3, true, ['born:male:g4:ee43e1f4:58696b7', '+5:69976609']],
   ])('seed %i (mother older: %s) gives the same forced birth (bear)', (seed, motherOlder, expected) => {
     expect(forcedBirth(seed, motherOlder)).toEqual(expected)
   })
 
   it.each([
-    [1, ['1:human-209:cb82fd6a:fca8c394:14cf421a', '1:human-210:288c6643:eaa06bd8:a72bd8b7', '1:human-211:5ef9b52a:4f8b72bf:1eaa80ed', '1:human-212:fca7dbc5:3cb60f6b:a5f65b9d', '1:human-213:32f9e491:fb457a5b:d6c6c1bb', '1:human-214:c16e02e6:f49926ca:b64dc3b1', '+20:ade3135d']],
-    [2, ['1:human-207:cfacf586:78b0a2d8:ba21d185', '1:human-208:2edc5a86:a38a961e:d678b413', '1:human-209:83a82727:b594b8bf:48c37b0', '1:human-210:5aeb2e4b:1be8fd0a:5dfd5e55', '1:human-211:585befef:33a67835:c5c759af', '1:human-212:bdf84cb0:6fa4fbf6:494b847a', '+20:1db7cf1b']],
-    [3, ['1:human-220:a7d7f095:8abaa876:96dbc1e7', '1:human-221:a0c572bf:7ad3c371:5019dc4a', '1:human-222:2ebe5558:aec21c44:bc00deda', '1:human-223:1ead32e5:c6dad6f5:41fd6701', '1:human-224:36581203:6fc57c31:7099efa3', '1:human-225:21068d3e:53780710:8f7aba59', '+20:3ee33c4']],
+    [1, ['1:human-209:38dadc1a:260b5bd4:14cf421a', '1:human-210:a5b52913:c897e038:a72bd8b7', '1:human-211:652ebb1a:b64386df:1eaa80ed', '1:human-212:85c746b5:bab080b:a5f65b9d', '1:human-213:735bfd41:60e07d5b:d6c6c1bb', '1:human-214:15201d5:95c56f18:b64dc3b1', '+20:f3e85d47']],
+    [2, ['1:human-207:115ef96:fa6c24f8:ba21d185', '1:human-208:d0c7a856:862624be:d678b413', '1:human-209:767c8b97:9fa0ee1f:48c37b0', '1:human-210:75cfbbfb:c9b94a:5dfd5e55', '1:human-211:8a213b3f:2aaeca75:c5c759af', '1:human-212:843db557:9335e05a:494b847a', '+20:55bdf6dd']],
+    [3, ['1:human-220:2cf27a45:1de415f6:96dbc1e7', '1:human-221:4b9ded6f:274ee5f1:5019dc4a', '1:human-222:189ba348:1d81f664:bc00deda', '1:human-223:a51e3295:87838395:41fd6701', '1:human-224:1ce9dab3:9c266f51:7099efa3', '1:human-225:bd8b3eb5:3d3188ac:8f7aba59', '+20:6cba59ce']],
   ])('seed %i gives the same Creator-added adults (addAdult)', (seed, expected) => {
     expect(addAdults(seed)).toEqual(expected)
   })
