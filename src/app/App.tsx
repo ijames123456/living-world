@@ -490,7 +490,7 @@ function railItems(store: SimulationStore, snapshot: Snapshot, tab: TabId, onTab
       id: 'log',
       title: 'บันทึกเหตุการณ์',
       icon: ScrollText,
-      content: <EventLog events={snapshot.events} names={snapshot.names} />,
+      content: <EventLog events={snapshot.events} names={snapshot.names} selectedId={snapshot.selectedHumanId} />,
     },
   ]
 }
