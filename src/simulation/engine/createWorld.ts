@@ -12,6 +12,7 @@ import {
   placeSpawnCluster,
   shoreOf,
   worldAnchor,
+  type Lake,
 } from '../world/structures'
 import { clearArea, generateTerrain } from '../world/terrain'
 import { placeAnimals } from '../world/animals'
@@ -85,9 +86,29 @@ function aroundBase(map: TileMap, config: SimConfig, base: TilePos): Set<number>
   return blocked
 }
 
-export function createWorld({ seed, sim = DEFAULT_CONFIG }: WorldConfig): WorldState {
-  const config = structuredClone(sim)
-  validateConfig(config)
+/** Everything placed on the map before the world state exists. */
+interface Layout {
+  map: TileMap
+  base: TilePos
+  lakes: Lake[]
+  /** Shore tiles of each lake, in the order of `lakes`. */
+  shores: TilePos[][]
+  bushes: TilePos[]
+  spawnPoints: TilePos[]
+  /** Tiles that can be walked to from the base, by tile index. */
+  reached: boolean[]
+}
+
+/**
+ * Makes the terrain and places the base, lakes, bushes and spawn tiles on it. The `layout` stream
+ * is drawn in that order, so changing the order changes every world.
+ *
+ * @param seed - The world seed.
+ * @param config - A checked config.
+ * @returns The map and the places on it; nothing has an id yet.
+ * @throws Error when the map has fewer spawn tiles than humans.
+ */
+function generateLayout(seed: number, config: SimConfig): Layout {
   const map = generateTerrain(seed, config)
   const layout = createRng(deriveSeed(seed, 'layout'))
   const base = placeBase(layout, map, config)
@@ -97,50 +118,71 @@ export function createWorld({ seed, sim = DEFAULT_CONFIG }: WorldConfig): WorldS
   const bushes = placeGroves(layout, map, config, base, centres, keepClear).flat()
   const shores = lakes.map((lake) => shoreOf(map, lake))
   const { spawnPoints, reached } = placeHumansAndReach(seed, layout, map, config, base, bushes, shores)
+  return { map, base, lakes, shores, bushes, spawnPoints, reached }
+}
 
-  const world: WorldState = {
-    version: 1,
-    seed,
-    rng: createRng(deriveSeed(seed, 'simulation')),
-    tick: 0,
-    config,
-    map,
-    resources: {},
-    structures: {},
-    spawnPoints,
-    humans: {},
-    nextId: 1,
-    creator: { records: [], nextSeq: 1, since: 0 },
+/**
+ * Gives out the next id of a world.
+ *
+ * @param world - The world; its `nextId` goes up by one.
+ * @param prefix - What the id is for, such as `food`.
+ * @returns The id, such as `food-12`.
+ */
+function takeId(world: WorldState, prefix: string): string {
+  return `${prefix}-${world.nextId++}`
+}
+
+/**
+ * Adds the starting shelter, or nothing in a world without one.
+ *
+ * @param world - The world being made; its map changes when shelters are solid.
+ * @param base - The centre of the shelter.
+ */
+function addShelter(world: WorldState, base: TilePos): void {
+  const { config, map } = world
+  if (!hasStartingShelter(config)) return
+  const half = Math.floor(config.shelterSize / 2)
+  const shelterId = takeId(world, 'shelter')
+  world.structures[shelterId] = {
+    id: shelterId,
+    kind: 'shelter',
+    pos: { x: base.x - half, y: base.y - half },
+    size: config.shelterSize,
+    builderId: null,
+    level: 0,
   }
-  const newId = (prefix: string) => `${prefix}-${world.nextId++}`
+  // Solid (D-080): the cleared room round the shelter keeps its ring and entry tile grass.
+  if (hasSolidShelters(config)) stampShelter(map, world.structures[shelterId])
+}
 
-  if (hasStartingShelter(config)) {
-    const half = Math.floor(config.shelterSize / 2)
-    const shelterId = newId('shelter')
-    world.structures[shelterId] = {
-      id: shelterId,
-      kind: 'shelter',
-      pos: { x: base.x - half, y: base.y - half },
-      size: config.shelterSize,
-      builderId: null,
-      level: 0,
-    }
-    // Solid (D-080): the cleared room round the shelter keeps its ring and entry tile grass.
-    if (hasSolidShelters(config)) stampShelter(map, world.structures[shelterId])
-  }
-
+/**
+ * Adds one water resource per lake.
+ *
+ * @param world - The world being made.
+ * @param layout - The lakes, their shores and the reach map; only reached shore tiles give access.
+ */
+function addWater(world: WorldState, { lakes, shores, reached }: Layout): void {
   lakes.forEach((lake, i) => {
-    const id = newId('water')
+    const id = takeId(world, 'water')
     world.resources[id] = {
       id,
       kind: 'water',
       pos: lake.centre,
-      accessTiles: shores[i]!.filter((pos) => reached[toIndex(map, pos)]),
+      accessTiles: shores[i]!.filter((pos) => reached[toIndex(world.map, pos)]),
     }
   })
+}
 
+/**
+ * Adds one full food bush per position.
+ *
+ * @param world - The world being made; its map changes when bushes are solid.
+ * @param bushes - The bush tiles, in id order.
+ */
+function addBushes(world: WorldState, bushes: TilePos[]): void {
+  const { config, map } = world
   for (const pos of bushes) {
-    const id = newId('food')
+    const id = takeId(world, 'food')
     world.resources[id] = {
       id,
       kind: 'food',
@@ -152,16 +194,69 @@ export function createWorld({ seed, sim = DEFAULT_CONFIG }: WorldConfig): WorldS
     // Stamped after spawns and reachability, which the ring of grass round each bush preserves.
     if (hasSolidBushes(config)) stampBush(map, pos)
   }
-  const founders = createHumans(seed, config, spawnPoints, () => newId('human'))
+}
+
+/**
+ * Adds one human per spawn point and, when the feature is on, their sex and age.
+ *
+ * @param world - The world being made, with its spawn points set.
+ */
+function addHumans(world: WorldState): void {
+  const { seed, config, spawnPoints } = world
+  const founders = createHumans(seed, config, spawnPoints, () => takeId(world, 'human'))
   for (const human of founders) {
     // With no shelter to gather at, the birthplace is home for everyone (D-066).
     if (!hasStartingShelter(config)) human.memory.origin = { ...human.position }
     world.humans[human.id] = human
   }
   if (config.population) addFounders(world, config.population, founders)
+}
+
+/**
+ * Adds the deer and the wolves that the config turns on.
+ *
+ * @param world - The world being made, with its shelters, bushes and humans placed.
+ * @param reached - Tiles that can be walked to from the base, by tile index.
+ */
+function addAnimals(world: WorldState, reached: boolean[]): void {
+  const { config } = world
   if (config.animals.enabled) placeAnimals(world, reached, animalBlocked(world))
   // After the deer, from their own stream, so the deer are those of a world without wolves.
   if (config.wolves) placeWolves(world, config.wolves, reached, animalBlocked(world))
+}
+
+/**
+ * Makes a new world at tick 0. The same seed and config always give the same world, ids included:
+ * ids go to the shelter, the water, the bushes and the humans, in that order.
+ *
+ * @param options - The world seed, and the config, `DEFAULT_CONFIG` when absent; it is copied.
+ * @returns The new world.
+ * @throws Error when the config cannot run or the map has fewer spawn tiles than humans.
+ */
+export function createWorld({ seed, sim = DEFAULT_CONFIG }: WorldConfig): WorldState {
+  const config = structuredClone(sim)
+  validateConfig(config)
+  const layout = generateLayout(seed, config)
+
+  const world: WorldState = {
+    version: 1,
+    seed,
+    rng: createRng(deriveSeed(seed, 'simulation')),
+    tick: 0,
+    config,
+    map: layout.map,
+    resources: {},
+    structures: {},
+    spawnPoints: layout.spawnPoints,
+    humans: {},
+    nextId: 1,
+    creator: { records: [], nextSeq: 1, since: 0 },
+  }
+  addShelter(world, layout.base)
+  addWater(world, layout)
+  addBushes(world, layout.bushes)
+  addHumans(world)
+  addAnimals(world, layout.reached)
   return world
 }
 
