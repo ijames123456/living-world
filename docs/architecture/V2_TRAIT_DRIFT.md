@@ -45,7 +45,7 @@ Food discovery is left out: it happens often enough to swamp curiosity.
 - Creator `set_trait` with drift on sets both `personality` and `innate`, so the edit is permanent and inherited.
 - `identity.archetype` never changes. The Inspector shows "now acts like X" when a shift is 0.1 or more and `nearestArchetype(personality)` differs from both `nearestArchetype(innate)` and `identity.archetype`.
 - Inspector personality tab shows the difference from birth, for example `56% (+6)`.
-- No Event Log entry (D-096). A `human.trait_shifted` event on each outward crossing of 0.1 was measured at 1.49 (`normal`) and 1.19 (`hard`) per human per 5 days (8 seeds x 30 days), over the limit of 1: the daily return pulls a shift under 0.1 and the rules push it back.
+- No Event Log entry (D-097). A `human.trait_shifted` event on each outward crossing of 0.1 was measured at 1.49 (`normal`) and 1.19 (`hard`) per human per 5 days (8 seeds x 30 days), over the limit of 1: the daily return pulls a shift under 0.1 and the rules push it back.
 - Saves: `SAVE_SCHEMA` takes the next free number (22 at design time). Older saves stay drift-free. Load check: flag on requires seven finite 0..1 values in `innate` and `personality`; flag off requires no `innate`.
 - Flag off: no new keys, all golden hashes unchanged. `DEFAULT_CONFIG` stays off. Existing saves never turn it on.
 
