@@ -25,7 +25,7 @@ export const en: Messages = {
     hunger: 'Fullness',
     thirst: 'Hydration',
     energy: 'Energy',
-    social: 'Social',
+    social: 'Company',
   },
   trait: {
     curiosity: 'Curiosity',

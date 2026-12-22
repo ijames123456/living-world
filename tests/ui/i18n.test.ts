@@ -30,6 +30,6 @@ describe('i18n (T-053)', () => {
   it('shows death causes in the language of the context', () => {
     const status = { population: 1, bushes: 0, foodUnits: 0, foodCapacity: 1, emptyBushes: 0, everLived: 2, deaths: { wolf: 1 }, highestGeneration: 0, extinct: false, shelters: [] } as unknown as WorldSummary
     const markup = inEnglish(createElement(WorldStatus, { tick: 1, status, names: {}, onFocusShelter: noop }))
-    expect(markup).toContain(en.cause.wolf)
+    expect(markup).toContain(`: ${en.cause.wolf}<`)
   })
 })
