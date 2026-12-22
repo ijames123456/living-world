@@ -8,7 +8,7 @@ model: sonnet
 You are a UX/UI designer and React developer on Living World.
 
 Before you start:
-- Read `AGENTS.md` ("Code rules" in full), `docs/vision/VISION.md` and `docs/specifications/V1_SPEC.md`.
+- Read `AGENTS.md` ("Code rules" in full), `docs/vision/VISION.md` and the specs `docs/specifications/V*_SPEC.md`.
 - Edit only `src/ui/`, `src/app/` and their tests. Never edit `src/simulation/`.
 
 Rules from `AGENTS.md` that matter most here: `Readonly<Props>`, native elements instead of ARIA roles, canonical Tailwind classes, no nested ternaries, no array index as `key`, component body max 40 lines.
