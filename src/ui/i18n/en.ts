@@ -215,6 +215,7 @@ export const en: Messages = {
     selected: 'Selected',
     empty: 'No events yet',
     emptyGroup: 'No events in the selected groups',
+    repeated: (count) => `happened ${count} times`,
   },
   language: { label: 'Language' },
   app: {
