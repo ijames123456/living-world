@@ -3,13 +3,15 @@ import {
   besideValue,
   distanceTo,
   toIndex,
-  wrapAxis,
   type GridSize,
   type TilePos,
 } from '../../shared/utils/grid'
 import type { Tile, Traits } from '../engine/types'
 import { homeArea, type Memory } from '../memory/memory'
+import { nextFrontier, tileIndex } from '../memory/tileIndex'
+import { tileStats } from '../memory/tileStats'
 import { pathTo, searchMatching, type Search } from './search'
+import { unseenAround, viewArea } from './unseenView'
 
 const NOISE_STEPS = 3
 
@@ -31,54 +33,6 @@ const SEARCH_HOME_PULL = 1
  */
 export function isFrontier(size: GridSize, memory: Memory, pos: TilePos): boolean {
   return frontierAt(size, memory.tiles, toIndex(size, pos))
-}
-
-/**
- * How many never-seen tiles would come into view from tile `index`.
- * @param size - The map's size.
- * @param memory - The human's memory of tiles.
- * @param index - The tile index viewed from.
- * @param radius - The view radius.
- * @returns The number of never-seen tiles within the radius.
- */
-function unseenAround(size: GridSize, memory: Memory, index: number, radius: number): number {
-  const { width, height } = size
-  const x = index % width
-  const y = (index - x) / width
-  // Only a view that reaches a joined edge needs folding; inside, both give the same count.
-  const inside = x >= radius && y >= radius && x + radius < width && y + radius < height
-  if (size.wrap && !inside) return unseenAroundWrapped(size, memory, index, radius)
-  let unseen = 0
-  for (let ny = Math.max(0, y - radius); ny <= Math.min(height - 1, y + radius); ny++) {
-    const dy = ny - y
-    for (let nx = Math.max(0, x - radius); nx <= Math.min(width - 1, x + radius); nx++) {
-      const dx = nx - x
-      if (dx * dx + dy * dy <= radius * radius && memory.tiles[ny * width + nx] === null) unseen++
-    }
-  }
-  return unseen
-}
-
-/**
- * `unseenAround` where the view goes on across the joined edges (D-075).
- * @param size - The map's size.
- * @param memory - The human's memory of tiles.
- * @param index - The tile index viewed from.
- * @param radius - The view radius.
- * @returns The number of never-seen tiles within the radius.
- */
-function unseenAroundWrapped(size: GridSize, memory: Memory, index: number, radius: number): number {
-  const { width, height } = size
-  const x = index % width
-  const y = (index - x) / width
-  let unseen = 0
-  for (let dy = -radius; dy <= radius; dy++) {
-    const row = wrapAxis(y + dy, height) * width
-    for (let dx = -radius; dx <= radius; dx++) {
-      if (dx * dx + dy * dy <= radius * radius && memory.tiles[row + wrapAxis(x + dx, width)] === null) unseen++
-    }
-  }
-  return unseen
 }
 
 /**
@@ -113,25 +67,11 @@ export function besideTile(size: GridSize, tiles: Memory['tiles'], index: number
  * @returns True if any reached tile is beside water.
  */
 function reachesWater(size: GridSize, tiles: Memory['tiles'], { order, reached }: Search): boolean {
+  if (tileStats(tiles).water === 0) return false
   for (let i = 0; i < reached; i++) {
     if (besideTile(size, tiles, order[i]!, 'water')) return true
   }
   return false
-}
-
-/**
- * How many tiles a full view of `radius` covers.
- * @param radius - The view radius.
- * @returns The number of tiles within the radius.
- */
-function viewArea(radius: number): number {
-  let fullView = 0
-  for (let dy = -radius; dy <= radius; dy++) {
-    for (let dx = -radius; dx <= radius; dx++) {
-      if (dx * dx + dy * dy <= radius * radius) fullView++
-    }
-  }
-  return fullView
 }
 
 /**
@@ -287,14 +227,13 @@ interface FrontierScan {
 function bestFrontier(scan: FrontierScan): { target: number; reachable: number[] } {
   const { size, memory, steps, home, rng, homePull, homeRange, roamRadius } = scan
   const { lure, lurePerStep, exploreGain, visionRadius } = scan
-  const { tiles } = memory
+  const map = tileIndex(size, memory.tiles)
   const fullView = viewArea(visionRadius)
   let target = -1
   let best = Infinity
-  for (let index = 0; index < steps.length; index++) {
+  for (let index = nextFrontier(map, 0); index >= 0; index = nextFrontier(map, index + 1)) {
     const walked = steps[index]!
     if (walked <= 0) continue
-    if (!frontierAt(size, tiles, index)) continue
     const x = index % size.width
     const y = (index - x) / size.width
     const away = distanceTo(size, home, x, y)
@@ -303,7 +242,7 @@ function bestFrontier(scan: FrontierScan): { target: number; reachable: number[]
     const known = walked + homePull * away + pull + nextFloat(rng) * NOISE_STEPS
     // Counting unseen tiles is the slow part: skip it if even a full view could not win.
     if (known - exploreGain * fullView >= best) continue
-    const cost = known - exploreGain * unseenAround(size, memory, index, visionRadius)
+    const cost = known - exploreGain * unseenAround(size, map.unseen, index, visionRadius)
     if (cost < best) {
       best = cost
       target = index

@@ -2,7 +2,7 @@
  * Byte maps derived from a human's remembered tiles, so searches read one byte per tile instead
  * of a string. Kept beside the array and never serialized. `writeTile` keeps them current.
  */
-import type { GridSize } from '../../shared/utils/grid'
+import { besideValue, sideIndex, type GridSize } from '../../shared/utils/grid'
 import type { Memory } from '../engine/types'
 
 /** The derived maps of one `tiles` array, indexed like it. */
@@ -11,6 +11,12 @@ export interface TileIndex {
   readonly size: GridSize
   /** 1 where grass is remembered. */
   readonly grass: Uint8Array
+  /** 1 where the tile was never seen. */
+  readonly unseen: Uint8Array
+  /** 1 on a frontier: grass beside a never-seen tile. Padded to a multiple of 4. */
+  readonly frontier: Uint8Array
+  /** `frontier` four tiles at a time, to skip stretches without one. */
+  readonly words: Int32Array
 }
 
 type Tiles = Memory['tiles']
@@ -26,8 +32,9 @@ const cache = new WeakMap<Tiles, TileIndex>()
 export function tileIndex(size: GridSize, tiles: Tiles): TileIndex {
   const cached = cache.get(tiles)
   if (cached && sameSize(cached.size, size)) return cached
-  const index: TileIndex = { size: { ...size }, grass: new Uint8Array(tiles.length) }
+  const index = emptyIndex(size, tiles.length)
   for (let at = 0; at < tiles.length; at++) setTile(index, at, tiles[at]!)
+  for (let at = 0; at < tiles.length; at++) setFrontier(index, at)
   cache.set(tiles, index)
   return index
 }
@@ -39,7 +46,49 @@ export function tileIndex(size: GridSize, tiles: Tiles): TileIndex {
  */
 export function updateTileIndex(tiles: Tiles, at: number): void {
   const index = cache.get(tiles)
-  if (index) setTile(index, at, tiles[at]!)
+  if (!index) return
+  const wasUnseen = index.unseen[at]
+  setTile(index, at, tiles[at]!)
+  setFrontier(index, at)
+  if (wasUnseen === index.unseen[at]) return
+  const x = at % index.size.width
+  for (let side = 0; side < 4; side++) {
+    const next = sideIndex(index.size, at, x, side)
+    if (next >= 0) setFrontier(index, next)
+  }
+}
+
+/**
+ * The first frontier at or after `from`, in map order.
+ * @param index - The maps of one tile array.
+ * @param from - The map index to look from.
+ * @returns The map index, or -1 if there is none.
+ */
+export function nextFrontier({ frontier, words }: TileIndex, from: number): number {
+  let at = from
+  while (at < frontier.length) {
+    if ((at & 3) === 0 && words[at >> 2] === 0) at += 4
+    else if (frontier[at] === 1) return at
+    else at++
+  }
+  return -1
+}
+
+/**
+ * Maps with every tile still to be filled in.
+ * @param size - The map's size.
+ * @param count - The number of tiles.
+ * @returns The maps, all zero.
+ */
+function emptyIndex(size: GridSize, count: number): TileIndex {
+  const frontier = new Uint8Array(Math.ceil(count / 4) * 4)
+  return {
+    size: { ...size },
+    grass: new Uint8Array(count),
+    unseen: new Uint8Array(count),
+    frontier,
+    words: new Int32Array(frontier.buffer),
+  }
 }
 
 /**
@@ -60,4 +109,14 @@ function sameSize(a: GridSize, b: GridSize): boolean {
  */
 function setTile(index: TileIndex, at: number, tile: Tiles[number]): void {
   index.grass[at] = tile === 'grass' ? 1 : 0
+  index.unseen[at] = tile === null ? 1 : 0
+}
+
+/**
+ * Recomputes the frontier flag of one tile from the other maps.
+ * @param index - The maps, changed in place.
+ * @param at - Map index of the tile.
+ */
+function setFrontier(index: TileIndex, at: number): void {
+  index.frontier[at] = index.grass[at] === 1 && besideValue(index.size, index.unseen, at, 1) ? 1 : 0
 }

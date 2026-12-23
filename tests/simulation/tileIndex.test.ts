@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { createRng, nextInt } from '../../src/shared/rng/rng'
-import type { GridSize } from '../../src/shared/utils/grid'
+import { besideValue, type GridSize } from '../../src/shared/utils/grid'
 import { createSearchBuffers, searchGrass, searchMatching } from '../../src/simulation/ai/search'
 import type { Memory } from '../../src/simulation/engine/types'
-import { tileIndex } from '../../src/simulation/memory/tileIndex'
+import { nextFrontier, tileIndex } from '../../src/simulation/memory/tileIndex'
 import { writeTile } from '../../src/simulation/memory/tileStats'
 
 const VALUES: Memory['tiles'] = ['grass', 'grass', 'grass', 'water', 'tree', 'structure', null]
@@ -34,6 +34,19 @@ describe('tileIndex', () => {
     const first = tileIndex({ width: 8, height: 8, wrap: true }, tiles)
     expect(tileIndex({ width: 8, height: 8, wrap: true }, tiles)).toBe(first)
     expect(tileIndex({ width: 8, height: 8 }, tiles)).not.toBe(first)
+  })
+})
+
+describe('nextFrontier', () => {
+  it('visits the grass tiles beside a never-seen tile, in map order', () => {
+    const size: GridSize = { width: 9, height: 7, wrap: true }
+    const tiles = randomTiles(4, 63)
+    const map = tileIndex(size, tiles)
+    scribble(5, tiles, 500)
+    const got: number[] = []
+    for (let at = nextFrontier(map, 0); at >= 0; at = nextFrontier(map, at + 1)) got.push(at)
+    const want = tiles.flatMap((tile, at) => (tile === 'grass' && besideValue(size, tiles, at, null) ? [at] : []))
+    expect(got).toEqual(want)
   })
 })
 

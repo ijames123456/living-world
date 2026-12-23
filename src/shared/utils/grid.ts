@@ -91,7 +91,7 @@ export function neighbors4(size: GridSize, { x, y }: TilePos): TilePos[] {
  * @param side Direction: 0 up, 1 right, 2 down, 3 left.
  * @returns The neighbour's index, or -1.
  */
-function sideIndex(size: GridSize, index: number, x: number, side: number): number {
+export function sideIndex(size: GridSize, index: number, x: number, side: number): number {
   if (side === 0 || side === 2) return verticalIndex(size, index, side === 0)
   return horizontalIndex(size, index, x, side === 1)
 }
@@ -143,7 +143,7 @@ function horizontalIndex({ width, wrap }: GridSize, index: number, x: number, ri
  * @param value Value to look for, compared by identity.
  * @returns True if at least one neighbour holds the value.
  */
-export function besideValue<T>(size: GridSize, cells: readonly T[], index: number, value: T): boolean {
+export function besideValue<T>(size: GridSize, cells: ArrayLike<T>, index: number, value: T): boolean {
   const { width, height } = size
   const x = index % width
   // Away from the edges, which is nearly every tile, no side needs folding or checking.
