@@ -2,7 +2,7 @@
 
 V3 moves Living World from individuals who meet toward societies. The owner chose that V3 covers three directions from `docs/vision/VISION.md`: (A) communities, (B) culture and technology, (C) economy and institutions. IDs such as D-051 refer to `docs/decisions/DECISION_LOG.md`. V1 and V2 behaviour stays valid unless a theme below says otherwise.
 
-Status: **Draft, not approved.** This is a direction document, not a design. It chooses nothing the owner has not chosen. Every order, milestone name and option below is a **proposal** with its reason and trade-off. Each theme still needs its own design, owner approval, verification and tag, as V2 does (D-051).
+Status: **Draft, not approved, except theme A: its design is approved (D-104, D-105, `docs/architecture/V3_COMMUNITIES.md`).** This is a direction document, not a design. It chooses nothing the owner has not chosen. Every order, milestone name and option below is a **proposal** with its reason and trade-off. Each theme still needs its own design, owner approval, verification and tag, as V2 does (D-051).
 
 Markers: **[verified]** = checked in the repository (`main` at `683f8ef`) when this file was written. **[unverified]** = estimate, assumption or a claim copied from another document and not checked in code.
 
@@ -46,11 +46,11 @@ V3 starts only after all of V2 is verified and tagged (owner decision, D-068).
 
 Trade-off: with C before B, exchange has only food and wood (and perhaps meat from hunting) to trade, so it may stay thin. B before C gives more goods to trade but builds technology before there are roles or groups to carry it. Alternative: split B and run tradition after A, technology last.
 
-## 3. Theme A: Communities (`v3.0`, proposed)
+## 3. Theme A: Communities (`v3.0`, design approved, D-104)
 
 **Goal.** Humans form groups through their own choices, live near each other and pool what they know. A group can grow, split or end.
 
-**In scope (direction).** Group membership as a belief each member holds; settling near group members; collective knowledge as facts passed on inside a group (second-hand passing, which v2.0 excluded); group events in the Event Log; group view in the UI.
+**In scope (direction).** Group membership as a belief each member holds; settling near group members (approved design: around the place where the group was founded, D-105); collective knowledge as facts passed on inside a group (second-hand passing, which v2.0 excluded); group events in the Event Log; group view in the UI.
 
 **Out of scope.** Roles, rules, leaders, ownership (theme C); traditions (theme B); conflict between groups, war, territory; any group the Creator assigns by force (needs v2.1 commands and its own decision).
 
