@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { ANIMATIONS, animationFor, barFill, facedTile, frameAt } from '../../src/rendering/art/animations'
+import { ANIMATIONS, animationFor, barFill, facedTile, frameAt, strideFrame } from '../../src/rendering/art/animations'
 import {
-  ART_SIZE,
   BAR_STEPS,
   FACINGS,
+  HUMAN_PALETTE,
+  HUMAN_SIZE,
   ICONS,
   PALETTE,
   POSES,
@@ -15,16 +16,24 @@ import {
 import { idle } from '../../src/simulation/human/activity'
 import { createWorld } from '../../src/simulation/engine/createWorld'
 
-const colours = (grid: PixelGrid) => [...grid.join('')].filter((key) => key !== '.' && key !== 'c' && !PALETTE[key])
+const colours = (grid: PixelGrid, palette: Readonly<Record<string, string>> = PALETTE) =>
+  [...grid.join('')].filter((key) => key !== '.' && !palette[key])
 
 describe('pose grids', () => {
   const poses = FACINGS.flatMap((facing) => POSES.map((pose) => [facing, pose] as const))
 
   it.each(poses)('%s %s is a full tile in palette colours and differs from standing', (facing, pose) => {
     const grid = poseGrid(facing, pose)
-    expect(grid.map((row) => row.length)).toEqual(Array.from({ length: ART_SIZE }, () => ART_SIZE))
-    expect(colours(grid)).toEqual([])
+    expect(grid.map((row) => row.length)).toEqual(Array.from({ length: HUMAN_SIZE }, () => HUMAN_SIZE))
+    expect(colours(grid, { ...HUMAN_PALETTE, h: '#000', H: '#000' })).toEqual([])
     expect(grid).not.toEqual(humanGrid(facing, 0))
+  })
+})
+
+describe('stride frames', () => {
+  it('stands at 0 and goes through the four walk frames over one tile', () => {
+    expect([0, 0.5, 0.99].map((alpha) => strideFrame(false, alpha))).toEqual([0, 0, 0])
+    expect([0, 0.24, 0.25, 0.5, 0.75, 0.99, 1].map((alpha) => strideFrame(true, alpha))).toEqual([1, 1, 2, 3, 4, 4, 4])
   })
 })
 
@@ -36,7 +45,7 @@ describe('working movement', () => {
       for (const child of [false, true]) {
         for (const facing of FACINGS) {
           const pictures = def!.frames.map(({ pose }) =>
-            (pose === 'stand' ? humanGrid(facing, 0, sex, child) : poseGrid(facing, pose, sex, child)).join(),
+            (pose === 'stand' ? humanGrid(facing, 0, { sex, child }) : poseGrid(facing, pose, { sex, child })).join(),
           )
           expect(new Set(pictures).size, `${sex} ${child} ${facing}`).toBe(def!.frames.length)
         }

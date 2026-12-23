@@ -51,7 +51,7 @@ describe('WorldScene drawing a changing world', () => {
     expect(d.trace).toMatchInlineSnapshot(`
       [
         "create | 21 80623010 | t0 cam 1752,1900 x2",
-        "first | 901 b64e8cbc | t0 cam 1752,1900 x2",
+        "first | 905 4baf97e3 | t0 cam 1752,1900 x2",
         "at the door | 362 d193a481 | t0 cam 1736,1884 x2",
         "inside | 363 1f2272ee | t0 cam 1736,1852 x2",
         "hidden human clicked | 363 1bb69a9c | t0 cam 1864,1980 x2",
@@ -126,19 +126,19 @@ describe('WorldScene drawing a changing world', () => {
     expect(d.trace).toMatchInlineSnapshot(`
       [
         "create | 21 80623010 | t0 cam 1752,1900 x2",
-        "first | 901 b64e8cbc | t0 cam 1752,1900 x2",
+        "first | 905 4baf97e3 | t0 cam 1752,1900 x2",
         "tree felled, no tick yet | 360 e411cc79 | t0 cam 1752,1900 x2",
-        "tree redrawn | 361 37545b63 | t1 cam 1752,1900 x2",
-        "tree drawn once | 360 003b04d5 | t2 cam 1752,1900 x2",
-        "shelter built | 395 a59081ff | t2 cam 1752,1900 x2",
-        "bush emptied | 361 468470d4 | t2 cam 1752,1900 x2",
-        "bush regrown | 361 a533778c | t2 cam 1752,1900 x2",
-        "child | 363 e48cb32b | t2 cam 1752,1900 x2",
-        "grown up | 362 abc0746f | t2 cam 1752,1900 x2",
-        "deer and wolf gone | 357 d193bb44 | t2 cam 1752,1900 x2",
-        "follow | 357 0d725507 | t2 cam 1720,1900 x2",
-        "death | 353 55f51510 | t3 cam 1720,1900 x2",
-        "camera stays | 350 da1bf1c6 | t4 cam 1720,1900 x2",
+        "tree redrawn | 361 41993aef | t1 cam 1752,1900 x2",
+        "tree drawn once | 360 e69fadaa | t2 cam 1752,1900 x2",
+        "shelter built | 395 fb1554ec | t2 cam 1752,1900 x2",
+        "bush emptied | 361 7f1f7887 | t2 cam 1752,1900 x2",
+        "bush regrown | 361 4ffec45f | t2 cam 1752,1900 x2",
+        "child | 363 755fcf77 | t2 cam 1752,1900 x2",
+        "grown up | 362 09b1542e | t2 cam 1752,1900 x2",
+        "deer and wolf gone | 357 742e8377 | t2 cam 1752,1900 x2",
+        "follow | 357 48711a4e | t2 cam 1720,1900 x2",
+        "death | 353 397e7508 | t3 cam 1720,1900 x2",
+        "camera stays | 350 f81205d5 | t4 cam 1720,1900 x2",
       ]
     `)
   })
@@ -162,9 +162,11 @@ describe('WorldScene drawing a changing world', () => {
       return [0, 1].map((n) => {
         d.frame(`${name} ${n}`, n === 0 ? 0 : 400)
         const image = standingAt(d, middle(at)).at(0)!
-        const over = d.drawn('icon-').find(({ visible, x }) => visible && x === image.x)
+        const over = d.drawn('icon-').find(({ visible, x }) => visible && Math.abs(x - image.x) < 8)
         const under = d.drawn('bar-').find(({ visible, x }) => visible && x === image.x)
-        return `${image.frame} ${over?.texture.key ?? '-'} ${under?.texture.key ?? '-'}`
+        // The icon's offset from the human: over the head, or by the head of one lying down.
+        const icon = over ? `${over.texture.key}@${over.x - image.x},${over.y - image.y}` : '-'
+        return `${image.frame} ${icon} ${under?.texture.key ?? '-'}`
       })
     }
     put(b!, right)
@@ -187,100 +189,101 @@ describe('WorldScene drawing a changing world', () => {
     }
 
     expect(shown.idle[0]).toBe(`${humanFrame('down', 0)} - -`)
-    expect(shown.drink[0]).toMatch(new RegExp(`^(${poseFrame('right', 'bend')}|${poseFrame('right', 'scoop')}) icon-drop -$`))
+    expect(shown.drink[0]).toMatch(new RegExp(`^(${poseFrame('right', 'bend')}|${poseFrame('right', 'scoop')}) icon-drop@0,-12 -$`))
+    expect(shown.rest.join()).toContain('@-')
     expect(shown.onTheWay[0]).toBe(`${humanFrame('up', 0)} - -`)
     expect(shown).toMatchInlineSnapshot(`
       {
         "ask": [
-          "6 icon-ask -",
-          "6 icon-ask -",
+          "10 icon-ask@0,-12 -",
+          "10 icon-ask@0,-12 -",
         ],
         "build": [
-          "29 icon-hammer bar-6",
-          "29 icon-hammer bar-6",
+          "40 icon-hammer@0,-12 bar-6",
+          "40 icon-hammer@0,-12 bar-6",
         ],
         "built": [
-          "29 icon-hammer bar-11",
-          "30 icon-hammer bar-11",
+          "40 icon-hammer@0,-12 bar-11",
+          "41 icon-hammer@0,-12 bar-11",
         ],
         "drink": [
-          "22 icon-drop -",
-          "23 icon-drop -",
+          "32 icon-drop@0,-12 -",
+          "33 icon-drop@0,-12 -",
         ],
         "eat": [
-          "12 icon-bite -",
-          "13 icon-bite -",
+          "20 icon-bite@0,-12 -",
+          "21 icon-bite@0,-12 -",
         ],
         "gather": [
-          "13 icon-berry -",
-          "12 icon-berry -",
+          "21 icon-berry@0,-12 -",
+          "20 icon-berry@0,-12 -",
         ],
         "give": [
-          "9 icon-give -",
-          "9 icon-give -",
+          "15 icon-give@0,-12 -",
+          "15 icon-give@0,-12 -",
         ],
         "hunt": [
-          "20 icon-spear -",
-          "19 icon-spear -",
+          "29 icon-spear@0,-12 -",
+          "28 icon-spear@0,-12 -",
         ],
         "idle": [
           "0 - -",
           "0 - -",
         ],
         "onTheWay": [
-          "9 - -",
-          "9 - -",
+          "15 - -",
+          "15 - -",
         ],
         "rest": [
-          "12 icon-zSmall -",
-          "12 icon-zBig -",
+          "25 icon-zSmall@-4,-5 -",
+          "25 icon-zBig@-2,-10 -",
         ],
         "talk": [
-          "6 icon-talkQuiet -",
-          "26 icon-talk -",
+          "10 icon-talkQuiet@0,-12 -",
+          "36 icon-talk@0,-12 -",
         ],
         "tooFar": [
-          "6 - -",
-          "6 - -",
+          "10 - -",
+          "10 - -",
         ],
         "wood": [
-          "24 icon-axe -",
-          "24 icon-axe -",
+          "34 icon-axe@0,-12 -",
+          "34 icon-axe@0,-12 -",
         ],
       }
     `)
     expect(d.trace).toMatchInlineSnapshot(`
       [
         "create | 21 80623010 | t0 cam 1752,1900 x2",
-        "first | 901 b64e8cbc | t0 cam 1752,1900 x2",
+        "first | 905 4baf97e3 | t0 cam 1752,1900 x2",
         "idle 0 | 360 644b5c15 | t0 cam 1752,1900 x2",
         "idle 1 | 360 644b5c15 | t0 cam 1752,1900 x2",
-        "drink 0 | 363 491e5f76 | t0 cam 1752,1900 x2",
-        "drink 1 | 362 1fd27681 | t0 cam 1752,1900 x2",
-        "wood 0 | 363 b938de18 | t0 cam 1752,1900 x2",
-        "wood 1 | 362 29e2c01f | t0 cam 1752,1900 x2",
-        "gather 0 | 363 94cec80a | t0 cam 1752,1900 x2",
-        "gather 1 | 362 ca94b8f8 | t0 cam 1752,1900 x2",
-        "eat 0 | 363 6558e63d | t0 cam 1752,1900 x2",
-        "eat 1 | 362 29b93439 | t0 cam 1752,1900 x2",
-        "rest outside 0 | 363 6971fc91 | t0 cam 1752,1900 x2",
-        "rest outside 1 | 363 834aaf39 | t0 cam 1752,1900 x2",
-        "ask 0 | 363 898e2e28 | t0 cam 1752,1900 x2",
-        "ask 1 | 362 0f254300 | t0 cam 1752,1900 x2",
-        "talk 0 | 363 5284b89e | t0 cam 1752,1900 x2",
-        "talk 1 | 363 95c15dc6 | t0 cam 1752,1900 x2",
-        "talk too far 0 | 360 d239b462 | t0 cam 1752,1900 x2",
-        "talk too far 1 | 360 d239b462 | t0 cam 1752,1900 x2",
-        "give 0 | 363 80ba0213 | t0 cam 1752,1900 x2",
-        "give 1 | 362 80d679ed | t0 cam 1752,1900 x2",
-        "hunt 0 | 363 31065db6 | t0 cam 1752,1900 x2",
-        "hunt 1 | 362 d6923546 | t0 cam 1752,1900 x2",
-        "build 0 | 366 789f92fc | t0 cam 1752,1900 x2",
-        "build 1 | 364 785edfc3 | t0 cam 1752,1900 x2",
-        "build more 0 | 365 32bfbb6b | t0 cam 1752,1900 x2",
-        "build more 1 | 364 cd6d602f | t0 cam 1752,1900 x2",
-        "on the way 0 | 360 9a9d08c2 | t0 cam 1752,1900 x2",
-        "on the way 1 | 360 9a9d08c2 | t0 cam 1752,1900 x2",
+        "drink 0 | 363 e1251c77 | t0 cam 1752,1900 x2",
+        "drink 1 | 362 0e230d86 | t0 cam 1752,1900 x2",
+        "wood 0 | 363 0feae0a7 | t0 cam 1752,1900 x2",
+        "wood 1 | 362 0389ab1c | t0 cam 1752,1900 x2",
+        "gather 0 | 363 1ab5074f | t0 cam 1752,1900 x2",
+        "gather 1 | 362 c02dd729 | t0 cam 1752,1900 x2",
+        "eat 0 | 363 583863ac | t0 cam 1752,1900 x2",
+        "eat 1 | 362 546fc6b6 | t0 cam 1752,1900 x2",
+        "rest outside 0 | 363 767cc3eb | t0 cam 1752,1900 x2",
+        "rest outside 1 | 363 470878bf | t0 cam 1752,1900 x2",
+        "ask 0 | 363 22d12007 | t0 cam 1752,1900 x2",
+        "ask 1 | 362 88e49f63 | t0 cam 1752,1900 x2",
+        "talk 0 | 363 5e8cdc15 | t0 cam 1752,1900 x2",
+        "talk 1 | 363 bff952ab | t0 cam 1752,1900 x2",
+        "talk too far 0 | 360 83815691 | t0 cam 1752,1900 x2",
+        "talk too far 1 | 360 83815691 | t0 cam 1752,1900 x2",
+        "give 0 | 363 64cbc750 | t0 cam 1752,1900 x2",
+        "give 1 | 362 96b7a9fc | t0 cam 1752,1900 x2",
+        "hunt 0 | 363 92b42d1b | t0 cam 1752,1900 x2",
+        "hunt 1 | 362 56093dd2 | t0 cam 1752,1900 x2",
+        "build 0 | 366 3196f587 | t0 cam 1752,1900 x2",
+        "build 1 | 364 e9c227fa | t0 cam 1752,1900 x2",
+        "build more 0 | 365 3066ceea | t0 cam 1752,1900 x2",
+        "build more 1 | 364 b46dc16b | t0 cam 1752,1900 x2",
+        "on the way 0 | 360 52be01e9 | t0 cam 1752,1900 x2",
+        "on the way 1 | 360 52be01e9 | t0 cam 1752,1900 x2",
       ]
     `)
   })

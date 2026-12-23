@@ -112,6 +112,7 @@ export class FakeObject {
   setVisible(visible: boolean) { this.visible = visible; return this }
   setPosition(x: number, y: number) { this.x = x; this.y = y; return this }
   setFrame(frame: number) { this.frame = frame; return this }
+  setScale() { return this }
   setFlipX(flipX: boolean) { this.flipX = flipX; return this }
   setSize(width: number, height: number) { this.width = width; this.height = height; return this }
   setStrokeStyle(_width: number, colour: number) { this.stroke = colour; return this }
