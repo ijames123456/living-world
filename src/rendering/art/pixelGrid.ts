@@ -4,7 +4,7 @@ export type PixelGrid = readonly string[]
 
 export const ART_SIZE = 16
 
-/** `c` is the shirt and is replaced by each human's own colour. */
+/** Colours of the 16 pixel art: terrain, animals, icons and labels. Humans have their own. */
 export const PALETTE: Readonly<Record<string, string>> = {
   o: '#3f2631',
   h: '#7a4a35',

@@ -4,7 +4,8 @@
  */
 
 export { DEER, DEER_STEPS, WOLF, WOLF_STEPS } from './animalPixels'
-export { FACINGS, humanGrid, WALK_FRAMES, type Facing } from './humanPixels'
+export { HAIR_COLOURS, HAIR_STYLES, lookOf, type HairStyle, type Look } from './humanHair'
+export { FACINGS, HUMAN_PALETTE, HUMAN_SIZE, humanGrid, WALK_FRAMES, type Facing, type Person } from './humanPixels'
 export { ICONS, type IconName } from './iconPixels'
 export { BAR_STEPS, barGrid, countGrid } from './labelPixels'
 export { ART_SIZE, PALETTE, type PixelGrid } from './pixelGrid'
