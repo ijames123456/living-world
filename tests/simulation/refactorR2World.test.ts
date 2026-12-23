@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { normalizeOptions, toSimConfig } from '../../src/app/newGameOptions'
+import { v22Config } from './v22Config'
 import { SHELTER_ACCESS_CONFIG, type SimConfig } from '../../src/simulation/engine/config'
 import { createWorld } from '../../src/simulation/engine/createWorld'
 import { tick } from '../../src/simulation/engine/tick'
@@ -33,7 +33,7 @@ function accessProbe(world: WorldState): string {
 
 /** v2.2 New Game config (kin beds reserved, D-085). */
 function newGame(seed: number): SimConfig {
-  return toSimConfig(normalizeOptions({ seed }))
+  return v22Config({ seed })
 }
 
 /** v2.2 New Game config with the PR 1 rule: outsiders barred. */

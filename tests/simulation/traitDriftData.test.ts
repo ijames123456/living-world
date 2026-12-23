@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { normalizeOptions, toSimConfig } from '../../src/app/newGameOptions'
+import { v22Config } from './v22Config'
 import { restoreWorld, SAVE_SCHEMA } from '../../src/app/saveGame'
 import {
   DEFAULT_CONFIG,
@@ -16,7 +16,7 @@ import { addAdult } from '../../src/simulation/human/population'
 import { listHumans } from '../../src/simulation/selectors'
 
 function newWorld(drift: boolean): WorldState {
-  const sim = toSimConfig(normalizeOptions({ seed: 4, humanCount: 6 }))
+  const sim = v22Config({ seed: 4, humanCount: 6 })
   sim.population = { ...POPULATION_CONFIG, adultAgeTicks: 100, birthCooldownTicks: 50 }
   delete sim.wolves
   if (drift) sim.traitDrift = { ...TRAIT_DRIFT_CONFIG }

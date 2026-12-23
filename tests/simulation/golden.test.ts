@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { normalizeOptions, toSimConfig } from '../../src/app/newGameOptions'
+import { v22Config } from './v22Config'
 import { createWorld } from '../../src/simulation/engine/createWorld'
 import { tick } from '../../src/simulation/engine/tick'
 
@@ -100,7 +101,7 @@ function defaultRunHash(seed: number, ticks: number): string {
  * `solid` false drops the D-080 and D-082 flags, which is how a New Game save made before them runs.
  */
 function joinedRunHash(seed: number, ticks: number, solid: boolean): string {
-  const sim = toSimConfig(normalizeOptions({ seed }))
+  const sim = v22Config({ seed })
   // C1 (D-081) only adds data: without it the run must be what it was. Wolves (T-043 C4) need
   // population and go with it; the C4a flag is off in New Game, deleted only to state the intent.
   delete sim.wolves
@@ -119,12 +120,27 @@ function joinedRunHash(seed: number, ticks: number, solid: boolean): string {
 
 /** The full v2.2 New Game world (population and wolves on, T-043 C4); the Creator log left out. */
 function v22RunHash(seed: number, ticks: number): string {
+  const world = createWorld({ seed, sim: v22Config({ seed }) })
+  for (let i = 0; i < ticks; i++) tick(world)
+  return hash(JSON.stringify(world, (key, value: unknown) => (key === 'creator' || SHELTER_KEYS.has(key) ? undefined : value)))
+}
+
+/** The New Game world as it is now: the v2.2 rules and trait drift (D-091). */
+function v23RunHash(seed: number, ticks: number): string {
   const world = createWorld({ seed, sim: toSimConfig(normalizeOptions({ seed })) })
   for (let i = 0; i < ticks; i++) tick(world)
   return hash(JSON.stringify(world, (key, value: unknown) => (key === 'creator' || SHELTER_KEYS.has(key) ? undefined : value)))
 }
 
 describe('golden run', () => {
+  // Taken when trait drift was turned on in New Game. Retake, and say why, when New Game behaviour changes.
+  it.each([
+    [1, 'd233cf0f'],
+    [2, 'f91fe33e'],
+  ])('seed %i gives the same New Game world with trait drift after 3000 ticks', { timeout: 180_000 }, (seed, expected) => {
+    expect(v23RunHash(seed, 3000)).toBe(expected)
+  })
+
   // Taken when the edges were joined (D-075). Retake, and say why, when New Game behaviour changes.
   it.each([
     [1, '87cc10a9'],

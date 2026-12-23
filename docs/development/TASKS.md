@@ -132,3 +132,4 @@ Needs T-030b merged first. Changes D-009 (shelter pre-placed) and the world layo
 | T-055 | Trait drift step 3: change since birth and "now acts like X" in the Inspector (D-091, D-097) | YELLOW | Implemented on `feat/trait-drift-visibility`, approved by the owner, merged in PR #113 |
 | T-056 | Trait drift step 4: balance runs, drift off against on (D-091) | YELLOW | Rule table and gate changed (D-099); gate passed (`V2_TRAIT_DRIFT.md`, Balance results). PR from `feat/trait-drift-balance` |
 | T-057 | Day and night: named periods, darker map, sleep at night, shorter night vision (D-098, V3_SPEC theme D) | RED | Direction approved, implementation not started |
+| T-058 | Trait drift step 5: on in New Game (D-100) | YELLOW | Implemented on `feat/trait-drift-on`, PR open |

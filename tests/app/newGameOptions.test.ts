@@ -10,7 +10,7 @@ import {
   toSimConfig,
   type PresetId,
 } from '../../src/app/newGameOptions'
-import { DEFAULT_CONFIG, NEW_GAME_SHELTER_ACCESS, POPULATION_CONFIG, WOLF_CONFIG } from '../../src/simulation/engine/config'
+import { DEFAULT_CONFIG, NEW_GAME_SHELTER_ACCESS, POPULATION_CONFIG, WOLF_CONFIG, TRAIT_DRIFT_CONFIG } from '../../src/simulation/engine/config'
 import { createWorld } from '../../src/simulation/engine/createWorld'
 import { tick } from '../../src/simulation/engine/tick'
 import { listHumans } from '../../src/simulation/selectors'
@@ -27,8 +27,15 @@ describe('newGameOptions', () => {
     expected.population = POPULATION_CONFIG
     expected.wolves = WOLF_CONFIG
     expected.shelterAccess = NEW_GAME_SHELTER_ACCESS
+    expected.traitDrift = TRAIT_DRIFT_CONFIG
     expect(toSimConfig(DEFAULT_OPTIONS)).toEqual(expected)
     expect(toSimConfig(DEFAULT_OPTIONS)).not.toBe(DEFAULT_CONFIG)
+  })
+
+  it('turns trait drift on for New Game, not for the default config (D-091)', () => {
+    const born = Object.values(createWorld({ seed: 4, sim: toSimConfig(DEFAULT_OPTIONS) }).humans)
+    expect(born.every((h) => h.innate !== undefined)).toBe(true)
+    expect(Object.values(createWorld({ seed: 4 }).humans).some((h) => 'innate' in h)).toBe(false)
   })
 
   it('a New Game world has no shelter at the start', () => {

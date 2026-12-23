@@ -1,6 +1,6 @@
 # Trait drift: experience changes personality (D-091)
 
-Status: steps 1 (data and save schema, schema 22), 2 (rules) and 3 (visibility, Inspector only) implemented, step 4 (balance, D-099 table) passed, step 5 not implemented and needs owner approval. Target `v2.3`, `v2.2` is tagged (D-090), so step 1 can start.
+Status: steps 1 (data and save schema, schema 22), 2 (rules) and 3 (visibility, Inspector only) implemented, step 4 (balance, D-099 table) passed, step 5 (on in New Game, D-100) implemented. Target `v2.3`, `v2.2` is tagged (D-090), so step 1 can start.
 
 ## Objective
 
@@ -103,7 +103,12 @@ A prototype outside the repo (8 seeds, children inheriting current values) showe
 
 `normal` was extended: over seeds 60-99, births were 0.918 and alive 0.920, inside the 0.85 to 0.95 band. Only `normal` was extended, and it was decided once on 80 seeds. Drift still lowers `normal` births by about 8%.
 
-Not measured: tick time.
+Step 5 checks before turning drift on:
+
+- `easy`, 40 seeds (60-99), same gate, passed: deaths 1 / 0, births 0.998, alive at end 1.000, held back 1.24x, shifted 0.1 or more 32.7%, beyond 0.15 1.1%, spread 0.048 / 0.056.
+- Tick time, `normal` with 30 humans, seeds 1-3 x 14,400 ticks: `traitDriftSystem` median 0.002 ms, p99 0.012 ms (limit 0.25 ms). Whole tick off / on: median 10.0 / 11.5 ms, p99 32.0 / 34.8 ms. The two worlds behave differently, so the whole-tick numbers do not isolate drift.
+
+Not measured: balance with options outside the three presets (for example 30 humans).
 
 ### Previous table (before D-099): not passed
 

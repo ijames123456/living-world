@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest'
-import { normalizeOptions, toSimConfig } from '../../src/app/newGameOptions'
+import { v22Config } from './v22Config'
 import { DEFAULT_CONFIG } from '../../src/simulation/engine/config'
 import { createWorld } from '../../src/simulation/engine/createWorld'
 import { tick } from '../../src/simulation/engine/tick'
@@ -97,11 +97,11 @@ function runHashes(world: WorldState, at: readonly number[]): string[] {
   return hashes
 }
 
-const v22World = (seed: number) => createWorld({ seed, sim: toSimConfig(normalizeOptions({ seed })) })
+const v22World = (seed: number) => createWorld({ seed, sim: v22Config({ seed }) })
 
 /** The v2.2 world with heard places on, so explore is pulled by lures. */
 function knowledgeWorld(seed: number): WorldState {
-  const sim = toSimConfig(normalizeOptions({ seed }))
+  const sim = v22Config({ seed })
   sim.social.knowledge.enabled = true
   sim.social.knowledge.minConfidence = 0
   return createWorld({ seed, sim })

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { normalizeOptions, toSimConfig, type NewGameOptions } from '../../src/app/newGameOptions'
+import { type NewGameOptions } from '../../src/app/newGameOptions'
+import { v22Config } from './v22Config'
 import { DEFAULT_CONFIG, POPULATION_CONFIG, WOLF_CONFIG, type SimConfig } from '../../src/simulation/engine/config'
 import { createWorld } from '../../src/simulation/engine/createWorld'
 import { memorySystem } from '../../src/simulation/engine/systems/memory'
@@ -30,7 +31,7 @@ function withDefaults(change: (config: SimConfig) => void): SimConfig {
   return config
 }
 
-const newGame = (options: Partial<NewGameOptions> = {}) => toSimConfig(normalizeOptions(options))
+const newGame = (options: Partial<NewGameOptions> = {}) => v22Config(options)
 
 /** One feature at a time, so a failing row names the helper that changed. */
 const CONFIGS: Record<string, () => SimConfig | undefined> = {
