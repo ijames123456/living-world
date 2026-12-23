@@ -4,7 +4,9 @@
  * identity, the return value and a hash of the snapshot. A failing line names its step.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { normalizeOptions, toSimConfig } from '../../src/app/newGameOptions'
 import { SimulationStore, useSimulation } from '../../src/app/store'
+import { createWorld } from '../../src/simulation/engine/createWorld'
 import type { SimEvent } from '../../src/simulation/engine/types'
 import { findTile, firstBush, freeFoodTile, harness, ids } from './storeHarness'
 
@@ -307,6 +309,18 @@ describe('SimulationStore characterization', () => {
 
     expect(published).toBe(1)
     expect(store.getSnapshot().bush).toBeNull()
+  })
+
+  it('publishes the birth traits of a New Game world, which has trait drift (D-100)', () => {
+    const world = createWorld({ seed: 7, sim: toSimConfig(normalizeOptions({ seed: 7 })) })
+    const human = Object.values(world.humans)[0]!
+    const born = human.personality.courage
+    human.personality.courage = born / 2
+
+    const view = new SimulationStore(world, 50, () => 0).getSnapshot().humans.find((h) => h.id === human.id)!
+
+    expect(view.innate?.courage).toBe(born)
+    expect(view.personality.courage).toBe(born / 2)
   })
 
   it('gives useSimulation the store subscribe and the latest snapshot', () => {

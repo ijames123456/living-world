@@ -1,6 +1,6 @@
 # Trait drift: experience changes personality (D-091)
 
-Status: steps 1 (data and save schema, schema 22), 2 (rules) and 3 (visibility, Inspector only) implemented, step 4 (balance, D-099 table) passed, step 5 (on in New Game, D-100) implemented. Target `v2.3`, `v2.2` is tagged (D-090), so step 1 can start.
+Status: steps 1 (data and save schema, schema 22), 2 (rules) and 3 (visibility, Inspector only) implemented, step 4 (balance, D-099 table) passed, step 5 (on in New Game, D-100) implemented. Target `v2.3`.
 
 ## Objective
 
