@@ -34,7 +34,7 @@ export function SideRail({ items, openId, onOpen }: Readonly<Props>) {
         <section
           id={panelId}
           aria-label={open.title}
-          className="pointer-events-auto flex max-h-full min-h-0 w-80 min-w-0 flex-col rounded-lg border border-slate-700 bg-slate-900/90 shadow-lg backdrop-blur"
+          className="pointer-events-auto flex max-h-full min-h-0 w-80 min-w-0 flex-col pixel-frame bg-panel"
         >
           <h2 className="m-0 px-3 py-2 text-sm font-semibold">{open.title}</h2>
           {/* The key gives each panel its own scroll position. */}
@@ -43,7 +43,7 @@ export function SideRail({ items, openId, onOpen }: Readonly<Props>) {
           </div>
         </section>
       )}
-      <nav aria-label={m.app.panels} className="pointer-events-auto flex max-h-full shrink-0 flex-col gap-1 overflow-y-auto rounded-lg border border-slate-700 bg-slate-900/90 p-1 shadow-lg backdrop-blur">
+      <nav aria-label={m.app.panels} className="pointer-events-auto flex max-h-full shrink-0 flex-col gap-1 overflow-y-auto pixel-frame bg-panel p-1">
         {items.map(({ id, title, icon: Icon }) => (
           <button
             type="button"
@@ -53,7 +53,7 @@ export function SideRail({ items, openId, onOpen }: Readonly<Props>) {
             aria-expanded={id === openId}
             aria-controls={id === openId ? panelId : undefined}
             onClick={() => onOpen(id === openId ? null : id)}
-            className={`${CONTROL} flex w-11 shrink-0 items-center justify-center rounded-md text-slate-300 aria-[expanded=false]:hover:bg-slate-700 aria-expanded:bg-emerald-700 aria-expanded:text-white`}
+            className={`${CONTROL} flex w-11 shrink-0 items-center justify-center rounded-md text-muted aria-[expanded=false]:hover:bg-button aria-expanded:bg-accent aria-expanded:text-accent-ink`}
           >
             <Icon size={20} aria-hidden />
           </button>

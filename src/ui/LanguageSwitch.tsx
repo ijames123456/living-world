@@ -23,7 +23,7 @@ export function LanguageSwitch() {
           aria-pressed={current === locale}
           onClick={() => setLocale(locale)}
           className={`${CONTROL} flex-1 rounded-md px-3 text-sm ${
-            current === locale ? 'bg-sky-500/20 text-sky-200 ring-1 ring-sky-400' : 'bg-slate-700 hover:bg-slate-600'
+            current === locale ? 'bg-accent font-semibold text-accent-ink' : 'bg-button hover:bg-button-hover'
           }`}
         >
           {LANGUAGE_NAMES[locale]}

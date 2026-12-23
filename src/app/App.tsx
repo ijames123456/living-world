@@ -37,11 +37,11 @@ export function App() {
   }
 
   return (
-    <div className="relative h-full w-full bg-slate-950">
+    <div className="relative h-full w-full bg-track">
       {store && (
         <Game store={store} newGameOpen={dialogOpen} onNewGame={() => setDialogOpen(true)} onImport={importFile} />
       )}
-      {!booted && <p className="absolute inset-0 m-0 flex items-center justify-center text-slate-400">{m.app.loading}</p>}
+      {!booted && <p className="absolute inset-0 m-0 flex items-center justify-center text-muted">{m.app.loading}</p>}
       {dialogOpen && (
         <NewGameDialog
           replacesWorld={store !== null}

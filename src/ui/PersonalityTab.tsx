@@ -32,7 +32,7 @@ export function Personality({ human }: Readonly<{ human: HumanView }>) {
   const m = useMessages()
   return (
     <div className="space-y-1">
-      {like && <p className="m-0 text-slate-300">{m.inspector.actsLike(m.archetype[like])}</p>}
+      {like && <p className="m-0 text-muted">{m.inspector.actsLike(m.archetype[like])}</p>}
       {(Object.keys(m.trait) as (keyof Traits)[]).map((trait) => (
         <Stat key={trait} label={m.trait[trait]} value={traitText(personality[trait], innate?.[trait])} />
       ))}

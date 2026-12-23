@@ -45,12 +45,12 @@ export function Experiences({
   return (
     <>
       {recent.length === 0 ? (
-        <p className="m-0 text-slate-400">{m.inspector.noExperiences}</p>
+        <p className="m-0 text-muted">{m.inspector.noExperiences}</p>
       ) : (
         <ol className="m-0 list-none space-y-1 p-0 wrap-anywhere">
           {recent.map(({ key, experience }) => (
-            <li key={key} className="grid grid-cols-[5.5rem_1fr] items-start gap-2 rounded-lg bg-slate-800 px-2 py-1.5">
-              <time className="pt-0.5 text-xs whitespace-nowrap tabular-nums text-slate-400">{formatTime(experience.tick, m)}</time>
+            <li key={key} className="grid grid-cols-[5.5rem_1fr] items-start gap-2 rounded-lg bg-track px-2 py-1.5">
+              <time className="pt-0.5 text-xs whitespace-nowrap tabular-nums text-muted">{formatTime(experience.tick, m)}</time>
               <div>{describeExperience(experience, m, nameOf)}</div>
             </li>
           ))}

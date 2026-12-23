@@ -48,7 +48,7 @@ export function InspectorTabList({ tab, onTab }: Readonly<{ tab: TabId; onTab: (
     <div
       role="tablist"
       aria-label={m.inspector.tabListLabel}
-      className="sticky top-0 z-10 -mx-3 mt-3 flex flex-wrap gap-0.5 border-b border-slate-700 bg-slate-900 px-3 pb-2 pt-1"
+      className="sticky top-0 z-10 -mx-3 mt-3 flex flex-wrap gap-0.5 border-b border-line bg-panel px-3 pb-2 pt-1"
     >
       {TAB_IDS.map((id) => (
         <button
@@ -61,7 +61,7 @@ export function InspectorTabList({ tab, onTab }: Readonly<{ tab: TabId; onTab: (
           aria-controls="human-tabpanel"
           onClick={() => onTab(id)}
           onKeyDown={(event) => onTabKeyDown(event, tab, onTab)}
-          className={`${BUTTON} flex-auto rounded-md px-1 whitespace-nowrap aria-selected:bg-emerald-700 aria-selected:font-semibold aria-[selected=false]:hover:bg-slate-600`}
+          className={`${BUTTON} flex-auto rounded-md px-1 whitespace-nowrap aria-selected:bg-accent aria-selected:text-accent-ink aria-selected:font-semibold aria-[selected=false]:hover:bg-button-hover`}
         >
           {m.inspector.tab[id]}
         </button>
