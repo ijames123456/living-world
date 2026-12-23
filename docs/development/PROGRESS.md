@@ -115,3 +115,7 @@
 - T-046 R3 complete (PR #117 merged). R4 plan not approved.
 - T-053 step 4 (PR #118) NOT merged. Trait drift step 4 (balance) unfinished.
 - Details: docs/development/HANDOFF.md.
+
+## 2026-12-23
+
+- T-053 done (D-095): the UI is in Thai (default) and English with a switch in the game menu and the New Game dialog (PRs #108, #111, #115, #118, #121). PR #120 corrected four Thai strings and added the `thai-reviewer` agent.
