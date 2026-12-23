@@ -115,3 +115,4 @@
 - T-046 R3 complete (PR #117 merged). R4 plan not approved.
 - T-053 step 4 (PR #118) NOT merged. Trait drift step 4 (balance) unfinished.
 - Details: docs/development/HANDOFF.md.
+- T-046 R4: `max-lines-per-function` (40 lines) is now `error` in `eslint.config.js`; `src/` had no violation. T-046 is complete.
