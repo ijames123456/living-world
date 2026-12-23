@@ -2,6 +2,8 @@
 
 @theme {
   --font-sans: 'IBM Plex Sans Thai', system-ui, sans-serif;
+  /* Wider than 1100px: the panel dock moves from the bottom tab bar to the top right (D-102). */
+  --breakpoint-wide: 68.8125rem;
 
   /* Charcoal and gold chrome (D-102). Danger, warning, ok and focus colours stay outside this set. */
   --color-panel: #1f2023;

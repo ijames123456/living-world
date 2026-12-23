@@ -3,10 +3,10 @@ import { BottomBar } from '../ui/BottomBar'
 import { EVENT_GROUPS, toggleGroup, type EventGroup } from '../ui/eventGroups'
 import type { TabId } from '../ui/HumanInspector'
 import { useMessages } from '../ui/i18n'
-import { SideRail } from '../ui/SideRail'
+import { PanelDock } from '../ui/PanelDock'
 import { TopBar } from '../ui/TopBar'
 import { ConnectedMenu } from './ConnectedMenu'
-import { railItems, useRailPanel } from './railItems'
+import { dockItems, useDockPanel } from './dockItems'
 import { useSimulation, type SimulationStore, type Snapshot } from './store'
 import { useGameMenu } from './useGameMenu'
 import { usePhaserGame } from './usePhaserGame'
@@ -37,15 +37,34 @@ function useStoreClock(store: SimulationStore): void {
 function BottomControls({ store, snapshot }: Readonly<{ store: SimulationStore; snapshot: Snapshot }>) {
   return (
     <BottomBar
-      tick={snapshot.tick}
       paused={snapshot.paused}
       speed={snapshot.speed}
-      effectiveSpeed={snapshot.effectiveSpeed}
       zoom={snapshot.zoom}
       onPause={store.setPaused}
       onSpeed={store.setSpeed}
       onZoomIn={store.zoomIn}
       onZoomOut={store.zoomOut}
+    />
+  )
+}
+
+/**
+ * The top left bar wired to the snapshot and the menu.
+ *
+ * @param props - The store, its snapshot and the menu state.
+ * @returns The bar.
+ */
+function TopControls({ snapshot, menu }: Readonly<{ snapshot: Snapshot; menu: ReturnType<typeof useGameMenu> }>) {
+  return (
+    <TopBar
+      tick={snapshot.tick}
+      speed={snapshot.speed}
+      effectiveSpeed={snapshot.effectiveSpeed}
+      population={snapshot.worldStatus.population}
+      autosave={autosaveEnabled}
+      menuOpen={menu.open}
+      menuButton={menu.button}
+      onOpenMenu={() => menu.setOpen(true)}
     />
   )
 }
@@ -65,7 +84,7 @@ function ExtinctNotice() {
 }
 
 /**
- * The running game: Phaser canvas, top bar, side rail, bottom bar and menu over one store.
+ * The running game: Phaser canvas, top bar, panel dock, bottom bar and menu over one store.
  *
  * @param props - The store, whether New Game is open, the New Game handler and the import handler.
  * @returns The game screen.
@@ -75,7 +94,7 @@ export function Game({ store, newGameOpen, onNewGame, onImport }: Readonly<GameP
   const snapshot = useSimulation(store)
   const m = useMessages()
   const [inspectorTab, setInspectorTab] = useState<TabId>('needs')
-  const { openPanel, openRailPanel } = useRailPanel(store)
+  const { openPanel, openDockPanel } = useDockPanel(store)
   const [logGroups, setLogGroups] = useState<ReadonlySet<EventGroup>>(() => new Set(EVENT_GROUPS))
   const log = { active: logGroups,
     /** Turns one Event Log group on or off.
@@ -91,14 +110,14 @@ export function Game({ store, newGameOpen, onNewGame, onImport }: Readonly<GameP
     <main inert={newGameOpen} className="relative h-full w-full overflow-hidden font-sans text-fg">
       <div ref={container} className="absolute inset-0 cursor-grab active:cursor-grabbing" />
       {snapshot.worldStatus.extinct && <ExtinctNotice />}
-      <div className="pointer-events-none absolute inset-0 flex flex-col gap-2 p-3">
-        <TopBar seed={snapshot.seed} autosave={autosaveEnabled} menuOpen={menu.open} menuButton={menu.button} onOpenMenu={() => menu.setOpen(true)} />
-        <div className="flex min-h-0 flex-1 justify-end">
-          <SideRail items={railItems(store, snapshot, inspectorTab, setInspectorTab, log, m)} openId={openPanel} onOpen={openRailPanel} />
+      <div className="pointer-events-none absolute inset-0 flex flex-col gap-2 p-3 wide:grid wide:grid-cols-[minmax(0,1fr)_auto] wide:grid-rows-[auto_minmax(0,1fr)_auto] wide:justify-items-start">
+        <TopControls snapshot={snapshot} menu={menu} />
+        <PanelDock items={dockItems(store, snapshot, inspectorTab, setInspectorTab, log, m)} openId={openPanel} onOpen={openDockPanel} />
+        <div className="flex shrink-0 flex-col max-wide:order-2 wide:col-span-2 wide:justify-self-stretch">
+          <BottomControls store={store} snapshot={snapshot} />
         </div>
-        <BottomControls store={store} snapshot={snapshot} />
       </div>
-      {menu.open && <ConnectedMenu save={save} onClose={() => menu.setOpen(false)} onNewGame={onNewGame} />}
+      {menu.open && <ConnectedMenu seed={snapshot.seed} save={save} onClose={() => menu.setOpen(false)} onNewGame={onNewGame} />}
     </main>
   )
 }

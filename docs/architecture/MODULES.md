@@ -88,7 +88,7 @@ What each module does in V1. The design and the reasons are in `ARCHITECTURE.md`
 
 ## `src/ui`
 
-React panels: `HumanInspector` (split into one module per tab or section; its `WolfAttack` line shows the last wolf bite and whether the human is alarmed; `isAlarmed` in `shared/utils/alarm.ts`), `CreatorPanel` (tools, refusal reason, bush, need and trait editors), `WorldStatus` (the wolf count, shown when wolves are on), `EventLog`, `TimeControls`, `ZoomControls`, `SideRail` (icon buttons that open one panel at a time; the Creator panel is one of them, and the tool returns to select whenever another panel or none is open), plus `labels.ts` (names for display) and `time.ts` (tick to clock text). They read snapshots and call store methods; a change to the world goes only through a Creator command.
+React panels: `HumanInspector` (split into one module per tab or section; its `WolfAttack` line shows the last wolf bite and whether the human is alarmed; `isAlarmed` in `shared/utils/alarm.ts`), `CreatorPanel` (tools, refusal reason, bush, need and trait editors), `WorldStatus` (the wolf count, shown when wolves are on), `EventLog`, `TimeControls`, `WorldClock` (day, time and real-speed note in the top bar), `ZoomControls`, `PanelDock` (labelled buttons that open one panel at a time and keep its scroll position; the Creator panel is one of them, and the tool returns to select whenever another panel or none is open), plus `labels.ts` (names for display) and `time.ts` (tick to clock text). They read snapshots and call store methods; a change to the world goes only through a Creator command.
 
 ## `src/app`
 
@@ -96,7 +96,7 @@ React panels: `HumanInspector` (split into one module per tab or section; its `W
 |---|---|
 | `main.tsx`, `App.tsx` | Page, panel layout, Phaser start, autosave timer. |
 | `worldSession.ts` | Boots the saved or seeded world and holds the app-level state: autosave, export and import. |
-| `Game.tsx`, `railItems.tsx` | The game screen over one store, and the panels of the side rail. |
+| `Game.tsx`, `dockItems.tsx` | The game screen over one store, and the panels of the dock. |
 | `store.ts` | `SimulationStore`: owns `WorldState`, clock, event buffer (200), selection, follow, speed, Creator tool mode and `issue`/`check`; React reads it through `useSyncExternalStore`. |
 | `storeTypes.ts` | Types the store exposes (`Snapshot`, `HumanView`, `ToolMode`, ...) and zoom limits; `store.ts` re-exports them, and ui imports only from `store.ts`. |
 | `storeSnapshot.ts` | Pure `buildSnapshot`: copies the world and the store's own state into a `Snapshot`. |

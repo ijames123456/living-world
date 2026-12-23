@@ -228,8 +228,8 @@ Present only in a New Game world with `config.population`. The default config an
 ## 7. UI and store (`ui/`, `app/`)
 
 - `SimulationStore`: owns `WorldState`, the clock, the event log buffer and `selectedHumanId`. React subscribes through `useSyncExternalStore`, refreshed once per tick, not per frame.
-- Panels: World View (hosts Phaser) and Time Controls, plus an icon rail (`SideRail`, D-074) on the right that opens one panel at a time, all closed on load: Human Inspector, Creator, World Status, Event Log.
-- The Creator's tool stays armed only while the Creator panel is the open rail panel: closing it or opening another panel returns the tool to select, and so does Esc.
+- Panels: World View (hosts Phaser) and Time Controls, plus a dock of labelled panel buttons (`PanelDock`, D-102, replaces the D-074 icon rail) at the top right above 1100px and as a tab bar along the bottom otherwise. It opens one panel at a time, all closed on load: Human Inspector, World Status, Event Log, Creator.
+- The Creator's tool stays armed only while the Creator panel is the open dock panel: closing it or opening another panel returns the tool to select, and so does Esc.
 - Creator tools (V2.1): the store holds the tool mode (select, place food, move human). UI and the scene reach the world only through `issue`, `check`, `checkTile` and `pickTile`; they never mutate `WorldState`.
 - No state-management library.
 
