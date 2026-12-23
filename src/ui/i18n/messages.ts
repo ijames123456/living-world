@@ -160,6 +160,13 @@ export interface WatchMessages {
   reason: Record<WatchReason, string>
 }
 
+export interface CardMessages {
+  /** Accessible name of the card row. */
+  region: string
+  hide: string
+  show: string
+}
+
 export interface LogMessages {
   group: Record<EventGroup, string>
   filterLabel: string
@@ -198,6 +205,7 @@ export interface Messages {
   creator: CreatorMessages
   world: WorldMessages
   watch: WatchMessages
+  cards: CardMessages
   event: EventSentences
   experience: ExperienceSentences
 }

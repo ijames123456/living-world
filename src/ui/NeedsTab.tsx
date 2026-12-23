@@ -1,15 +1,8 @@
 import type { HumanView } from '../app/store'
 import type { NeedKind } from '../simulation/engine/types'
 import { useMessages } from './i18n'
+import { meterClass } from './meterStyles'
 import { Stat } from './Stat'
-
-// A native <meter> (S6819); the fill colour is set through its vendor pseudo-elements.
-const METER_BASE =
-  'block h-2 w-full appearance-none overflow-hidden rounded bg-track [&::-webkit-meter-bar]:h-2 [&::-webkit-meter-bar]:border-0 [&::-webkit-meter-bar]:bg-none [&::-webkit-meter-bar]:bg-track'
-const METER_OK =
-  '[&::-webkit-meter-optimum-value]:bg-emerald-500 [&::-webkit-meter-suboptimum-value]:bg-emerald-500 [&::-webkit-meter-even-less-good-value]:bg-emerald-500 [&::-moz-meter-bar]:bg-emerald-500'
-const METER_CRITICAL =
-  '[&::-webkit-meter-optimum-value]:bg-rose-400 [&::-webkit-meter-suboptimum-value]:bg-rose-400 [&::-webkit-meter-even-less-good-value]:bg-rose-400 [&::-moz-meter-bar]:bg-rose-400'
 
 /**
  * Visible "critical" text, so colour is not the only signal.
@@ -46,7 +39,7 @@ function MeterRow({ label, value, max, critical }: Readonly<MeterRowProps>) {
         }
         value={value}
       />
-      <meter aria-label={label} min={0} max={max} value={value} className={`${METER_BASE} ${critical ? METER_CRITICAL : METER_OK}`} />
+      <meter aria-label={label} min={0} max={max} value={value} className={meterClass(critical)} />
     </div>
   )
 }

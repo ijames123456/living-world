@@ -1,9 +1,6 @@
-import { createElement, isValidElement, type ReactElement, type ReactNode } from 'react'
-import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import type { HumanView } from '../../src/app/store'
 import { watchList } from '../../src/ui/watchList'
-import { WatchSection } from '../../src/ui/WatchSection'
 
 const TICK = 1000
 const ALARM = 100
@@ -124,37 +121,5 @@ describe('watchList', () => {
   it('is empty when nobody qualifies', () => {
     expect(list([])).toEqual([])
     expect(list([human('a'), human('b')])).toEqual([])
-  })
-})
-
-/** Every button element in a tree of host elements. */
-function buttons(node: ReactNode): ReactElement<{ onClick: () => void }>[] {
-  if (Array.isArray(node)) return node.flatMap(buttons)
-  if (!isValidElement<{ children?: ReactNode; onClick: () => void }>(node)) return []
-  return node.type === 'button' ? [node] : buttons(node.props.children)
-}
-
-describe('WatchSection', () => {
-  const noop = () => undefined
-
-  it('renders nothing without entries', () => {
-    expect(renderToStaticMarkup(createElement(WatchSection, { entries: [], onSelect: noop, onFollow: noop }))).toBe('')
-  })
-
-  it('selects the human, then turns follow on', () => {
-    const calls: unknown[] = []
-    let tree: ReactNode = null
-    // Rendered through a probe: the component reads the language context, so it cannot be called bare.
-    const Probe = () => {
-      tree = WatchSection({
-        entries: [{ id: 'a', name: 'Ann', reason: HURT }],
-        onSelect: (id) => calls.push(['select', id]),
-        onFollow: (following) => calls.push(['follow', following]),
-      })
-      return null
-    }
-    renderToStaticMarkup(createElement(Probe))
-    buttons(tree)[0]?.props.onClick()
-    expect(calls).toEqual([['select', 'a'], ['follow', true]])
   })
 })

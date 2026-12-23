@@ -316,6 +316,11 @@ export const en: Messages = {
     animals: 'Animals',
     wolves: 'Wolves',
   },
+  cards: {
+    region: 'Character cards',
+    hide: 'Hide cards',
+    show: 'Show cards',
+  },
   watch: {
     title: 'Worth watching now',
     reason: {

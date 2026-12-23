@@ -18,6 +18,13 @@
   --color-edge: #08090a;
 }
 
+/* Too small for an open panel and the human cards together: a phone width or a short window. */
+@custom-variant cramped {
+  @media (width < 48rem), (height < 37.5rem) {
+    @slot;
+  }
+}
+
 /* The pixel-game frame of panels and bars: square, a thick dark edge around an inner line.
    The edge is a shadow so that no child background can paint over the frame. */
 @utility pixel-frame {
