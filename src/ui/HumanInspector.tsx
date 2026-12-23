@@ -16,7 +16,8 @@ import { Relationships } from './RelationshipsTab'
 export type { TabId }
 
 /**
- * Body of the Human Inspector panel.
+ * Body of the Human Inspector panel. On wide screens a selected human takes two columns: picker
+ * and summary on the left, tabs on the right.
  *
  * @param props - The humans, records, selection and tab state.
  * @returns The panel body.
@@ -27,32 +28,34 @@ export function HumanInspector({ humans, records, names, hpMax, alarmTicks, sele
   const record = selectedId === null ? undefined : records[selectedId]
   const departed = record?.diedTick === null ? undefined : record
   return (
-    <div>
-      <HumanPicker humans={humans} selected={selected} onSelect={onSelect} following={following} onFollow={onFollow} />
-      {selected && <Details human={selected} tick={tick} names={names} hpMax={hpMax} alarmTicks={alarmTicks} tab={tab} onTab={onTab} />}
-      {!selected && departed && <Departed record={departed} names={names} />}
-      {!selected && !departed && (
-        <p className="mb-0 mt-3 text-muted">{m.inspector.pickHint}</p>
-      )}
+    <div className={selected ? 'wide:grid wide:grid-cols-2 wide:items-start wide:gap-x-4' : undefined}>
+      <div className="min-w-0">
+        <HumanPicker humans={humans} selected={selected} onSelect={onSelect} following={following} onFollow={onFollow} />
+        {selected && <Summary human={selected} tick={tick} names={names} alarmTicks={alarmTicks} />}
+        {!selected && departed && <Departed record={departed} names={names} />}
+        {!selected && !departed && (
+          <p className="mb-0 mt-3 text-muted">{m.inspector.pickHint}</p>
+        )}
+      </div>
+      {selected && <Details human={selected} names={names} hpMax={hpMax} tab={tab} onTab={onTab} />}
     </div>
   )
 }
 
 /**
- * The details of the selected human: summary, tab list and the open tab.
+ * The tab list and the open tab of the selected human.
  *
- * @param props - The human, the world tick, the names, the limits and the tab state.
- * @returns The details block.
+ * @param props - The human, the names, the HP limit and the tab state.
+ * @returns The tab column.
  */
-function Details({ human, tick, names, hpMax, alarmTicks, tab, onTab }: Readonly<DetailsProps>) {
+function Details({ human, names, hpMax, tab, onTab }: Readonly<Pick<DetailsProps, 'human' | 'names' | 'hpMax' | 'tab' | 'onTab'>>) {
   return (
-    <>
-      <Summary human={human} tick={tick} names={names} alarmTicks={alarmTicks} />
+    <div className="min-w-0">
       <InspectorTabList tab={tab} onTab={onTab} />
       <div role="tabpanel" id="human-tabpanel" aria-labelledby={`human-tab-${tab}`} className="mt-2">
         {tabContent(tab, human, names, hpMax)}
       </div>
-    </>
+    </div>
   )
 }
 

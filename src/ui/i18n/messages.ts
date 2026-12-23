@@ -74,6 +74,9 @@ export interface AppMessages {
   import: string
   panel: Record<'inspector' | 'creator' | 'status' | 'log', string>
   panels: string
+  closePanel: string
+  expandPanel: string
+  shrinkPanel: string
   extinct: string
 }
 

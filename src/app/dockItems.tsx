@@ -48,6 +48,7 @@ function inspectorItem(store: SimulationStore, snapshot: Snapshot, tab: TabId, o
     id: 'inspector',
     title: m.app.panel.inspector,
     icon: User,
+    twoColumn: true,
     content: (
       <HumanInspector
         humans={snapshot.humans}
@@ -80,6 +81,8 @@ function creatorItem(store: SimulationStore, snapshot: Snapshot, m: Messages): D
     id: CREATOR_PANEL,
     title: m.app.panel.creator,
     icon: WandSparkles,
+    // With a tool armed the map must stay tappable (D-089).
+    keepLow: snapshot.tool !== 'select',
     content: (
       <CreatorPanel
         tool={snapshot.tool}
