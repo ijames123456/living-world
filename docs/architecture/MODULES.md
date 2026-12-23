@@ -61,7 +61,12 @@ What each module does in V1. The design and the reasons are in `ARCHITECTURE.md`
 
 | File | Role |
 |---|---|
-| `scenes/WorldScene.ts` | One Phaser scene: terrain as a tilemap layer built once, with felled trees redrawn as grass once per tick (`changedTreeTiles`, D-073), bush, shelter, human and wolf sprites (`drawWolves`), draggable camera, click to select or to use the active Creator tool, tile highlight, camera follow. With hard edges the camera stays inside the map. On a joined map (D-075) it has no bounds: its scroll is folded back onto the map every frame and extra cameras draw the copies beside it (terrain cameras first, then object cameras, so no copy's terrain covers a sprite; the selection ring and the tile highlight are drawn by the object cameras). Copy cameras the view does not reach are hidden. Zoom is a whole level, 1 to 4 (D-078). Clicks and the highlight take the pointer from the main camera. Reads snapshots and calls the `WorldView` store methods. |
+| `scenes/WorldScene.ts` | The one Phaser scene. Builds its parts and runs them each frame: terrain as a tilemap layer built once, with felled trees redrawn as grass once per tick (`changedTreeTiles`, D-073), bush and shelter sprites, shelter counts, draggable camera, click to select or to use the active Creator tool, tile highlight, camera follow and focus frame. With hard edges the camera stays inside the map; on a joined map (D-075) it has no bounds. Zoom is a whole level, 1 to 4 (D-078). Clicks and the highlight take the pointer from the main camera. Re-exports `WorldView` and `TILE_PIXELS`. |
+| `scenes/worldView.ts` | `WorldView` (what the scene needs from the app), `TILE_PIXELS` and the drawing depths. |
+| `scenes/mapPixels.ts` | Tile to pixel maths: tile centre, map size, folding onto a joined map, interpolation between ticks. |
+| `scenes/CopyCameras.ts` | On a joined map (D-075) the main camera's scroll is folded back onto the map every frame and extra cameras draw the copies beside it (terrain cameras first, then object cameras, so no copy's terrain covers a sprite). `track` keeps other objects out of the terrain cameras. Copy cameras the view does not reach are hidden. |
+| `scenes/CreatureSprites.ts` | The sprites of one kind of animal, deer or wolves. |
+| `scenes/HumanSprites.ts` | Human sprites with activity icon and progress bar, the selection ring and follow, and click selection of a human. |
 | `scenes/wrapView.ts` | Pure maths for a joined map (D-075): folding, the short way round for interpolation and facing, how many copies a view needs and which of them it reaches, click distance. |
 | `scenes/DragTracker.ts` | Tells a drag from a click. |
 | `scenes/WheelSteps.ts` | Turns mouse wheel events into single zoom steps (D-077). |
