@@ -14,8 +14,10 @@ import type { Human, SimEvent, Traits, WorldState } from '../../src/simulation/e
  *     npx vitest run --config vitest.balance.config.ts tests/balance/traitDrift.balance.ts
  * `BALANCE_ARM=off` or `on` runs one arm only (the off arm does not change between tuning rounds).
  * `BALANCE_GAIN`, `BALANCE_MAX_SHIFT` and `BALANCE_DAILY_RETURN` override the on arm's settings.
- * `BALANCE_TICKS` defaults to 43 200. `BALANCE_FROM` (file paths, one per line) skips the run,
- * joins the arms of those parts by seed and writes the summary with the gate.
+ * `BALANCE_SEEDS` defaults to 60-99, the seeds of the gate. `BALANCE_TICKS` defaults to 43 200.
+ * `BALANCE_FROM` (file paths, one per line) skips the run, joins the arms of those parts by seed
+ * (one preset, one tick count, one drift config) and writes the summary with the gate.
+ * A run of both arms (or a join) over 40 seeds or more at full length fails if the gate is not met.
  */
 declare const process: { env: Record<string, string | undefined> }
 
@@ -59,10 +61,33 @@ export interface DriftResult {
   on?: DriftArm
 }
 
+/** What one run writes to `BALANCE_OUT`. */
+interface DriftPart {
+  preset: PresetId
+  /** Absent in the parts of the D-099 runs, which were all full length. */
+  ticks?: number
+  drift: TraitDriftConfig
+  results: DriftResult[]
+}
+
 const FAR_SHIFT = 0.15
+const FULL_TICKS = 43_200
+const GATE_SEEDS = 40
+const ARMS: readonly ArmId[] = ['off', 'on']
+
+function envNumber(env: Record<string, string | undefined>, key: string, fallback: number): number {
+  const value = env[key] ? Number(env[key]) : fallback
+  if (!Number.isFinite(value)) throw new Error(`${key} is not a number: ${env[key]}`)
+  return value
+}
+
+function oneOf<T extends string>(key: string, value: string, allowed: readonly T[]): T {
+  if (!allowed.includes(value as T)) throw new Error(`${key} must be one of ${allowed.join(', ')}: ${value}`)
+  return value as T
+}
 
 function driftConfig(env: Record<string, string | undefined>): TraitDriftConfig {
-  const num = (key: string, fallback: number) => (env[key] ? Number(env[key]) : fallback)
+  const num = (key: string, fallback: number) => envNumber(env, key, fallback)
   return {
     maxShift: num('BALANCE_MAX_SHIFT', TRAIT_DRIFT_CONFIG.maxShift),
     dailyReturn: num('BALANCE_DAILY_RETURN', TRAIT_DRIFT_CONFIG.dailyReturn),
@@ -230,14 +255,34 @@ export function summarizeDrift(results: DriftResult[]) {
 }
 
 function seedRange(text: string | undefined): number[] {
-  const [first, last] = text ? text.split('-').map(Number) : [0, 19]
+  const [first, last] = (text || '60-99').split('-').map(Number)
+  if (!Number.isInteger(first) || !Number.isInteger(last) || first! > last!) throw new Error(`BALANCE_SEEDS must be first-last: ${text}`)
   return Array.from({ length: last! - first! + 1 }, (_, i) => first! + i)
 }
 
-function join(parts: DriftResult[]): DriftResult[] {
+/** One run made of several parts. Parts that do not belong together are an error. */
+function join(parts: DriftPart[]): DriftPart {
+  const same = (what: string, values: string[]) => {
+    if (new Set(values).size > 1) throw new Error(`parts differ in ${what}: ${[...new Set(values)].join(' / ')}`)
+  }
+  same('preset', parts.map((p) => p.preset))
+  same('ticks', parts.map((p) => String(p.ticks ?? FULL_TICKS)))
+  // Only the on arm reads the drift config, so off-only parts may carry any.
+  const onParts = parts.filter((p) => p.results.some((r) => r.on))
+  same('drift', onParts.map((p) => JSON.stringify(p.drift)))
   const bySeed = new Map<number, DriftResult>()
-  for (const part of parts) bySeed.set(part.seed, { ...bySeed.get(part.seed), ...part })
-  return [...bySeed.values()].sort((a, b) => a.seed - b.seed)
+  for (const result of parts.flatMap((p) => p.results)) {
+    const known = bySeed.get(result.seed)
+    if (ARMS.some((arm) => known?.[arm] && result[arm])) throw new Error(`seed ${result.seed} has the same arm twice`)
+    bySeed.set(result.seed, { ...known, ...result })
+  }
+  const results = [...bySeed.values()].sort((a, b) => a.seed - b.seed)
+  return { preset: parts[0]!.preset, ticks: parts[0]!.ticks ?? FULL_TICKS, drift: (onParts[0] ?? parts[0]!).drift, results }
+}
+
+/** The gate measures that did not pass, `extend` included. */
+function unmet(gate: ReturnType<typeof summarizeDrift>['gate']): string[] {
+  return Object.entries(gate).flatMap(([name, value]) => (value === true || value === 'pass' ? [] : [`${name}: ${value}`]))
 }
 
 function measureSeed(seed: number, ticks: number, preset: PresetId, arms: readonly ArmId[]): DriftResult {
@@ -246,23 +291,39 @@ function measureSeed(seed: number, ticks: number, preset: PresetId, arms: readon
   return result
 }
 
+function measureRun(env: Record<string, string | undefined>, arms: readonly ArmId[]): DriftPart {
+  const preset = oneOf('BALANCE_PRESET', env.BALANCE_PRESET ?? 'normal', Object.keys(PRESETS) as PresetId[])
+  const ticks = envNumber(env, 'BALANCE_TICKS', FULL_TICKS)
+  const drift = driftConfig(env)
+  const results = seedRange(env.BALANCE_SEEDS).map((seed) => measureSeed(seed, ticks, preset, arms))
+  return { preset, ticks, drift, results }
+}
+
 describe.runIf(process.env.BALANCE_DRIFT === '1')('trait drift balance (D-091 step 4)', () => {
   it('counts the same for the same seed', { timeout: 600_000 }, () => {
     expect(measureArm(1, 2000, 'normal', 'on')).toEqual(measureArm(1, 2000, 'normal', 'on'))
   })
 
+  it('refuses to join parts that do not belong together', () => {
+    const part = (preset: PresetId, arm: ArmId): DriftPart => ({ preset, drift: driftConfig({}), results: [{ seed: 1, [arm]: emptyArm() }] })
+    expect(join([part('normal', 'off'), part('normal', 'on')]).results).toHaveLength(1)
+    expect(() => join([part('normal', 'off'), part('hard', 'on')])).toThrow('preset')
+    expect(() => join([part('normal', 'on'), part('normal', 'on')])).toThrow('twice')
+  })
+
   it('measures drift on against off', { timeout: 24 * 3_600_000 }, async () => {
     const fs = await loadFs()
     const env = process.env
-    const preset = (env.BALANCE_PRESET ?? 'normal') as PresetId
-    const ticks = Number(env.BALANCE_TICKS) || 43_200
-    const arms: ArmId[] = env.BALANCE_ARM ? [env.BALANCE_ARM as ArmId] : ['off', 'on']
-    const results = env.BALANCE_FROM
-      ? join(env.BALANCE_FROM.split('\n').flatMap((file) => (JSON.parse(fs.readFileSync(file, 'utf8')) as { results: DriftResult[] }).results))
-      : seedRange(env.BALANCE_SEEDS).map((seed) => measureSeed(seed, ticks, preset, arms))
-    const complete = results.every((r) => r.off && r.on)
-    const summary = complete ? summarizeDrift(results) : null
-    if (env.BALANCE_OUT) fs.writeFileSync(env.BALANCE_OUT, JSON.stringify({ preset, drift: driftConfig(env), summary, results }, null, 2))
-    expect(results.length).toBeGreaterThan(0)
+    const single = env.BALANCE_ARM && !env.BALANCE_FROM ? oneOf('BALANCE_ARM', env.BALANCE_ARM, ARMS) : null
+    const run = env.BALANCE_FROM
+      ? join(env.BALANCE_FROM.split('\n').map((file) => JSON.parse(fs.readFileSync(file, 'utf8')) as DriftPart))
+      : measureRun(env, single ? [single] : ARMS)
+    const complete = run.results.every((r) => r.off && r.on)
+    const summary = complete ? summarizeDrift(run.results) : null
+    if (env.BALANCE_OUT) fs.writeFileSync(env.BALANCE_OUT, JSON.stringify({ ...run, summary }, null, 2))
+    expect(run.results.length).toBeGreaterThan(0)
+    if (single) return
+    expect(summary, 'a seed lacks an arm').not.toBeNull()
+    if (run.ticks === FULL_TICKS && run.results.length >= GATE_SEEDS) expect(unmet(summary!.gate)).toEqual([])
   })
 })

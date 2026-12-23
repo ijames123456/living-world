@@ -78,7 +78,7 @@ Balance gate (D-099, replaces the 20-seed gate): 40 seeds x 43,200 ticks per pre
 | Hunger and thirst deaths | Fails only if on exceeds off and a one-sided paired permutation test gives p < 0.05. Founder deaths before day 2 are reported separately |
 | Births, and alive at end | At least 90% of off. A ratio from 0.85 to below 0.95 extends the run to 80 seeds (adds 100-139) and is decided once |
 | Facts held back | At most 1.5x, measured inside the on run: chance to hold back with current generosity against birth generosity, summed over telling chances |
-| Adults with a shift of 0.1 or more | 25 to 60%, mean of daily samples from day 15 to 30 |
+| Adults with a shift of 0.1 or more | 25 to 60%, adults sampled each day from day 15 to 30, all samples pooled |
 | Adults with any trait beyond 0.15 | Under 10% at the end |
 | Spread between same-archetype humans | Larger than off |
 
@@ -93,6 +93,7 @@ A prototype outside the repo (8 seeds, children inheriting current values) showe
 | Measure | `normal`, 80 seeds (60-139) | `hard`, 40 seeds (60-99) |
 |---|---|---|
 | Hunger and thirst deaths, off / on | 0 / 0 | 25 / 25 (14 / 14 before day 2) |
+| Deaths, one-sided permutation p | 1.00 | 0.59 |
 | Births | 0.923 | 1.016 |
 | Alive at end | 0.927 | 1.014 |
 | Facts held back | 1.23x | 1.21x |
