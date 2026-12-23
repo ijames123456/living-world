@@ -2,14 +2,18 @@
 
 An Artificial Civilization Simulation: a digital world where autonomous inhabitants live, decide, learn and interact. The goal is meaningful autonomy with persistent consequences, not characters that only look alive.
 
-Status: **v2.2** is the latest tagged release. It completes V1 (humans explore, remember, meet needs and talk) and the three V2 themes: knowledge transfer (v2.0), Creator intervention (v2.1) and population and generations (v2.2). See [docs/development/PROGRESS.md](docs/development/PROGRESS.md) for details.
+Status: **v2.3** is the latest tagged release. It has V1 (humans explore, remember, meet needs and talk), the three V2 themes: knowledge transfer (v2.0), Creator intervention (v2.1) and population and generations (v2.2), and trait drift (v2.3). See [docs/development/PROGRESS.md](docs/development/PROGRESS.md) for details.
 
-What the simulation does in v2.2:
+What the simulation does in v2.3:
 
 - Generates a seeded 256 × 256 world with lakes, rock, trees, food bushes and shelters. New Game worlds also add deer that roam the grass.
 - Humans have hunger, thirst, energy and social needs. They choose actions with priority rules and a Utility AI, and they perceive and remember what they see.
 - Actions: explore, gather food, eat, drink, rest, chop wood, build shelters (up to 5). In New Game worlds, humans also hunt deer and share food.
 - Humans hold conversations, build affinity and familiarity, and pass on first-hand facts about water, food and shelter. Listeners keep these as heard facts until they see the place or it fades.
+- In New Game worlds, experience slowly changes personality traits. The Inspector shows the change since birth and whom a human now acts like. Saves made before v2.3 keep fixed traits.
+- The Inspector lists at most three humans worth watching now; a click selects and follows one.
+- Humans are named by letters (A to Z, then AA), and have walking and working animations.
+- A click on a shelter in World Status moves the camera to it.
 - The Creator can place or set food, move a human, set a need or trait, and in a population world add or remove a human.
 - New Game worlds add population: humans have sexes and ages, adult couples who are fond of each other and not kin can have children, humans die of old age, hunger, thirst or wolves, and wolves bite humans who rest outdoors.
 - New Game worlds offer difficulty presets `easy`, `normal` and `hard`, and joined map edges (walking off one side comes back on the other).
@@ -82,5 +86,5 @@ docs/             vision, architecture, specifications, decisions, development
 - Shelter upgrades (more capacity, bigger buildings, stone) are not built. Outdoor rest with a free bed elsewhere is not fixed; the option `ai.restShelterSteps` exists but is off.
 - About 15% of `normal` seeds stay at two generations and may die out.
 - Not covered by automated tests: the drawing in WorldScene (Phaser) and the click wiring of the Save, New world and Follow buttons. They are checked by hand in a browser. The pure rendering helpers (`tests/rendering`) and the markup of the Inspector, Event Log, World Status and Creator panels (`tests/ui/render.test.ts`) are tested.
-- The owner's manual check of births, deaths, wolves, the Inspector, Creator add and remove and the extinct banner is pending.
+- Trait drift balance is measured on the `easy`, `normal` and `hard` presets only. On `normal`, births were 92% of those with drift off.
 - The Phaser chunk is over 500 kB, so Vite warns about chunk size.
