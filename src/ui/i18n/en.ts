@@ -228,6 +228,9 @@ export const en: Messages = {
     import: 'Import',
     panel: { inspector: 'Characters', creator: 'Creator', status: 'World status', log: 'Event log' },
     panels: 'Panels',
+    closePanel: 'Close panel',
+    expandPanel: 'Expand',
+    shrinkPanel: 'Shrink',
     extinct: 'No inhabitants are left',
   },
   menu: {
