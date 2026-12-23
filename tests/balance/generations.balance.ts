@@ -70,7 +70,7 @@ export interface GenerationMetrics {
   /** M8: the window around tick 4 000, and the whole run. */
   windowAt4000: TimingStats
   whole: TimingStats
-  /** Ticks with at least `maxPopulation - 2` alive (the 30 human target of M8), and the save size at the first of them. */
+  /** Ticks with at least `maxPopulation - 2` alive (M8 targeted 30 under the old cap; New Game now caps at 50), and the save size at the first of them. */
   nearCap: TimingStats
   saveBytesNearCap: number
   nearCapFirstTick: number | null

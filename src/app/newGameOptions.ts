@@ -1,4 +1,4 @@
-import { DEFAULT_CONFIG, NEW_GAME_SHELTER_ACCESS, POPULATION_CONFIG, TRAIT_DRIFT_CONFIG, WOLF_CONFIG, type SimConfig } from '../simulation/engine/config'
+import { DEFAULT_CONFIG, NEW_GAME_POPULATION, NEW_GAME_SHELTER_ACCESS, TRAIT_DRIFT_CONFIG, WOLF_CONFIG, type SimConfig } from '../simulation/engine/config'
 
 /** What the Creator chooses before a world is made. Everything else stays at `DEFAULT_CONFIG`. */
 export interface NewGameOptions {
@@ -16,7 +16,7 @@ export interface OptionRange {
 }
 
 export const OPTION_RANGES: Record<Exclude<keyof NewGameOptions, 'seed'>, OptionRange> = {
-  humanCount: { min: 1, max: 30, step: 1 },
+  humanCount: { min: 1, max: 50, step: 1 },
   lakeCount: { min: 4, max: 16, step: 1 },
   groveCount: { min: 12, max: 64, step: 1 },
   foodRegrowTicks: { min: 180, max: 720, step: 60 },
@@ -102,7 +102,7 @@ export function normalizeOptions(input: Partial<Record<keyof NewGameOptions, unk
  * starting shelter: humans spawn anywhere and build their own (T-030c, D-063), and share
  * food with the hungry (D-069) and hunt the deer (D-071). Its edges join (D-075). Shelters are
  * solid and each work tile takes one human (D-080). Food bushes are solid (D-082).
- * Humans have a sex and an age (D-081). Wolves roam and bite humans resting outdoors (T-043 C4);
+ * Humans have a sex and an age (D-081), up to 50 alive (D-111). Wolves roam and bite humans resting outdoors (T-043 C4);
  * the C4a build flag `ai.buildWithoutReachableShelter` stays off, only a bitten human builds.
  * Experience shifts traits (D-091).
  *
@@ -122,7 +122,7 @@ export function toSimConfig(options: NewGameOptions): SimConfig {
   config.solidShelters = true
   config.solidBushes = true
   config.exclusiveSpots = true
-  config.population = structuredClone(POPULATION_CONFIG)
+  config.population = structuredClone(NEW_GAME_POPULATION)
   config.wolves = structuredClone(WOLF_CONFIG)
   config.shelterAccess = structuredClone(NEW_GAME_SHELTER_ACCESS)
   config.traitDrift = structuredClone(TRAIT_DRIFT_CONFIG)

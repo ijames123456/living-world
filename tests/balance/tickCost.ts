@@ -21,7 +21,7 @@ export interface TickCost {
   alive: number
 }
 
-/** New Game config with more founders than the dialog allows; the population cap stays. */
+/** New Game config with the founder count set directly; the population cap stays. */
 export function costConfig(seed: number, preset: PresetId, humans: number): Required<WorldConfig> {
   const sim = toSimConfig(normalizeOptions({ seed, ...PRESETS[preset] }))
   sim.humanCount = humans

@@ -4,6 +4,7 @@ export { validateConfig } from './configValidation'
 export { DEFAULT_CONFIG } from './defaultConfig'
 export {
   isNotableShift,
+  NEW_GAME_POPULATION,
   NEW_GAME_SHELTER_ACCESS,
   POPULATION_CONFIG,
   SHELTER_ACCESS_CONFIG,
