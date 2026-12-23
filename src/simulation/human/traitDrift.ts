@@ -13,7 +13,7 @@ type Change = [humanId: string, delta: Delta]
 type Rules = { [T in SimEvent['type']]?: (event: Extract<SimEvent, { type: T }>) => Change[] }
 
 const NEED_DELTAS: Partial<Record<NeedKind, Delta>> = {
-  hunger: { generosity: -0.04, caution: 0.02 },
+  hunger: { generosity: -0.02, caution: 0.02 },
   thirst: { caution: 0.03, curiosity: -0.02 },
 }
 
@@ -67,14 +67,14 @@ const RULES: Rules = {
    * @returns One change per affinity change.
    */
   'human.conversed': ({ actors, data }) =>
-    data.affinityChange.map((change, side): Change => [actors[side]!, { sociability: change < 0 ? -0.02 : 0.01 }]),
+    data.affinityChange.map((change, side): Change => [actors[side]!, { sociability: change < 0 ? -0.02 : 0.025 }]),
   /**
    * Being refused lowers sociability; actors[1] is the one refused.
    *
    * @param event - The decline.
    * @returns One change.
    */
-  'human.declined': ({ actors }) => [[actors[1]!, { sociability: -0.02 }]],
+  'human.declined': ({ actors }) => [[actors[1]!, { sociability: -0.045 }]],
   /**
    * Building raises patience and diligence.
    *
@@ -88,7 +88,7 @@ const RULES: Rules = {
    * @param event - The find; its first actor is changed.
    * @returns One change.
    */
-  'human.found_empty': ({ actors }) => self(actors, { patience: -0.02 }),
+  'human.found_empty': ({ actors }) => self(actors, { patience: -0.015 }),
   /**
    * A discovery other than food raises curiosity. Food is found too often: it would swamp curiosity.
    *
@@ -102,7 +102,7 @@ const RULES: Rules = {
    * @param event - The birth.
    * @returns One change for each actor after the child.
    */
-  'human.born': ({ actors }) => actors.slice(1).map((id): Change => [id, { caution: 0.04 }]),
+  'human.born': ({ actors }) => actors.slice(1).map((id): Change => [id, { caution: 0.06 }]),
 }
 
 /**

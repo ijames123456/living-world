@@ -45,11 +45,11 @@ describe('trait drift rules (D-091 step 2)', () => {
   it.each<[SimEvent['type'], object, object]>([
     ['human.hunted', {}, { courage: 0.03, diligence: 0.01 }],
     ['human.attacked', {}, { courage: -0.06, caution: 0.06 }],
-    ['human.need_critical', { need: 'hunger' }, { generosity: -0.04, caution: 0.02 }],
+    ['human.need_critical', { need: 'hunger' }, { generosity: -0.02, caution: 0.02 }],
     ['human.need_critical', { need: 'thirst' }, { caution: 0.03, curiosity: -0.02 }],
     ['human.need_critical', { need: 'energy' }, {}],
     ['structure.built', {}, { patience: 0.05, diligence: 0.03 }],
-    ['human.found_empty', {}, { patience: -0.02 }],
+    ['human.found_empty', {}, { patience: -0.015 }],
     ['human.discovered', { what: 'water' }, { curiosity: 0.02 }],
     ['human.discovered', { what: 'shelter' }, { curiosity: 0.02 }],
     ['human.discovered', { what: 'food' }, {}],
@@ -62,9 +62,9 @@ describe('trait drift rules (D-091 step 2)', () => {
 
   it.each<[SimEvent['type'], object, object, object]>([
     ['human.shared_food', {}, { generosity: 0.02 }, { generosity: 0.03 }],
-    ['human.conversed', { affinityChange: [2, -1] }, { sociability: 0.01 }, { sociability: -0.02 }],
-    ['human.conversed', { affinityChange: [0, 0] }, { sociability: 0.01 }, { sociability: 0.01 }],
-    ['human.declined', {}, {}, { sociability: -0.02 }],
+    ['human.conversed', { affinityChange: [2, -1] }, { sociability: 0.025 }, { sociability: -0.02 }],
+    ['human.conversed', { affinityChange: [0, 0] }, { sociability: 0.025 }, { sociability: 0.025 }],
+    ['human.declined', {}, {}, { sociability: -0.045 }],
   ])('changes each side of %s %j', (type, data, first, second) => {
     const { world, a, b } = setup()
     traitDriftSystem(world, [event(type, [a.id, b.id], data)])
@@ -76,7 +76,7 @@ describe('trait drift rules (D-091 step 2)', () => {
     const child = listHumans(world)[2]!
     const before = { ...child.personality }
     traitDriftSystem(world, [event('human.born', [child.id, a.id, b.id])])
-    expect([shifts(a), shifts(b)]).toEqual([{ caution: 0.04 }, { caution: 0.04 }])
+    expect([shifts(a), shifts(b)]).toEqual([{ caution: 0.06 }, { caution: 0.06 }])
     expect(child.personality).toEqual(before)
   })
 
