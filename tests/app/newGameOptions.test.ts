@@ -10,7 +10,7 @@ import {
   toSimConfig,
   type PresetId,
 } from '../../src/app/newGameOptions'
-import { DEFAULT_CONFIG, NEW_GAME_SHELTER_ACCESS, POPULATION_CONFIG, WOLF_CONFIG, TRAIT_DRIFT_CONFIG } from '../../src/simulation/engine/config'
+import { DEFAULT_CONFIG, NEW_GAME_POPULATION, NEW_GAME_SHELTER_ACCESS, POPULATION_CONFIG, WOLF_CONFIG, TRAIT_DRIFT_CONFIG } from '../../src/simulation/engine/config'
 import { createWorld } from '../../src/simulation/engine/createWorld'
 import { tick } from '../../src/simulation/engine/tick'
 import { listHumans } from '../../src/simulation/selectors'
@@ -24,7 +24,7 @@ describe('newGameOptions', () => {
     expected.solidShelters = true
     expected.solidBushes = true
     expected.exclusiveSpots = true
-    expected.population = POPULATION_CONFIG
+    expected.population = NEW_GAME_POPULATION
     expected.wolves = WOLF_CONFIG
     expected.shelterAccess = NEW_GAME_SHELTER_ACCESS
     expected.traitDrift = TRAIT_DRIFT_CONFIG
@@ -41,6 +41,12 @@ describe('newGameOptions', () => {
   it('a New Game world has no shelter at the start', () => {
     const world = createWorld({ seed: 4, sim: toSimConfig(DEFAULT_OPTIONS) })
     expect(Object.keys(world.structures)).toEqual([])
+  })
+
+  it('caps a New Game world at 50 and the default population block at 30 (D-111)', () => {
+    expect(toSimConfig(DEFAULT_OPTIONS).population!.maxPopulation).toBe(50)
+    expect(POPULATION_CONFIG.maxPopulation).toBe(30)
+    expect(OPTION_RANGES.humanCount.max).toBe(50)
   })
 
   it('clamps values to their range and snaps them to the step', () => {
@@ -90,7 +96,7 @@ describe('worlds from options', () => {
     }
   })
 
-  it.each([1, 5, 30])('makes %i humans at distinct spawn tiles with distinct names and colours', (count) => {
+  it.each([1, 5, 30, 50])('makes %i humans at distinct spawn tiles with distinct names and colours', (count) => {
     for (const seed of [1, 2, 3]) {
       const world = createWorld({ seed, sim: toSimConfig(normalizeOptions({ seed, humanCount: count })) })
       const humans = listHumans(world)

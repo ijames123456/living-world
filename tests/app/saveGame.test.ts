@@ -15,7 +15,7 @@ import {
   type SaveStore,
 } from '../../src/app/saveGame'
 import { toSimConfig, normalizeOptions } from '../../src/app/newGameOptions'
-import { DEFAULT_CONFIG, hasStartingShelter, SHELTER_ACCESS_CONFIG, WOLF_CONFIG } from '../../src/simulation/engine/config'
+import { DEFAULT_CONFIG, hasStartingShelter, POPULATION_CONFIG, SHELTER_ACCESS_CONFIG, WOLF_CONFIG } from '../../src/simulation/engine/config'
 import { createWorld } from '../../src/simulation/engine/createWorld'
 import { tick } from '../../src/simulation/engine/tick'
 import type { Human, LifeRecord, Shelter, WorldState } from '../../src/simulation/engine/types'
@@ -170,6 +170,16 @@ describe('saveGame', () => {
       expect(human.position).toEqual(world.humans[id]!.position)
       expect(human.needs).toEqual(world.humans[id]!.needs)
     }
+  })
+
+  it('keeps the cap of 30 in a world saved before the New Game cap of 50 (D-111)', async () => {
+    const store = fakeStore()
+    const sim = toSimConfig(normalizeOptions({ seed: 3 }))
+    sim.population = structuredClone(POPULATION_CONFIG)
+
+    expect(await saveWorld(store, createWorld({ seed: 3, sim }))).toBe(true)
+
+    expect((await loadWorld(store))!.config.population!.maxPopulation).toBe(30)
   })
 
   it('keeps built shelters, full-shelter memory and a build in progress (T-030b)', async () => {

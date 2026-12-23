@@ -32,6 +32,9 @@ export const POPULATION_CONFIG: PopulationConfig = {
   hp: { max: 100, hungerDrain: 100 / 1440, thirstDrain: 100 / 720, regen: 100 / 4320, wolfDamage: 30 },
 }
 
+/** What New Game turns on (D-111): the cap of 50. `POPULATION_CONFIG` keeps 30 for tests and pinned runs. */
+export const NEW_GAME_POPULATION: PopulationConfig = { ...POPULATION_CONFIG, maxPopulation: 50 }
+
 /**
  * Shelter owners (docs/architecture/SHELTER_ACCESS.md). The block is absent when the feature is
  * off, and its presence is the switch: a shelter then admits only its builder, the builder's kin,

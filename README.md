@@ -82,7 +82,7 @@ docs/             vision, architecture, specifications, decisions, development
 ## Known limitations
 
 - Narrow (phone) screens are not supported.
-- The population is capped at 30 humans (`maxPopulation`). At the cap, p99 tick time is above 25 ms on the measuring machine.
+- The population is capped at 50 humans (`maxPopulation`) in new worlds; a world saved earlier keeps its cap of 30. At 50, p99 tick time can be above 25 ms on the measuring machine, and longer runs and the browser are not measured.
 - Shelter upgrades (more capacity, bigger buildings, stone) are not built. Outdoor rest with a free bed elsewhere is not fixed; the option `ai.restShelterSteps` exists but is off.
 - About 15% of `normal` seeds stay at two generations and may die out.
 - Not covered by automated tests: the drawing in WorldScene (Phaser) and the click wiring of the Save, New world and Follow buttons. They are checked by hand in a browser. The pure rendering helpers (`tests/rendering`) and the markup of the Inspector, Event Log, World Status and Creator panels (`tests/ui/render.test.ts`) are tested.

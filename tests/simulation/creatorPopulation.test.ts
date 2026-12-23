@@ -64,6 +64,17 @@ describe('Creator add_human and remove_human (T-043 C3b)', () => {
     expect(validateCommand(world, add(world))).toBe('population_full')
   })
 
+  it('lets a New Game world grow to 50 and no further (D-111)', () => {
+    const sim = toSimConfig(normalizeOptions({ seed: 1, humanCount: 49 }))
+    const world = createWorld({ seed: 1, sim })
+    expect(validateCommand(world, add(world))).toBeNull()
+
+    applyCommands(world, [add(world)], [])
+
+    expect(listHumans(world)).toHaveLength(50)
+    expect(validateCommand(world, add(world))).toBe('population_full')
+  })
+
   it('gives letter names to people added to a save with number names (D-092)', () => {
     const world = newGame()
     listHumans(world).forEach((human, i) => {
