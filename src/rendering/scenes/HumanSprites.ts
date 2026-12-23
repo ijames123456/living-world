@@ -1,0 +1,194 @@
+import type * as Phaser from 'phaser'
+import type { Human } from '../../simulation/engine/types'
+import { isChild, isInside, listHumans } from '../../simulation/selectors'
+import { animationFor, barFill, facedTile, frameAt, walkStep, type AnimationDef } from '../art/animations'
+import type { Facing } from '../art/pixels'
+import { facingOf } from '../art/sprites'
+import { ATLAS_KEY, barTexture, humanFrame, humanTexture, iconTexture, poseFrame } from '../art/textures'
+import type { CopyCameras } from './CopyCameras'
+import { drawnPosition, fold, worldPixels } from './mapPixels'
+import { DEPTH, TILE_PIXELS, type WorldView } from './worldView'
+import { unwrapNear, wrappedDistance } from './wrapView'
+
+/** How far above a human's middle its activity icon sits, and how far below its progress bar. */
+const ICON_RISE = 0.75 * TILE_PIXELS
+const BAR_DROP = 0.6 * TILE_PIXELS
+
+interface HumanSprite {
+  readonly image: Phaser.GameObjects.Image
+  /** What it is doing, over its head. */
+  readonly icon: Phaser.GameObjects.Image
+  /** Building progress, under its feet. */
+  readonly bar: Phaser.GameObjects.Image
+  facing: Facing
+}
+
+/** The sprites of every human, with their icons and bars. */
+export class HumanSprites {
+  private readonly sprites = new Map<string, HumanSprite>()
+  private readonly scene: Phaser.Scene
+  private readonly view: WorldView
+  private readonly copies: CopyCameras
+
+  /**
+   * Creates the set, still without sprites.
+   *
+   * @param scene - The scene that draws them.
+   * @param view - Gives the world, the selection and the progress of the tick.
+   * @param copies - Tracks new sprites for the cameras of a joined map.
+   */
+  constructor(scene: Phaser.Scene, view: WorldView, copies: CopyCameras) {
+    this.scene = scene
+    this.view = view
+    this.copies = copies
+  }
+
+  /**
+   * Draws every human, drops the sprites of those gone, and keeps the selection ring and the camera on the selected human.
+   *
+   * @param ring - The selection ring.
+   */
+  draw(ring: Phaser.GameObjects.Graphics): void {
+    const alpha = this.view.alpha()
+    const gone = new Set(this.sprites.keys())
+    let selected = false
+    for (const human of listHumans(this.view.world)) {
+      gone.delete(human.id)
+      const hidden = isInside(this.view.world, human)
+      const { x, y } = hidden ? this.shelterCentre(human) : drawnPosition(this.view, human)
+      this.place(human, this.spriteOf(human), { x, y }, hidden, alpha)
+      if (human.id !== this.view.selectedHumanId()) continue
+      // A human inside a shelter has no ring; the camera stays with its shelter.
+      selected = !hidden
+      ring.setPosition(x, y)
+      if (this.view.isFollowing()) this.scene.cameras.main.centerOn(x, y)
+    }
+    ring.setVisible(selected)
+    for (const id of gone) {
+      const { image, icon, bar } = this.sprites.get(id)!
+      for (const object of [image, icon, bar]) object.destroy()
+      this.sprites.delete(id)
+    }
+  }
+
+  /**
+   * Selects the human nearest to a world position, if one is within a tile. Says whether it did.
+   *
+   * @param worldX - The x position in world pixels.
+   * @param worldY - The y position in world pixels.
+   * @returns True when a human was selected.
+   */
+  selectNear(worldX: number, worldY: number): boolean {
+    const { map } = this.view.world
+    const point = fold(worldX, worldY, map)
+    // Hit areas of neighbours overlap, so take the nearest human.
+    /**
+     * Measures how far a human is drawn from the clicked point.
+     *
+     * @param human - The human.
+     * @returns The distance in pixels.
+     */
+    const offset = (human: Human) =>
+      wrappedDistance(point, drawnPosition(this.view, human), worldPixels(map), map.wrap)
+    // A human inside a shelter is not on the map to be clicked; the character bar selects it.
+    const inView = listHumans(this.view.world).filter((human) => !isInside(this.view.world, human))
+    inView.sort((a, b) => offset(a) - offset(b))
+    const nearest = inView[0]
+    if (!nearest || offset(nearest) > TILE_PIXELS) return false
+    this.view.selectHuman(nearest.id)
+    return true
+  }
+
+  /**
+   * The middle of the shelter a hidden human rests in.
+   *
+   * @param human - A human inside a shelter.
+   * @returns The centre of the shelter, in world pixels.
+   */
+  private shelterCentre(human: Human): { x: number; y: number } {
+    const { pos, size } = this.view.world.structures[human.activity.targetId!]!
+    return { x: (pos.x + size / 2) * TILE_PIXELS, y: (pos.y + size / 2) * TILE_PIXELS }
+  }
+
+  /**
+   * Places one human sprite and sets its facing, frame, animation icon and progress bar.
+   *
+   * @param human - The human.
+   * @param sprite - The sprite of that human.
+   * @param position - The centre to draw at, in world pixels.
+   * @param hidden - Whether the human is inside a shelter.
+   * @param alpha - How far between the last and the current tick the picture is, from 0 to 1.
+   */
+  private place(
+    human: Human,
+    sprite: HumanSprite,
+    { x, y }: { x: number; y: number },
+    hidden: boolean,
+    alpha: number,
+  ): void {
+    const from = this.view.previousPosition(human.id) ?? human.position
+    const moving = from.x !== human.position.x || from.y !== human.position.y
+    const animation = hidden ? null : animationFor(this.view.world, human, moving)
+    sprite.facing = this.facing(human, sprite.facing, from, animation)
+    sprite.image.setVisible(!hidden).setPosition(x, y)
+    sprite.icon.setVisible(animation !== null)
+    sprite.bar.setVisible(animation?.progress === true)
+    if (!animation) {
+      sprite.image.setFrame(humanFrame(sprite.facing, walkStep(moving, alpha, human.position)))
+      return
+    }
+    const { pose, icon } = frameAt(animation, this.scene.time.now)
+    sprite.image.setFrame(pose === 'stand' ? humanFrame(sprite.facing, 0) : poseFrame(sprite.facing, pose))
+    sprite.icon.setTexture(iconTexture(this.scene.textures, icon)).setPosition(x, y - ICON_RISE)
+    if (!animation.progress) return
+    const filled = barFill(human.activity.workTicks, this.view.world.config.actions.buildWorkTicks)
+    sprite.bar.setTexture(barTexture(this.scene.textures, filled)).setPosition(x, y + BAR_DROP)
+  }
+
+  /**
+   * The way it last walked, or towards what it works on.
+   *
+   * @param human - The human.
+   * @param previous - The facing so far.
+   * @param from - The position in the previous tick.
+   * @param animation - The animation playing, or null.
+   * @returns The facing to draw.
+   */
+  private facing(human: Human, previous: Facing, from: Human['position'], animation: AnimationDef | null): Facing {
+    const faced = animation && facedTile(this.view.world, human, animation.face)
+    const start = faced ? human.position : from
+    const { map } = this.view.world
+    // A step, or a look, across the seam of a joined map goes the short way, not across the map.
+    const to = unwrapNear(start, faced ?? human.position, map, map.wrap)
+    return facingOf(start, to, previous)
+  }
+
+  /**
+   * Gets the sprite of a human, making it on first use and changing its sheet when the human grows up.
+   *
+   * @param human - The human.
+   * @returns The sprite.
+   */
+  private spriteOf(human: Human): HumanSprite {
+    const { id, identity, life } = human
+    const { textures } = this.scene
+    const key = humanTexture(textures, identity.appearance.colour, life?.sex, isChild(this.view.world, human))
+    const existing = this.sprites.get(id)
+    if (existing) {
+      // A child grows up in place: the sheet changes, the frame is set again by `place`.
+      if (existing.image.texture.key !== key) existing.image.setTexture(key)
+      return existing
+    }
+    const image = this.copies.track(this.scene.add.image(0, 0, key, 0).setDepth(DEPTH.human))
+    /**
+     * Makes a hidden label-depth image, used for the icon and the bar.
+     *
+     * @returns The new hidden image.
+     */
+    const overlay = () =>
+      this.copies.track(this.scene.add.image(0, 0, ATLAS_KEY, 0).setDepth(DEPTH.label).setVisible(false))
+    const sprite: HumanSprite = { image, icon: overlay(), bar: overlay(), facing: 'down' }
+    this.sprites.set(id, sprite)
+    return sprite
+  }
+}
