@@ -1,8 +1,8 @@
 import type * as Phaser from 'phaser'
 import type { Human } from '../../simulation/engine/types'
 import { isChild, isInside, listHumans } from '../../simulation/selectors'
-import { animationFor, barFill, facedTile, frameAt, walkStep, type AnimationDef } from '../art/animations'
-import type { Facing } from '../art/pixels'
+import { animationFor, barFill, facedTile, frameAt, strideFrame, type AnimationDef } from '../art/animations'
+import { HUMAN_SIZE, lookOf, type Facing } from '../art/pixels'
 import { facingOf } from '../art/sprites'
 import { ATLAS_KEY, barTexture, humanFrame, humanTexture, iconTexture, poseFrame } from '../art/textures'
 import type { CopyCameras } from './CopyCameras'
@@ -134,12 +134,12 @@ export class HumanSprites {
     sprite.icon.setVisible(animation !== null)
     sprite.bar.setVisible(animation?.progress === true)
     if (!animation) {
-      sprite.image.setFrame(humanFrame(sprite.facing, walkStep(moving, alpha, human.position)))
+      sprite.image.setFrame(humanFrame(sprite.facing, strideFrame(moving, alpha)))
       return
     }
-    const { pose, icon } = frameAt(animation, this.scene.time.now)
+    const { pose, icon, iconAt: [dx, dy] = [0, -ICON_RISE] } = frameAt(animation, this.scene.time.now)
     sprite.image.setFrame(pose === 'stand' ? humanFrame(sprite.facing, 0) : poseFrame(sprite.facing, pose))
-    sprite.icon.setTexture(iconTexture(this.scene.textures, icon)).setPosition(x, y - ICON_RISE)
+    sprite.icon.setTexture(iconTexture(this.scene.textures, icon)).setPosition(x + dx, y + dy)
     if (!animation.progress) return
     const filled = barFill(human.activity.workTicks, this.view.world.config.actions.buildWorkTicks)
     sprite.bar.setTexture(barTexture(this.scene.textures, filled)).setPosition(x, y + BAR_DROP)
@@ -170,16 +170,18 @@ export class HumanSprites {
    * @returns The sprite.
    */
   private spriteOf(human: Human): HumanSprite {
-    const { id, identity, life } = human
+    const { id, life } = human
     const { textures } = this.scene
-    const key = humanTexture(textures, identity.appearance.colour, life?.sex, isChild(this.view.world, human))
+    const sex = life?.sex
+    const key = humanTexture(textures, { ...lookOf(id, sex), sex, child: isChild(this.view.world, human) })
     const existing = this.sprites.get(id)
     if (existing) {
       // A child grows up in place: the sheet changes, the frame is set again by `place`.
       if (existing.image.texture.key !== key) existing.image.setTexture(key)
       return existing
     }
-    const image = this.copies.track(this.scene.add.image(0, 0, key, 0).setDepth(DEPTH.human))
+    // The sheet has twice the pixels of a tile, so it is drawn at half size.
+    const image = this.copies.track(this.scene.add.image(0, 0, key, 0).setDepth(DEPTH.human).setScale(TILE_PIXELS / HUMAN_SIZE))
     /**
      * Makes a hidden label-depth image, used for the icon and the bar.
      *

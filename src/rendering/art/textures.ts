@@ -1,4 +1,4 @@
-/** Builds the textures the scene draws from: the tile atlas and one walk sheet per shirt colour. */
+/** Builds the textures the scene draws from: the tile atlas and one walk sheet per kind of human. */
 import type * as Phaser from 'phaser'
 import {
   ART_SIZE,
@@ -6,6 +6,9 @@ import {
   DEER,
   DEER_STEPS,
   FACINGS,
+  HAIR_COLOURS,
+  HUMAN_PALETTE,
+  HUMAN_SIZE,
   ICONS,
   PALETTE,
   POSES,
@@ -19,6 +22,7 @@ import {
   humanGrid,
   poseGrid,
   type Facing,
+  type Look,
   type IconName,
   type PixelGrid,
   type Pose,
@@ -48,19 +52,19 @@ const GRIDS = {
  * @param grid - The pixel grid.
  * @param left - The left edge on the canvas, in pixels.
  * @param top - The top edge on the canvas, in pixels.
- * @param shirt - A colour that replaces the shirt pixels.
+ * @param colours - The colour of each palette key.
  */
 function paint(
   context: CanvasRenderingContext2D,
   grid: PixelGrid,
   left: number,
   top: number,
-  shirt?: string,
+  colours: Readonly<Record<string, string>> = PALETTE,
 ): void {
   grid.forEach((row, y) => {
     let x = 0
     for (const key of row) {
-      const colour = key === 'c' ? shirt : PALETTE[key]
+      const colour = colours[key]
       if (colour) {
         context.fillStyle = colour
         context.fillRect(left + x, top + y, 1, 1)
@@ -142,22 +146,39 @@ export const humanFrame = (facing: Facing, step: number) =>
 export const poseFrame = (facing: Facing, pose: Pose) =>
   FACINGS.length * WALK_FRAMES + FACINGS.indexOf(facing) * POSES.length + POSES.indexOf(pose)
 
+/** What picks the sheet of a human. */
+export interface HumanKind extends Look {
+  /** Absent when population is off. */
+  readonly sex?: Sex | undefined
+  readonly child: boolean
+}
+
 /**
  * Texture key of a human's walk sheet, drawn on first use.
  *
  * @param textures - The Phaser texture manager.
- * @param colour - The shirt colour as an RGB number.
- * @param sex - The sex, which picks body, hair and dress.
- * @param child - Whether to draw a child.
+ * @param kind - The hair, sex and age.
  * @returns The texture key.
  */
-export function humanTexture(textures: Phaser.Textures.TextureManager, colour: number, sex?: Sex, child = false): string {
-  const key = `human-${colour}${sex === 'female' ? '-female' : ''}${child ? '-child' : ''}`
-  if (textures.exists(key)) return key
+export function humanTexture(textures: Phaser.Textures.TextureManager, kind: HumanKind): string {
+  const { style, colour, sex, child } = kind
+  const key = `human-${style}-${colour}${sex === 'female' ? '-female' : ''}${child ? '-child' : ''}`
+  if (!textures.exists(key)) drawHumanSheet(textures, key, kind)
+  return key
+}
+
+/**
+ * Draws every walk frame and pose of one kind of human on a new sheet.
+ *
+ * @param textures - The Phaser texture manager.
+ * @param key - The texture key of the sheet.
+ * @param kind - The hair, sex and age.
+ */
+function drawHumanSheet(textures: Phaser.Textures.TextureManager, key: string, kind: HumanKind): void {
   const frames = FACINGS.length * (WALK_FRAMES + POSES.length)
-  const sheet = textures.createCanvas(key, frames * ART_SIZE, ART_SIZE)!
+  const sheet = textures.createCanvas(key, frames * HUMAN_SIZE, HUMAN_SIZE)!
   const context = sheet.getContext()
-  const shirt = `#${colour.toString(16).padStart(6, '0')}`
+  const colours = { ...HUMAN_PALETTE, ...HAIR_COLOURS[kind.colour] }
   /**
    * Paints one grid into a frame of the sheet and registers the frame.
    *
@@ -165,15 +186,14 @@ export function humanTexture(textures: Phaser.Textures.TextureManager, colour: n
    * @param grid - The pixel grid.
    */
   const draw = (frame: number, grid: PixelGrid) => {
-    paint(context, grid, frame * ART_SIZE, 0, shirt)
-    sheet.add(frame, 0, frame * ART_SIZE, 0, ART_SIZE, ART_SIZE)
+    paint(context, grid, frame * HUMAN_SIZE, 0, colours)
+    sheet.add(frame, 0, frame * HUMAN_SIZE, 0, HUMAN_SIZE, HUMAN_SIZE)
   }
   for (const facing of FACINGS) {
-    for (let step = 0; step < WALK_FRAMES; step++) draw(humanFrame(facing, step), humanGrid(facing, step, sex, child))
-    for (const pose of POSES) draw(poseFrame(facing, pose), poseGrid(facing, pose, sex, child))
+    for (let step = 0; step < WALK_FRAMES; step++) draw(humanFrame(facing, step), humanGrid(facing, step, kind))
+    for (const pose of POSES) draw(poseFrame(facing, pose), poseGrid(facing, pose, kind))
   }
   sheet.refresh()
-  return key
 }
 
 /**

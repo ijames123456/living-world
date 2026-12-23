@@ -11,6 +11,8 @@ export interface AnimationFrame {
   /** `stand` is the first walk frame. */
   pose: Pose | 'stand'
   icon: IconName
+  /** Where the icon sits from the human's middle, in world pixels; over the head when absent. */
+  iconAt?: readonly [x: number, y: number]
 }
 
 /** What the human turns to; `keep` leaves it as it walked in. */
@@ -49,8 +51,8 @@ export const ANIMATIONS: Readonly<Record<Human['activity']['kind'], AnimationDef
   eat: { frames: work('bite', 'bend', 'scoop'), frameMs: 350, face: 'keep' },
   rest: {
     frames: [
-      { pose: 'bend', icon: 'zSmall' },
-      { pose: 'bend', icon: 'zBig' },
+      { pose: 'lie', icon: 'zSmall', iconAt: [-4, -5] },
+      { pose: 'lie', icon: 'zBig', iconAt: [-2, -10] },
     ],
     frameMs: 800,
     face: 'keep',
@@ -89,6 +91,17 @@ export function animationFor(
   if (animation?.face !== 'partner') return animation
   const partner = world.humans[activity.targetId ?? '']
   return partner && manhattan(world.map, position, partner.position) === 1 ? animation : null
+}
+
+/**
+ * The walk frame of a human on its way to a tile: the four frames of a stride, one after another.
+ *
+ * @param moving - Whether it moves in this tick.
+ * @param alpha - How far between the last and the current tick the picture is, from 0 to 1.
+ * @returns 0 standing, 1 to 4 walking.
+ */
+export function strideFrame(moving: boolean, alpha: number): number {
+  return moving ? 1 + Math.min(3, Math.floor(alpha * 4)) : 0
 }
 
 /**

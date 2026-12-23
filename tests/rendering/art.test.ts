@@ -5,6 +5,10 @@ import {
   DEER,
   DEER_STEPS,
   FACINGS,
+  HAIR_STYLES,
+  HUMAN_PALETTE,
+  HUMAN_SIZE,
+  lookOf,
   PALETTE,
   ROCK,
   WALK_FRAMES,
@@ -23,11 +27,11 @@ const framesOf = (sex?: 'female' | 'male', child = false): [string, PixelGrid][]
   FACINGS.flatMap((facing) => [
     ...Array.from({ length: WALK_FRAMES }, (_, step): [string, PixelGrid] => [
       `${sex ?? 'no sex'} ${child ? 'child ' : ''}${facing} ${step}`,
-      humanGrid(facing, step, sex, child),
+      humanGrid(facing, step, { sex, child }),
     ]),
     ...POSES.map((pose): [string, PixelGrid] => [
       `${sex ?? 'no sex'} ${child ? 'child ' : ''}${facing} ${pose}`,
-      poseGrid(facing, pose, sex, child),
+      poseGrid(facing, pose, { sex, child }),
     ]),
   ])
 
@@ -36,17 +40,17 @@ const humans = [...framesOf(), ...framesOf('female'), ...framesOf('male', true),
 const stepsOfAnimals = [...DEER_STEPS, ...WOLF_STEPS].map((grid, i): [string, PixelGrid] => [`animal step ${i}`, grid])
 
 describe('walking', () => {
-  it.each([undefined, 'female'] as const)('has three different pictures for a %s human, child too', (sex) => {
+  it.each([undefined, 'female'] as const)('has a different picture per walk frame for a %s human, child too', (sex) => {
     for (const child of [false, true]) {
       for (const facing of FACINGS) {
-        const frames = [0, 1, 2].map((step) => humanGrid(facing, step, sex, child).join())
+        const frames = Array.from({ length: WALK_FRAMES }, (_, step) => humanGrid(facing, step, { sex, child }).join())
         expect(new Set(frames).size, `${facing} ${child}`).toBe(WALK_FRAMES)
       }
     }
   })
 
   it('mirrors the left walk on the right one', () => {
-    for (const step of [0, 1, 2]) {
+    for (let step = 0; step < WALK_FRAMES; step++) {
       const mirrored = humanGrid('right', step).map((row) => [...row].reverse().join(''))
       expect(humanGrid('left', step)).toEqual(mirrored)
     }
@@ -59,26 +63,56 @@ describe('walking', () => {
 })
 
 describe('pixel grids', () => {
-  it.each<[string, PixelGrid]>([['water', WATER], ['rock', ROCK], ['berries', BERRIES], ['deer', DEER], ['wolf', WOLF], ...stepsOfAnimals, ...humans])(
+  it.each<[string, PixelGrid]>([['water', WATER], ['rock', ROCK], ['berries', BERRIES], ['deer', DEER], ['wolf', WOLF], ...stepsOfAnimals])(
     '%s is a full tile in palette colours',
     (_, grid) => {
       expect(grid).toHaveLength(ART_SIZE)
       for (const row of grid) {
         expect(row).toHaveLength(ART_SIZE)
-        expect([...row].filter((key) => key !== '.' && key !== 'c' && !PALETTE[key])).toEqual([])
+        expect([...row].filter((key) => key !== '.' && !PALETTE[key])).toEqual([])
       }
     },
   )
+})
+
+describe('human pictures', () => {
+  const painted = { ...HUMAN_PALETTE, h: '#000', H: '#000' }
+
+  it.each(humans)('%s is a full square in palette colours', (_, grid) => {
+    expect(grid.map((row) => row.length)).toEqual(Array.from({ length: HUMAN_SIZE }, () => HUMAN_SIZE))
+    expect([...grid.join('')].filter((key) => key !== '.' && !painted[key as keyof typeof painted])).toEqual([])
+  })
+
+  it.each(['male', 'female'] as const)('draws every hair style of a %s apart, from every side', (sex) => {
+    for (const facing of FACINGS) {
+      const pictures = HAIR_STYLES[sex].map((style) => humanGrid(facing, 0, { sex, style }).join())
+      expect(new Set(pictures).size, facing).toBe(HAIR_STYLES[sex].length)
+    }
+  })
+
+  it('gives a human the same hair every time, and different humans different hair', () => {
+    expect(lookOf('human-7', 'female')).toEqual(lookOf('human-7', 'female'))
+    const looks = Array.from({ length: 40 }, (_, i) => lookOf(`human-${i}`))
+    expect(new Set(looks.map(({ style }) => style))).toEqual(new Set(HAIR_STYLES.male))
+    expect(new Set(looks.map(({ colour }) => colour)).size).toBe(3)
+  })
+
+  it('lays a sleeping human down with the eyes shut, whatever it faced', () => {
+    for (const person of [{}, { sex: 'female' as const }, { child: true }]) {
+      const lying = poseGrid('down', 'lie', person)
+      for (const facing of FACINGS) expect(poseGrid(facing, 'lie', person)).toEqual(lying)
+      expect(lying.join('')).not.toMatch(/[ew]/)
+      const height = lying.filter((row) => /[^.]/.test(row)).length
+      const width = [...lying[0]!].filter((_, x) => lying.some((row) => row[x] !== '.')).length
+      expect(width).toBeGreaterThan(height)
+    }
+  })
 })
 
 describe('human sexes', () => {
   it('draws every female frame and pose unlike the male one', () => {
     const male = framesOf('male')
     framesOf('female').forEach(([, grid], i) => expect(grid).not.toEqual(male[i]![1]))
-  })
-
-  it('dresses a female in a skirt, with no trousers', () => {
-    for (const [, grid] of framesOf('female')) expect(grid.join('')).not.toContain('p')
   })
 
   it('draws a human with no sex as a male', () => {
@@ -96,21 +130,20 @@ describe('children', () => {
     framesOf(sex, true).forEach(([name, child], i) => {
       const adult = adults[i]![1]
       expect(child, name).not.toEqual(adult)
+      // Lying down, height runs along the row, so the feet and head rows do not apply.
+      if (name.endsWith(' lie')) return
       expect(feetRow(child), name).toBe(feetRow(adult))
-      expect(headRow(child), name).toBe(headRow(adult) + 2)
+      expect(headRow(child), name).toBe(headRow(adult) + 4)
     })
   })
 
   it('keeps the walk frames, the sexes and the poses apart in a child', () => {
+    const boy = { sex: 'male', child: true } as const
     for (const facing of FACINGS) {
-      expect(humanGrid(facing, 0, 'male', true)).not.toEqual(humanGrid(facing, 1, 'male', true))
-      expect(humanGrid(facing, 0, 'female', true)).not.toEqual(humanGrid(facing, 0, 'male', true))
-      expect(poseGrid(facing, 'bend', 'male', true)).not.toEqual(humanGrid(facing, 0, 'male', true))
+      expect(humanGrid(facing, 0, boy)).not.toEqual(humanGrid(facing, 1, boy))
+      expect(humanGrid(facing, 0, { sex: 'female', child: true })).not.toEqual(humanGrid(facing, 0, boy))
+      expect(poseGrid(facing, 'bend', boy)).not.toEqual(humanGrid(facing, 0, boy))
     }
-  })
-
-  it('dresses a female child in a skirt, with no trousers', () => {
-    for (const [, grid] of framesOf('female', true)) expect(grid.join('')).not.toContain('p')
   })
 })
 

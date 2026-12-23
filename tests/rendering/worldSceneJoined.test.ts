@@ -145,7 +145,7 @@ describe('WorldScene on a joined map', () => {
     expect(d.trace).toMatchInlineSnapshot(`
       [
         "create | 84 544885c5 | t0 cam 1688,1852 x2",
-        "first | 2511 4c06f44f | t0 cam 1688,1852 x2",
+        "first | 2515 69835c96 | t0 cam 1688,1852 x2",
       ]
     `)
   })
@@ -166,22 +166,22 @@ describe('WorldScene on a joined map', () => {
     expect(d.trace).toMatchInlineSnapshot(`
       [
         "create | 62 8c906c09 | t0 cam 1688,1852 x2",
-        "first | 1973 4176e277 | t0 cam 1688,1852 x2",
+        "first | 1977 a0cddbd8 | t0 cam 1688,1852 x2",
         "frame 1 | 382 d5a6291b | t0 cam 1688,1852 x2",
         "frame 2 | 382 d5a6291b | t0 cam 1688,1852 x2",
-        "frame 3 | 382 9e13eaea | t1 cam 1688,1852 x2",
-        "frame 4 | 382 c8eb8a4c | t1 cam 1688,1852 x2",
-        "frame 5 | 382 1ccaeda2 | t2 cam 1688,1852 x2",
-        "frame 6 | 382 647b36ea | t2 cam 1688,1852 x2",
-        "frame 7 | 382 c0fa42d6 | t2 cam 1688,1852 x2",
-        "frame 8 | 385 708ea7d2 | t3 cam 1688,1852 x2",
-        "frame 9 | 384 54e27339 | t3 cam 1688,1852 x2",
-        "frame 10 | 384 455de194 | t4 cam 1688,1852 x2",
-        "frame 11 | 384 e18443fc | t4 cam 1688,1852 x2",
-        "frame 12 | 384 80b50208 | t4 cam 1688,1852 x2",
-        "frame 13 | 382 a30417d8 | t5 cam 1688,1852 x2",
-        "frame 14 | 382 3bc60c71 | t5 cam 1688,1852 x2",
-        "frame 15 | 386 5b59ad14 | t6 cam 1688,1852 x2",
+        "frame 3 | 382 4169143c | t1 cam 1688,1852 x2",
+        "frame 4 | 382 5cbaf731 | t1 cam 1688,1852 x2",
+        "frame 5 | 382 d0413900 | t2 cam 1688,1852 x2",
+        "frame 6 | 382 031f4984 | t2 cam 1688,1852 x2",
+        "frame 7 | 382 7b92a9ad | t2 cam 1688,1852 x2",
+        "frame 8 | 385 87a6ce19 | t3 cam 1688,1852 x2",
+        "frame 9 | 384 5cba29e4 | t3 cam 1688,1852 x2",
+        "frame 10 | 384 03edc3e8 | t4 cam 1688,1852 x2",
+        "frame 11 | 384 b3b5b17c | t4 cam 1688,1852 x2",
+        "frame 12 | 384 f0d04ade | t4 cam 1688,1852 x2",
+        "frame 13 | 382 66e90ac9 | t5 cam 1688,1852 x2",
+        "frame 14 | 382 6653cffb | t5 cam 1688,1852 x2",
+        "frame 15 | 386 84a76ae8 | t6 cam 1688,1852 x2",
       ]
     `)
   })
@@ -213,7 +213,7 @@ describe('WorldScene on a joined map', () => {
     expect(d.trace).toMatchInlineSnapshot(`
       [
         "create | 62 8c906c09 | t0 cam 1688,1852 x2",
-        "first | 1973 4176e277 | t0 cam 1688,1852 x2",
+        "first | 1977 a0cddbd8 | t0 cam 1688,1852 x2",
         "past the left edge | 385 8493a44f | t0 cam 3796,1852 x2",
         "past the corner | 385 e94456ba | t0 cam 3796,3796 x2",
         "zoomed out | 383 57d9fa25 | t0 cam 3796,3796 x1",
@@ -274,13 +274,13 @@ describe('WorldScene on a joined map', () => {
     expect(d.trace).toMatchInlineSnapshot(`
       [
         "create | 62 8c906c09 | t0 cam 1688,1852 x2",
-        "first | 1973 4176e277 | t0 cam 1688,1852 x2",
-        "tick from the east edge | 382 6aedc723 | t1 cam 1688,1852 x2",
-        "animals at the edge | 382 c272fb7b | t1 cam 1688,1852 x2",
-        "crossing | 382 e10943e7 | t1 cam 1688,1852 x2",
-        "follow across the seam | 384 ecc7e3dd | t1 cam 3694.4,380 x2",
-        "clicked past the edge | 384 b4c89ca8 | t1 cam 3694.4,380 x2",
-        "outline past the edge | 385 5655e4e0 | t1 cam 3694.4,380 x2",
+        "first | 1977 a0cddbd8 | t0 cam 1688,1852 x2",
+        "tick from the east edge | 382 02a31921 | t1 cam 1688,1852 x2",
+        "animals at the edge | 382 0eb55fe5 | t1 cam 1688,1852 x2",
+        "crossing | 382 75591059 | t1 cam 1688,1852 x2",
+        "follow across the seam | 384 99ea11b7 | t1 cam 3694.4,380 x2",
+        "clicked past the edge | 384 71fdb154 | t1 cam 3694.4,380 x2",
+        "outline past the edge | 385 ae8c1a76 | t1 cam 3694.4,380 x2",
       ]
     `)
   })
@@ -314,11 +314,11 @@ describe('WorldScene on a joined map', () => {
     expect(d.trace).toMatchInlineSnapshot(`
       [
         "create | 62 8c906c09 | t0 cam 1688,1852 x2",
-        "first | 1973 4176e277 | t0 cam 1688,1852 x2",
-        "focus beside the corner | 458 fc591b39 | t1 cam 3736,3852 x2",
-        "follow | 385 78dfa99e | t1 cam 1689.6,1848.8 x2",
-        "death | 381 9fb23fd0 | t2 cam 1689.6,1848.8 x2",
-        "frame hidden | 382 09d85f85 | t3 cam 1689.6,1848.8 x2",
+        "first | 1977 a0cddbd8 | t0 cam 1688,1852 x2",
+        "focus beside the corner | 458 efd134e9 | t1 cam 3736,3852 x2",
+        "follow | 385 e910d7e2 | t1 cam 1689.6,1848.8 x2",
+        "death | 381 f840f8f8 | t2 cam 1689.6,1848.8 x2",
+        "frame hidden | 382 b1dc9108 | t3 cam 1689.6,1848.8 x2",
       ]
     `)
   })
