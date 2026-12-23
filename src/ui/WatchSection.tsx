@@ -19,7 +19,7 @@ export function WatchSection({ entries, onSelect, onFollow }: Readonly<Props>) {
   if (entries.length === 0) return null
   return (
     <section aria-label={m.watch.title} className="mb-3 space-y-0.5">
-      <h3 className="m-0 text-xs font-semibold text-slate-400">{m.watch.title}</h3>
+      <h3 className="m-0 text-xs font-semibold text-muted">{m.watch.title}</h3>
       {entries.map(({ id, name, reason }) => (
         <button
           type="button"
@@ -29,10 +29,10 @@ export function WatchSection({ entries, onSelect, onFollow }: Readonly<Props>) {
             onSelect(id)
             onFollow(true)
           }}
-          className={`${BUTTON} flex w-full items-center justify-between gap-2 rounded-md px-3 text-left hover:bg-slate-600`}
+          className={`${BUTTON} flex w-full items-center justify-between gap-2 rounded-md px-3 text-left hover:bg-button-hover`}
         >
           <strong>{name}</strong>
-          <span className="text-slate-300">{m.watch.reason[reason]}</span>
+          <span className="text-muted">{m.watch.reason[reason]}</span>
         </button>
       ))}
     </section>

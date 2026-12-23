@@ -12,14 +12,14 @@ import { formatTime } from './time'
  */
 function HeardFacts({ heard }: Readonly<{ heard: HumanView['heard'] }>) {
   const m = useMessages()
-  if (heard.length === 0) return <p className="m-0 text-slate-400">{m.inspector.heardNothing}</p>
+  if (heard.length === 0) return <p className="m-0 text-muted">{m.inspector.heardNothing}</p>
   return heard.map((fact) => (
     <Stat
       key={fact.key}
       label={
         <>
           {m.discovery[fact.kind]} {m.inspector.heardFrom} {fact.fromName}{' '}
-          <time className="text-xs text-slate-400">{formatTime(fact.heardTick, m)}</time>
+          <time className="text-xs text-muted">{formatTime(fact.heardTick, m)}</time>
         </>
       }
       value={`${Math.round(fact.confidence * 100)}%`}

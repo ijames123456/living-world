@@ -55,7 +55,7 @@ function ClockBox({ tick, behind }: Readonly<{ tick: number; behind: string | nu
         {formatTime(tick, m)}
       </span>
       {behind !== null && (
-        <span className="pl-5.5 text-xs leading-4 whitespace-nowrap tabular-nums text-amber-300">{behind}</span>
+        <span className="pl-5.5 text-xs leading-4 whitespace-nowrap tabular-nums text-orange-300">{behind}</span>
       )}
     </div>
   )

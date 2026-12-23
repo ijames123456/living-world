@@ -71,7 +71,7 @@ function GroupFilter({ active, onToggle }: Readonly<{ active: ReadonlySet<EventG
             key={group}
             aria-pressed={active.has(group)}
             onClick={() => onToggle(group)}
-            className={`flex min-h-11 cursor-pointer items-center gap-1 rounded-md bg-slate-700 px-3 py-1 text-xs aria-[pressed=false]:hover:bg-slate-600 aria-pressed:font-semibold focus-visible:outline-2 focus-visible:outline-sky-400 ${on}`}
+            className={`flex min-h-11 cursor-pointer items-center gap-1 rounded-md bg-button px-3 py-1 text-xs aria-[pressed=false]:hover:bg-button-hover aria-pressed:font-semibold focus-visible:outline-2 focus-visible:outline-sky-400 ${on}`}
           >
             <Icon size={14} aria-hidden />
             {m.log.group[group]}
@@ -93,18 +93,18 @@ function EventRow({ event, nameOf, mine }: Readonly<{ event: LoggedEvent; nameOf
   const severe = isSevere(event)
   const group = groupOf(event)
   const { Icon, chip } = GROUP_STYLES[group]
-  const tone = severe ? 'bg-rose-950 font-semibold text-rose-200' : 'bg-slate-800 text-slate-100'
-  const bar = mine ? 'border-sky-400' : 'border-transparent'
+  const tone = severe ? 'bg-rose-950 font-semibold text-rose-200' : 'bg-track text-fg'
+  const bar = mine ? 'border-accent' : 'border-transparent'
   return (
     <li className={`grid grid-cols-[5.5rem_auto_1fr] items-start gap-2 rounded-lg border-l-4 px-2 py-1.5 ${tone} ${bar}`}>
-      <time className="whitespace-nowrap pt-0.5 text-xs font-normal tabular-nums text-slate-400">{formatTime(event.tick, m)}</time>
+      <time className="whitespace-nowrap pt-0.5 text-xs font-normal tabular-nums text-muted">{formatTime(event.tick, m)}</time>
       <span className={`flex size-6 items-center justify-center rounded-full ${severe ? 'bg-rose-800 text-rose-100' : chip}`}>
         {severe ? <TriangleAlert size={14} aria-hidden /> : <Icon size={14} aria-hidden />}
         <span className="sr-only">{m.log.group[group]}</span>
       </span>
       <span>
         {describe(event, m, nameOf)}
-        {mine && <span className="ml-1 rounded bg-sky-900 px-1 text-xs font-semibold text-sky-200">{m.log.selected}</span>}
+        {mine && <span className="ml-1 rounded bg-accent px-1 text-xs font-semibold text-accent-ink">{m.log.selected}</span>}
       </span>
     </li>
   )
@@ -126,12 +126,12 @@ export function EventLog({ events, names, selectedId = null, active, onToggle }:
    * @returns The name.
    */
   const nameOf = (id: string | undefined = '') => names[id] ?? id
-  if (events.length === 0) return <p className="m-0 text-slate-400">{m.log.empty}</p>
+  if (events.length === 0) return <p className="m-0 text-muted">{m.log.empty}</p>
   const shown = filterEvents(events, active).toReversed()
   return (
     <div>
       <GroupFilter active={active} onToggle={onToggle} />
-      {shown.length === 0 && <p className="m-0 text-slate-400">{m.log.emptyGroup}</p>}
+      {shown.length === 0 && <p className="m-0 text-muted">{m.log.emptyGroup}</p>}
       <ol className="m-0 list-none space-y-1 p-0 wrap-anywhere">
         {shown.map((event) => (
           <EventRow key={event.id} event={event} nameOf={nameOf} mine={involves(event, selectedId)} />

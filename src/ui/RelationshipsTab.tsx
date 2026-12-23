@@ -14,11 +14,11 @@ export function Relationships({ relationships }: Readonly<{ relationships: Human
   return (
     <>
       {relationships.length === 0 ? (
-        <p className="m-0 text-slate-400">{m.inspector.metNobody}</p>
+        <p className="m-0 text-muted">{m.inspector.metNobody}</p>
       ) : (
         <ul className="m-0 list-none space-y-1 p-0 wrap-anywhere">
           {relationships.map((relationship) => (
-            <li key={relationship.humanId} className="rounded-lg bg-slate-800 px-2 py-1.5">
+            <li key={relationship.humanId} className="rounded-lg bg-track px-2 py-1.5">
               <strong>{relationship.name}</strong>
               <dl className="m-0 mt-1 grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5 text-xs">
                 <dt>{m.inspector.affinity}</dt>

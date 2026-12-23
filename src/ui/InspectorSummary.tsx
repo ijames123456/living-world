@@ -17,26 +17,26 @@ function IdentityCard({ human, tick, names }: Readonly<Pick<DetailsProps, 'human
   const m = useMessages()
   const { life } = human
   return (
-    <section aria-label={m.inspector.summaryLabel} className="mt-3 flex items-center gap-3 rounded-xl bg-slate-800 p-3">
+    <section aria-label={m.inspector.summaryLabel} className="mt-3 flex items-center gap-3 rounded-xl bg-track p-3">
       <span
         aria-hidden
-        className={`flex size-12 shrink-0 items-center justify-center rounded-full bg-emerald-700 ${human.identity.name.length > 2 ? 'text-sm' : 'text-xl'} font-bold`}
+        className={`flex size-12 shrink-0 items-center justify-center rounded-full bg-accent text-accent-ink ${human.identity.name.length > 2 ? 'text-sm' : 'text-xl'} font-bold`}
       >
         {human.identity.name}
       </span>
       <div className="min-w-0">
         <h3 className="m-0 text-xl font-bold">{human.identity.name}</h3>
-        <p className="m-0 text-slate-300">
+        <p className="m-0 text-muted">
           {m.archetype[human.identity.archetype]}
           {life && ` · ${m.inspector.identitySex(life.sex)}`}
         </p>
         {life && (
-          <p className="m-0 text-slate-300">
+          <p className="m-0 text-muted">
             {m.inspector.identityAge(ageInDays(life.bornTick, tick), life.generation)}
           </p>
         )}
         {life?.motherId && life.fatherId && (
-          <p className="m-0 text-slate-300">
+          <p className="m-0 text-muted">
             {m.inspector.parents(nameIn(names, life.motherId), nameIn(names, life.fatherId))}
           </p>
         )}
@@ -107,7 +107,7 @@ function WolfAttack({
   if (label === null) return null
   const alarm = isAlarmed(attackedTick, tick, alarmTicks)
   return (
-    <p className={`m-0 mt-2 rounded-lg border px-3 py-2 ${alarm ? 'border-rose-500 bg-rose-950 text-rose-300' : 'border-slate-700 text-slate-300'}`}>
+    <p className={`m-0 mt-2 rounded-lg border px-3 py-2 ${alarm ? 'border-rose-500 bg-rose-950 text-rose-300' : 'border-line text-muted'}`}>
       {label}
       {alarm && m.inspector.alarmed}
     </p>

@@ -37,8 +37,8 @@ export function TopBar({ seed, autosave, menuOpen, menuButton, onOpenMenu }: Rea
         <Menu size={20} aria-hidden />
       </button>
       <h1 className="m-0 text-base font-semibold whitespace-nowrap">Living World</h1>
-      <span className="text-sm whitespace-nowrap text-slate-400">Seed: {seed}</span>
-      {!autosave && <span className="text-xs whitespace-nowrap text-amber-300">{m.menu.noAutosave}</span>}
+      <span className="text-sm whitespace-nowrap text-muted">Seed: {seed}</span>
+      {!autosave && <span className="text-xs whitespace-nowrap text-orange-300">{m.menu.noAutosave}</span>}
     </header>
   )
 }

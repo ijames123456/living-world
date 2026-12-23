@@ -58,7 +58,7 @@ function BottomControls({ store, snapshot }: Readonly<{ store: SimulationStore; 
 function ExtinctNotice() {
   const m = useMessages()
   return (
-    <output className="pointer-events-none absolute inset-x-0 top-1/3 mx-auto block w-fit max-w-[calc(100%-1.5rem)] rounded-lg border border-rose-500 bg-slate-900/95 px-6 py-4 text-center text-lg font-semibold text-rose-300 shadow-lg">
+    <output className="pointer-events-none absolute inset-x-0 top-1/3 mx-auto block w-fit max-w-[calc(100%-1.5rem)] pixel-frame border-rose-500 bg-panel px-6 py-4 text-center text-lg font-semibold text-rose-300">
       {m.app.extinct}
     </output>
   )
@@ -88,7 +88,7 @@ export function Game({ store, newGameOpen, onNewGame, onImport }: Readonly<GameP
   usePhaserGame(store, container)
 
   return (
-    <main inert={newGameOpen} className="relative h-full w-full overflow-hidden font-sans text-slate-100">
+    <main inert={newGameOpen} className="relative h-full w-full overflow-hidden font-sans text-fg">
       <div ref={container} className="absolute inset-0 cursor-grab active:cursor-grabbing" />
       {snapshot.worldStatus.extinct && <ExtinctNotice />}
       <div className="pointer-events-none absolute inset-0 flex flex-col gap-2 p-3">
