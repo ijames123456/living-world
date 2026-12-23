@@ -8,7 +8,7 @@ import { hasExclusiveSpots, hasSolidBushes } from '../engine/config'
 import { begin } from './begin'
 import { besideTile } from './explore'
 import { avoidTiles, routeAvoiding, routeTo } from './routes'
-import { mapSize } from './sharedSearch'
+import { mapSize, sharedWaterRoute } from './sharedSearch'
 
 /**
  * A drinking spot is remembered grass next to remembered water (D-023).
@@ -17,7 +17,9 @@ import { mapSize } from './sharedSearch'
  */
 export function waterRoute(input: DecisionInput): TilePos[] | null {
   const size = mapSize(input)
-  return routeAvoiding(input, (index) => besideTile(size, input.memory.tiles, index, 'water'))
+  return sharedWaterRoute(input, () =>
+    routeAvoiding(input, (index) => besideTile(size, input.memory.tiles, index, 'water')),
+  )
 }
 
 /**

@@ -279,7 +279,7 @@ interface FrontierScan {
 }
 
 /**
- * The cheapest frontier within the home range, or -1 if there is none, and every walked tile
+ * The cheapest frontier within the home range, or -1 if there is none, and then every walked tile
  * within `roamRadius` of home. Tiles are visited in map order, so the noise is drawn in a fixed order.
  * @param scan - The remembered map, home, limits and lure to weigh frontiers with.
  * @returns The frontier tile index or -1, and the tiles to roam to.
@@ -291,15 +291,14 @@ function bestFrontier(scan: FrontierScan): { target: number; reachable: number[]
   const fullView = viewArea(visionRadius)
   let target = -1
   let best = Infinity
-  const reachable: number[] = []
   for (let index = 0; index < steps.length; index++) {
     const walked = steps[index]!
     if (walked <= 0) continue
+    if (!frontierAt(size, tiles, index)) continue
     const x = index % size.width
     const y = (index - x) / size.width
     const away = distanceTo(size, home, x, y)
-    if (away <= roamRadius) reachable.push(index)
-    if (away > homeRange || !frontierAt(size, tiles, index)) continue
+    if (away > homeRange) continue
     const pull = lurePull(size, lure, lurePerStep, x, y)
     const known = walked + homePull * away + pull + nextFloat(rng) * NOISE_STEPS
     // Counting unseen tiles is the slow part: skip it if even a full view could not win.
@@ -310,5 +309,25 @@ function bestFrontier(scan: FrontierScan): { target: number; reachable: number[]
       target = index
     }
   }
+  // The roam list is read only without a frontier, so it is built only then.
+  const reachable = target < 0 ? roamCandidates(size, steps, home, roamRadius) : []
   return { target, reachable }
+}
+
+/**
+ * Every walked tile within `roamRadius` of home, in map order.
+ * @param size - The map's size.
+ * @param steps - Steps from the human, as in a complete search.
+ * @param home - The position treated as home.
+ * @param roamRadius - The farthest a tile may be from home.
+ * @returns The tile indexes.
+ */
+function roamCandidates(size: GridSize, steps: Search['steps'], home: TilePos, roamRadius: number): number[] {
+  const reachable: number[] = []
+  for (let index = 0; index < steps.length; index++) {
+    if (steps[index]! <= 0) continue
+    const x = index % size.width
+    if (distanceTo(size, home, x, (index - x) / size.width) <= roamRadius) reachable.push(index)
+  }
+  return reachable
 }

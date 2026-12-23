@@ -156,5 +156,8 @@ export function enterRoute(
   if (!entry) return null
   const goal = toIndex(size, entry)
   if (avoid?.has(goal)) return null
+  // One known tile needs no scan of the shared search.
+  const search = sharedSearch(input)
+  if (search) return search.steps[goal]! < 0 ? null : pathTo(size, search, goal)
   return routeTo(input, (index) => index === goal)
 }

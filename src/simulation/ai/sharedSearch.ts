@@ -1,5 +1,5 @@
 /** The map as the human knows it, and the search that the routes of one decision share. */
-import type { GridSize } from '../../shared/utils/grid'
+import type { GridSize, TilePos } from '../../shared/utils/grid'
 import type { DecisionInput } from './decide'
 import { createSearchBuffers, searchMatching, type Search } from './search'
 
@@ -19,7 +19,7 @@ export const mapSize = ({ config }: DecisionInput): GridSize => ({
  * the human's tile instead of searching again for each goal. Memory and position do not
  * change during a decision, so the results are the same.
  */
-let scope: { input: DecisionInput; search: Search | null } | null = null
+let scope: { input: DecisionInput; search: Search | null; water?: TilePos[] | null } | null = null
 // Its own arrays: other searches in the same decision must not overwrite it.
 const scopeBuffers = createSearchBuffers()
 
@@ -56,4 +56,17 @@ export function sharedSearch(input: DecisionInput): Search | null {
     scopeBuffers,
   )
   return scope.search
+}
+
+/**
+ * The drinking-spot route of the running decision for `input`, made once. Outside that decision
+ * it is made on every call.
+ * @param input - What the human knows and perceives this tick.
+ * @param make - Finds the route.
+ * @returns A fresh copy of the route, or null.
+ */
+export function sharedWaterRoute(input: DecisionInput, make: () => TilePos[] | null): TilePos[] | null {
+  if (scope?.input !== input) return make()
+  if (scope.water === undefined) scope.water = make()
+  return scope.water && scope.water.map((pos) => ({ ...pos }))
 }
