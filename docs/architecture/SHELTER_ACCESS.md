@@ -2,6 +2,8 @@
 
 Status: **PR 1 (#60), PR 2 (#61) and PR 3 (#66, section 10) are merged. Stages 4a to 4c are not built: a demand measurement found almost no need (section 11, D-086).** Whole plan (PR 1 to PR 3, then 4a, 4b-1, 4b-2, 4c) was approved by the owner (2026-12-18); the owner stopped it after PR 3 (2026-12-22). Each PR still needs its own detailed design note, verification and the owner's review of the diff before merge. If PR 3 measurements are worse than the agreed limits, work stops after PR 3 and the plan is reopened with the owner. Level: RED (core rules, several systems, changes D-062).
 
+**File names and line numbers below are as they were when each part was written.** The 400-line split later moved code: `engine/config.ts` into `defaultConfig.ts`, `featureConfigs.ts`, `simConfigTypes.ts`, `configValidation.ts`; `ai/targets.ts` into `resourceTargets.ts`, `shelterTargets.ts`, `buildTargets.ts`, `routes.ts`; `engine/systems/action.ts` into `resourceWork.ts`, `restWork.ts`, `buildWork.ts`; `app/saveGame.ts` into `saveSchema.ts`, `saveUpgrades.ts`, `saveValidation.ts`, `restoreWorld.ts`. The current map is `MODULES.md`.
+
 ## 1. Goal
 
 Today any human may rest in any shelter that has a free place (`shelterCapacity` 3, D-062). The owner wants shelters to belong to someone:

@@ -63,6 +63,7 @@ Before a milestone: all four, then a browser check (`npm run dev`, speed 32×, s
 | `tests/world/workSpots.test.ts` | One human per work tile (D-080): who holds a tile, walkers pass through, stepping aside, entry tile never held, long runs with no shared work tile (`workSpotsA.long` and `workSpotsB.long`; `workSpotsHelpers.ts` is shared). |
 | `tests/rendering/animations.test.ts` | Pose and icon grids, which animation an activity plays, frame timing, facing and the progress bar (D-080). |
 | `tests/rendering/dragTracker.test.ts` | Drag against click. |
+| `tests/rendering/worldScene*.test.ts` | The Phaser calls of `WorldScene` against a fake (`fakePhaser.ts`, `sceneHarness.ts`): creation and drawing order, sprites, camera, input, hard edges and joined map. |
 | `tests/rendering/art.test.ts` | Pixel grids use palette colours; picture choice; `changedTreeTiles` reports each felled tree tile once (D-073). |
 | `tests/rendering/wrapView.test.ts` | Joined map drawing maths (D-075): one-tile interpolation and facing across the seam, copies a view needs, click distance across the seam. |
 
@@ -117,7 +118,7 @@ Measured results, short form (`normal` preset, from the "Step D2 measurements" a
 
 - Slowest cases (full run): long run 61 s of a 600 s limit; knowledge boundary 33 s of 120 s; socialize whole-sim 33 s of 120 s.
 - Three cases with the 20 s default limit use 58 to 69% of it under full-suite load (about 40% alone): `relationships` first meeting, `tick` determinism, `exploration` walks-only. They can time out on a heavily loaded machine.
-- Not covered by automated tests: the drawing in WorldScene (Phaser) and the click wiring of the Save, New world and Follow buttons. They are checked by hand in a browser. The pure rendering helpers (`tests/rendering`) and the markup of the Inspector, Event Log, World Status and Creator panels (`tests/ui/render.test.ts`) are tested.
+- Not covered by automated tests: the pixels WorldScene draws (its Phaser calls are tested against a fake) and the click wiring of the Save, New world and Follow buttons. They are checked by hand in a browser. The pure rendering helpers (`tests/rendering`) and the markup of the Inspector, Event Log, World Status and Creator panels (`tests/ui/render.test.ts`) are tested.
 - The build warns that the Phaser chunk is over 500 kB.
 - M8 (v2.2): on this machine the p99 tick time at the population cap is above 25 ms (seed 1: 26.8 and 28.2 ms; seed 3: 31.1 ms in one of two runs). The mean reaches about 10 ms. The cost sits in `decisionSystem` (`V2_POPULATION_GENERATIONS.md` section 2.3). This is a separate performance task outside v2.2. Measurements depend on machine load and vary up to 2x between runs.
 - The population cap (`maxPopulation`) stays at 30. The 60-human targets from C0 were not measured again.

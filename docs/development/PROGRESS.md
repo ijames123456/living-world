@@ -121,4 +121,5 @@
 
 - T-053 done (D-095): the UI is in Thai (default) and English with a switch in the game menu and the New Game dialog (PRs #108, #111, #115, #118, #121). PR #120 corrected four Thai strings and added the `thai-reviewer` agent.
 - Trait drift step 4 (T-056, D-099): balance harness added, rule table retuned and the new gate passed (`normal` 80 seeds, `hard` 40 seeds). `normal` births are 92% of off. Tick time not measured. Drift stays off until step 5.
-- Trait drift step 5 (T-058, D-100): New Game turns drift on. The `easy` preset passes the D-099 gate, `traitDriftSystem` costs 0.012 ms at p99 with 30 humans, and pinned v2.2 runs are unchanged (tests build them without drift).
+- File size (T-058, PRs #124, #125, #127 to #130, #132, #133 and this one): every file under `src/` is at most 400 lines. Large files were split by responsibility, the original paths still export the same names, and ESLint `max-lines` is `error`. Characterization tests were added first for `SimulationStore` and `WorldScene`.
+- Trait drift step 5 (T-059, D-100): New Game turns drift on. The `easy` preset passes the D-099 gate, `traitDriftSystem` costs 0.012 ms at p99 with 30 humans, and pinned v2.2 runs are unchanged (tests build them without drift).
