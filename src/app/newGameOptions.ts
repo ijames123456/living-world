@@ -1,4 +1,4 @@
-import { DEFAULT_CONFIG, NEW_GAME_SHELTER_ACCESS, POPULATION_CONFIG, WOLF_CONFIG, type SimConfig } from '../simulation/engine/config'
+import { DEFAULT_CONFIG, NEW_GAME_SHELTER_ACCESS, POPULATION_CONFIG, TRAIT_DRIFT_CONFIG, WOLF_CONFIG, type SimConfig } from '../simulation/engine/config'
 
 /** What the Creator chooses before a world is made. Everything else stays at `DEFAULT_CONFIG`. */
 export interface NewGameOptions {
@@ -104,6 +104,7 @@ export function normalizeOptions(input: Partial<Record<keyof NewGameOptions, unk
  * solid and each work tile takes one human (D-080). Food bushes are solid (D-082).
  * Humans have a sex and an age (D-081). Wolves roam and bite humans resting outdoors (T-043 C4);
  * the C4a build flag `ai.buildWithoutReachableShelter` stays off, only a bitten human builds.
+ * Experience shifts traits (D-091).
  *
  * @param options - The New Game options.
  * @returns The config for the new world.
@@ -124,6 +125,7 @@ export function toSimConfig(options: NewGameOptions): SimConfig {
   config.population = structuredClone(POPULATION_CONFIG)
   config.wolves = structuredClone(WOLF_CONFIG)
   config.shelterAccess = structuredClone(NEW_GAME_SHELTER_ACCESS)
+  config.traitDrift = structuredClone(TRAIT_DRIFT_CONFIG)
   return config
 }
 

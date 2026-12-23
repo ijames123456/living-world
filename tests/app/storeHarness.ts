@@ -1,5 +1,5 @@
 /** Shared setup of the SimulationStore characterization tests. */
-import { normalizeOptions, toSimConfig } from '../../src/app/newGameOptions'
+import { v22Config } from '../simulation/v22Config'
 import { SimulationStore } from '../../src/app/store'
 import { createWorld } from '../../src/simulation/engine/createWorld'
 import { compareStrings } from '../../src/shared/utils/compare'
@@ -18,7 +18,7 @@ function hash(value: unknown): string {
 
 /** A store on a new-game world (population and wolves) plus a starting shelter, with a counting clock and a step recorder. */
 export function harness(capacity = 50) {
-  const sim = toSimConfig(normalizeOptions({ seed: 7, humanCount: 4 }))
+  const sim = v22Config({ seed: 7, humanCount: 4 })
   sim.startingShelter = true
   let reads = 0
   const store = new SimulationStore(createWorld({ seed: 7, sim }), capacity, () => ++reads)

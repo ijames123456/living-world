@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { normalizeOptions, toSimConfig } from '../../src/app/newGameOptions'
+import { v22Config } from './v22Config'
 import { applyCommands } from '../../src/simulation/engine/commands'
 import { POPULATION_CONFIG } from '../../src/simulation/engine/config'
 import { createWorld } from '../../src/simulation/engine/createWorld'
@@ -32,7 +32,7 @@ const FAST = {
 }
 
 function fastWorld(seed: number): WorldState {
-  const sim = toSimConfig(normalizeOptions({ seed, humanCount: 6 }))
+  const sim = v22Config({ seed, humanCount: 6 })
   sim.population = { ...FAST }
   delete sim.wolves
   return createWorld({ seed, sim })
@@ -101,7 +101,7 @@ const COMBOS: [Sex, Archetype][] = [
 
 /** Every sex and archetype added through the Creator `add_human` command, one tick apart. */
 function addAdults(seed: number): string[] {
-  const sim = toSimConfig(normalizeOptions({ seed, humanCount: 4 }))
+  const sim = v22Config({ seed, humanCount: 4 })
   delete sim.wolves
   const world = createWorld({ seed, sim })
   for (let i = 0; i < 7; i++) tick(world)

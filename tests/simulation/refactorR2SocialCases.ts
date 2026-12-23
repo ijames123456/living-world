@@ -1,4 +1,4 @@
-import { normalizeOptions, toSimConfig } from '../../src/app/newGameOptions'
+import { v22Config } from './v22Config'
 import { createWorld } from '../../src/simulation/engine/createWorld'
 import { tick } from '../../src/simulation/engine/tick'
 import type { Human, SimEvent, ToldOutcome, WorldState } from '../../src/simulation/engine/types'
@@ -53,11 +53,11 @@ export function runHashes(world: WorldState, at: readonly number[]): string[] {
   return hashes
 }
 
-export const v22World = (seed: number) => createWorld({ seed, sim: toSimConfig(normalizeOptions({ seed })) })
+export const v22World = (seed: number) => createWorld({ seed, sim: v22Config({ seed }) })
 
 /** The v2.2 world with facts told after part of a conversation too, so `told` is true when not completed. */
 export function knowledgeWorld(seed: number): WorldState {
-  const sim = toSimConfig(normalizeOptions({ seed }))
+  const sim = v22Config({ seed })
   sim.social.knowledge.enabled = true
   sim.social.knowledge.minConversationFraction = 0.3
   sim.social.knowledge.minConfidence = 0

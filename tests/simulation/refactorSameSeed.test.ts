@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { normalizeOptions, toSimConfig } from '../../src/app/newGameOptions'
+import { v22Config } from './v22Config'
 import { SHELTER_ACCESS_CONFIG } from '../../src/simulation/engine/config'
 import { createWorld } from '../../src/simulation/engine/createWorld'
 import { tick } from '../../src/simulation/engine/tick'
@@ -18,7 +18,7 @@ function hash(text: string): string {
  * D-092 (letter names) retook the hashes: with number names put back, the old ones still pass.
  */
 function accessRunHash(seed: number, ticks: number): string {
-  const sim = toSimConfig(normalizeOptions({ seed }))
+  const sim = v22Config({ seed })
   sim.shelterAccess = structuredClone(SHELTER_ACCESS_CONFIG)
   const world = createWorld({ seed, sim })
   for (let i = 0; i < ticks; i++) tick(world)
