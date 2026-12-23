@@ -75,6 +75,7 @@ docs/{vision,architecture,specifications,decisions,development}/
 - JSDoc on every named function of any kind (declaration, method, constructor, nested declaration, top-level or exported arrow const), written in English: one line on what it does, `@param` for each parameter, `@returns` for what comes back, `@throws` if it throws. No types in JSDoc, TypeScript has them. Inline callbacks (e.g. in `.map()`), sentence entries in the message tables (`src/ui/i18n/th.ts`, `en.ts`: their shape is typed in `messages.ts`) and files under `tests/` are exempt.
 - Function body max 40 lines, counted from the signature line to the closing brace, blank lines and comments included. A React component counts its JSX too: split it into sub-components. When longer, split into named sub-functions, one responsibility each. Applies in addition to S3776 and S107. Files under `tests/` are exempt.
 - Cognitive complexity max 15 (S3776), max 7 parameters (S107): split into small named helpers or pass an options object. Simulation changes need tests proving the same result for the same seed.
+- A file under `src/` is at most 400 lines, blank lines and comments included. When longer, split it into modules with one responsibility each, in the same layer. Keep the original path exporting the same names, so importers do not change. Do not delete comments or compress code to fit. Some existing files are still longer while they are being split: do not add lines to them. Files under `tests/` are exempt.
 
 ## Thai text
 
