@@ -3,7 +3,7 @@ import { toIndex, toPos, type TilePos } from '../../shared/utils/grid'
 import type { DecisionInput } from './decide'
 import { hasExclusiveSpots, hasSolidShelters } from '../engine/config'
 import { entryOf } from '../world/shelters'
-import { findRoute, firstGoal, pathTo } from './search'
+import { findRoute, firstGoal, pathTo, type Search } from './search'
 import { mapSize, sharedSearch } from './sharedSearch'
 
 /** Tiles a human must not plan to work on (D-080, T-042 P5). */
@@ -58,6 +58,53 @@ export function routeAvoiding(input: DecisionInput, isGoal: (index: number) => b
   const free = routeTo(input, (index) => !all.has(index) && isGoal(index))
   if (free || all.size === entries.size) return free
   return routeTo(input, (index) => !entries.has(index) && isGoal(index))
+}
+
+/**
+ * `routeAvoiding` to any of a few known tiles: looks them up in the shared search of the decision
+ * instead of scanning it.
+ * @param input - What the human knows and perceives this tick.
+ * @param goals - The goal tile indexes, as keys.
+ * @returns The route, or null if no allowed goal can be reached.
+ */
+export function routeToOneOf(input: DecisionInput, goals: ReadonlyMap<number, unknown>): TilePos[] | null {
+  const search = sharedSearch(input)
+  if (!search) return routeAvoiding(input, (index) => goals.has(index))
+  const { entries, all } = avoidTiles(input)
+  let goal = firstOf(search, [...goals.keys()].filter((index) => !all.has(index)))
+  if (goal < 0 && all.size !== entries.size) {
+    goal = firstOf(search, [...goals.keys()].filter((index) => !entries.has(index)))
+  }
+  return goal < 0 ? null : pathTo(mapSize(input), search, goal)
+}
+
+/**
+ * The goal a scan of the search would meet first: the fewest steps, then the earliest in `order`.
+ * @param search - A complete search.
+ * @param goals - Tile indexes.
+ * @returns The tile index, or -1 if none was reached.
+ */
+export function firstOf({ steps, order, reached }: Search, goals: readonly number[]): number {
+  let least = Infinity
+  const nearest = new Set<number>()
+  for (const goal of goals) {
+    const walked = steps[goal]!
+    if (walked < 0 || walked > least) continue
+    if (walked < least) nearest.clear()
+    least = walked
+    nearest.add(goal)
+  }
+  if (nearest.size === 0) return -1
+  // `order` is sorted by steps: skip to the first tile `least` steps away.
+  let low = 0
+  let high = reached
+  while (low < high) {
+    const middle = (low + high) >> 1
+    if (steps[order[middle]!]! < least) low = middle + 1
+    else high = middle
+  }
+  while (!nearest.has(order[low]!)) low++
+  return order[low]!
 }
 
 /**
@@ -127,7 +174,18 @@ export function areaRoute(
   { pos, size }: { pos: TilePos; size: number },
   avoid?: ReadonlySet<number>,
 ): TilePos[] | null {
-  const { width } = mapSize(input)
+  const { width, height } = mapSize(input)
+  const search = sharedSearch(input)
+  if (search) {
+    const goals: number[] = []
+    for (let y = Math.max(0, pos.y); y < Math.min(height, pos.y + size); y++) {
+      for (let x = Math.max(0, pos.x); x < Math.min(width, pos.x + size); x++) {
+        if (!avoid?.has(y * width + x)) goals.push(y * width + x)
+      }
+    }
+    const goal = firstOf(search, goals)
+    return goal < 0 ? null : pathTo(mapSize(input), search, goal)
+  }
   return routeTo(input, (index) => {
     if (avoid?.has(index)) return false
     const x = index % width

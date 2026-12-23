@@ -68,8 +68,9 @@ export function besideTile(size: GridSize, tiles: Memory['tiles'], index: number
  */
 function reachesWater(size: GridSize, tiles: Memory['tiles'], { order, reached }: Search): boolean {
   if (tileStats(tiles).water === 0) return false
+  const { nearWater } = tileIndex(size, tiles)
   for (let i = 0; i < reached; i++) {
-    if (besideTile(size, tiles, order[i]!, 'water')) return true
+    if (nearWater[order[i]!] === 1) return true
   }
   return false
 }

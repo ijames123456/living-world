@@ -3,11 +3,13 @@ import { compareStrings } from '../../shared/utils/compare'
 import { neighbors4, toIndex, toPos, type TilePos } from '../../shared/utils/grid'
 import type { Activity } from '../human/activity'
 import type { Place } from '../memory/memory'
+import { tileIndex } from '../memory/tileIndex'
+import { tileStats } from '../memory/tileStats'
 import type { DecisionInput } from './decide'
 import { hasExclusiveSpots, hasSolidBushes } from '../engine/config'
 import { begin } from './begin'
 import { besideTile } from './explore'
-import { avoidTiles, routeAvoiding, routeTo } from './routes'
+import { avoidTiles, routeAvoiding, routeTo, routeToOneOf } from './routes'
 import { mapSize, sharedWaterRoute } from './sharedSearch'
 
 /**
@@ -16,10 +18,10 @@ import { mapSize, sharedWaterRoute } from './sharedSearch'
  * @returns The route to a drinking spot, or null if none can be reached.
  */
 export function waterRoute(input: DecisionInput): TilePos[] | null {
-  const size = mapSize(input)
-  return sharedWaterRoute(input, () =>
-    routeAvoiding(input, (index) => besideTile(size, input.memory.tiles, index, 'water')),
-  )
+  const { tiles } = input.memory
+  if (tileStats(tiles).water === 0) return null
+  const { nearWater } = tileIndex(mapSize(input), tiles)
+  return sharedWaterRoute(input, () => routeAvoiding(input, (index) => nearWater[index] === 1))
 }
 
 /**
@@ -48,7 +50,7 @@ export function bushRoute(input: DecisionInput): { path: TilePos[]; id: string }
   }
   if (bushes.size === 0) return null
   if (hasSolidBushes(input.config)) return besideBushRoute(input, bushes)
-  const path = routeAvoiding(input, (index) => bushes.has(index))
+  const path = routeToOneOf(input, bushes)
   return path && { path, id: bushes.get(toIndex(size, path.at(-1)!))! }
 }
 
@@ -67,10 +69,10 @@ function besideBushRoute(
 ): { path: TilePos[]; id: string } | null {
   const taken = takenBushes(input)
   const free = besideBushes(input, bushes, (id) => !taken.has(id))
-  const path = routeAvoiding(input, (index) => free.has(index))
+  const path = routeToOneOf(input, free)
   if (path || taken.size === 0) return path && { path, id: free.get(toIndex(mapSize(input), path.at(-1)!))! }
   const any = besideBushes(input, bushes, () => true)
-  const wait = routeAvoiding(input, (index) => any.has(index))
+  const wait = routeToOneOf(input, any)
   return wait && { path: wait, id: any.get(toIndex(mapSize(input), wait.at(-1)!))! }
 }
 
