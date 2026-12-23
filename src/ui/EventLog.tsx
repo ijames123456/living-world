@@ -10,6 +10,7 @@ import {
   type EventGroup,
 } from './eventGroups'
 import { useMessages } from './i18n'
+import { logRows, type LogRow } from './logRows'
 import type { Messages, NameOf } from './i18n/messages'
 import { formatTime } from './time'
 
@@ -83,12 +84,13 @@ function GroupFilter({ active, onToggle }: Readonly<{ active: ReadonlySet<EventG
 }
 
 /**
- * One event row: time column, group icon and the sentence. Severe rows are rose and bold; rows of the selected human get a sky bar.
+ * One row: time column, group icon, the sentence and, for a merged run, how many times it happened.
+ * Severe rows are rose and bold; rows of the selected human get a sky bar.
  *
- * @param props - The event, the name lookup and whether the selected human took part.
+ * @param props - The row and whether the selected human took part.
  * @returns The list item.
  */
-function EventRow({ event, nameOf, mine }: Readonly<{ event: LoggedEvent; nameOf: NameOf; mine: boolean }>) {
+function EventRow({ row: { event, text, count }, mine }: Readonly<{ row: LogRow; mine: boolean }>) {
   const m = useMessages()
   const severe = isSevere(event)
   const group = groupOf(event)
@@ -103,7 +105,13 @@ function EventRow({ event, nameOf, mine }: Readonly<{ event: LoggedEvent; nameOf
         <span className="sr-only">{m.log.group[group]}</span>
       </span>
       <span>
-        {describe(event, m, nameOf)}
+        {text}
+        {count > 1 && (
+          <>
+            <span aria-hidden="true" className="ml-1 rounded bg-button px-1 text-xs font-semibold tabular-nums">×{count}</span>
+            <span className="sr-only"> {m.log.repeated(count)}</span>
+          </>
+        )}
         {mine && <span className="ml-1 rounded bg-accent px-1 text-xs font-semibold text-accent-ink">{m.log.selected}</span>}
       </span>
     </li>
@@ -127,14 +135,14 @@ export function EventLog({ events, names, selectedId = null, active, onToggle }:
    */
   const nameOf = (id: string | undefined = '') => names[id] ?? id
   if (events.length === 0) return <p className="m-0 text-muted">{m.log.empty}</p>
-  const shown = filterEvents(events, active).toReversed()
+  const shown = logRows(filterEvents(events, active).toReversed(), (event) => describe(event, m, nameOf))
   return (
     <div>
       <GroupFilter active={active} onToggle={onToggle} />
       {shown.length === 0 && <p className="m-0 text-muted">{m.log.emptyGroup}</p>}
       <ol className="m-0 list-none space-y-1 p-0 wrap-anywhere">
-        {shown.map((event) => (
-          <EventRow key={event.id} event={event} nameOf={nameOf} mine={involves(event, selectedId)} />
+        {shown.map((row) => (
+          <EventRow key={row.key} row={row} mine={involves(row.event, selectedId)} />
         ))}
       </ol>
     </div>

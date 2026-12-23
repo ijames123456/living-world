@@ -208,6 +208,7 @@ export const th: Messages = {
     selected: 'เลือกอยู่',
     empty: 'ยังไม่มีเหตุการณ์',
     emptyGroup: 'ไม่มีเหตุการณ์ในกลุ่มที่เลือก',
+    repeated: (count) => `เกิดขึ้น ${count} ครั้ง`,
   },
   language: { label: 'ภาษา' },
   app: {

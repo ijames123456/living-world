@@ -176,6 +176,7 @@ export interface LogMessages {
   selected: string
   empty: string
   emptyGroup: string
+  repeated: (count: number) => string
 }
 
 /** Every text of one language. A missing entry fails the type check (D-095). */
