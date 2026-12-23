@@ -1,6 +1,6 @@
 # Modules
 
-What each module does in V1. The design and the reasons are in `ARCHITECTURE.md`; numbers are in `src/simulation/engine/config.ts`. Layer rules: `shared` imports nothing; `simulation` imports `shared`; `rendering` and `ui` import only `shared` and simulation types and selectors; `app` wires everything. `tests/architecture/layers.test.ts` enforces this.
+What each module does in V1. The design and the reasons are in `ARCHITECTURE.md`; numbers are in `src/simulation/engine/defaultConfig.ts` and `featureConfigs.ts`. Layer rules: `shared` imports nothing; `simulation` imports `shared`; `rendering` and `ui` import only `shared` and simulation types and selectors; `app` wires everything. `tests/architecture/layers.test.ts` enforces this.
 
 ## `src/shared`
 
@@ -8,6 +8,7 @@ What each module does in V1. The design and the reasons are in `ARCHITECTURE.md`
 |---|---|
 | `rng/rng.ts` | Seeded PRNG with serializable state; `deriveSeed` makes sub-seeds by label. |
 | `utils/grid.ts` | Tile positions, neighbours (`neighbors4`, `besideValue`), 8-direction steps without corner cutting (D-042), distances (`distance`, `manhattan`, `distanceSquared`, `axisDelta`). The one place for neighbour and distance maths; on a joined map (`GridSize.wrap`, D-075) everything goes across the seam. |
+| `utils/gridDistance.ts`, `gridTypes.ts` | The distance maths and the `TilePos` and `GridSize` types; `grid.ts` re-exports them. |
 | `utils/noise.ts` | Seeded value noise for terrain; `periodicNoise` repeats every map width for a joined map (D-075). |
 
 ## `src/simulation`
@@ -15,7 +16,11 @@ What each module does in V1. The design and the reasons are in `ARCHITECTURE.md`
 | Module | Role |
 |---|---|
 | `engine/types.ts` | `WorldState`, `Human`, `SimEvent`, `Command` and the other shared types. |
-| `engine/config.ts` | `DEFAULT_CONFIG`: map size, rates, thresholds, radii, social and AI tuning. `WOLF_CONFIG`: wolf count, move interval, sense radius, spawn distance, bite cooldown, sated and alarm times (T-043 C4). Wolves are off in `DEFAULT_CONFIG`; New Game turns them on with population. |
+| `engine/config.ts` | The one import path for configuration; re-exports the modules below. |
+| `engine/defaultConfig.ts` | `DEFAULT_CONFIG`: map size, rates, thresholds, radii, social and AI tuning. |
+| `engine/featureConfigs.ts` | Config of the optional features and their values: population, shelter access, trait drift, wolves. `WOLF_CONFIG`: wolf count, move interval, sense radius, spawn distance, bite cooldown, sated and alarm times (T-043 C4). Wolves are off in `DEFAULT_CONFIG`; New Game turns them on with population. |
+| `engine/simConfigTypes.ts` | `SimConfig` and the types of its blocks. |
+| `engine/configValidation.ts` | `validateConfig`. |
 | `engine/systems/animals.ts`, `world/animals.ts` | Deer: placement and wandering, own random stream; off unless `config.animals.enabled` (D-067). |
 | `engine/systems/wolves.ts`, `world/wolves.ts` | Wolves (T-043 C4, `config.wolves`, off in `DEFAULT_CONFIG`). `nearSpawns` and `placeWolves` put each wolf at least `minSpawnDistance` (Chebyshev, across joined edges) from every spawn, on distinct reachable grass outside shelters, with their own stream. `wolfSystem` acts on every `moveEveryTicks` tick, in id order: a wolf that is not sated and stands beside a human resting outdoors bites it (`population.hp.wolfDamage`, `lastAttackedTick`, alarm); otherwise it chases a human within `senseRadius` or wanders. A bite sates the wolf for `satedTicks`; a human is not bitten again for `humanCooldownTicks`. |
 | `ai/hunt.ts`, `world/hunting.ts` | Deciding to hunt, and taking a deer in the action phase (D-071). |
@@ -28,11 +33,13 @@ What each module does in V1. The design and the reasons are in `ARCHITECTURE.md`
 | `engine/systems/memory.ts` | Writes percepts into memory. |
 | `engine/systems/decision.ts` | Chooses a new activity for humans that need one. |
 | `engine/systems/action.ts` | Advances each activity one step: move, gather, chop wood (`treeToChop`, D-073), eat, drink, rest (shelter capacity), converse, build (D-062), share food (`social/sharing.ts`; decision in `ai/share.ts`, D-069). With `exclusiveSpots` it builds `WorkSpots` once per tick and lets them stop a walker before a held tile and move a newcomer off one (D-080). |
+| `engine/systems/resourceWork.ts`, `restWork.ts`, `buildWork.ts` | The steps of `action.ts`: drink, gather and chop wood; rest and entering a shelter; build. |
 | `world/workSpots.ts` | One human per work tile (D-080, T-042 P5), off unless `config.exclusiveSpots`. `holdsSpot`: a human working with an empty path (drink, gather, gather wood, eat, rest outside, socialize, converse, share food, hunt, build). `WorkSpots`, rebuilt every action phase and never saved: the earliest activity on a tile keeps it (ties to the smaller id); a walker's last step onto a held tile or a solid shelter's entry tile is not taken (it goes idle); a newcomer on a held or entry tile steps to the first free neighbour (`neighbors4` order), and a gatherer or builder pushed off stops. Deer and humans resting in a shelter are not counted. |
 | `world/bushes.ts` | Solid food bushes (D-082), off unless `config.solidBushes`: where a bush fits (8 grass tiles round it), clearing that ring at world generation, stamping the `bush` tile. |
 | `engine/systems/answers.ts` | Holds a decline for one tick and writes it in the action phase (D-046). |
 | `engine/systems/resources.ts` | Regrows food (D-010). Felled trees do not regrow (D-073). |
-| `world/terrain.ts`, `structures.ts`, `validate.ts` | Terrain, lakes, shelter and groves; `worldAnchor` and `placeSpawnCluster` for worlds without a starting shelter (D-063, D-065); build sites (`buildSites`, `siteFits`, `blockArea`, D-062); reachability check and path carving. |
+| `world/terrain.ts`, `validate.ts` | Terrain; reachability check and path carving. |
+| `world/structures.ts` | The one import path for placing things at world generation; re-exports `lakes.ts` (lakes and shores), `groves.ts` (food groves), `spawns.ts` (`placeSpawns`, and `placeSpawnCluster` for worlds without a starting shelter, D-063, D-065) and `sites.ts` (`buildSites`, `siteFits`, `blockArea`, D-062). `sampleTile.ts` draws a random tile for them. |
 | `world/trees.ts` | `woodLeft` and `chopTree`: wood in a `tree` tile, partial wood in the sparse `WorldState.treeWood`, a felled tree becomes grass (D-073). |
 | `human/createHumans.ts` | Explorer, Settler and Social with seeded secondary traits. |
 | `human/population.ts` | Sex, age, lifespan and life record of the founders in a population world (v2.2, T-043). `addAdult` makes the human of the Creator's `add_human` (C3b). |
@@ -51,7 +58,9 @@ What each module does in V1. The design and the reasons are in `ARCHITECTURE.md`
 | `ai/priority.ts` | Priority rules for critical needs. |
 | `ai/utility.ts` | Utility AI for ordinary activities, including walking home when lonely (D-049). |
 | `ai/explore.ts` | Frontier choice with the home range by curiosity (D-049) and roaming (D-035). |
-| `ai/search.ts`, `targets.ts` | Path search over remembered tiles; choice of food, water and shelter targets (skipping shelters believed full); `treeRoute` (remembered grass beside a remembered `tree` tile, via `besideTile` in `ai/explore.ts`) and `gatherWoodPlan` (D-073); `buildAnchors` and `buildPlan` (D-062; a human that knows no shelter builds beside its position, D-063). With `exclusiveSpots`, `avoidTiles` (busy tiles in view and remembered solid shelter entry tiles) keeps water, food, wood, approach and build goals off tiles someone works on; water and food fall back to a busy spot when no other is known, so the human waits beside it (D-080). `ai/explore.ts` `homeShelter` picks the home shelter: nearest centre, ties to the smaller id (D-063). |
+| `ai/search.ts`, `sharedSearch.ts`, `routes.ts` | Path search over remembered tiles; one search shared within a decision; routes that keep off held tiles (`avoidTiles`). |
+| `ai/targets.ts` | The one import path for target choice; re-exports the modules below. |
+| `ai/resourceTargets.ts`, `shelterTargets.ts`, `buildTargets.ts`, `explorePlan.ts`, `begin.ts` | Choice of food, water, wood and shelter targets (skipping shelters believed full), build sites and exploring; `begin` makes an activity. `treeRoute` (remembered grass beside a remembered `tree` tile, via `besideTile` in `ai/explore.ts`) and `gatherWoodPlan` (D-073); `buildAnchors` and `buildPlan` (D-062; a human that knows no shelter builds beside its position, D-063). With `exclusiveSpots`, `avoidTiles` (busy tiles in view and remembered solid shelter entry tiles) keeps water, food, wood, approach and build goals off tiles someone works on; water and food fall back to a busy spot when no other is known, so the human waits beside it (D-080). `ai/explore.ts` `homeShelter` picks the home shelter: nearest centre, ties to the smaller id (D-063). |
 | `ai/social.ts` | Partner choice and the answer to an invitation (D-045, D-046). |
 | `social/knowledge.ts` | Which fact each side tells, and storing it in the listener. |
 | `social/conversation.ts`, `affinity.ts`, `pairs.ts` | Invitation, chase, conversation and affinity changes. |
@@ -73,23 +82,26 @@ What each module does in V1. The design and the reasons are in `ARCHITECTURE.md`
 | `art/animations.ts` | What each activity looks like once the human has arrived: pose frames, icon, facing rule, progress bar (D-080). |
 | `scenes/tileAt.ts` | World coordinates to tile position: null outside a map with hard edges, folded back onto a joined map (D-075). |
 | `art/pixels.ts` | Pixel grids drawn in code: water, rock, berries, stump and humans (a child is the adult picture with two torso rows cut, `child` argument). |
+| `art/pixelGrid.ts`, `humanPixels.ts`, `animalPixels.ts`, `posePixels.ts`, `terrainPixels.ts`, `iconPixels.ts`, `labelPixels.ts` | The pixel grids by subject; `pixels.ts` re-exports them. |
 | `art/sprites.ts` | Which tile or frame to show; `changedTreeTiles` finds tree tiles felled since the last call (D-073). |
 | `art/textures.ts` | Builds the tile atlas and each human's walk sheet. |
 
 ## `src/ui`
 
-React panels: `HumanInspector` (its `WolfAttack` line shows the last wolf bite and whether the human is alarmed; `isAlarmed` in `shared/utils/alarm.ts`), `CreatorPanel` (tools, refusal reason, bush, need and trait editors), `WorldStatus` (the wolf count, shown when wolves are on), `EventLog`, `TimeControls`, `ZoomControls`, `SideRail` (icon buttons that open one panel at a time; the Creator panel is one of them, and the tool returns to select whenever another panel or none is open), plus `labels.ts` (names for display) and `time.ts` (tick to clock text). They read snapshots and call store methods; a change to the world goes only through a Creator command.
+React panels: `HumanInspector` (split into one module per tab or section; its `WolfAttack` line shows the last wolf bite and whether the human is alarmed; `isAlarmed` in `shared/utils/alarm.ts`), `CreatorPanel` (tools, refusal reason, bush, need and trait editors), `WorldStatus` (the wolf count, shown when wolves are on), `EventLog`, `TimeControls`, `ZoomControls`, `SideRail` (icon buttons that open one panel at a time; the Creator panel is one of them, and the tool returns to select whenever another panel or none is open), plus `labels.ts` (names for display) and `time.ts` (tick to clock text). They read snapshots and call store methods; a change to the world goes only through a Creator command.
 
 ## `src/app`
 
 | File | Role |
 |---|---|
 | `main.tsx`, `App.tsx` | Page, panel layout, Phaser start, autosave timer. |
+| `worldSession.ts` | Boots the saved or seeded world and holds the app-level state: autosave, export and import. |
+| `Game.tsx`, `railItems.tsx` | The game screen over one store, and the panels of the side rail. |
 | `store.ts` | `SimulationStore`: owns `WorldState`, clock, event buffer (200), selection, follow, speed, Creator tool mode and `issue`/`check`; React reads it through `useSyncExternalStore`. |
 | `storeTypes.ts` | Types the store exposes (`Snapshot`, `HumanView`, `ToolMode`, ...) and zoom limits; `store.ts` re-exports them, and ui imports only from `store.ts`. |
 | `storeSnapshot.ts` | Pure `buildSnapshot`: copies the world and the store's own state into a `Snapshot`. |
 | `ViewState.ts` | Selected human, camera follow, camera focus request and zoom. |
 | `MapTool.ts` | Creator tool on the map: tool mode, newcomer, tile check, picked bush. |
 | `SimulationClock.ts` | Real time to ticks; pause, 1× to 32×, burst cap, `alpha` for interpolation. |
-| `saveGame.ts` | Save and load of `WorldState` in `localStorage` (D-050). |
+| `saveGame.ts` | The one import path for saving (D-050); re-exports `indexedDbStore.ts`, `saveStore.ts` (the store interface), `saveSchema.ts` (schema version and file shape), `restoreWorld.ts`, which uses `saveUpgrades.ts` and `saveValidation.ts`. |
 | `tileCodec.ts` | Run-length encoding of `Memory.tiles` in saves and exports, schema 16 (T-043). |

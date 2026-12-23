@@ -76,6 +76,13 @@ export default defineConfig(
     },
   },
   {
+    // AGENTS.md: a file under src/ is at most 400 lines, blank lines and comments included.
+    files: ['src/**/*.{ts,tsx}'],
+    rules: {
+      'max-lines': ['error', { max: 400, skipBlankLines: false, skipComments: false }],
+    },
+  },
+  {
     files: ['src/shared/**/*.{ts,tsx}'],
     rules: {
       ...pureCode,
