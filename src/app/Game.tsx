@@ -51,14 +51,16 @@ function BottomControls({ store, snapshot }: Readonly<{ store: SimulationStore; 
 
 /**
  * What sits along the bottom: the human cards above the time bar. While a panel is open on a small
- * screen the cards give it their space.
+ * screen the cards give it their space, and on a phone the time bar moves to the top.
  *
  * @param props - The store, its snapshot and whether a panel is open.
  * @returns The bottom area.
  */
 function BottomArea({ store, snapshot, panelOpen }: Readonly<{ store: SimulationStore; snapshot: Snapshot; panelOpen: boolean }>) {
+  // Order 0 puts it right under the top bar, leaving the bottom to the panel sheet.
+  const place = panelOpen ? 'max-md:order-0' : ''
   return (
-    <div className="flex min-w-0 shrink-0 flex-col gap-2 max-wide:order-2 wide:col-span-2 wide:justify-self-stretch">
+    <div className={`flex min-w-0 shrink-0 flex-col gap-2 max-wide:order-2 wide:col-span-2 wide:justify-self-stretch ${place}`}>
       <div className={panelOpen ? 'flex min-w-0 flex-col cramped:hidden' : 'flex min-w-0 flex-col'}>
         <HumanCards
           humans={snapshot.humans}

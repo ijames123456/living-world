@@ -221,6 +221,9 @@ export const th: Messages = {
     import: 'นำเข้า',
     panel: { inspector: 'ตัวละคร', creator: 'ผู้สร้าง', status: 'สถานะโลก', log: 'บันทึกเหตุการณ์' },
     panels: 'แผงข้อมูล',
+    closePanel: 'ปิดแผง',
+    expandPanel: 'ขยาย',
+    shrinkPanel: 'ย่อ',
     extinct: 'ไม่มีผู้อยู่อาศัยเหลืออยู่แล้ว',
   },
   menu: {

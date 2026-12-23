@@ -48,7 +48,7 @@ export function InspectorTabList({ tab, onTab }: Readonly<{ tab: TabId; onTab: (
     <div
       role="tablist"
       aria-label={m.inspector.tabListLabel}
-      className="sticky top-0 z-10 -mx-3 mt-3 flex flex-wrap gap-0.5 border-b border-line bg-panel px-3 pb-2 pt-1"
+      className="sticky top-0 z-10 -mx-3 mt-3 flex flex-wrap gap-0.5 border-b border-line bg-panel px-3 pb-2 pt-1 wide:mt-0 wide:pt-0"
     >
       {TAB_IDS.map((id) => (
         <button
