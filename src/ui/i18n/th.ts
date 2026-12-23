@@ -27,7 +27,7 @@ const discovery: Messages['discovery'] = {
 
 const cause: Messages['cause'] = {
   old_age: 'ชราภาพ',
-  hunger: 'อดอาหาร',
+  hunger: 'ขาดอาหาร',
   thirst: 'ขาดน้ำ',
   wolf: 'หมาป่า',
   removed: 'ผู้สร้างนำออก',
@@ -57,8 +57,8 @@ const event: Messages['event'] = {
     return `${name(e.actors[0])} สนทนากับ ${name(e.actors[1])} ${e.data.ticks} นาที${ending}`
   },
   'human.shared_food': (e, name) => `${name(e.actors[0])} ให้อาหารแก่ ${name(e.actors[1])}`,
-  'human.shelter_granted': (e, name) => `${name(e.actors[0])} อนุญาตให้ ${name(e.actors[1])} เข้าพักที่พัก`,
-  'human.shelter_refused': (e, name) => `${name(e.actors[0])} ปฏิเสธไม่ให้ ${name(e.actors[1])} เข้าพักที่พัก`,
+  'human.shelter_granted': (e, name) => `${name(e.actors[0])} อนุญาตให้ ${name(e.actors[1])} เข้าที่พัก`,
+  'human.shelter_refused': (e, name) => `${name(e.actors[0])} ปฏิเสธไม่ให้ ${name(e.actors[1])} เข้าที่พัก`,
   'human.shelter_turned_away': (e, name) => `${name(e.actors[0])} เข้าที่พักไม่ได้เพราะเต็ม`,
   'human.hunted': (e, name) => `${name(e.actors[0])} ล่ากวางได้`,
   'human.attacked': (e, name) => `${name(e.actors[0])} ถูกหมาป่าโจมตี เหลือพลังชีวิต ${Math.max(0, Math.round(e.data.hp))}`,
@@ -90,10 +90,10 @@ const experience: Messages['experience'] = {
   was_declined: (x, name) => `ถูก ${name(x.withId)} ปฏิเสธการคุย`,
   gave_food: (x, name) => `ให้อาหารแก่ ${name(x.withId)}`,
   received_food: (x, name) => `ได้รับอาหารจาก ${name(x.withId)}`,
-  granted_shelter: (x, name) => `อนุญาตให้ ${name(x.withId)} เข้าพักที่พัก`,
-  was_granted_shelter: (x, name) => `ได้รับอนุญาตจาก ${name(x.withId)} ให้เข้าพักที่พัก`,
-  refused_shelter: (x, name) => `ปฏิเสธไม่ให้ ${name(x.withId)} เข้าพักที่พัก`,
-  was_refused_shelter: (x, name) => `ถูก ${name(x.withId)} ปฏิเสธไม่ให้เข้าพักที่พัก`,
+  granted_shelter: (x, name) => `อนุญาตให้ ${name(x.withId)} เข้าที่พัก`,
+  was_granted_shelter: (x, name) => `ได้รับอนุญาตจาก ${name(x.withId)} ให้เข้าที่พัก`,
+  refused_shelter: (x, name) => `ปฏิเสธไม่ให้ ${name(x.withId)} เข้าที่พัก`,
+  was_refused_shelter: (x, name) => `ถูก ${name(x.withId)} ปฏิเสธไม่ให้เข้าที่พัก`,
   child_born: (x, name) => `มีลูก ชื่อ ${name(x.withId)}`,
 }
 
@@ -252,7 +252,7 @@ export const th: Messages = {
     field: {
       humanCount: { label: 'จำนวนมนุษย์', hint: 'ยิ่งมาก ยิ่งหนักเครื่อง' },
       lakeCount: { label: 'จำนวนทะเลสาบ', hint: 'น้ำน้อย = หาน้ำยาก' },
-      groveCount: { label: 'จำนวนกลุ่มพุ่มไม้อาหาร', hint: 'อาหารน้อย = หาอาหารยาก' },
+      groveCount: { label: 'จำนวนกลุ่มพุ่มอาหาร', hint: 'อาหารน้อย = หาอาหารยาก' },
       foodRegrowTicks: { label: 'เวลาอาหารงอกใหม่ (tick)', hint: '1 tick = 1 นาทีในโลก' },
     },
     presetSummary: (lakes, groves, regrow) => `น้ำ ${lakes} · อาหาร ${groves} · งอก ${regrow}`,
@@ -265,7 +265,7 @@ export const th: Messages = {
     cancel: 'ยกเลิก',
     start: 'เริ่ม',
     title: 'เริ่มโลกใหม่',
-    intro: 'เลือกความยากแล้วกดเริ่ม ค่าอื่นปรับทีหลังได้',
+    intro: 'เลือกความยากแล้วกดเริ่ม หรือปรับค่าอื่นเพิ่มก็ได้',
     replaces: 'โลกที่บันทึกไว้จะถูกแทนที่',
     failed: 'สร้างโลกด้วยค่านี้ไม่สำเร็จ ลองเปลี่ยน seed หรือลดจำนวนมนุษย์',
   },
