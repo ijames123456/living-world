@@ -11,6 +11,42 @@ const OUTLINE = 'o'
 const EMPTY = '.'
 const SIDES: readonly Point[] = [[1, 0], [-1, 0], [0, 1], [0, -1]]
 
+/**
+ * Lists the pixels on the lines that join some points.
+ *
+ * @param points - The points to join, in order.
+ * @returns The pixels, those shared by two lines twice.
+ */
+function along(points: readonly Point[]): Point[] {
+  const found: Point[] = []
+  for (let i = 1; i < points.length; i++) {
+    const [x0, y0] = points[i - 1]!
+    const [x1, y1] = points[i]!
+    const steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) || 1
+    for (let step = 0; step <= steps; step++) {
+      found.push([Math.round(x0 + ((x1 - x0) * step) / steps), Math.round(y0 + ((y1 - y0) * step) / steps)])
+    }
+  }
+  return found
+}
+
+/**
+ * Tells whether a point is inside a polygon, by counting the edges to its right.
+ *
+ * @param point - The point.
+ * @param corners - The corners of the polygon, in order.
+ * @returns True when inside.
+ */
+function inside([x, y]: Point, corners: readonly Point[]): boolean {
+  let within = false
+  let [ax, ay] = corners.at(-1)!
+  for (const [bx, by] of corners) {
+    if (by > y !== ay > y && x < ((ax - bx) * (y - by)) / (ay - by) + bx) within = !within
+    ;[ax, ay] = [bx, by]
+  }
+  return within
+}
+
 /** The pixels of one part, before it is outlined. */
 export class Layer {
   private readonly cells: string[][]
@@ -70,6 +106,32 @@ export class Layer {
   }
 
   /**
+   * Fills a polygon: a pixel belongs to it when its middle is inside.
+   *
+   * @param key - The palette key.
+   * @param corners - The corners, in order.
+   */
+  poly(key: string, ...corners: readonly Point[]): void {
+    const size = this.cells.length
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        if (inside([x + 0.5, y + 0.5], corners)) this.dots(key, [x, y])
+      }
+    }
+  }
+
+  /**
+   * Draws a line through the points with a flat brush, so that a leg does not grow downwards.
+   *
+   * @param key - The palette key.
+   * @param width - The width of the brush; its left end is on the line.
+   * @param points - The points to join, in order.
+   */
+  ribbon(key: string, width: number, ...points: readonly Point[]): void {
+    for (const [x, y] of along(points)) this.rect(key, [x, y], [x + width - 1, y])
+  }
+
+  /**
    * Draws a thick line through the points with a square brush, whose top left is on the line.
    *
    * @param key - The palette key.
@@ -77,16 +139,7 @@ export class Layer {
    * @param points - The points to join, in order.
    */
   stroke(key: string, width: number, ...points: readonly Point[]): void {
-    for (let i = 1; i < points.length; i++) {
-      const [x0, y0] = points[i - 1]!
-      const [x1, y1] = points[i]!
-      const steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) || 1
-      for (let step = 0; step <= steps; step++) {
-        const x = Math.round(x0 + ((x1 - x0) * step) / steps)
-        const y = Math.round(y0 + ((y1 - y0) * step) / steps)
-        this.rect(key, [x, y], [x + width - 1, y + width - 1])
-      }
-    }
+    for (const [x, y] of along(points)) this.rect(key, [x, y], [x + width - 1, y + width - 1])
   }
 
   /**

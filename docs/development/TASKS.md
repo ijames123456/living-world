@@ -140,4 +140,5 @@ Needs T-030b merged first. Changes D-009 (shelter pre-placed) and the world layo
 | T-063 | HUD redesign PR 3 of 4: human cards along the bottom replace the watch list, with a show/hide toggle (D-102, D-106) | RED | Implemented on `feat/ui-hud-3-cards`, not committed |
 | T-064 | HUD redesign PR 4 of 4: two column inspector, phone bottom sheet, panel close button, speed dropdown, cards hidden on short screens (D-102, D-107) | RED | Implemented on `feat/ui-hud-4-inspector`, not committed |
 | T-065 | Event Log merges neighbouring identical rows into one with a "×n" count (D-108) | YELLOW | Implemented on `feat/event-log-repeat`, PR open |
-| T-066 | 32x32 human sprites in hide clothing with hair styles and a 4-frame walk (D-109) | YELLOW | In review, PR #147 |
+| T-066 | 32x32 human sprites in hide clothing with hair styles and a 4-frame walk (D-109) | YELLOW | Done, merged (PR #147) |
+| T-067 | 32x32 deer and wolf sprites, side view, with a 4-frame walk (D-109) | YELLOW | In review |

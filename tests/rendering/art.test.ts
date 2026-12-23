@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
+  ANIMAL_FRAMES,
+  ANIMAL_PALETTE,
+  ANIMAL_SIZE,
   ART_SIZE,
   BERRIES,
-  DEER,
-  DEER_STEPS,
   FACINGS,
   HAIR_STYLES,
   HUMAN_PALETTE,
@@ -13,8 +14,6 @@ import {
   ROCK,
   WALK_FRAMES,
   WATER,
-  WOLF,
-  WOLF_STEPS,
   countGrid,
   humanGrid,
   poseGrid,
@@ -37,7 +36,9 @@ const framesOf = (sex?: 'female' | 'male', child = false): [string, PixelGrid][]
 
 const humans = [...framesOf(), ...framesOf('female'), ...framesOf('male', true), ...framesOf('female', true)]
 
-const stepsOfAnimals = [...DEER_STEPS, ...WOLF_STEPS].map((grid, i): [string, PixelGrid] => [`animal step ${i}`, grid])
+const animals = Object.entries(ANIMAL_FRAMES).flatMap(([kind, frames]) =>
+  frames.map((grid, i): [string, PixelGrid] => [`${kind} ${i}`, grid]),
+)
 
 describe('walking', () => {
   it.each([undefined, 'female'] as const)('has a different picture per walk frame for a %s human, child too', (sex) => {
@@ -56,14 +57,13 @@ describe('walking', () => {
     }
   })
 
-  it('moves the legs of deer and wolves', () => {
-    expect(new Set([DEER, ...DEER_STEPS].map((grid) => grid.join())).size).toBe(3)
-    expect(new Set([WOLF, ...WOLF_STEPS].map((grid) => grid.join())).size).toBe(3)
+  it.each(['deer', 'wolf'] as const)('has a standing %s and four walk frames, all different', (kind) => {
+    expect(new Set(ANIMAL_FRAMES[kind].map((grid) => grid.join())).size).toBe(5)
   })
 })
 
 describe('pixel grids', () => {
-  it.each<[string, PixelGrid]>([['water', WATER], ['rock', ROCK], ['berries', BERRIES], ['deer', DEER], ['wolf', WOLF], ...stepsOfAnimals])(
+  it.each<[string, PixelGrid]>([['water', WATER], ['rock', ROCK], ['berries', BERRIES]])(
     '%s is a full tile in palette colours',
     (_, grid) => {
       expect(grid).toHaveLength(ART_SIZE)
@@ -73,6 +73,13 @@ describe('pixel grids', () => {
       }
     },
   )
+})
+
+describe('animal pictures', () => {
+  it.each(animals)('%s is a full square in palette colours', (_, grid) => {
+    expect(grid.map((row) => row.length)).toEqual(Array.from({ length: ANIMAL_SIZE }, () => ANIMAL_SIZE))
+    expect([...grid.join('')].filter((key) => key !== '.' && !ANIMAL_PALETTE[key])).toEqual([])
+  })
 })
 
 describe('human pictures', () => {

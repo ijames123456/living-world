@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { walkStep } from '../../src/rendering/art/animations'
 import { followCreature, turnedLeft } from '../../src/rendering/scenes/creatureMotion'
 
 const map = { width: 10, height: 10, wrap: true }
@@ -37,15 +36,5 @@ describe('turnedLeft', () => {
   it('goes the short way across the seam and keeps its side without a sideways move', () => {
     expect(turnedLeft(at(0), at(8), false, map)).toBe(true)
     expect(turnedLeft(at(3), at(3, 1), true, map)).toBe(true)
-  })
-})
-
-describe('walkStep', () => {
-  it('stands when still and in the second half of a step', () => {
-    expect([walkStep(false, 0, { x: 0, y: 0 }), walkStep(true, 0.5, { x: 0, y: 0 })]).toEqual([0, 0])
-  })
-
-  it('leads with each foot in turn, tile by tile', () => {
-    expect([walkStep(true, 0, { x: 2, y: 0 }), walkStep(true, 0.4, { x: 3, y: 0 })]).toEqual([1, 2])
   })
 })
