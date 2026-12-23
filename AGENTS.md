@@ -80,7 +80,7 @@ docs/{vision,architecture,specifications,decisions,development}/
 
 Applies every time Thai user-facing text is added or changed (UI labels, sentences, `aria-label`, README text shown to users).
 
-1. Review the Thai wording a second time before it goes into any file: spelling, natural phrasing, meaning against the code it describes, the same term as existing labels, length that fits the layout.
+1. A separate agent, `thai-reviewer` (`.claude/agents/thai-reviewer.md`), reviews the Thai wording a second time before it goes into any file: spelling, natural phrasing, meaning against the code it describes, the same term as existing labels, length that fits the layout.
 2. Show the owner a table of each new or changed string (location, old text, new text) and wait for approval before adding it.
 3. Moving existing text unchanged needs no approval. Say that it is unchanged and prove it with tests or a diff.
 
