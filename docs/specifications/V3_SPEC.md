@@ -118,6 +118,32 @@ Trade-off: with C before B, exchange has only food and wood (and perhaps meat fr
 - B3. Must every tradition change behaviour, or may some be only recorded?
 - B4. Split this theme (traditions earlier, technology last)?
 
+## 5a. Theme D: Day and night (approved direction, D-098)
+
+**Goal.** Time of day is visible and changes how humans live. The owner approved this direction (D-098), unlike themes A to C. Its design and implementation are not approved yet.
+
+**In scope (direction).** Named periods of day and night; a darker map at night; humans sleep at night; humans see less far at night. A world without the feature behaves as before.
+
+**Out of scope.** Weather, seasons, light sources, night-only animals.
+
+**Proposed values (not approved).**
+
+| Item | Proposal |
+|---|---|
+| Periods, 3 hours each | Day from 06:00: เช้า, สาย, บ่าย, เย็น. Night from 18:00: หัวค่ำ, ดึก, หลังเที่ยงคืน, เช้ามืด. Wording needs `thai-reviewer` and the owner's approval. |
+| Sleep | 21:00 to 06:00, the existing rest held until morning. A critical need still wakes the sleeper. |
+| Night vision | Radius 4 instead of 6. Kept only if a measurement of "sleep only" against "sleep and vision" supports it. |
+| Energy | No extra drain at night. |
+| New worlds | Start at 06:00. |
+| Switch | Optional `config.dayNight`; absent means off. |
+
+**Main risks.** [unverified: prototype of 2 to 3 seeds, or code reading]
+- More humans sleep outdoors because beds are few, and wolf bites roughly double.
+- A start time other than tick 0 breaks `replay()` and code that assumes the world starts at tick 0.
+- Feature on changes what feeds trait drift, so drift must be measured again.
+
+**Order.** Not placed against themes A to C: the owner decides.
+
 ## 6. Cross-theme constraints
 
 V2 constraints X1 to X7 (`V2_SPEC.md`) stay in force. In addition:
