@@ -116,3 +116,7 @@
 - T-053 step 4 (PR #118) NOT merged. Trait drift step 4 (balance) unfinished.
 - Details: docs/development/HANDOFF.md.
 - T-046 R4: `max-lines-per-function` (40 lines) is now `error` in `eslint.config.js`; `src/` had no violation. T-046 is complete.
+
+## 2026-12-23
+
+- T-053 done (D-095): the UI is in Thai (default) and English with a switch in the game menu and the New Game dialog (PRs #108, #111, #115, #118, #121). PR #120 corrected four Thai strings and added the `thai-reviewer` agent.
