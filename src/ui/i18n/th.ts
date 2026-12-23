@@ -309,6 +309,11 @@ export const th: Messages = {
     animals: 'สัตว์',
     wolves: 'หมาป่า',
   },
+  cards: {
+    region: 'การ์ดตัวละคร',
+    hide: 'ซ่อนการ์ด',
+    show: 'แสดงการ์ด',
+  },
   watch: {
     title: 'น่าจับตาตอนนี้',
     reason: {

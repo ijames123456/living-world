@@ -4,6 +4,7 @@ exports[`Thai text inventory > keeps every Thai fragment unchanged 1`] = `
 [
   "กด x3",
   "กรองเหตุการณ์ตามกลุ่ม x1",
+  "การ์ดตัวละคร x1",
   "กำลังกินอาหาร x1",
   "กำลังดื่มน้ำ x1",
   "กำลังตัดไม้ x1",
@@ -65,6 +66,7 @@ exports[`Thai text inventory > keeps every Thai fragment unchanged 1`] = `
   "ช่อง x1",
   "ซูมออก x1",
   "ซูมเข้า x1",
+  "ซ่อนการ์ด x1",
   "ดื่มน้ำ x2",
   "ดูบนแผนที่ x1",
   "ตอนนี้ทำตัวคล้าย x1",
@@ -248,6 +250,7 @@ exports[`Thai text inventory > keeps every Thai fragment unchanged 1`] = `
   "เห็นล่าสุด x1",
   "แผงข้อมูล x1",
   "แม่ x3",
+  "แสดงการ์ด x1",
   "แหล่งน้ำ x2",
   "โลกที่บันทึกไว้จะถูกแทนที่ x1",
   "โลกนี้ไม่มีระบบประชากร x1",

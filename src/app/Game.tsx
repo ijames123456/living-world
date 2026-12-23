@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { BottomBar } from '../ui/BottomBar'
 import { EVENT_GROUPS, toggleGroup, type EventGroup } from '../ui/eventGroups'
+import { HumanCards } from '../ui/HumanCards'
 import type { TabId } from '../ui/HumanInspector'
 import { useMessages } from '../ui/i18n'
 import { PanelDock } from '../ui/PanelDock'
@@ -49,6 +50,32 @@ function BottomControls({ store, snapshot }: Readonly<{ store: SimulationStore; 
 }
 
 /**
+ * What sits along the bottom: the human cards above the time bar. While a panel is open on a small
+ * screen the cards give it their space.
+ *
+ * @param props - The store, its snapshot and whether a panel is open.
+ * @returns The bottom area.
+ */
+function BottomArea({ store, snapshot, panelOpen }: Readonly<{ store: SimulationStore; snapshot: Snapshot; panelOpen: boolean }>) {
+  return (
+    <div className="flex min-w-0 shrink-0 flex-col gap-2 max-wide:order-2 wide:col-span-2 wide:justify-self-stretch">
+      <div className={panelOpen ? 'flex min-w-0 flex-col cramped:hidden' : 'flex min-w-0 flex-col'}>
+        <HumanCards
+          humans={snapshot.humans}
+          tick={snapshot.tick}
+          alarmTicks={snapshot.alarmTicks}
+          hpMax={snapshot.hpMax}
+          selectedId={snapshot.selectedHumanId}
+          onSelect={store.selectHuman}
+          onFollow={store.setFollowing}
+        />
+      </div>
+      <BottomControls store={store} snapshot={snapshot} />
+    </div>
+  )
+}
+
+/**
  * The top left bar wired to the snapshot and the menu.
  *
  * @param props - The store, its snapshot and the menu state.
@@ -84,7 +111,7 @@ function ExtinctNotice() {
 }
 
 /**
- * The running game: Phaser canvas, top bar, panel dock, bottom bar and menu over one store.
+ * The running game: Phaser canvas, top bar, panel dock, human cards, bottom bar and menu over one store.
  *
  * @param props - The store, whether New Game is open, the New Game handler and the import handler.
  * @returns The game screen.
@@ -113,9 +140,7 @@ export function Game({ store, newGameOpen, onNewGame, onImport }: Readonly<GameP
       <div className="pointer-events-none absolute inset-0 flex flex-col gap-2 p-3 wide:grid wide:grid-cols-[minmax(0,1fr)_auto] wide:grid-rows-[auto_minmax(0,1fr)_auto] wide:justify-items-start">
         <TopControls snapshot={snapshot} menu={menu} />
         <PanelDock items={dockItems(store, snapshot, inspectorTab, setInspectorTab, log, m)} openId={openPanel} onOpen={openDockPanel} />
-        <div className="flex shrink-0 flex-col max-wide:order-2 wide:col-span-2 wide:justify-self-stretch">
-          <BottomControls store={store} snapshot={snapshot} />
-        </div>
+        <BottomArea store={store} snapshot={snapshot} panelOpen={openPanel !== null} />
       </div>
       {menu.open && <ConnectedMenu seed={snapshot.seed} save={save} onClose={() => menu.setOpen(false)} onNewGame={onNewGame} />}
     </main>

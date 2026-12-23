@@ -12,8 +12,6 @@ import { Knowledge } from './KnowledgeTab'
 import { Needs } from './NeedsTab'
 import { Personality } from './PersonalityTab'
 import { Relationships } from './RelationshipsTab'
-import { watchList } from './watchList'
-import { WatchSection } from './WatchSection'
 
 export type { TabId }
 
@@ -30,7 +28,6 @@ export function HumanInspector({ humans, records, names, hpMax, alarmTicks, sele
   const departed = record?.diedTick === null ? undefined : record
   return (
     <div>
-      <WatchSection entries={watchList({ humans, tick, alarmTicks, hpMax })} onSelect={onSelect} onFollow={onFollow} />
       <HumanPicker humans={humans} selected={selected} onSelect={onSelect} following={following} onFollow={onFollow} />
       {selected && <Details human={selected} tick={tick} names={names} hpMax={hpMax} alarmTicks={alarmTicks} tab={tab} onTab={onTab} />}
       {!selected && departed && <Departed record={departed} names={names} />}

@@ -137,3 +137,4 @@ Needs T-030b merged first. Changes D-009 (shelter pre-placed) and the world layo
 | T-059 | Trait drift step 5: on in New Game (D-100) | YELLOW | Implemented on `feat/trait-drift-on`, PR open |
 | T-060 | HUD redesign PR 1 of 4: theme colors and centred Menu (D-102) | RED | Done (PR #138) |
 | T-062 | HUD redesign PR 2 of 4: panel dock replaces the side rail; top left bar shows day, time and population, and the seed moves into the Menu (D-102) | RED | Implemented, PR open (branch `feat/ui-hud-2-dock`) |
+| T-063 | HUD redesign PR 3 of 4: human cards along the bottom replace the watch list, with a show/hide toggle (D-102, D-106) | RED | Implemented on `feat/ui-hud-3-cards`, not committed |
