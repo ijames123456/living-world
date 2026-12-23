@@ -20,7 +20,7 @@ const MAX_DOTS = 12
 
 // A native <meter> (S6819). Colour follows the browser's own optimum / suboptimum / even-less-good state.
 const METER =
-  'h-2 w-full appearance-none overflow-hidden rounded bg-track [&::-webkit-meter-bar]:h-2 [&::-webkit-meter-bar]:border-0 [&::-webkit-meter-bar]:bg-none [&::-webkit-meter-bar]:bg-track [&::-webkit-meter-optimum-value]:bg-emerald-500 [&::-webkit-meter-suboptimum-value]:bg-orange-400 [&::-webkit-meter-even-less-good-value]:bg-rose-500 [&:-moz-meter-optimum::-moz-meter-bar]:bg-emerald-500 [&:-moz-meter-sub-optimum::-moz-meter-bar]:bg-orange-400 [&:-moz-meter-sub-sub-optimum::-moz-meter-bar]:bg-rose-500'
+  'h-2 w-full appearance-none overflow-hidden rounded bg-track [&::-webkit-meter-bar]:h-2 [&::-webkit-meter-bar]:border-0 [&::-webkit-meter-bar]:bg-none [&::-webkit-meter-bar]:bg-track [&::-webkit-meter-optimum-value]:bg-none [&::-webkit-meter-suboptimum-value]:bg-none [&::-webkit-meter-even-less-good-value]:bg-none [&::-webkit-meter-optimum-value]:bg-emerald-500 [&::-webkit-meter-suboptimum-value]:bg-orange-400 [&::-webkit-meter-even-less-good-value]:bg-rose-500 [&:-moz-meter-optimum::-moz-meter-bar]:bg-emerald-500 [&:-moz-meter-sub-optimum::-moz-meter-bar]:bg-orange-400 [&:-moz-meter-sub-sub-optimum::-moz-meter-bar]:bg-rose-500'
 
 /**
  * The big date and population at the top of the panel.
