@@ -16,4 +16,8 @@ describe('Thai text inventory', () => {
     lines.sort(compareStrings)
     expect(lines).toMatchSnapshot()
   })
+  it('keeps Thai only in the Thai message file', () => {
+    const elsewhere = Object.entries(SOURCES).filter(([path, source]) => !path.endsWith('/i18n/th.ts') && /[\u0E00-\u0E7F]/.test(source))
+    expect(elsewhere.map(([path]) => path)).toEqual([])
+  })
 })

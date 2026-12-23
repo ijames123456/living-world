@@ -1,7 +1,8 @@
-import type { TileProblem } from '../../app/store'
+import type { TileProblem, ToolMode } from '../../app/store'
 import type { Activity, Archetype, DeathCause, Discovery, Experience, NeedKind, Sex, SimEvent, Traits } from '../../simulation/engine/types'
 import type { EventGroup } from '../eventGroups'
 import type { TabId } from '../inspectorTabs'
+import type { WatchReason } from '../watchList'
 
 /** Turns a human id into a name. */
 export type NameOf = (id: string | undefined) => string
@@ -65,6 +66,100 @@ export interface InspectorMessages {
   departedAge: (days: number) => string
 }
 
+export interface AppMessages {
+  loading: string
+  save: Record<'idle' | 'saved' | 'failed' | 'badFile', string>
+  importWarning: Record<'replacesSave' | 'replacesWorld', string>
+  badFile: string
+  import: string
+  panel: Record<'inspector' | 'creator' | 'status' | 'log', string>
+  panels: string
+  extinct: string
+}
+
+export interface MenuMessages {
+  title: string
+  close: string
+  paused: string
+  export: string
+  newWorld: string
+  open: string
+  openWithKey: string
+  noAutosave: string
+}
+
+export interface ControlMessages {
+  resume: string
+  pause: string
+  speed: string
+  zoom: string
+  zoomOut: string
+  zoomIn: string
+  realSpeedBelowOne: string
+  realSpeed: (speed: number) => string
+}
+
+export interface NewGameMessages {
+  // ui may not import these keys from the app; NewGameDialog indexes by them, so a new one fails the type check.
+  preset: Record<'easy' | 'normal' | 'hard', { label: string; description: string }>
+  field: Record<'humanCount' | 'lakeCount' | 'groveCount' | 'foodRegrowTicks', { label: string; hint: string }>
+  presetSummary: (lakes: number, groves: number, regrow: number) => string
+  range: (min: number, max: number, hint: string) => string
+  difficulty: string
+  fineTune: string
+  custom: string
+  randomSeed: string
+  seedRange: (max: string) => string
+  cancel: string
+  start: string
+  title: string
+  intro: string
+  replaces: string
+  failed: string
+}
+
+export interface CreatorMessages {
+  tool: Record<ToolMode, { label: string; hint: string }>
+  pickHuman: string
+  bushGroup: string
+  bushHeading: string
+  food: string
+  tools: string
+  sex: string
+  archetype: string
+  needsGroup: string
+  needsHeading: (name: string) => string
+  traitsGroup: string
+  traitsHeading: (name: string) => string
+  remove: (name: string) => string
+  newValue: (label: string) => string
+  apply: string
+}
+
+export interface WorldMessages {
+  summary: string
+  dateTime: string
+  population: string
+  allTime: string
+  everLived: string
+  highestGeneration: string
+  deaths: (cause: string) => string
+  resources: string
+  foodOnMap: string
+  emptyBushes: string
+  shelterName: (number: string) => string
+  shelterOwner: (name: string) => string
+  shelters: string
+  showOnMap: string
+  animals: string
+  wolves: string
+}
+
+export interface WatchMessages {
+  title: string
+  reason: Record<WatchReason, string>
+}
+
 export interface LogMessages {
   group: Record<EventGroup, string>
   filterLabel: string
@@ -89,6 +184,13 @@ export interface Messages {
   lastAttack: Record<'minutes' | 'hours' | 'days', (count: number) => string>
   inspector: InspectorMessages
   log: LogMessages
+  app: AppMessages
+  menu: MenuMessages
+  controls: ControlMessages
+  newGame: NewGameMessages
+  creator: CreatorMessages
+  world: WorldMessages
+  watch: WatchMessages
   event: EventSentences
   experience: ExperienceSentences
 }

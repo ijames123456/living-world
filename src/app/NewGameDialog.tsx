@@ -11,22 +11,12 @@ import {
   type NewGameOptions,
   type PresetId,
 } from './newGameOptions'
-
-const PRESET_INFO: Record<PresetId, { label: string; description: string }> = {
-  easy: { label: 'ง่าย', description: 'น้ำและอาหารมีเหลือเฟือ งอกเร็ว' },
-  normal: { label: 'ปกติ', description: 'สมดุล ตามค่าเริ่มต้น' },
-  hard: { label: 'ยาก', description: 'น้ำและอาหารหายาก งอกช้า' },
-}
+import { useMessages } from '../ui/i18n'
+import type { Messages } from '../ui/i18n/messages'
 
 type RangeKey = keyof typeof OPTION_RANGES
 
-const HUMAN_FIELD = { key: 'humanCount', label: 'จำนวนมนุษย์', hint: 'ยิ่งมาก ยิ่งหนักเครื่อง' } as const
-
-const DETAIL_FIELDS: { key: RangeKey; label: string; hint: string }[] = [
-  { key: 'lakeCount', label: 'จำนวนทะเลสาบ', hint: 'น้ำน้อย = หาน้ำยาก' },
-  { key: 'groveCount', label: 'จำนวนกลุ่มพุ่มไม้อาหาร', hint: 'อาหารน้อย = หาอาหารยาก' },
-  { key: 'foodRegrowTicks', label: 'เวลาอาหารงอกใหม่ (tick)', hint: '1 tick = 1 นาทีในโลก' },
-]
+const DETAIL_FIELDS: readonly RangeKey[] = ['lakeCount', 'groveCount', 'foodRegrowTicks']
 
 const FOCUS_RING = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400'
 
@@ -34,11 +24,12 @@ const FOCUS_RING = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus
  * One-line summary of what a difficulty preset sets.
  *
  * @param id - The preset to describe.
+ * @param m - The language to write in.
  * @returns The lake, grove and regrow values as display text.
  */
-function presetSummary(id: PresetId): string {
+function presetSummary(id: PresetId, m: Messages): string {
   const p = PRESETS[id]
-  return `น้ำ ${p.lakeCount} · อาหาร ${p.groveCount} · งอก ${p.foodRegrowTicks}`
+  return m.newGame.presetSummary(p.lakeCount, p.groveCount, p.foodRegrowTicks)
 }
 
 interface Props {
@@ -50,7 +41,7 @@ interface Props {
 }
 
 interface RangeFieldProps {
-  field: { key: RangeKey; label: string; hint: string }
+  field: RangeKey
   options: NewGameOptions
   onPatch: (change: Partial<NewGameOptions>) => void
 }
@@ -61,7 +52,9 @@ interface RangeFieldProps {
  * @param props - The field definition, the current options and the patch handler.
  * @returns The slider with its label.
  */
-function RangeField({ field: { key, label, hint }, options, onPatch }: Readonly<RangeFieldProps>) {
+function RangeField({ field: key, options, onPatch }: Readonly<RangeFieldProps>) {
+  const m = useMessages()
+  const { label, hint } = m.newGame.field[key]
   const range = OPTION_RANGES[key]
   return (
     <label className="flex flex-col gap-1 text-sm">
@@ -79,7 +72,7 @@ function RangeField({ field: { key, label, hint }, options, onPatch }: Readonly<
         className={`cursor-pointer ${FOCUS_RING}`}
       />
       <span className="text-xs text-slate-400">
-        {range.min} ถึง {range.max} · {hint}
+        {m.newGame.range(range.min, range.max, hint)}
       </span>
     </label>
   )
@@ -118,9 +111,10 @@ interface PresetPickerProps {
  * @returns The fieldset with one button per preset.
  */
 function PresetPicker({ preset, onPick }: Readonly<PresetPickerProps>) {
+  const m = useMessages()
   return (
     <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
-      <legend className="mb-2 p-0 text-sm text-slate-300">ความยาก</legend>
+      <legend className="mb-2 p-0 text-sm text-slate-300">{m.newGame.difficulty}</legend>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
         {(Object.keys(PRESETS) as PresetId[]).map((id) => (
           <button
@@ -134,9 +128,9 @@ function PresetPicker({ preset, onPick }: Readonly<PresetPickerProps>) {
                 : 'border-slate-600 bg-slate-800 hover:bg-slate-700'
             }`}
           >
-            <span className="text-sm font-semibold">{PRESET_INFO[id].label}</span>
-            <span className="text-xs text-slate-300">{PRESET_INFO[id].description}</span>
-            <span className="text-xs tabular-nums text-slate-400">{presetSummary(id)}</span>
+            <span className="text-sm font-semibold">{m.newGame.preset[id].label}</span>
+            <span className="text-xs text-slate-300">{m.newGame.preset[id].description}</span>
+            <span className="text-xs tabular-nums text-slate-400">{presetSummary(id, m)}</span>
           </button>
         ))}
       </div>
@@ -159,6 +153,7 @@ interface DetailSectionProps {
 function DetailSection({ preset, options, onPatch }: Readonly<DetailSectionProps>) {
   const [open, setOpen] = useState(false)
   const detailId = useId()
+  const m = useMessages()
   return (
     <section className="flex flex-col gap-3">
       <h3 className="m-0 text-sm font-normal">
@@ -170,14 +165,14 @@ function DetailSection({ preset, options, onPatch }: Readonly<DetailSectionProps
           className={`flex w-full cursor-pointer items-center gap-2 rounded px-2 py-2 text-left text-slate-300 hover:bg-slate-800 ${FOCUS_RING}`}
         >
           {open ? <ChevronDown size={16} aria-hidden /> : <ChevronRight size={16} aria-hidden />}
-          <span className="flex-1">ปรับละเอียด</span>
-          {preset === null && <span className="text-xs text-sky-300">ปรับเอง</span>}
+          <span className="flex-1">{m.newGame.fineTune}</span>
+          {preset === null && <span className="text-xs text-sky-300">{m.newGame.custom}</span>}
         </button>
       </h3>
       {open && (
         <div id={detailId} className="flex flex-col gap-4 px-2">
           {DETAIL_FIELDS.map((field) => (
-            <RangeField key={field.key} field={field} options={options} onPatch={onPatch} />
+            <RangeField key={field} field={field} options={options} onPatch={onPatch} />
           ))}
         </div>
       )}
@@ -192,6 +187,7 @@ function DetailSection({ preset, options, onPatch }: Readonly<DetailSectionProps
  * @returns The labelled seed field.
  */
 function SeedField({ seed, onPatch }: Readonly<{ seed: number; onPatch: (change: Partial<NewGameOptions>) => void }>) {
+  const m = useMessages()
   return (
     <label className="flex flex-col gap-1 text-sm">
       <span className="text-slate-300">Seed</span>
@@ -210,10 +206,10 @@ function SeedField({ seed, onPatch }: Readonly<{ seed: number; onPatch: (change:
           className={`flex cursor-pointer items-center gap-1 whitespace-nowrap rounded border border-slate-600 px-3 py-2 hover:bg-slate-700 ${FOCUS_RING}`}
         >
           <Dices size={16} aria-hidden />
-          สุ่ม
+          {m.newGame.randomSeed}
         </button>
       </span>
-      <span className="text-xs text-slate-400">1 ถึง {MAX_SEED.toLocaleString()} · seed เดียวกันได้โลกเดียวกัน</span>
+      <span className="text-xs text-slate-400">{m.newGame.seedRange(MAX_SEED.toLocaleString())}</span>
     </label>
   )
 }
@@ -225,6 +221,7 @@ function SeedField({ seed, onPatch }: Readonly<{ seed: number; onPatch: (change:
  * @returns The button row.
  */
 function DialogActions({ onCancel }: Readonly<{ onCancel: (() => void) | null }>) {
+  const m = useMessages()
   return (
     <div className="flex justify-end gap-2">
       {onCancel && (
@@ -233,7 +230,7 @@ function DialogActions({ onCancel }: Readonly<{ onCancel: (() => void) | null }>
           onClick={onCancel}
           className={`min-h-9 cursor-pointer rounded border border-slate-600 px-4 text-sm hover:bg-slate-700 ${FOCUS_RING}`}
         >
-          ยกเลิก
+          {m.newGame.cancel}
         </button>
       )}
       <button
@@ -241,7 +238,7 @@ function DialogActions({ onCancel }: Readonly<{ onCancel: (() => void) | null }>
         autoFocus
         className={`min-h-9 cursor-pointer rounded bg-sky-600 px-5 text-sm font-medium hover:bg-sky-500 ${FOCUS_RING}`}
       >
-        เริ่ม
+        {m.newGame.start}
       </button>
     </div>
   )
@@ -307,7 +304,7 @@ export function NewGameDialog({ replacesWorld, onCancel, onStart }: Readonly<Pro
         <form className="flex flex-col gap-4" onSubmit={submit}>
           <DialogHeader titleId={titleId} replacesWorld={replacesWorld} />
           <PresetPicker preset={preset} onPick={(id) => patch(PRESETS[id])} />
-          <RangeField field={HUMAN_FIELD} options={options} onPatch={patch} />
+          <RangeField field="humanCount" options={options} onPatch={patch} />
           <DetailSection preset={preset} options={options} onPatch={patch} />
           <SeedField seed={options.seed} onPatch={patch} />
           {failed && <FailedNote />}
@@ -325,13 +322,14 @@ export function NewGameDialog({ replacesWorld, onCancel, onStart }: Readonly<Pro
  * @returns The header and the optional warning.
  */
 function DialogHeader({ titleId, replacesWorld }: Readonly<{ titleId: string; replacesWorld: boolean }>) {
+  const m = useMessages()
   return (
     <>
       <header className="flex flex-col gap-1">
         <h2 id={titleId} className="m-0 text-lg font-semibold">
-          เริ่มโลกใหม่
+          {m.newGame.title}
         </h2>
-        <p className="m-0 text-xs text-slate-400">เลือกความยากแล้วกดเริ่ม ค่าอื่นปรับทีหลังได้</p>
+        <p className="m-0 text-xs text-slate-400">{m.newGame.intro}</p>
       </header>
       {replacesWorld && (
         <p
@@ -339,7 +337,7 @@ function DialogHeader({ titleId, replacesWorld }: Readonly<{ titleId: string; re
           className="m-0 flex items-center gap-2 rounded border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-300"
         >
           <TriangleAlert size={16} aria-hidden className="shrink-0" />
-          โลกที่บันทึกไว้จะถูกแทนที่
+          {m.newGame.replaces}
         </p>
       )}
     </>
@@ -352,9 +350,10 @@ function DialogHeader({ titleId, replacesWorld }: Readonly<{ titleId: string; re
  * @returns The alert paragraph.
  */
 function FailedNote() {
+  const m = useMessages()
   return (
     <p role="alert" className="m-0 rounded border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-red-300">
-      สร้างโลกด้วยค่านี้ไม่สำเร็จ ลองเปลี่ยน seed หรือลดจำนวนมนุษย์
+      {m.newGame.failed}
     </p>
   )
 }
