@@ -2,6 +2,7 @@ import { nextFloat, type RngState } from '../../shared/rng/rng'
 import { distance, type TilePos } from '../../shared/utils/grid'
 import type { Activity } from '../human/activity'
 import { homeArea, homeShelter, shelterCentre } from '../memory/memory'
+import { tileStats } from '../memory/tileStats'
 import { askTargets } from './askShelter'
 import type { DecisionInput } from './decide'
 import { huntTarget } from './hunt'
@@ -321,7 +322,7 @@ function considerExplore(input: DecisionInput, picker: Picker): void {
   const explore = explorePlan(input)
   if (explore) {
     const unknown =
-      !memory.tiles.includes('water') ||
+      tileStats(memory.tiles).water === 0 ||
       !Object.values(memory.places).some((place) => place.kind === 'food')
     const score =
       (0.15 + 0.35 * personality.curiosity + (unknown ? 0.3 : 0)) * (explore.seeking ? 1 : 0.3)

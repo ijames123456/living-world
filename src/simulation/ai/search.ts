@@ -223,6 +223,121 @@ export function searchMatching<T>(
   return { steps, parent, goal: -1, order: queue, reached: tail }
 }
 
+/** What `searchGrass` reads and writes while it walks the map. */
+interface GrassWalk {
+  /** 0 blocked, 1 grass not reached yet, 2 grass reached: one read per neighbour instead of two. */
+  state: Uint8Array
+  steps: Int32Array
+  parent: Int32Array
+  queue: Int32Array
+  /** The number of tiles reached. */
+  tail: number
+  /** The tile being expanded, and the steps to its neighbours. */
+  from: number
+  walked: number
+}
+
+// Reused like `shared`: a fresh array per search costs more than the copy.
+let grassState = new Uint8Array(0)
+
+/**
+ * A working copy of `grass` for one search, with the start marked as reached if it is grass. A
+ * start on another tile stays blocked, as the corner rule requires.
+ * @param grass - 1 for each passable tile.
+ * @param first - The index of the start tile.
+ * @returns The reused state array.
+ */
+function freshState(grass: Uint8Array, first: number): Uint8Array {
+  if (grassState.length !== grass.length) grassState = new Uint8Array(grass.length)
+  grassState.set(grass)
+  if (grassState[first] === 1) grassState[first] = 2
+  return grassState
+}
+
+/**
+ * `searchMatching` over a byte map where 1 is passable: the same moves in the same order, so the
+ * result is the same. Inner tiles step without bounds checks; edge tiles go through `stepTo`.
+ * @param size - The map's size.
+ * @param start - The tile the search starts from.
+ * @param grass - 1 for each passable tile, indexed like the map.
+ * @param buffers - The arrays written into; the shared set by default, overwriting the previous search.
+ * @returns The complete search, with `goal` -1.
+ */
+export function searchGrass(
+  size: GridSize,
+  start: TilePos,
+  grass: Uint8Array,
+  buffers: SearchBuffers = shared,
+): Search {
+  const { width, height } = size
+  const { steps, parent, queue } = startSearch(size, start, buffers)
+  const state = freshState(grass, queue[0]!)
+  const walk: GrassWalk = { state, steps, parent, queue, tail: 1, from: 0, walked: 0 }
+  const lastRow = width * (height - 1)
+  for (let head = 0; head < walk.tail; head++) {
+    const from = queue[head]!
+    walk.from = from
+    walk.walked = steps[from]! + 1
+    const x = from % width
+    if (x === 0 || x === width - 1 || from < width || from >= lastRow) edgeMoves(walk, size)
+    else innerMoves(walk, width)
+  }
+  return { steps, parent, goal: -1, order: queue, reached: walk.tail }
+}
+
+/**
+ * Adds `next` to the search unless it is blocked or already reached.
+ * @param walk - The search in progress.
+ * @param next - A neighbour of `walk.from`.
+ */
+function visit(walk: GrassWalk, next: number): void {
+  if (walk.state[next] !== 1) return
+  walk.state[next] = 2
+  walk.steps[next] = walk.walked
+  walk.parent[next] = walk.from
+  walk.queue[walk.tail++] = next
+}
+
+/**
+ * The moves from a tile away from every edge, in the order of `STEP_X`.
+ * @param walk - The search in progress.
+ * @param width - The map's width.
+ */
+function innerMoves(walk: GrassWalk, width: number): void {
+  const { from } = walk
+  visit(walk, from - width)
+  visit(walk, from + 1)
+  visit(walk, from + width)
+  visit(walk, from - 1)
+  if (!DIAGONAL) return
+  const up = walk.state[from - width] !== 0
+  const down = walk.state[from + width] !== 0
+  // A diagonal step needs both tiles it passes (D-042).
+  if (walk.state[from + 1] !== 0) {
+    if (up) visit(walk, from - width + 1)
+    if (down) visit(walk, from + width + 1)
+  }
+  if (walk.state[from - 1] !== 0) {
+    if (down) visit(walk, from + width - 1)
+    if (up) visit(walk, from - width - 1)
+  }
+}
+
+/**
+ * The moves from an edge tile, across joined edges or stopping at hard ones.
+ * @param walk - The search in progress.
+ * @param size - The map's size.
+ */
+function edgeMoves(walk: GrassWalk, size: GridSize): void {
+  const x = walk.from % size.width
+  const y = (walk.from - x) / size.width
+  for (let m = 0; m < MOVES; m++) {
+    const next = stepTo(size, x, y, m)
+    if (next < 0 || cutsCorner(size.width, x, y, m, next, (index) => walk.state[index] !== 0)) continue
+    visit(walk, next)
+  }
+}
+
 /**
  * The first tile matching `isGoal` in a complete search (one without `isGoal`), or -1.
  * Breadth-first order does not depend on the goal, so this is the tile a search with

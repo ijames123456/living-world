@@ -1,8 +1,9 @@
 import type { Memory } from '../engine/types'
+import { updateTileIndex } from './tileIndex'
 
 /**
  * Running counts over a human's remembered tiles, so a reader does not scan the whole map each
- * time. Derived data: kept beside the array, never serialized, and never read by the simulation.
+ * time. Derived data: kept beside the array and never serialized.
  */
 export interface TileStats {
   known: number
@@ -30,7 +31,7 @@ export function tileStats(tiles: Tiles): TileStats {
 }
 
 /**
- * Every write to remembered tiles goes through here, or the counts go stale.
+ * Every write to remembered tiles goes through here, or the counts and the tile index go stale.
  * @param tiles Remembered tiles, changed in place.
  * @param index Map index of the tile, inside `tiles`.
  * @param tile What is now remembered there.
@@ -42,6 +43,7 @@ export function writeTile(tiles: Tiles, index: number, tile: Remembered): void {
     count(stats, tile, 1)
   }
   tiles[index] = tile
+  updateTileIndex(tiles, index)
 }
 
 /**
