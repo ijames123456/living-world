@@ -8,7 +8,7 @@ import { MAX_SEED } from '../../src/app/newGameOptions'
 import { BottomBar } from '../../src/ui/BottomBar'
 import { CreatorPanel } from '../../src/ui/CreatorPanel'
 import { GameMenu } from '../../src/ui/GameMenu'
-import { SideRail } from '../../src/ui/SideRail'
+import { PanelDock } from '../../src/ui/PanelDock'
 import { TopBar } from '../../src/ui/TopBar'
 
 // Characterization tests for T-053: the Thai markup must not change while the text moves to i18n.
@@ -29,18 +29,18 @@ function newGame(replacesWorld: boolean, onCancel: (() => void) | null): string 
 
 describe('UI chrome markup (T-053 characterization)', () => {
   it('renders the game menu', () => {
-    const props = { saveLabel: 'save', loadLabel: 'load', onClose: noop, onSave: noop, onExport: noop, onFile: noop, onNewGame: noop }
+    const props = { seed: 7, saveLabel: 'save', loadLabel: 'load', onClose: noop, onSave: noop, onExport: noop, onFile: noop, onNewGame: noop }
     expect(renderToStaticMarkup(createElement(GameMenu, props))).toMatchSnapshot()
   })
 
   it.each([true, false])('renders the top bar, autosave %s', (autosave) => {
-    const props = { seed: 7, autosave, menuOpen: !autosave, menuButton: { current: null }, onOpenMenu: noop }
+    const props = { tick: 61, speed: SPEEDS[1]!, effectiveSpeed: autosave ? null : 1, population: 6, autosave, menuOpen: !autosave, menuButton: { current: null }, onOpenMenu: noop }
     expect(renderToStaticMarkup(createElement(TopBar, props))).toMatchSnapshot()
   })
 
-  it('renders the side rail with a panel open', () => {
+  it('renders the panel dock with a panel open', () => {
     const items = [{ id: 'a', title: 'title', icon: User, content: 'content' }]
-    const markup = renderToStaticMarkup(createElement(SideRail, { items, openId: 'a', onOpen: noop }))
+    const markup = renderToStaticMarkup(createElement(PanelDock, { items, openId: 'a', onOpen: noop }))
     expect(markup).toMatchSnapshot()
   })
 
@@ -51,7 +51,7 @@ describe('UI chrome markup (T-053 characterization)', () => {
   })
 
   it.each([true, false])('renders the bottom bar, paused %s', (paused) => {
-    const props = { tick: 61, paused, speed: SPEEDS[1]!, effectiveSpeed: 2, zoom: 2, onPause: noop, onSpeed: noop, onZoomIn: noop, onZoomOut: noop }
+    const props = { paused, speed: SPEEDS[1]!, zoom: 2, onPause: noop, onSpeed: noop, onZoomIn: noop, onZoomOut: noop }
     expect(renderToStaticMarkup(createElement(BottomBar, props))).toMatchSnapshot()
   })
 

@@ -5,45 +5,45 @@ import { EventLog } from '../ui/EventLog'
 import type { EventGroup } from '../ui/eventGroups'
 import { HumanInspector, type TabId } from '../ui/HumanInspector'
 import type { Messages } from '../ui/i18n/messages'
-import type { RailItem } from '../ui/SideRail'
+import type { DockItem } from '../ui/PanelDock'
 import { WorldStatus } from '../ui/WorldStatus'
 import type { SimulationStore, Snapshot } from './store'
 
-/** The rail id of the Creator panel, the only one under which a tool stays armed. */
+/** The dock id of the Creator panel, the only one under which a tool stays armed. */
 const CREATOR_PANEL = 'creator'
 
 /**
- * Which side rail panel is open. Only the open Creator panel arms a tool: closed or switched
+ * Which dock panel is open. Only the open Creator panel arms a tool: closed or switched
  * away, clicks select again (D-078).
  *
  * @param store - The store whose tool is reset when another panel opens.
  * @returns The open panel id and the function that opens one.
  */
-export function useRailPanel(store: SimulationStore) {
+export function useDockPanel(store: SimulationStore) {
   const [openPanel, setOpenPanel] = useState<string | null>(null)
   /**
-   * Opens a rail panel and, unless it is the Creator panel, goes back to the select tool.
+   * Opens a dock panel and, unless it is the Creator panel, goes back to the select tool.
    *
    * @param id - The panel to open, or null to close.
    */
-  const openRailPanel = (id: string | null) => {
+  const openDockPanel = (id: string | null) => {
     if (id !== CREATOR_PANEL) store.setTool('select')
     setOpenPanel(id)
   }
-  return { openPanel, openRailPanel }
+  return { openPanel, openDockPanel }
 }
 
 /**
- * The side rail item with the human inspector.
+ * The dock item with the human inspector.
  *
  * @param store - The store whose actions the inspector calls.
  * @param snapshot - The current snapshot.
  * @param tab - The open inspector tab.
  * @param onTab - Changes the inspector tab.
  * @param m - The language of the title.
- * @returns The rail item.
+ * @returns The dock item.
  */
-function inspectorItem(store: SimulationStore, snapshot: Snapshot, tab: TabId, onTab: (tab: TabId) => void, m: Messages): RailItem {
+function inspectorItem(store: SimulationStore, snapshot: Snapshot, tab: TabId, onTab: (tab: TabId) => void, m: Messages): DockItem {
   return {
     id: 'inspector',
     title: m.app.panel.inspector,
@@ -68,14 +68,14 @@ function inspectorItem(store: SimulationStore, snapshot: Snapshot, tab: TabId, o
 }
 
 /**
- * The side rail item with the Creator panel.
+ * The dock item with the Creator panel.
  *
  * @param store - The store whose actions the panel calls.
  * @param snapshot - The current snapshot.
  * @param m - The language of the title.
- * @returns The rail item.
+ * @returns The dock item.
  */
-function creatorItem(store: SimulationStore, snapshot: Snapshot, m: Messages): RailItem {
+function creatorItem(store: SimulationStore, snapshot: Snapshot, m: Messages): DockItem {
   return {
     id: CREATOR_PANEL,
     title: m.app.panel.creator,
@@ -97,7 +97,7 @@ function creatorItem(store: SimulationStore, snapshot: Snapshot, m: Messages): R
 }
 
 /**
- * All side rail items in display order.
+ * All dock items in display order.
  *
  * @param store - The store the panels call.
  * @param snapshot - The current snapshot.
@@ -105,19 +105,18 @@ function creatorItem(store: SimulationStore, snapshot: Snapshot, m: Messages): R
  * @param onTab - Changes the inspector tab.
  * @param log - The Event Log filter, kept here so it survives the panel closing.
  * @param m - The language of the titles.
- * @returns The inspector, Creator, world status and event log items.
+ * @returns The inspector, world status, event log and Creator items.
  */
-export function railItems(
+export function dockItems(
   store: SimulationStore,
   snapshot: Snapshot,
   tab: TabId,
   onTab: (tab: TabId) => void,
   log: { active: ReadonlySet<EventGroup>; onToggle: (group: EventGroup) => void },
   m: Messages,
-): RailItem[] {
+): DockItem[] {
   return [
     inspectorItem(store, snapshot, tab, onTab, m),
-    creatorItem(store, snapshot, m),
     {
       id: 'status',
       title: m.app.panel.status,
@@ -145,5 +144,6 @@ export function railItems(
         />
       ),
     },
+    creatorItem(store, snapshot, m),
   ]
 }

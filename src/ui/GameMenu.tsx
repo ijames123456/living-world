@@ -5,6 +5,7 @@ import { LanguageSwitch } from './LanguageSwitch'
 import { CONTROL, ICON_BUTTON } from './styles'
 
 interface Props {
+  seed: number
   saveLabel: string
   loadLabel: string
   onClose: () => void
@@ -86,10 +87,10 @@ function MenuHeader({ titleId, onClose }: Readonly<{ titleId: string; onClose: (
 /**
  * The modal menu with save, export, import and new game. Mount it to open it, unmount it to close it.
  *
- * @param props - The labels that report save and import results, and the action handlers.
+ * @param props - The world seed, the labels that report save and import results, and the action handlers.
  * @returns The dialog.
  */
-export function GameMenu({ saveLabel, loadLabel, onClose, onSave, onExport, onFile, onNewGame }: Readonly<Props>) {
+export function GameMenu({ seed, saveLabel, loadLabel, onClose, onSave, onExport, onFile, onNewGame }: Readonly<Props>) {
   const m = useMessages()
   const dialog = useRef<HTMLDialogElement>(null)
   const titleId = useId()
@@ -119,6 +120,7 @@ export function GameMenu({ saveLabel, loadLabel, onClose, onSave, onExport, onFi
         {m.menu.newWorld}
       </MenuButton>
       <LanguageSwitch />
+      <p className="m-0 mt-1 text-sm text-muted">Seed: {seed}</p>
     </dialog>
   )
 }
