@@ -125,6 +125,6 @@ Measured results, short form (`normal` preset, from the "Step D2 measurements" a
 - Not covered by automated tests: the pixels WorldScene draws (its Phaser calls are tested against a fake) and the click wiring of the Save, New world and Follow buttons. They are checked by hand in a browser. The pure rendering helpers (`tests/rendering`) and the markup of the Inspector, Event Log, World Status and Creator panels (`tests/ui/render.test.ts`) are tested.
 - The build warns that the Phaser chunk is over 500 kB.
 - M8 (v2.2): on this machine the p99 tick time at the population cap is above 25 ms (seed 1: 26.8 and 28.2 ms; seed 3: 31.1 ms in one of two runs). The mean reaches about 10 ms. The cost sits in `decisionSystem` (`V2_POPULATION_GENERATIONS.md` section 2.3). This is a separate performance task outside v2.2. Measurements depend on machine load and vary up to 2x between runs.
-- The population cap (`maxPopulation`) stays at 30. The 60-human targets from C0 were not measured again.
+- The population cap (`maxPopulation`) is 50 in New Game worlds (D-111). The 60-human targets from C0 were not measured again, and balance runs made before D-111 used a cap of 30.
 - About 15% of `normal` seeds (3 of 20 in the D2 run) stay at two generations and may die out. Raising the founder count would reduce this, but it would change the golden hashes and every measurement, so it was not done.
 - M9 (owner manual check of births, deaths, wolves, Inspector, Creator add and remove, the extinct banner and Thai texts) is pending and is not covered by any automated test.

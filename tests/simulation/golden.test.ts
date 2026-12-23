@@ -133,10 +133,11 @@ function v23RunHash(seed: number, ticks: number): string {
 }
 
 describe('golden run', () => {
-  // Taken when trait drift was turned on in New Game. Retake, and say why, when New Game behaviour changes.
+  // Retaken for D-111: the saved config says a cap of 50, not 30; with the value set back to 30 the old hashes match.
+  // Retake, and say why, when New Game behaviour changes.
   it.each([
-    [1, 'd233cf0f'],
-    [2, 'f91fe33e'],
+    [1, 'cc985959'],
+    [2, '57eb7220'],
   ])('seed %i gives the same New Game world with trait drift after 3000 ticks', { timeout: 180_000 }, (seed, expected) => {
     expect(v23RunHash(seed, 3000)).toBe(expected)
   })

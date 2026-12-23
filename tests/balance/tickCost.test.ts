@@ -17,11 +17,11 @@ describe('tick cost harness', () => {
     expect(times).toHaveLength(window.toTick - window.fromTick)
   })
 
-  it('takes 50 founders while the population cap stays', () => {
+  it('takes 50 founders under the New Game cap', () => {
     const config = costConfig(1, 'normal', 50)
 
     expect(Object.keys(createWorld(config).humans)).toHaveLength(50)
-    expect(config.sim.population!.maxPopulation).toBe(30)
+    expect(config.sim.population!.maxPopulation).toBe(50)
   })
 
   it('reports cost and save size', async () => {
