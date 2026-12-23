@@ -1,6 +1,7 @@
 import { Download, Globe, Save, Upload, X } from 'lucide-react'
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { useMessages } from './i18n'
+import { LanguageSwitch } from './LanguageSwitch'
 import { CONTROL, ICON_BUTTON } from './styles'
 
 interface Props {
@@ -117,6 +118,7 @@ export function GameMenu({ saveLabel, loadLabel, onClose, onSave, onExport, onFi
         <Globe size={16} aria-hidden />
         {m.menu.newWorld}
       </MenuButton>
+      <LanguageSwitch />
     </dialog>
   )
 }

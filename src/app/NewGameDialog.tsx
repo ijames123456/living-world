@@ -12,6 +12,7 @@ import {
   type PresetId,
 } from './newGameOptions'
 import { useMessages } from '../ui/i18n'
+import { LanguageSwitch } from '../ui/LanguageSwitch'
 import type { Messages } from '../ui/i18n/messages'
 
 type RangeKey = keyof typeof OPTION_RANGES
@@ -330,6 +331,7 @@ function DialogHeader({ titleId, replacesWorld }: Readonly<{ titleId: string; re
           {m.newGame.title}
         </h2>
         <p className="m-0 text-xs text-slate-400">{m.newGame.intro}</p>
+        <LanguageSwitch />
       </header>
       {replacesWorld && (
         <p

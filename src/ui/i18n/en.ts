@@ -216,6 +216,7 @@ export const en: Messages = {
     empty: 'No events yet',
     emptyGroup: 'No events in the selected groups',
   },
+  language: { label: 'Language' },
   app: {
     loading: 'Loading…',
     save: { idle: 'Save', saved: 'Saved', failed: 'Save failed', badFile: 'Save' },
