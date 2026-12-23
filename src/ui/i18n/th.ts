@@ -1,6 +1,6 @@
 import { formatSigned } from '../formatSigned'
 import { isTreeId } from '../treeIds'
-import type { Messages } from './messages'
+import type { Locale, Messages } from './messages'
 
 const need: Messages['need'] = {
   hunger: 'ความอิ่ม',
@@ -96,6 +96,9 @@ const experience: Messages['experience'] = {
   was_refused_shelter: (x, name) => `ถูก ${name(x.withId)} ปฏิเสธไม่ให้เข้าพักที่พัก`,
   child_born: (x, name) => `มีลูก ชื่อ ${name(x.withId)}`,
 }
+
+/** Each language written in itself, the same in both UI languages. */
+export const LANGUAGE_NAMES: Readonly<Record<Locale, string>> = { th: 'ไทย', en: 'English' }
 
 /** Thai, the default language. New wording needs the owner's review (AGENTS.md, Thai text). */
 export const th: Messages = {
@@ -206,6 +209,7 @@ export const th: Messages = {
     empty: 'ยังไม่มีเหตุการณ์',
     emptyGroup: 'ไม่มีเหตุการณ์ในกลุ่มที่เลือก',
   },
+  language: { label: 'ภาษา' },
   app: {
     loading: 'กำลังโหลด…',
     save: { idle: 'บันทึก', saved: 'บันทึกแล้ว', failed: 'บันทึกไม่สำเร็จ', badFile: 'บันทึก' },

@@ -169,6 +169,12 @@ export interface LogMessages {
 }
 
 /** Every text of one language. A missing entry fails the type check (D-095). */
+export type Locale = 'th' | 'en'
+
+export interface LanguageMessages {
+  label: string
+}
+
 export interface Messages {
   archetype: Record<Archetype, string>
   cause: Record<DeathCause, string>
@@ -184,6 +190,7 @@ export interface Messages {
   lastAttack: Record<'minutes' | 'hours' | 'days', (count: number) => string>
   inspector: InspectorMessages
   log: LogMessages
+  language: LanguageMessages
   app: AppMessages
   menu: MenuMessages
   controls: ControlMessages

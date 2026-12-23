@@ -15,6 +15,7 @@ What the simulation does in v2.2:
 - New Game worlds offer difficulty presets `easy`, `normal` and `hard`, and joined map edges (walking off one side comes back on the other).
 - Speeds from 1× to 256×, camera zoom and a follow camera.
 - The world autosaves every 5 s, can be saved by hand, exported and imported as a file.
+- The UI is in Thai (default) and English. Switch in the game menu or the New Game dialog; the browser remembers the choice.
 
 ## Stack
 

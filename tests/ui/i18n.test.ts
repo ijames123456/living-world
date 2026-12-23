@@ -98,7 +98,8 @@ describe('i18n (T-053)', () => {
       createElement(WorldStatus, { tick: 1, status, names: { a: 'Ann' }, onFocusShelter: noop }),
     ]
     for (const screen of screens) {
-      const markup = inEnglish(screen)
+      // The Thai button of the language switch keeps its own name in every language.
+      const markup = inEnglish(screen).replace('>ไทย</button>', '></button>')
       expect(markup).not.toBe('')
       expect(markup).not.toMatch(THAI)
     }
