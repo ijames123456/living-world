@@ -1,10 +1,11 @@
 import type * as Phaser from 'phaser'
-import { walkStep } from '../art/animations'
-import { ATLAS_KEY } from '../art/textures'
+import { strideFrame } from '../art/animations'
+import { ANIMAL_SIZE, type AnimalKind } from '../art/pixels'
+import { animalTexture } from '../art/textures'
 import type { CopyCameras } from './CopyCameras'
 import { followCreature, turnedLeft, type CreatureMotion } from './creatureMotion'
 import { between, centre } from './mapPixels'
-import { DEPTH, type WorldView } from './worldView'
+import { DEPTH, TILE_PIXELS, type WorldView } from './worldView'
 
 interface CreatureSprite {
   readonly image: Phaser.GameObjects.Image
@@ -17,7 +18,7 @@ export class CreatureSprites {
   private readonly scene: Phaser.Scene
   private readonly view: WorldView
   private readonly copies: CopyCameras
-  private readonly frames: readonly number[]
+  private readonly kind: AnimalKind
 
   /**
    * Creates the set, still without sprites.
@@ -25,13 +26,13 @@ export class CreatureSprites {
    * @param scene - The scene that draws them.
    * @param view - Gives the world and the progress of the tick.
    * @param copies - Tracks new sprites for the cameras of a joined map.
-   * @param frames - The atlas frames: standing, then the two steps.
+   * @param kind - Which animal they show.
    */
-  constructor(scene: Phaser.Scene, view: WorldView, copies: CopyCameras, frames: readonly number[]) {
+  constructor(scene: Phaser.Scene, view: WorldView, copies: CopyCameras, kind: AnimalKind) {
     this.scene = scene
     this.view = view
     this.copies = copies
-    this.frames = frames
+    this.kind = kind
   }
 
   /**
@@ -66,7 +67,7 @@ export class CreatureSprites {
     const moving = sprite.motion.tick === tick && (from.x !== to.x || from.y !== to.y)
     const alpha = moving ? this.view.alpha() : 1
     const { x, y } = between(from, to, alpha, this.view.world.map)
-    sprite.image.setPosition(x, y).setFrame(this.frames[walkStep(moving, alpha, to)]!)
+    sprite.image.setPosition(x, y).setFrame(strideFrame(moving, alpha))
   }
 
   /**
@@ -79,7 +80,10 @@ export class CreatureSprites {
   private spriteOf(id: string, pos: { x: number; y: number }): CreatureSprite {
     const existing = this.sprites.get(id)
     if (existing) return existing
-    const image = this.copies.track(this.scene.add.image(centre(pos.x), centre(pos.y), ATLAS_KEY, this.frames[0]!))
+    const key = animalTexture(this.scene.textures, this.kind)
+    const image = this.copies.track(
+      this.scene.add.image(centre(pos.x), centre(pos.y), key, 0).setScale(TILE_PIXELS / ANIMAL_SIZE),
+    )
     const { map, tick } = this.view.world
     const sprite = { image: image.setDepth(DEPTH.animal), motion: followCreature(undefined, pos, tick, map) }
     this.sprites.set(id, sprite)

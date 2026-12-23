@@ -2,7 +2,6 @@
 import { vi } from 'vitest'
 import { normalizeOptions, toSimConfig } from '../../src/app/newGameOptions'
 import { SimulationStore } from '../../src/app/store'
-import { COMPOSED } from '../../src/rendering/art/sprites'
 import { TILE_PIXELS, WorldScene } from '../../src/rendering/scenes/WorldScene'
 import type { TilePos } from '../../src/shared/utils/grid'
 import { createWorld } from '../../src/simulation/engine/createWorld'
@@ -124,9 +123,9 @@ export function started(wrap: boolean): Drive {
   return d
 }
 
-/** Atlas frames of a deer and a wolf: standing, then the two steps. */
-export const DEER = [COMPOSED.deer, COMPOSED.deerStepA, COMPOSED.deerStepB]
-export const WOLVES = [COMPOSED.wolf, COMPOSED.wolfStepA, COMPOSED.wolfStepB]
+/** Texture keys of the two animals. */
+export const DEER = 'animal-deer'
+export const WOLVES = 'animal-wolf'
 
 /** The world point in the middle of the main view. */
 export const viewCentre = ({ camera }: Drive) => ({

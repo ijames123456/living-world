@@ -28,10 +28,6 @@ const HIGHLIGHT = { ok: 0xffffff, refused: 0xf43f5e }
 /** The frame around a shelter the camera was sent to, and how long it stays. */
 const FOCUS_FRAME = { colour: 0xfacc15, width: 3, ms: 2000 }
 
-/** Atlas frames of an animal: standing, then its two steps. */
-const DEER_FRAMES = [COMPOSED.deer, COMPOSED.deerStepA, COMPOSED.deerStepB]
-const WOLF_FRAMES = [COMPOSED.wolf, COMPOSED.wolfStepA, COMPOSED.wolfStepB]
-
 export class WorldScene extends Phaser.Scene {
   private readonly view: WorldView
   private readonly drawnStructures = new Set<string>()
@@ -69,8 +65,8 @@ export class WorldScene extends Phaser.Scene {
     this.view = view
     this.copyCameras = new CopyCameras(this, view)
     this.humans = new HumanSprites(this, view, this.copyCameras)
-    this.deer = new CreatureSprites(this, view, this.copyCameras, DEER_FRAMES)
-    this.wolves = new CreatureSprites(this, view, this.copyCameras, WOLF_FRAMES)
+    this.deer = new CreatureSprites(this, view, this.copyCameras, 'deer')
+    this.wolves = new CreatureSprites(this, view, this.copyCameras, 'wolf')
   }
 
   /** Loads the art pack sheet before the scene starts. */

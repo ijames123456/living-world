@@ -145,7 +145,7 @@ describe('WorldScene on a joined map', () => {
     expect(d.trace).toMatchInlineSnapshot(`
       [
         "create | 84 544885c5 | t0 cam 1688,1852 x2",
-        "first | 2515 69835c96 | t0 cam 1688,1852 x2",
+        "first | 2563 c0c7fa25 | t0 cam 1688,1852 x2",
       ]
     `)
   })
@@ -156,8 +156,8 @@ describe('WorldScene on a joined map', () => {
     for (let i = 1; i <= 15; i++) {
       d.frame(`frame ${i}`, 400)
       expectAligned(d)
-      moved.deer += d.tiles(DEER[1]!, DEER[2]!).length
-      moved.wolf += d.tiles(WOLVES[1]!, WOLVES[2]!).length
+      moved.deer += d.drawn(DEER).filter(({ frame }) => frame > 0).length
+      moved.wolf += d.drawn(WOLVES).filter(({ frame }) => frame > 0).length
     }
     expectSplit(d)
     expect(d.world.tick).toBe(6)
@@ -166,22 +166,22 @@ describe('WorldScene on a joined map', () => {
     expect(d.trace).toMatchInlineSnapshot(`
       [
         "create | 62 8c906c09 | t0 cam 1688,1852 x2",
-        "first | 1977 a0cddbd8 | t0 cam 1688,1852 x2",
-        "frame 1 | 382 d5a6291b | t0 cam 1688,1852 x2",
-        "frame 2 | 382 d5a6291b | t0 cam 1688,1852 x2",
-        "frame 3 | 382 4169143c | t1 cam 1688,1852 x2",
-        "frame 4 | 382 5cbaf731 | t1 cam 1688,1852 x2",
-        "frame 5 | 382 d0413900 | t2 cam 1688,1852 x2",
-        "frame 6 | 382 031f4984 | t2 cam 1688,1852 x2",
-        "frame 7 | 382 7b92a9ad | t2 cam 1688,1852 x2",
-        "frame 8 | 385 87a6ce19 | t3 cam 1688,1852 x2",
-        "frame 9 | 384 5cba29e4 | t3 cam 1688,1852 x2",
-        "frame 10 | 384 03edc3e8 | t4 cam 1688,1852 x2",
-        "frame 11 | 384 b3b5b17c | t4 cam 1688,1852 x2",
-        "frame 12 | 384 f0d04ade | t4 cam 1688,1852 x2",
-        "frame 13 | 382 66e90ac9 | t5 cam 1688,1852 x2",
-        "frame 14 | 382 6653cffb | t5 cam 1688,1852 x2",
-        "frame 15 | 386 84a76ae8 | t6 cam 1688,1852 x2",
+        "first | 2025 fa8362e9 | t0 cam 1688,1852 x2",
+        "frame 1 | 382 9740abbd | t0 cam 1688,1852 x2",
+        "frame 2 | 382 9740abbd | t0 cam 1688,1852 x2",
+        "frame 3 | 382 e33b472a | t1 cam 1688,1852 x2",
+        "frame 4 | 382 bd9a251b | t1 cam 1688,1852 x2",
+        "frame 5 | 382 406ccf28 | t2 cam 1688,1852 x2",
+        "frame 6 | 382 ec3e4d95 | t2 cam 1688,1852 x2",
+        "frame 7 | 382 9fa688d7 | t2 cam 1688,1852 x2",
+        "frame 8 | 385 4eef5837 | t3 cam 1688,1852 x2",
+        "frame 9 | 384 1305854e | t3 cam 1688,1852 x2",
+        "frame 10 | 384 1b35060c | t4 cam 1688,1852 x2",
+        "frame 11 | 384 0942176f | t4 cam 1688,1852 x2",
+        "frame 12 | 384 73fc149c | t4 cam 1688,1852 x2",
+        "frame 13 | 382 2cf5123f | t5 cam 1688,1852 x2",
+        "frame 14 | 382 fa87bac9 | t5 cam 1688,1852 x2",
+        "frame 15 | 386 c189e0b9 | t6 cam 1688,1852 x2",
       ]
     `)
   })
@@ -213,11 +213,11 @@ describe('WorldScene on a joined map', () => {
     expect(d.trace).toMatchInlineSnapshot(`
       [
         "create | 62 8c906c09 | t0 cam 1688,1852 x2",
-        "first | 1977 a0cddbd8 | t0 cam 1688,1852 x2",
-        "past the left edge | 385 8493a44f | t0 cam 3796,1852 x2",
-        "past the corner | 385 e94456ba | t0 cam 3796,3796 x2",
-        "zoomed out | 383 57d9fa25 | t0 cam 3796,3796 x1",
-        "back over both edges | 385 d78525c5 | t0 cam 100,100 x1",
+        "first | 2025 fa8362e9 | t0 cam 1688,1852 x2",
+        "past the left edge | 385 2d27c091 | t0 cam 3796,1852 x2",
+        "past the corner | 385 9a6d6aa8 | t0 cam 3796,3796 x2",
+        "zoomed out | 383 eb50addf | t0 cam 3796,3796 x1",
+        "back over both edges | 385 de7ed07f | t0 cam 100,100 x1",
       ]
     `)
   })
@@ -246,10 +246,10 @@ describe('WorldScene on a joined map', () => {
     // 0.4 of a tile east of the last tile's middle, folded to just before the near edge.
     const crossing = { x: 255.9 * 16 - WORLD, y: middle(seam).y }
     expect(standingAt(d, crossing)).toHaveLength(1)
-    const [deerImage] = d.tiles(...DEER).filter((image) => image.y === middle(deer.pos).y && image.x < 16)
+    const [deerImage] = d.drawn(DEER).filter((image) => image.y === middle(deer.pos).y && image.x < 16)
     expect(deerImage!.x).toBeCloseTo(crossing.x)
     expect(deerImage!.flipX).toBe(false)
-    const [wolfImage] = d.tiles(...WOLVES).filter((image) => image.y === middle(wolf.pos).y && image.x < 16)
+    const [wolfImage] = d.drawn(WOLVES).filter((image) => image.y === middle(wolf.pos).y && image.x < 16)
     expect(wolfImage!.x).toBeCloseTo(0.1 * 16)
     expect(wolfImage!.flipX).toBe(true)
 
@@ -274,13 +274,13 @@ describe('WorldScene on a joined map', () => {
     expect(d.trace).toMatchInlineSnapshot(`
       [
         "create | 62 8c906c09 | t0 cam 1688,1852 x2",
-        "first | 1977 a0cddbd8 | t0 cam 1688,1852 x2",
-        "tick from the east edge | 382 02a31921 | t1 cam 1688,1852 x2",
-        "animals at the edge | 382 0eb55fe5 | t1 cam 1688,1852 x2",
-        "crossing | 382 75591059 | t1 cam 1688,1852 x2",
-        "follow across the seam | 384 99ea11b7 | t1 cam 3694.4,380 x2",
-        "clicked past the edge | 384 71fdb154 | t1 cam 3694.4,380 x2",
-        "outline past the edge | 385 ae8c1a76 | t1 cam 3694.4,380 x2",
+        "first | 2025 fa8362e9 | t0 cam 1688,1852 x2",
+        "tick from the east edge | 382 aba81adb | t1 cam 1688,1852 x2",
+        "animals at the edge | 382 b73dd04f | t1 cam 1688,1852 x2",
+        "crossing | 382 6c589e34 | t1 cam 1688,1852 x2",
+        "follow across the seam | 384 a1ddd9fe | t1 cam 3694.4,380 x2",
+        "clicked past the edge | 384 e2a6c991 | t1 cam 3694.4,380 x2",
+        "outline past the edge | 385 2e094105 | t1 cam 3694.4,380 x2",
       ]
     `)
   })
@@ -314,11 +314,11 @@ describe('WorldScene on a joined map', () => {
     expect(d.trace).toMatchInlineSnapshot(`
       [
         "create | 62 8c906c09 | t0 cam 1688,1852 x2",
-        "first | 1977 a0cddbd8 | t0 cam 1688,1852 x2",
-        "focus beside the corner | 458 efd134e9 | t1 cam 3736,3852 x2",
-        "follow | 385 e910d7e2 | t1 cam 1689.6,1848.8 x2",
-        "death | 381 f840f8f8 | t2 cam 1689.6,1848.8 x2",
-        "frame hidden | 382 b1dc9108 | t3 cam 1689.6,1848.8 x2",
+        "first | 2025 fa8362e9 | t0 cam 1688,1852 x2",
+        "focus beside the corner | 458 4edf9c1f | t1 cam 3736,3852 x2",
+        "follow | 385 d96cb2a0 | t1 cam 1689.6,1848.8 x2",
+        "death | 381 ca6a9728 | t2 cam 1689.6,1848.8 x2",
+        "frame hidden | 382 97cf3112 | t3 cam 1689.6,1848.8 x2",
       ]
     `)
   })

@@ -1,10 +1,11 @@
 /** Builds the textures the scene draws from: the tile atlas and one walk sheet per kind of human. */
 import type * as Phaser from 'phaser'
 import {
+  ANIMAL_FRAMES,
+  ANIMAL_PALETTE,
+  ANIMAL_SIZE,
   ART_SIZE,
   BERRIES,
-  DEER,
-  DEER_STEPS,
   FACINGS,
   HAIR_COLOURS,
   HUMAN_PALETTE,
@@ -15,12 +16,11 @@ import {
   ROCK,
   WALK_FRAMES,
   WATER,
-  WOLF,
-  WOLF_STEPS,
   barGrid,
   countGrid,
   humanGrid,
   poseGrid,
+  type AnimalKind,
   type Facing,
   type Look,
   type IconName,
@@ -37,12 +37,6 @@ const GRIDS = {
   water: WATER,
   rock: ROCK,
   berries: BERRIES,
-  deer: DEER,
-  wolf: WOLF,
-  deerStepA: DEER_STEPS[0]!,
-  deerStepB: DEER_STEPS[1]!,
-  wolfStepA: WOLF_STEPS[0]!,
-  wolfStepB: WOLF_STEPS[1]!,
 }
 
 /**
@@ -124,6 +118,27 @@ export function buildAtlas(textures: Phaser.Textures.TextureManager): void {
   }
   for (let i = 0; i < count; i++) atlas.add(i, 0, column(i), row(i), ART_SIZE, ART_SIZE)
   atlas.refresh()
+}
+
+/**
+ * Texture key of an animal's sheet, drawn on first use: standing, then the walk frames.
+ *
+ * @param textures - The Phaser texture manager.
+ * @param kind - The animal.
+ * @returns The texture key.
+ */
+export function animalTexture(textures: Phaser.Textures.TextureManager, kind: AnimalKind): string {
+  const key = `animal-${kind}`
+  if (textures.exists(key)) return key
+  const frames = ANIMAL_FRAMES[kind]
+  const sheet = textures.createCanvas(key, frames.length * ANIMAL_SIZE, ANIMAL_SIZE)!
+  const context = sheet.getContext()
+  frames.forEach((grid, frame) => {
+    paint(context, grid, frame * ANIMAL_SIZE, 0, ANIMAL_PALETTE)
+    sheet.add(frame, 0, frame * ANIMAL_SIZE, 0, ANIMAL_SIZE, ANIMAL_SIZE)
+  })
+  sheet.refresh()
+  return key
 }
 
 /**

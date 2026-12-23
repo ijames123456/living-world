@@ -3,7 +3,7 @@
  * A grid is a list of rows; each character is a key of the palette, `.` is transparent.
  */
 
-export { DEER, DEER_STEPS, WOLF, WOLF_STEPS } from './animalPixels'
+export { ANIMAL_FRAMES, ANIMAL_PALETTE, ANIMAL_SIZE, type AnimalKind } from './animalPixels'
 export { HAIR_COLOURS, HAIR_STYLES, lookOf, type HairStyle, type Look } from './humanHair'
 export { FACINGS, HUMAN_PALETTE, HUMAN_SIZE, humanGrid, WALK_FRAMES, type Facing, type Person } from './humanPixels'
 export { ICONS, type IconName } from './iconPixels'
