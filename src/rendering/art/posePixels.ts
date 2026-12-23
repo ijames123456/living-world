@@ -57,14 +57,15 @@ const SIDE: Readonly<Record<Upright, Stance>> = {
 const LYING_BOTTOM = 28
 
 /**
- * Closes the eyes: skin, with a dark line along their lowest row.
+ * Closes the eyes: skin, with a dark line along their lowest row. Only the rows with an eye
+ * (`e`) change, so a `w` drawn elsewhere stays.
  *
  * @param grid - A front picture.
  * @returns The same picture with the eyes shut.
  */
 function shut(grid: PixelGrid): PixelGrid {
   const lid = grid.findLastIndex((row) => row.includes('e'))
-  return grid.map((row, y) => row.replaceAll(/[ew]/g, y === lid ? 'o' : 's'))
+  return grid.map((row, y) => (row.includes('e') ? row.replaceAll(/[ew]/g, y === lid ? 'o' : 's') : row))
 }
 
 /**

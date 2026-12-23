@@ -162,9 +162,11 @@ describe('WorldScene drawing a changing world', () => {
       return [0, 1].map((n) => {
         d.frame(`${name} ${n}`, n === 0 ? 0 : 400)
         const image = standingAt(d, middle(at)).at(0)!
-        const over = d.drawn('icon-').find(({ visible, x }) => visible && x === image.x)
+        const over = d.drawn('icon-').find(({ visible, x }) => visible && Math.abs(x - image.x) < 8)
         const under = d.drawn('bar-').find(({ visible, x }) => visible && x === image.x)
-        return `${image.frame} ${over?.texture.key ?? '-'} ${under?.texture.key ?? '-'}`
+        // The icon's offset from the human: over the head, or by the head of one lying down.
+        const icon = over ? `${over.texture.key}@${over.x - image.x},${over.y - image.y}` : '-'
+        return `${image.frame} ${icon} ${under?.texture.key ?? '-'}`
       })
     }
     put(b!, right)
@@ -187,41 +189,42 @@ describe('WorldScene drawing a changing world', () => {
     }
 
     expect(shown.idle[0]).toBe(`${humanFrame('down', 0)} - -`)
-    expect(shown.drink[0]).toMatch(new RegExp(`^(${poseFrame('right', 'bend')}|${poseFrame('right', 'scoop')}) icon-drop -$`))
+    expect(shown.drink[0]).toMatch(new RegExp(`^(${poseFrame('right', 'bend')}|${poseFrame('right', 'scoop')}) icon-drop@0,-12 -$`))
+    expect(shown.rest.join()).toContain('@-')
     expect(shown.onTheWay[0]).toBe(`${humanFrame('up', 0)} - -`)
     expect(shown).toMatchInlineSnapshot(`
       {
         "ask": [
-          "10 icon-ask -",
-          "10 icon-ask -",
+          "10 icon-ask@0,-12 -",
+          "10 icon-ask@0,-12 -",
         ],
         "build": [
-          "40 icon-hammer bar-6",
-          "40 icon-hammer bar-6",
+          "40 icon-hammer@0,-12 bar-6",
+          "40 icon-hammer@0,-12 bar-6",
         ],
         "built": [
-          "40 icon-hammer bar-11",
-          "41 icon-hammer bar-11",
+          "40 icon-hammer@0,-12 bar-11",
+          "41 icon-hammer@0,-12 bar-11",
         ],
         "drink": [
-          "32 icon-drop -",
-          "33 icon-drop -",
+          "32 icon-drop@0,-12 -",
+          "33 icon-drop@0,-12 -",
         ],
         "eat": [
-          "20 icon-bite -",
-          "21 icon-bite -",
+          "20 icon-bite@0,-12 -",
+          "21 icon-bite@0,-12 -",
         ],
         "gather": [
-          "21 icon-berry -",
-          "20 icon-berry -",
+          "21 icon-berry@0,-12 -",
+          "20 icon-berry@0,-12 -",
         ],
         "give": [
-          "15 icon-give -",
-          "15 icon-give -",
+          "15 icon-give@0,-12 -",
+          "15 icon-give@0,-12 -",
         ],
         "hunt": [
-          "29 icon-spear -",
-          "28 icon-spear -",
+          "29 icon-spear@0,-12 -",
+          "28 icon-spear@0,-12 -",
         ],
         "idle": [
           "0 - -",
@@ -232,20 +235,20 @@ describe('WorldScene drawing a changing world', () => {
           "15 - -",
         ],
         "rest": [
-          "25 - -",
-          "25 - -",
+          "25 icon-zSmall@-4,-5 -",
+          "25 icon-zBig@-2,-10 -",
         ],
         "talk": [
-          "10 icon-talkQuiet -",
-          "36 icon-talk -",
+          "10 icon-talkQuiet@0,-12 -",
+          "36 icon-talk@0,-12 -",
         ],
         "tooFar": [
           "10 - -",
           "10 - -",
         ],
         "wood": [
-          "34 icon-axe -",
-          "34 icon-axe -",
+          "34 icon-axe@0,-12 -",
+          "34 icon-axe@0,-12 -",
         ],
       }
     `)

@@ -102,6 +102,14 @@ describe('human pictures', () => {
       const lying = poseGrid('down', 'lie', person)
       for (const facing of FACINGS) expect(poseGrid(facing, 'lie', person)).toEqual(lying)
       expect(lying.join('')).not.toMatch(/[ew]/)
+      // A quarter turn puts standing (x, y) at (y, 31 - x), then the body is moved down to row 28.
+      const standing = humanGrid('down', 0, person)
+      const eyes = standing.flatMap((row, y) => [...row].flatMap((key, x) => (key === 'e' || key === 'w' ? [{ x, y }] : [])))
+      const lid = Math.max(...eyes.map(({ y }) => y))
+      const left = Math.min(...standing.map((row) => row.search(/[^.]/)).filter((x) => x >= 0))
+      const moved = 28 - (31 - left)
+      expect(eyes.length).toBeGreaterThan(0)
+      for (const { x, y } of eyes) expect(lying[31 - x + moved]![y]).toBe(y === lid ? 'o' : 's')
       const height = lying.filter((row) => /[^.]/.test(row)).length
       const width = [...lying[0]!].filter((_, x) => lying.some((row) => row[x] !== '.')).length
       expect(width).toBeGreaterThan(height)

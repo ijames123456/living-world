@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ANIMATIONS, animationFor, barFill, facedTile, frameAt } from '../../src/rendering/art/animations'
+import { ANIMATIONS, animationFor, barFill, facedTile, frameAt, strideFrame } from '../../src/rendering/art/animations'
 import {
   BAR_STEPS,
   FACINGS,
@@ -27,6 +27,13 @@ describe('pose grids', () => {
     expect(grid.map((row) => row.length)).toEqual(Array.from({ length: HUMAN_SIZE }, () => HUMAN_SIZE))
     expect(colours(grid, { ...HUMAN_PALETTE, h: '#000', H: '#000' })).toEqual([])
     expect(grid).not.toEqual(humanGrid(facing, 0))
+  })
+})
+
+describe('stride frames', () => {
+  it('stands at 0 and goes through the four walk frames over one tile', () => {
+    expect([0, 0.5, 0.99].map((alpha) => strideFrame(false, alpha))).toEqual([0, 0, 0])
+    expect([0, 0.24, 0.25, 0.5, 0.75, 0.99, 1].map((alpha) => strideFrame(true, alpha))).toEqual([1, 1, 2, 3, 4, 4, 4])
   })
 })
 
