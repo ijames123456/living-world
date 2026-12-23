@@ -81,6 +81,10 @@ React panels: `HumanInspector` (its `WolfAttack` line shows the last wolf bite a
 |---|---|
 | `main.tsx`, `App.tsx` | Page, panel layout, Phaser start, autosave timer. |
 | `store.ts` | `SimulationStore`: owns `WorldState`, clock, event buffer (200), selection, follow, speed, Creator tool mode and `issue`/`check`; React reads it through `useSyncExternalStore`. |
+| `storeTypes.ts` | Types the store exposes (`Snapshot`, `HumanView`, `ToolMode`, ...) and zoom limits; `store.ts` re-exports them, and ui imports only from `store.ts`. |
+| `storeSnapshot.ts` | Pure `buildSnapshot`: copies the world and the store's own state into a `Snapshot`. |
+| `ViewState.ts` | Selected human, camera follow, camera focus request and zoom. |
+| `MapTool.ts` | Creator tool on the map: tool mode, newcomer, tile check, picked bush. |
 | `SimulationClock.ts` | Real time to ticks; pause, 1× to 32×, burst cap, `alpha` for interpolation. |
 | `saveGame.ts` | Save and load of `WorldState` in `localStorage` (D-050). |
 | `tileCodec.ts` | Run-length encoding of `Memory.tiles` in saves and exports, schema 16 (T-043). |

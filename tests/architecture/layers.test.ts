@@ -20,6 +20,7 @@ describe('layer rules', () => {
     ['src/rendering/scenes/x.ts', "import '../../app/store'", IMPORTS],
     ['src/ui/x.ts', "import 'phaser'", IMPORTS],
     ['src/ui/x.ts', "import '../app/SimulationClock'", IMPORTS],
+    ['src/ui/x.ts', "import '../app/storeTypes'", IMPORTS],
     ['src/simulation/ai/x.ts', 'export const x = Math.random()', 'no-restricted-properties'],
     ['src/simulation/ai/x.ts', 'export const x = Date.now()', 'no-restricted-globals'],
     ['src/simulation/memory/x.ts', 'declare const memory: any\nmemory.tiles[0] = null', 'no-restricted-syntax'],
