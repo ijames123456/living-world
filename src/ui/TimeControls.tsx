@@ -21,10 +21,11 @@ interface Props {
  * @returns The three cells.
  */
 export function TimeControls({ tick, paused, speed, effectiveSpeed, onPause, onSpeed }: Readonly<Props>) {
-  const pauseLabel = paused ? 'เล่นต่อ' : 'หยุดชั่วคราว'
+  const m = useMessages()
+  const pauseLabel = paused ? m.controls.resume : m.controls.pause
   return (
     <>
-      <ClockBox tick={tick} behind={formatEffectiveSpeed(speed, effectiveSpeed)} />
+      <ClockBox tick={tick} behind={formatEffectiveSpeed(speed, effectiveSpeed, m)} />
       <button
         type="button"
         title={pauseLabel}
@@ -67,9 +68,10 @@ function ClockBox({ tick, behind }: Readonly<{ tick: number; behind: string | nu
  * @returns The fieldset.
  */
 function SpeedPicker({ speed, onSpeed }: Readonly<Pick<Props, 'speed' | 'onSpeed'>>) {
+  const m = useMessages()
   return (
     <fieldset
-      aria-label="ความเร็วเวลา"
+      aria-label={m.controls.speed}
       className="col-span-3 col-start-1 row-start-1 m-0 flex min-w-0 gap-0.5 border-0 p-0 md:col-span-1 md:col-start-3"
     >
       {SPEEDS.map((value) => (

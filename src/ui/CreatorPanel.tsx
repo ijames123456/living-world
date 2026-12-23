@@ -19,12 +19,8 @@ interface Props {
   onIssue: (command: Command) => CommandError | null
 }
 
-const TOOLS: { id: ToolMode; label: string; hint: string }[] = [
-  { id: 'select', label: 'เลือก', hint: 'คลิกตัวละครหรือพุ่มอาหารบนแผนที่' },
-  { id: 'place_food', label: 'วางอาหาร', hint: 'คลิกพื้นหญ้าเพื่อวางพุ่มอาหารเต็มพุ่ม กด Esc เพื่อเลิก' },
-  { id: 'move_human', label: 'ย้ายคน', hint: 'คลิกช่องปลายทางของตัวละครที่เลือก กด Esc เพื่อเลิก' },
-  { id: 'add_human', label: 'เพิ่มคน', hint: 'คลิกพื้นหญ้าเพื่อเพิ่มผู้ใหญ่คนใหม่ตามเพศและบุคลิกที่เลือก กด Esc เพื่อเลิก' },
-]
+/** Tools in the order shown. */
+const TOOL_IDS: readonly ToolMode[] = ['select', 'place_food', 'move_human', 'add_human']
 
 /**
  * The Creator's controls (V2.1, D-078). Everything here goes through a command.
@@ -40,7 +36,7 @@ export function CreatorPanel({ tool, onTool, newcomer, onNewcomer, population, p
   return (
     <div>
       <ToolPicker tool={tool} onTool={onTool} population={population} />
-      <p className="m-0 mt-2 text-slate-400">{TOOLS.find(({ id }) => id === tool)!.hint}</p>
+      <p className="m-0 mt-2 text-slate-400">{messages.creator.tool[tool].hint}</p>
       {tool === 'add_human' && <NewcomerPicker newcomer={newcomer} onChange={onNewcomer} />}
       {problem && <output className="mt-2 block text-rose-300">{messages.problem[problem]}</output>}
       <div className={editorsClass}>
@@ -48,7 +44,7 @@ export function CreatorPanel({ tool, onTool, newcomer, onNewcomer, population, p
         {human ? (
           <HumanEditors key={human.id} human={human} onIssue={onIssue} population={population} />
         ) : (
-          <p className="m-0 mt-3 text-slate-400">เลือกตัวละครเพื่อแก้ความต้องการและบุคลิก</p>
+          <p className="m-0 mt-3 text-slate-400">{messages.creator.pickHuman}</p>
         )}
       </div>
     </div>
@@ -62,11 +58,12 @@ export function CreatorPanel({ tool, onTool, newcomer, onNewcomer, population, p
  * @returns The section.
  */
 function BushEditor({ bush, onIssue }: Readonly<{ bush: BushView; onIssue: Props['onIssue'] }>) {
+  const messages = useMessages()
   return (
-    <Group label="พุ่มอาหาร" heading="พุ่มอาหารที่เลือก">
+    <Group label={messages.creator.bushGroup} heading={messages.creator.bushHeading}>
       <ValueEditor
         key={bush.id}
-        label="อาหาร"
+        label={messages.creator.food}
         current={bush.amount}
         max={bush.capacity}
         step={1}
@@ -83,10 +80,11 @@ function BushEditor({ bush, onIssue }: Readonly<{ bush: BushView; onIssue: Props
  * @returns The fieldset with one button per tool.
  */
 function ToolPicker({ tool, onTool, population }: Readonly<Pick<Props, 'tool' | 'onTool' | 'population'>>) {
-  const tools = TOOLS.filter(({ id }) => population || id !== 'add_human')
+  const messages = useMessages()
+  const tools = TOOL_IDS.filter((id) => population || id !== 'add_human')
   return (
-    <fieldset aria-label="เครื่องมือ" className="m-0 grid min-w-0 grid-cols-4 gap-1 border-0 p-0">
-      {tools.map(({ id, label }) => (
+    <fieldset aria-label={messages.creator.tools} className="m-0 grid min-w-0 grid-cols-4 gap-1 border-0 p-0">
+      {tools.map((id) => (
         <button
           type="button"
           key={id}
@@ -94,7 +92,7 @@ function ToolPicker({ tool, onTool, population }: Readonly<Pick<Props, 'tool' | 
           onClick={() => onTool(id)}
           className={`${TOGGLE} min-w-0 rounded-md px-0.5`}
         >
-          {label}
+          {messages.creator.tool[id].label}
         </button>
       ))}
     </fieldset>
@@ -112,7 +110,7 @@ function NewcomerPicker({ newcomer, onChange }: Readonly<{ newcomer: Newcomer; o
   return (
     <div className="mt-2 flex flex-wrap gap-2">
       <select
-        aria-label="เพศ"
+        aria-label={messages.creator.sex}
         value={newcomer.sex}
         onChange={(event) => onChange({ ...newcomer, sex: event.target.value as Sex })}
         className={`${BUTTON} rounded-md px-2`}
@@ -122,7 +120,7 @@ function NewcomerPicker({ newcomer, onChange }: Readonly<{ newcomer: Newcomer; o
         ))}
       </select>
       <select
-        aria-label="บุคลิกหลัก"
+        aria-label={messages.creator.archetype}
         value={newcomer.archetype}
         onChange={(event) => onChange({ ...newcomer, archetype: event.target.value as Archetype })}
         className={`${BUTTON} rounded-md px-2`}
@@ -144,7 +142,7 @@ function NewcomerPicker({ newcomer, onChange }: Readonly<{ newcomer: Newcomer; o
 function NeedEditors({ human, onIssue }: Readonly<{ human: HumanView; onIssue: Props['onIssue'] }>) {
   const messages = useMessages()
   return (
-    <Group label="ความต้องการ" heading={`ความต้องการของ ${human.identity.name} (0–100)`}>
+    <Group label={messages.creator.needsGroup} heading={messages.creator.needsHeading(human.identity.name)}>
       {(Object.keys(messages.need) as NeedKind[]).map((need) => (
         <ValueEditor
           key={need}
@@ -168,7 +166,7 @@ function NeedEditors({ human, onIssue }: Readonly<{ human: HumanView; onIssue: P
 function TraitEditors({ human, onIssue }: Readonly<{ human: HumanView; onIssue: Props['onIssue'] }>) {
   const messages = useMessages()
   return (
-    <Group label="บุคลิก" heading={`บุคลิกของ ${human.identity.name} (0–1)`}>
+    <Group label={messages.creator.traitsGroup} heading={messages.creator.traitsHeading(human.identity.name)}>
       {(Object.keys(messages.trait) as (keyof Traits)[]).map((trait) => (
         <ValueEditor
           key={trait}
@@ -190,6 +188,7 @@ function TraitEditors({ human, onIssue }: Readonly<{ human: HumanView; onIssue: 
  * @returns The editors.
  */
 function HumanEditors({ human, onIssue, population }: Readonly<{ human: HumanView; onIssue: Props['onIssue']; population: boolean }>) {
+  const messages = useMessages()
   return (
     <>
       {population && (
@@ -199,7 +198,7 @@ function HumanEditors({ human, onIssue, population }: Readonly<{ human: HumanVie
             onClick={() => onIssue({ type: 'remove_human', humanId: human.id })}
             className={`${CONTROL} w-full rounded-md bg-rose-800 px-2 text-xs hover:bg-rose-700`}
           >
-            นำ {human.identity.name} ออกจากโลก
+            {messages.creator.remove(human.identity.name)}
           </button>
         </div>
       )}
@@ -240,7 +239,7 @@ function ValueEditor({ label, current, max, step, onApply }: Readonly<EditorProp
       <span className="w-10 text-right font-semibold tabular-nums">{current}</span>
       <input
         type="number"
-        aria-label={`ค่าใหม่ของ${label}`}
+        aria-label={messages.creator.newValue(label)}
         min={0}
         max={max}
         step={step}
@@ -253,7 +252,7 @@ function ValueEditor({ label, current, max, step, onApply }: Readonly<EditorProp
         disabled={draft === ''}
         className={`${BUTTON} rounded-md px-3 enabled:hover:bg-slate-600`}
       >
-        ตั้งค่า
+        {messages.creator.apply}
       </button>
       {error && <output className="w-full text-rose-300">{messages.problem[error]}</output>}
     </form>

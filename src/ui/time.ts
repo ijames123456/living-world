@@ -47,13 +47,14 @@ export function formatLastAttack(attackedTick: number | undefined, tick: number,
 }
 
 /**
- * Show the real speed only when the world falls clearly behind the chosen one.
+ * The real speed, shown only when the world falls clearly behind the chosen one.
  *
- * @param selected - The chosen speed multiplier.
- * @param effective - The measured multiplier, or null when not measured.
- * @returns The label, or null when there is nothing to show.
+ * @param selected - The chosen speed.
+ * @param effective - The measured speed, or null before it is known.
+ * @param messages - The language to write in.
+ * @returns The note, or null when the world keeps up.
  */
-export function formatEffectiveSpeed(selected: number, effective: number | null): string | null {
+export function formatEffectiveSpeed(selected: number, effective: number | null, messages: Messages): string | null {
   if (effective === null || effective >= selected * 0.9) return null
-  return effective < 1 ? 'ได้จริง <1×' : `ได้จริง ~${Math.round(effective)}×`
+  return effective < 1 ? messages.controls.realSpeedBelowOne : messages.controls.realSpeed(Math.round(effective))
 }

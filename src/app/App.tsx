@@ -10,6 +10,8 @@ import { EventLog } from '../ui/EventLog'
 import { GameMenu } from '../ui/GameMenu'
 import { EVENT_GROUPS, toggleGroup, type EventGroup } from '../ui/eventGroups'
 import { HumanInspector, type TabId } from '../ui/HumanInspector'
+import { useMessages } from '../ui/i18n'
+import type { Messages } from '../ui/i18n/messages'
 import { SideRail, type RailItem } from '../ui/SideRail'
 import { TopBar } from '../ui/TopBar'
 import { WorldStatus } from '../ui/WorldStatus'
@@ -135,6 +137,7 @@ function installWorld(world: WorldState): { store: SimulationStore; id: string }
 export function App() {
   const { store, setStore, worldId, setWorldId, booted, dialogOpen, setDialogOpen } = useAppState()
   useDevWorldLog(store, worldId)
+  const m = useMessages()
 
   /** Installs a world as the active one and closes the New Game dialog.
    * @param world - The world to play. */
@@ -159,7 +162,7 @@ export function App() {
       {store && (
         <Game store={store} newGameOpen={dialogOpen} onNewGame={() => setDialogOpen(true)} onImport={importFile} />
       )}
-      {!booted && <p className="absolute inset-0 m-0 flex items-center justify-center text-slate-400">กำลังโหลด…</p>}
+      {!booted && <p className="absolute inset-0 m-0 flex items-center justify-center text-slate-400">{m.app.loading}</p>}
       {dialogOpen && (
         <NewGameDialog
           replacesWorld={store !== null}
@@ -173,13 +176,6 @@ export function App() {
 
 /** The rail id of the Creator panel, the only one under which a tool stays armed. */
 const CREATOR_PANEL = 'creator'
-
-const SAVE_LABELS = {
-  idle: 'บันทึก',
-  saved: 'บันทึกแล้ว',
-  failed: 'บันทึกไม่สำเร็จ',
-  badFile: 'บันทึก',
-} as const
 
 type SaveNote = 'saved' | 'failed' | 'badFile'
 
@@ -210,12 +206,11 @@ async function downloadWorld(world: WorldState): Promise<void> {
 /**
  * Asks the player to confirm that an import replaces the current world.
  *
+ * @param m - The language to ask in.
  * @returns True when the player agrees.
  */
-function confirmImport(): boolean {
-  const warning = autosaveEnabled
-    ? 'นำเข้าไฟล์จะแทนที่โลกปัจจุบันและทับเซฟเดิม ต้องการดำเนินการต่อหรือไม่?'
-    : 'นำเข้าไฟล์จะแทนที่โลกปัจจุบัน ต้องการดำเนินการต่อหรือไม่?'
+function confirmImport(m: Messages): boolean {
+  const warning = autosaveEnabled ? m.app.importWarning.replacesSave : m.app.importWarning.replacesWorld
   return window.confirm(warning)
 }
 
@@ -250,6 +245,7 @@ function useFlashNote(): [SaveNote | null, (note: SaveNote) => void] {
  */
 function useSaveControls(store: SimulationStore, onImport: (file: Blob) => Promise<boolean>) {
   const [saveNote, flash] = useFlashNote()
+  const m = useMessages()
   /** Saves the current world and flashes whether it worked. */
   const manualSave = () => {
     if (activeStore !== store) return
@@ -273,14 +269,14 @@ function useSaveControls(store: SimulationStore, onImport: (file: Blob) => Promi
    * @returns True when the world was replaced.
    */
   const importFile = async (file: File | undefined) => {
-    if (!file || !confirmImport()) return false
+    if (!file || !confirmImport(m)) return false
     const replaced = await onImport(file)
     if (!replaced) flash('badFile')
     return replaced
   }
   return {
-    saveLabel: SAVE_LABELS[saveNote ?? 'idle'],
-    loadLabel: saveNote === 'badFile' ? 'ไฟล์ใช้ไม่ได้' : 'นำเข้า',
+    saveLabel: m.app.save[saveNote ?? 'idle'],
+    loadLabel: saveNote === 'badFile' ? m.app.badFile : m.app.import,
     manualSave,
     exportFile,
     importFile,
@@ -393,12 +389,13 @@ function BottomControls({ store, snapshot }: Readonly<{ store: SimulationStore; 
  * @param snapshot - The current snapshot.
  * @param tab - The open inspector tab.
  * @param onTab - Changes the inspector tab.
+ * @param m - The language of the title.
  * @returns The rail item.
  */
-function inspectorItem(store: SimulationStore, snapshot: Snapshot, tab: TabId, onTab: (tab: TabId) => void): RailItem {
+function inspectorItem(store: SimulationStore, snapshot: Snapshot, tab: TabId, onTab: (tab: TabId) => void, m: Messages): RailItem {
   return {
     id: 'inspector',
-    title: 'ตัวละคร',
+    title: m.app.panel.inspector,
     icon: User,
     content: (
       <HumanInspector
@@ -424,12 +421,13 @@ function inspectorItem(store: SimulationStore, snapshot: Snapshot, tab: TabId, o
  *
  * @param store - The store whose actions the panel calls.
  * @param snapshot - The current snapshot.
+ * @param m - The language of the title.
  * @returns The rail item.
  */
-function creatorItem(store: SimulationStore, snapshot: Snapshot): RailItem {
+function creatorItem(store: SimulationStore, snapshot: Snapshot, m: Messages): RailItem {
   return {
     id: CREATOR_PANEL,
-    title: 'ผู้สร้าง',
+    title: m.app.panel.creator,
     icon: WandSparkles,
     content: (
       <CreatorPanel
@@ -455,6 +453,7 @@ function creatorItem(store: SimulationStore, snapshot: Snapshot): RailItem {
  * @param tab - The open inspector tab.
  * @param onTab - Changes the inspector tab.
  * @param log - The Event Log filter, kept here so it survives the panel closing.
+ * @param m - The language of the titles.
  * @returns The inspector, Creator, world status and event log items.
  */
 function railItems(
@@ -463,13 +462,14 @@ function railItems(
   tab: TabId,
   onTab: (tab: TabId) => void,
   log: { active: ReadonlySet<EventGroup>; onToggle: (group: EventGroup) => void },
+  m: Messages,
 ): RailItem[] {
   return [
-    inspectorItem(store, snapshot, tab, onTab),
-    creatorItem(store, snapshot),
+    inspectorItem(store, snapshot, tab, onTab, m),
+    creatorItem(store, snapshot, m),
     {
       id: 'status',
-      title: 'สถานะโลก',
+      title: m.app.panel.status,
       icon: Activity,
       content: (
         <WorldStatus
@@ -482,7 +482,7 @@ function railItems(
     },
     {
       id: 'log',
-      title: 'บันทึกเหตุการณ์',
+      title: m.app.panel.log,
       icon: ScrollText,
       content: (
         <EventLog
@@ -545,9 +545,10 @@ function ConnectedMenu({ save, onClose, onNewGame }: Readonly<MenuProps>) {
  * @returns The notice.
  */
 function ExtinctNotice() {
+  const m = useMessages()
   return (
     <output className="pointer-events-none absolute inset-x-0 top-1/3 mx-auto block w-fit max-w-[calc(100%-1.5rem)] rounded-lg border border-rose-500 bg-slate-900/95 px-6 py-4 text-center text-lg font-semibold text-rose-300 shadow-lg">
-      ไม่มีผู้อยู่อาศัยเหลืออยู่แล้ว
+      {m.app.extinct}
     </output>
   )
 }
@@ -561,6 +562,7 @@ function ExtinctNotice() {
 function Game({ store, newGameOpen, onNewGame, onImport }: Readonly<GameProps>) {
   const container = useRef<HTMLDivElement>(null)
   const snapshot = useSimulation(store)
+  const m = useMessages()
   const [inspectorTab, setInspectorTab] = useState<TabId>('needs')
   const { openPanel, openRailPanel } = useRailPanel(store)
   const [logGroups, setLogGroups] = useState<ReadonlySet<EventGroup>>(() => new Set(EVENT_GROUPS))
@@ -581,7 +583,7 @@ function Game({ store, newGameOpen, onNewGame, onImport }: Readonly<GameProps>) 
       <div className="pointer-events-none absolute inset-0 flex flex-col gap-2 p-3">
         <TopBar seed={snapshot.seed} autosave={autosaveEnabled} menuOpen={menu.open} menuButton={menu.button} onOpenMenu={() => menu.setOpen(true)} />
         <div className="flex min-h-0 flex-1 justify-end">
-          <SideRail items={railItems(store, snapshot, inspectorTab, setInspectorTab, log)} openId={openPanel} onOpen={openRailPanel} />
+          <SideRail items={railItems(store, snapshot, inspectorTab, setInspectorTab, log, m)} openId={openPanel} onOpen={openRailPanel} />
         </div>
         <BottomControls store={store} snapshot={snapshot} />
       </div>

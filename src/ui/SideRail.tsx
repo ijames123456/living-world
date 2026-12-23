@@ -1,5 +1,6 @@
 import type { LucideIcon } from 'lucide-react'
 import { useId, type ReactNode } from 'react'
+import { useMessages } from './i18n'
 import { CONTROL } from './styles'
 
 export interface RailItem {
@@ -24,6 +25,7 @@ interface Props {
  * @returns The open panel, if any, and the button rail.
  */
 export function SideRail({ items, openId, onOpen }: Readonly<Props>) {
+  const m = useMessages()
   const panelId = useId()
   const open = items.find((item) => item.id === openId)
   return (
@@ -41,10 +43,7 @@ export function SideRail({ items, openId, onOpen }: Readonly<Props>) {
           </div>
         </section>
       )}
-      <nav
-        aria-label="แผงข้อมูล"
-        className="pointer-events-auto flex max-h-full shrink-0 flex-col gap-1 overflow-y-auto rounded-lg border border-slate-700 bg-slate-900/90 p-1 shadow-lg backdrop-blur"
-      >
+      <nav aria-label={m.app.panels} className="pointer-events-auto flex max-h-full shrink-0 flex-col gap-1 overflow-y-auto rounded-lg border border-slate-700 bg-slate-900/90 p-1 shadow-lg backdrop-blur">
         {items.map(({ id, title, icon: Icon }) => (
           <button
             type="button"
