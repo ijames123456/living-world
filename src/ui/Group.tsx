@@ -17,7 +17,7 @@ interface Props {
 export function Group({ label, heading = label, children }: Readonly<Props>) {
   return (
     <section aria-label={label} className={GROUP}>
-      <h3 className="m-0 text-xs font-semibold text-slate-400">{heading}</h3>
+      <h3 className="m-0 text-xs font-semibold text-muted">{heading}</h3>
       {children}
     </section>
   )

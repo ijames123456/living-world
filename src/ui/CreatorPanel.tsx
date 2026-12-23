@@ -36,7 +36,7 @@ export function CreatorPanel({ tool, onTool, newcomer, onNewcomer, population, p
   return (
     <div>
       <ToolPicker tool={tool} onTool={onTool} population={population} />
-      <p className="m-0 mt-2 text-slate-400">{messages.creator.tool[tool].hint}</p>
+      <p className="m-0 mt-2 text-muted">{messages.creator.tool[tool].hint}</p>
       {tool === 'add_human' && <NewcomerPicker newcomer={newcomer} onChange={onNewcomer} />}
       {problem && <output className="mt-2 block text-rose-300">{messages.problem[problem]}</output>}
       <div className={editorsClass}>
@@ -44,7 +44,7 @@ export function CreatorPanel({ tool, onTool, newcomer, onNewcomer, population, p
         {human ? (
           <HumanEditors key={human.id} human={human} onIssue={onIssue} population={population} />
         ) : (
-          <p className="m-0 mt-3 text-slate-400">{messages.creator.pickHuman}</p>
+          <p className="m-0 mt-3 text-muted">{messages.creator.pickHuman}</p>
         )}
       </div>
     </div>
@@ -235,7 +235,7 @@ function ValueEditor({ label, current, max, step, onApply }: Readonly<EditorProp
   }
   return (
     <form onSubmit={submit} className="flex flex-wrap items-center gap-2">
-      <span className="min-w-0 flex-1 wrap-anywhere text-slate-300">{label}</span>
+      <span className="min-w-0 flex-1 wrap-anywhere text-muted">{label}</span>
       <span className="w-10 text-right font-semibold tabular-nums">{current}</span>
       <input
         type="number"
@@ -245,12 +245,12 @@ function ValueEditor({ label, current, max, step, onApply }: Readonly<EditorProp
         step={step}
         value={draft}
         onChange={(event) => setDraft(event.target.value)}
-        className="min-h-11 w-16 rounded-md border border-slate-600 bg-slate-800 px-1 text-right focus-visible:outline-2 focus-visible:outline-sky-400"
+        className="min-h-11 w-16 rounded-md border border-line bg-track px-1 text-right focus-visible:outline-2 focus-visible:outline-sky-400"
       />
       <button
         type="submit"
         disabled={draft === ''}
-        className={`${BUTTON} rounded-md px-3 enabled:hover:bg-slate-600`}
+        className={`${BUTTON} rounded-md px-3 enabled:hover:bg-button-hover`}
       >
         {messages.creator.apply}
       </button>

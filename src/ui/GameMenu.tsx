@@ -25,7 +25,7 @@ function MenuButton({ onClick, children }: Readonly<{ onClick: () => void; child
     <button
       type="button"
       onClick={onClick}
-      className={`${CONTROL} flex w-full shrink-0 items-center gap-2 rounded-md bg-slate-700 px-3 text-sm hover:bg-slate-600`}
+      className={`${CONTROL} flex w-full shrink-0 items-center gap-2 rounded-md bg-button px-3 text-sm hover:bg-button-hover`}
     >
       {children}
     </button>
@@ -78,7 +78,7 @@ function MenuHeader({ titleId, onClose }: Readonly<{ titleId: string; onClose: (
           <X size={18} aria-hidden />
         </button>
       </header>
-      <p className="m-0 text-sm text-slate-400">{m.menu.paused}</p>
+      <p className="m-0 text-sm text-muted">{m.menu.paused}</p>
     </>
   )
 }
@@ -102,7 +102,7 @@ export function GameMenu({ saveLabel, loadLabel, onClose, onSave, onExport, onFi
       ref={dialog}
       aria-labelledby={titleId}
       onClose={onClose}
-      className="pointer-events-auto fixed top-16.5 left-3 m-0 max-h-[calc(100%-5rem)] w-70 max-w-[calc(100%-1.5rem)] flex-col gap-1 overflow-y-auto rounded-lg border border-slate-700 bg-slate-900 px-3 pt-2 pb-3 text-slate-100 backdrop:bg-slate-950/70 open:flex"
+      className="pointer-events-auto fixed inset-0 m-auto h-fit max-h-[calc(100%-1.5rem)] w-70 max-w-[calc(100%-1.5rem)] flex-col gap-1 overflow-y-auto pixel-frame bg-panel px-3 pt-2 pb-3 text-fg backdrop:bg-track/70 open:flex"
     >
       <MenuHeader titleId={titleId} onClose={onClose} />
       <MenuButton onClick={onSave}>

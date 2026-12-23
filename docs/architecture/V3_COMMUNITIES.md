@@ -1,6 +1,6 @@
 # V3 theme A: Communities (`v3.0`)
 
-Status: **Design approved by the owner (D-103). Nothing is implemented; each step of section 13 still follows its approval level.** Scope source: `docs/specifications/V3_SPEC.md` section 3. Risk level: RED (new core system, amends confirmed decisions).
+Status: **Design approved by the owner (D-104). Nothing is implemented; each step of section 13 still follows its approval level.** Scope source: `docs/specifications/V3_SPEC.md` section 3. Risk level: RED (new core system, amends confirmed decisions).
 
 Markers: **[verified]** = read in code at `7e5eea7`. **[measured]** = throwaway script outside the repo on the same commit (section 10). **[unverified]** = estimate or assumption.
 
@@ -8,7 +8,7 @@ Markers: **[verified]** = read in code at `7e5eea7`. **[measured]** = throwaway 
 
 Humans form groups by their own choice, live nearer each other and pool what they know. A group can grow, split or end, and it may never form at all.
 
-Owner decisions of 2026-12-23, to be recorded as D-102:
+Owner decisions of 2026-12-23, to be recorded as D-103:
 
 | # | Decision | Effect here |
 |---|---|---|
@@ -25,11 +25,11 @@ Out of scope: leaders, roles, rules, ownership (theme C), traditions (theme B), 
 
 - `SAVE_SCHEMA` is 22, not 6 [verified: `app/saveSchema.ts:9`].
 - Births, deaths, wolves, shelter owners, Creator commands and trait drift are on in New Game [verified: `app/newGameOptions.ts`, `toSimConfig`].
-- `Shelter` has `builderId`, `level` and `guestIds`. At most 5 shelters with 3 beds each, one of them kept for family [verified: `engine/defaultConfig.ts`, `NEW_GAME_SHELTER_ACCESS`].
+- `Shelter` has `builderId`, `level` and `guestIds`. At most 5 shelters with 3 beds each, 1 bed in every shelter kept for family [verified: `engine/featureConfigs.ts`, `NEW_GAME_SHELTER_ACCESS`; `world/shelterAccess.ts`].
 - `maxPopulation` is 30. Only births and `add_human` read it; founders do not [verified: `human/birth.ts:262`, `engine/commands.ts:290`].
 - Affinity also changes through food sharing (D-069), not only conversation [verified: `memory/memory.ts`, `HumanMemory`].
 - A completed conversation already lets one side answer a request from its own memory (`answerShelterRequest`) [verified: `social/conversation.ts`, `endConversation`]. Groups use the same point.
-- An optional config block whose presence is the switch is the house pattern (`traitDrift`, `wolves`, `shelterAccess`) [verified: `engine/featureConfigs.ts`].
+- An optional config block whose presence is the switch is the house pattern (`traitDrift`, `wolves`, `shelterAccess`) [verified: `engine/simConfigTypes.ts`].
 
 ## 3. State
 
@@ -38,9 +38,9 @@ Out of scope: leaders, roles, rules, ownership (theme C), traditions (theme B), 
 export interface GroupBelief {
   /** A name passed on by word of mouth: `<initiator id>:<tick>` of the founding. */
   id: string
-  /** Tick this human founded or joined. */
+  /** Tick this human founded (a split too) or joined. */
   sinceTick: number
-  /** Where the group was founded: the place its members settle around. */
+  /** The initiator's tile at the founding (a split too): the place members settle around. */
   home: TilePos
   /** Who this human believes belongs, itself left out. */
   members: Record<string, { tick: number; fromId?: string }>
@@ -51,7 +51,7 @@ export interface GroupBelief {
 ```
 
 - `members[x].tick` is when the membership was last confirmed by talking with x. `fromId` is set when another member said so; such an entry is not passed on (1 hop, as for facts).
-- The id is derived, so it uses neither `world.nextId` nor a registry. The initiator can take part in only one conversation per tick, so two foundings cannot share an id.
+- The id is derived, so it uses neither `world.nextId` nor a registry. The initiator can take part in only one conversation per tick, so two foundings cannot share an id [unverified: step 6 tests it].
 - Beliefs may disagree. A human that left still counts as a member for those who have not heard. This is intended.
 - The dead stay in the list until the entry lapses, because nobody is told of a death (V2_POPULATION_GENERATIONS Q10).
 
@@ -68,11 +68,11 @@ communities?: {
   reviewEveryTicks: 1440
   forgetMemberTicks: 7200 // 5 days without seeing or hearing of a member
   settle: true            // section 5
-  relayFactor: 0.8        // section 6; 0 = no second-hand passing
+  relayFactor: 0.8        // section 6; 0 <= value < 1; 0 = no second-hand passing
 }
 ```
 
-`validateConfig` rejects bad values. Enabled `social.knowledge` is needed for section 6 only.
+`validateConfig` rejects bad values, including a `relayFactor` outside 0 <= value < 1. Enabled `social.knowledge` is needed for section 6 only.
 
 ## 4. Decisions: found, join, split, leave, end
 
@@ -83,20 +83,20 @@ communities?: {
 Two terms, both read from the human's own memory:
 
 - **Wants x:** affinity to x at or above its personal threshold, and familiarity at or above `joinFamiliarity`.
-- **Open:** in no group, or its group feels too big (believed size over its comfortable size), or cold (mean affinity to the members it has talked with under `leaveBelow`).
+- **Open:** in no group, or its group feels too big (believed size over its comfortable size), or cold (mean affinity to the members it has talked with under `leaveBelow`; a group with no such member is not cold).
 
 | Situation after a conversation (both want each other) | Result | Event |
 |---|---|---|
 | Both open, not in the same group | They found a new group; each first leaves any old one | `human.founded_group` |
 | Both open, in the same group | They break away together: this is a **split** | `human.split_group` |
-| One open; the other settled in a different group that is still under its own comfortable size | The open one joins that group, first leaving any old one | `human.joined_group` |
+| One open; the other settled in a different group that is still under the settled member's comfortable size, by that member's belief | The open one joins that group, first leaving any old one | `human.joined_group` |
 | Anything else | No change | none |
 
 - **Same group:** the two refresh each other's entry and exchange the entries confirmed first-hand (no `fromId`). A listener ignores a claim that is older than its own last interaction with that person, so someone it knows has left does not come back.
 - **Different or no group:** each drops the other from its own list. Learning that someone left needs no announcement.
 - **Leave (daily review):** entries lapse when the member was neither seen nor confirmed for `forgetMemberTicks`. The human leaves when no entry remains (`lost`) or the group feels cold (`cold`). It cannot see that a member died.
 - **Follow a split:** no special rule. Others stay, or join later through a conversation.
-- **End:** a group ends when no living human holds its id. No inhabitant is told.
+- **End:** a group ends when no living human holds its id. No inhabitant is told, and the simulation records nothing. A group exists while at least one living human holds its id, so it can have one holder until that human leaves as `lost`.
 - **Children** are born without a group and join by talking, like anyone else.
 
 No step is forced, and no count, age or size triggers a group. Worlds with no group, or with groups that die out, are valid results (D-002, Y5).
@@ -122,8 +122,8 @@ There is no shared store. In a conversation between two humans who hold the same
 - **Silence:** a speaker that held back its own fact this time (generosity, D-064) relays nothing.
 - **Confidence:** `min(speaker's effective confidence now, confidenceFor(listener's affinity)) * relayFactor`. It is always lower than the speaker's.
 - **Provenance:** `fromId` = who told it, `sourceId` = who saw it, `seenTick` kept. A fact with `sourceId` is never told again: 1 hop.
-- **Storage:** the existing `storeHeard` and `heardCapacity` (8). A second-hand fact never replaces a directly told one; a directly told one always replaces a second-hand one.
-- **Affinity:** no `affinityPerNewFact` for relayed facts, so relaying does not feed group warmth.
+- **Storage:** `storeHeard` and `heardCapacity` (8), with one new rule. Today it picks by confidence alone [verified: `memory/heard.ts`], and a second-hand fact (up to 0.76) could beat a weak direct one. So source ranks before confidence: for the same key a directly told fact always replaces a second-hand one and is never replaced by one; when full, second-hand facts are evicted first. Within the same source rank the current rules apply.
+- **Affinity:** no `affinityPerNewFact` for relayed facts, so relaying does not feed group warmth. This also amends the affinity rule of D-053 (D-105).
 
 Effect on decisions is the existing one: hearsay only lures Explore while no source of that need is known. The original teller need not be a member (question Q5).
 
@@ -137,13 +137,12 @@ Expected size: small. Heard facts disappear once seen, and an observer run found
 | `human.joined_group` | newcomer, member | `groupId` |
 | `human.split_group` | initiator, partner | `groupId`, `fromGroupId` |
 | `human.left_group` | human | `groupId`, `reason: 'lost' \| 'cold' \| 'moved'` |
-| `group.ended` | none | `groupId` |
 
 `human.shared_knowledge` and `human.confirmed_knowledge` get an optional `secondHand: true`.
 
-`group.ended` needs one scan over the living when a human leaves or dies. Like `world.extinct`, it is for the Creator's log only; no decision reads it. `moved` is used when a human leaves to join or found another group. A split reports only `human.split_group`, without leave events.
+There is no group-ended event: finding the end would need a read of every memory, too close to the global record that A1 excludes. The UI derives which groups still exist (D-105). `moved` is used when a human leaves to join or found another group. A split reports only `human.split_group`, without leave events.
 
-Rough rate: 20 to 45 group events per 60 days in a six-founder world [measured], so the Event Log is not flooded.
+Rough rate: 18 to 40 foundings, joins and splits (leave events not counted) per 60 days in a six-founder world [measured], so the Event Log is not flooded.
 
 Every new event type needs a sentence in `th.ts` and `en.ts`, or the type check fails [verified: `EventSentences` in `i18n/messages.ts`]. Thai text goes through `thai-reviewer` and the owner first.
 
@@ -162,7 +161,7 @@ Every new event type needs a sentence in `th.ts` and `en.ts`, or the type check 
 - **Order:** humans in id order, member and fact keys sorted with `compareStrings`.
 - **Off:** no new key, no draw, `communitySystem` returns at once. All golden hashes and `BALANCE_OUT` stay identical (Y4).
 - **On:** the world differs from the same seed with it off, by design. Turning it on in New Game retakes only the current New Game hash (`v23RunHash`); a copy of the config without `communities` keeps today's hash.
-- **Saves:** `SAVE_SCHEMA` 22 to 23, or the next free number: theme D may claim one too, first merged takes it. An older save needs no upgrade: no `communities` block means off, and it stays off. Load check `hasCommunities`: off requires no `memory.group` and no `sourceId`; on requires valid shapes. One-way, as every bump.
+- **Saves:** `SAVE_SCHEMA` 22 to 23, claimed by theme A; theme D takes a later one. The upgrade from 22 is a step that changes nothing: no `communities` block means off, and it stays off. Load check `hasCommunities`: off requires no `memory.group` and no `sourceId`; on requires valid shapes. One-way, as every bump.
 - **Old saves and the cap:** a saved world keeps its own `population.maxPopulation` of 30, because the block is not in `DEFAULT_CONFIG` [verified: `app/restoreWorld.ts`, `mergeConfig`].
 - **Replay:** no new command. Beliefs depend only on ticks and conversations.
 
@@ -193,6 +192,7 @@ Throwaway scripts, New Game `normal`, not a quiet machine. Treat times as this m
 | 30 founders, 20 days | 1, 2 | First group between days 5 and 10; 8 to 9 groups of 1 to 4 |
 | 50 founders, 15 days | 1, 2, 3 | First group between days 1 and 10; 6 to 10 groups, mostly 2 or 3, largest 8 |
 
+- The observer also counted chances to relay: 4 to 90 per 60-day world.
 - No group swallowed the population, so no hard size cap is needed.
 - Between 55% and 97% of believed memberships were true at day 30.
 - Splits and cold leaving are rare. They are possible, not guaranteed; the design does not tune for a quota.
@@ -219,20 +219,20 @@ When it passes:
 
 ## 12. Acceptance
 
-40 paired seeds (200 to 239, not used so far) x 43 200 ticks, communities off against on, `normal` and `hard`. Fixed before measuring; rules as D-099. `normal` must pass every row; for `hard`, C2 to C5 are reported only.
+40 paired seeds (200 to 239, not used so far) x 43 200 ticks, communities off against on, `normal` and `hard`. Fixed before measuring; rules as D-099. `normal` must pass every row. `hard` must pass C1, C6, C7 and C8; its C2 to C5 are reported only. C9 and C10 run on `normal` only, C11 once.
 
 | # | Metric | Pass |
 |---|---|---|
 | C1 | Feature off: golden hashes and `BALANCE_OUT` | Identical |
 | C2 | Seeds with a group of 3 or more at day 30 | >= 75% |
-| C3 | Largest group as a share of the living at day 30, median of seeds | <= 60% |
-| C4 | Believed memberships that are true, daily samples pooled | >= 60% |
+| C3 | Largest group as a share of the living at day 30, median of the seeds with at least 12 living (their number is reported) | <= 60% |
+| C4 | Believed memberships that are true, daily samples pooled (pooled value not measured yet) | >= 60% |
 | C5 | Distance between members, `settle` on against off (a third arm) | <= 0.9x |
-| C6 | Second-hand facts confirmed / told | >= 5%; the count is reported, not judged |
+| C6 | Second-hand facts confirmed / told (raw counts also reported) | >= 5% |
 | C7 | Hunger and thirst deaths | Fails only if higher and one-sided paired permutation p < 0.05 |
 | C8 | Births, alive at end, conversations | Each >= 90% of off; 0.85 to 0.95 extends once to 80 seeds (adds 240 to 279) |
-| C9 | Cost at 50 humans | Community code p99 <= 0.25 ms per tick; save +5% at most; gate of section 11 still met |
-| C10 | 50 founders, 10 seeds x 28 800 ticks | At least 3 groups at day 20 in 8 seeds; hunger and thirst deaths per human-day not above the 30-founder run |
+| C9 | Cost at 50 humans | Community code p99 <= 0.25 ms per tick; save +5% at most; gate of section 11 still met if the cap was raised |
+| C10 | 50 founders against 30 founders, communities on, the same 10 seeds x 28 800 ticks (the harness builds the config, so no cap change is needed) | With 50: at least 3 groups at day 20 in 8 seeds; hunger and thirst deaths per human-day not above the 30-founder arm |
 | C11 | Owner's manual check | Groups, events, Inspector and texts read well |
 
 Splits, endings, leaving reasons and worlds without a group are reported, never required.
@@ -254,7 +254,7 @@ One PR each, own branch and worktree. Every step ends green on type check, lint,
 | 9. View | `communityView.ts`, World Status, Inspector | YELLOW, Thai text approval | View never changes the world; no simulation import |
 | 10. Gate and on | Section 12; then New Game on, hash retaken, docs, README; tag on the owner's word | RED | Section 12 |
 
-Steps 1 to 4 and 5 to 9 are independent and can run in parallel; both must finish before step 10. Without cap 50, C9 and C10 run at 30 humans. `social/conversation.ts` (386 lines) and `engine/commands.ts` (387) are near the 400-line limit, so new code goes in new files.
+There are two tracks that can run in parallel. Speed: 1, 2, 3, 4 in order, and step 4 only when the section 11 gate passes. Feature: 5, then 6, then 7, 8 and 9, which each need 6. Both tracks must be finished or closed before step 10. Without cap 50, C9 and C10 still run, since founders ignore the cap. `social/conversation.ts` (386 lines) and `engine/commands.ts` (387) are near the 400-line limit, so new code goes in new files.
 
 ## 14. Risks
 
@@ -269,7 +269,7 @@ Steps 1 to 4 and 5 to 9 are independent and can run in parallel; both must finis
 | Trait drift changes sociability and so thresholds | Runs use drift on, as New Game does |
 | Themes B and C may need group rules or roles | They can add fields to `GroupBelief`. A trait all members must agree on would need a new decision, since A1 allows disagreement |
 
-## 15. Owner answers (D-103)
+## 15. Owner answers (D-104, D-105)
 
 | # | Question | Answer and reason |
 |---|---|---|
@@ -279,7 +279,7 @@ Steps 1 to 4 and 5 to 9 are independent and can run in parallel; both must finis
 | Q4 | Allow the explore change (step 3), which alters behaviour in new worlds? | Yes, behind a flag and its own gate. It is the largest saving found. |
 | Q5 | May a member relay a fact first heard from a non-member? | Yes. The telling happens inside the group, which is how a group learns from outside. |
 | Q6 | Are children born without a group? | Yes. They choose, like everyone else. |
-| Q7 | Is `group.ended` as a Creator-only event compatible with A1? | Yes. It is never read by a decision. The alternative is to derive it in the UI. |
+| Q7 | Is `group.ended` as a Creator-only event compatible with A1? | Dropped after review (D-105): the UI derives it. |
 | Q8 | Approve the values of sections 3 and 12 as starting points? | Yes. Changes after measuring come back to you. |
 
 ## 16. Verification of this document

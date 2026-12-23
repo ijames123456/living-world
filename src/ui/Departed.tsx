@@ -17,12 +17,12 @@ export function Departed({
   return (
     <>
       <h3 className="mb-0 mt-3 text-base font-semibold">{m.inspector.departed(record.name)}</h3>
-      <p className="m-0 text-slate-300">{m.archetype[record.archetype]}</p>
-      <p className="m-0 text-slate-300">
+      <p className="m-0 text-muted">{m.archetype[record.archetype]}</p>
+      <p className="m-0 text-muted">
         {m.inspector.departedSex(record.sex, record.generation)}
       </p>
       {record.motherId && record.fatherId && (
-        <p className="m-0 text-slate-300">
+        <p className="m-0 text-muted">
           {m.inspector.departedParents(nameIn(names, record.motherId), nameIn(names, record.fatherId))}
         </p>
       )}

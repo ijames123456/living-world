@@ -20,7 +20,7 @@ const MAX_DOTS = 12
 
 // A native <meter> (S6819). Colour follows the browser's own optimum / suboptimum / even-less-good state.
 const METER =
-  'h-2 w-full appearance-none overflow-hidden rounded bg-slate-700 [&::-webkit-meter-bar]:h-2 [&::-webkit-meter-bar]:border-0 [&::-webkit-meter-bar]:bg-none [&::-webkit-meter-bar]:bg-slate-700 [&::-webkit-meter-optimum-value]:bg-emerald-500 [&::-webkit-meter-suboptimum-value]:bg-amber-400 [&::-webkit-meter-even-less-good-value]:bg-rose-500 [&:-moz-meter-optimum::-moz-meter-bar]:bg-emerald-500 [&:-moz-meter-sub-optimum::-moz-meter-bar]:bg-amber-400 [&:-moz-meter-sub-sub-optimum::-moz-meter-bar]:bg-rose-500'
+  'h-2 w-full appearance-none overflow-hidden rounded bg-track [&::-webkit-meter-bar]:h-2 [&::-webkit-meter-bar]:border-0 [&::-webkit-meter-bar]:bg-none [&::-webkit-meter-bar]:bg-track [&::-webkit-meter-optimum-value]:bg-emerald-500 [&::-webkit-meter-suboptimum-value]:bg-orange-400 [&::-webkit-meter-even-less-good-value]:bg-rose-500 [&:-moz-meter-optimum::-moz-meter-bar]:bg-emerald-500 [&:-moz-meter-sub-optimum::-moz-meter-bar]:bg-orange-400 [&:-moz-meter-sub-sub-optimum::-moz-meter-bar]:bg-rose-500'
 
 /**
  * The big date and population at the top of the panel.
@@ -31,13 +31,13 @@ const METER =
 function SummaryCard({ tick, population }: Readonly<{ tick: number; population: number }>) {
   const m = useMessages()
   return (
-    <section aria-label={m.world.summary} className="flex items-end justify-between gap-3 rounded-xl bg-slate-800 p-3">
+    <section aria-label={m.world.summary} className="flex items-end justify-between gap-3 rounded-xl bg-track p-3">
       <div className="min-w-0">
-        <p className="m-0 text-xs text-slate-400">{m.world.dateTime}</p>
+        <p className="m-0 text-xs text-muted">{m.world.dateTime}</p>
         <p className="m-0 text-xl font-bold tabular-nums">{formatTime(tick, m)}</p>
       </div>
       <div className="shrink-0 text-right">
-        <p className="m-0 text-xs text-slate-400">{m.world.population}</p>
+        <p className="m-0 text-xs text-muted">{m.world.population}</p>
         <p className="m-0 text-xl font-bold tabular-nums">{population}</p>
       </div>
     </section>
@@ -138,7 +138,7 @@ function ShelterDots({ inside, capacity }: Readonly<{ inside: number; capacity: 
   return (
     <span aria-hidden="true" className="flex flex-wrap gap-1">
       {places.map(({ key, filled }) => (
-        <span key={key} className={`size-2 rounded-full ${filled ? 'bg-sky-400' : 'bg-slate-600'}`} />
+        <span key={key} className={`size-2 rounded-full ${filled ? 'bg-fg' : 'bg-line'}`} />
       ))}
     </span>
   )
@@ -176,10 +176,10 @@ function SheltersGroup({ shelters, names, onFocusShelter }: Readonly<SheltersPro
           key={shelter.id}
           title={m.world.showOnMap}
           onClick={() => onFocusShelter(shelter.id)}
-          className={`${CONTROL} block w-full space-y-1 rounded-md px-1 text-left hover:bg-slate-700`}
+          className={`${CONTROL} block w-full space-y-1 rounded-md px-1 text-left hover:bg-button`}
         >
           <span className="flex justify-between gap-3">
-            <span className="min-w-0 wrap-anywhere text-slate-400">{shelterName(shelter, names, m)}</span>
+            <span className="min-w-0 wrap-anywhere text-muted">{shelterName(shelter, names, m)}</span>
             <span className="shrink-0 tabular-nums">{`${shelter.inside} / ${shelter.capacity}`}</span>
           </span>
           <ShelterDots inside={shelter.inside} capacity={shelter.capacity} />

@@ -35,7 +35,7 @@ export function HumanInspector({ humans, records, names, hpMax, alarmTicks, sele
       {selected && <Details human={selected} tick={tick} names={names} hpMax={hpMax} alarmTicks={alarmTicks} tab={tab} onTab={onTab} />}
       {!selected && departed && <Departed record={departed} names={names} />}
       {!selected && !departed && (
-        <p className="mb-0 mt-3 text-slate-400">{m.inspector.pickHint}</p>
+        <p className="mb-0 mt-3 text-muted">{m.inspector.pickHint}</p>
       )}
     </div>
   )

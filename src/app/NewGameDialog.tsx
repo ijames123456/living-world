@@ -59,9 +59,9 @@ function RangeField({ field: key, options, onPatch }: Readonly<RangeFieldProps>)
   const range = OPTION_RANGES[key]
   return (
     <label className="flex flex-col gap-1 text-sm">
-      <span className="flex justify-between text-slate-300">
+      <span className="flex justify-between text-muted">
         <span>{label}</span>
-        <span className="tabular-nums text-slate-100">{options[key]}</span>
+        <span className="tabular-nums text-fg">{options[key]}</span>
       </span>
       <input
         type="range"
@@ -70,9 +70,9 @@ function RangeField({ field: key, options, onPatch }: Readonly<RangeFieldProps>)
         step={range.step}
         value={options[key]}
         onChange={(event) => onPatch({ [key]: event.target.valueAsNumber })}
-        className={`cursor-pointer ${FOCUS_RING}`}
+        className={`cursor-pointer accent-accent ${FOCUS_RING}`}
       />
-      <span className="text-xs text-slate-400">
+      <span className="text-xs text-muted">
         {m.newGame.range(range.min, range.max, hint)}
       </span>
     </label>
@@ -115,7 +115,7 @@ function PresetPicker({ preset, onPick }: Readonly<PresetPickerProps>) {
   const m = useMessages()
   return (
     <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
-      <legend className="mb-2 p-0 text-sm text-slate-300">{m.newGame.difficulty}</legend>
+      <legend className="mb-2 p-0 text-sm text-muted">{m.newGame.difficulty}</legend>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
         {(Object.keys(PRESETS) as PresetId[]).map((id) => (
           <button
@@ -123,15 +123,15 @@ function PresetPicker({ preset, onPick }: Readonly<PresetPickerProps>) {
             type="button"
             aria-pressed={preset === id}
             onClick={() => onPick(id)}
-            className={`flex min-h-9 cursor-pointer flex-col gap-1 rounded border p-3 text-left ${FOCUS_RING} ${
+            className={`group flex min-h-9 cursor-pointer flex-col gap-1 rounded border p-3 text-left ${FOCUS_RING} ${
               preset === id
-                ? 'border-sky-400 bg-sky-500/20 text-sky-200'
-                : 'border-slate-600 bg-slate-800 hover:bg-slate-700'
+                ? 'border-accent bg-accent text-accent-ink'
+                : 'border-line bg-button hover:bg-button-hover'
             }`}
           >
             <span className="text-sm font-semibold">{m.newGame.preset[id].label}</span>
-            <span className="text-xs text-slate-300">{m.newGame.preset[id].description}</span>
-            <span className="text-xs tabular-nums text-slate-400">{presetSummary(id, m)}</span>
+            <span className="text-xs text-muted group-aria-pressed:text-accent-ink">{m.newGame.preset[id].description}</span>
+            <span className="text-xs tabular-nums text-muted group-aria-pressed:text-accent-ink">{presetSummary(id, m)}</span>
           </button>
         ))}
       </div>
@@ -163,11 +163,11 @@ function DetailSection({ preset, options, onPatch }: Readonly<DetailSectionProps
           aria-expanded={open}
           aria-controls={open ? detailId : undefined}
           onClick={() => setOpen((wasOpen) => !wasOpen)}
-          className={`flex w-full cursor-pointer items-center gap-2 rounded px-2 py-2 text-left text-slate-300 hover:bg-slate-800 ${FOCUS_RING}`}
+          className={`flex w-full cursor-pointer items-center gap-2 rounded px-2 py-2 text-left text-muted hover:bg-button ${FOCUS_RING}`}
         >
           {open ? <ChevronDown size={16} aria-hidden /> : <ChevronRight size={16} aria-hidden />}
           <span className="flex-1">{m.newGame.fineTune}</span>
-          {preset === null && <span className="text-xs text-sky-300">{m.newGame.custom}</span>}
+          {preset === null && <span className="text-xs text-accent">{m.newGame.custom}</span>}
         </button>
       </h3>
       {open && (
@@ -191,7 +191,7 @@ function SeedField({ seed, onPatch }: Readonly<{ seed: number; onPatch: (change:
   const m = useMessages()
   return (
     <label className="flex flex-col gap-1 text-sm">
-      <span className="text-slate-300">Seed</span>
+      <span className="text-muted">Seed</span>
       <span className="flex gap-2">
         <input
           type="number"
@@ -199,18 +199,18 @@ function SeedField({ seed, onPatch }: Readonly<{ seed: number; onPatch: (change:
           max={MAX_SEED}
           value={seed}
           onChange={(event) => onPatch({ seed: event.target.valueAsNumber })}
-          className={`min-w-0 flex-1 rounded border border-slate-600 bg-slate-800 px-2 py-2 tabular-nums ${FOCUS_RING}`}
+          className={`min-w-0 flex-1 rounded border border-line bg-track px-2 py-2 tabular-nums ${FOCUS_RING}`}
         />
         <button
           type="button"
           onClick={() => onPatch({ seed: randomSeed() })}
-          className={`flex cursor-pointer items-center gap-1 whitespace-nowrap rounded border border-slate-600 px-3 py-2 hover:bg-slate-700 ${FOCUS_RING}`}
+          className={`flex cursor-pointer items-center gap-1 whitespace-nowrap rounded border border-line px-3 py-2 hover:bg-button ${FOCUS_RING}`}
         >
           <Dices size={16} aria-hidden />
           {m.newGame.randomSeed}
         </button>
       </span>
-      <span className="text-xs text-slate-400">{m.newGame.seedRange(MAX_SEED.toLocaleString())}</span>
+      <span className="text-xs text-muted">{m.newGame.seedRange(MAX_SEED.toLocaleString())}</span>
     </label>
   )
 }
@@ -229,7 +229,7 @@ function DialogActions({ onCancel }: Readonly<{ onCancel: (() => void) | null }>
         <button
           type="button"
           onClick={onCancel}
-          className={`min-h-9 cursor-pointer rounded border border-slate-600 px-4 text-sm hover:bg-slate-700 ${FOCUS_RING}`}
+          className={`min-h-9 cursor-pointer rounded border border-line px-4 text-sm hover:bg-button ${FOCUS_RING}`}
         >
           {m.newGame.cancel}
         </button>
@@ -237,7 +237,7 @@ function DialogActions({ onCancel }: Readonly<{ onCancel: (() => void) | null }>
       <button
         type="submit"
         autoFocus
-        className={`min-h-9 cursor-pointer rounded bg-sky-600 px-5 text-sm font-medium hover:bg-sky-500 ${FOCUS_RING}`}
+        className={`min-h-9 cursor-pointer rounded bg-accent px-5 text-sm font-semibold text-accent-ink hover:brightness-110 ${FOCUS_RING}`}
       >
         {m.newGame.start}
       </button>
@@ -295,12 +295,12 @@ export function NewGameDialog({ replacesWorld, onCancel, onStart }: Readonly<Pro
   useEscapeToCancel(onCancel)
 
   return (
-    <div className="pointer-events-auto absolute inset-0 z-10 flex items-center justify-center bg-slate-950/70 p-3">
+    <div className="pointer-events-auto absolute inset-0 z-10 flex items-center justify-center bg-track/70 p-3">
       <dialog
         open
         aria-modal="true"
         aria-labelledby={titleId}
-        className="static m-0 max-h-full w-full max-w-lg overflow-y-auto rounded-lg border border-slate-700 bg-slate-900 p-4 text-slate-100 shadow-xl"
+        className="static m-0 max-h-full w-full max-w-lg overflow-y-auto pixel-frame bg-panel p-4 text-fg"
       >
         <form className="flex flex-col gap-4" onSubmit={submit}>
           <DialogHeader titleId={titleId} replacesWorld={replacesWorld} />
@@ -330,13 +330,13 @@ function DialogHeader({ titleId, replacesWorld }: Readonly<{ titleId: string; re
         <h2 id={titleId} className="m-0 text-lg font-semibold">
           {m.newGame.title}
         </h2>
-        <p className="m-0 text-xs text-slate-400">{m.newGame.intro}</p>
+        <p className="m-0 text-xs text-muted">{m.newGame.intro}</p>
         <LanguageSwitch />
       </header>
       {replacesWorld && (
         <p
           role="alert"
-          className="m-0 flex items-center gap-2 rounded border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-300"
+          className="m-0 flex items-center gap-2 rounded border border-orange-500/40 bg-orange-500/10 px-3 py-2 text-sm text-orange-300"
         >
           <TriangleAlert size={16} aria-hidden className="shrink-0" />
           {m.newGame.replaces}

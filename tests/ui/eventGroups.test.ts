@@ -100,14 +100,14 @@ describe('EventLog component', () => {
 
   it('marks only the rows of the selected human', () => {
     const html = render(new Set(EVENT_GROUPS), 'b')
-    expect(html.match(/border-sky-400/g)).toHaveLength(1)
+    expect(html.match(/border-accent/g)).toHaveLength(1)
     expect(html.match(/เลือกอยู่/g)).toHaveLength(1)
     expect(html.indexOf('เลือกอยู่')).toBeGreaterThan(html.indexOf('ได้พบกับ'))
   })
 
   it('marks nothing without a selection', () => {
     const html = render(new Set(EVENT_GROUPS), null)
-    expect(html).not.toContain('border-sky-400')
+    expect(html).not.toContain('border-accent')
     expect(html).not.toContain('เลือกอยู่')
   })
 })

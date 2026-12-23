@@ -2,6 +2,28 @@
 
 @theme {
   --font-sans: 'IBM Plex Sans Thai', system-ui, sans-serif;
+
+  /* Charcoal and gold chrome (D-102). Danger, warning, ok and focus colours stay outside this set. */
+  --color-panel: #1f2023;
+  --color-button: #303237;
+  --color-button-hover: #3d4046;
+  --color-line: #6b6e76;
+  --color-muted: #bfc1c7;
+  --color-fg: #f8f4ea;
+  --color-accent: #f4c542;
+  --color-accent-ink: #141008;
+  --color-track: #0f1012;
+  --color-edge: #08090a;
+}
+
+/* The pixel-game frame of panels and bars: square, a thick dark edge around an inner line.
+   The edge is a shadow so that no child background can paint over the frame. */
+@utility pixel-frame {
+  border-width: 2px;
+  border-style: solid;
+  border-color: var(--color-line);
+  border-radius: 0;
+  box-shadow: 0 0 0 3px var(--color-edge);
 }
 
 html,
@@ -12,6 +34,6 @@ body,
 
 body {
   margin: 0;
-  background: #0f172a;
+  background: var(--color-track);
   overflow: hidden;
 }

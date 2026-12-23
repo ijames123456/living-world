@@ -14,7 +14,7 @@ interface Props {
  * @returns The row.
  */
 export function Stat({ label, value, critical = false }: Readonly<Props>) {
-  const tone = critical ? 'text-rose-400' : 'text-slate-300'
+  const tone = critical ? 'text-rose-400' : 'text-muted'
   return (
     <p className={`m-0 flex items-center justify-between gap-3${critical ? ' font-semibold text-rose-400' : ''}`}>
       <span className={`min-w-0 wrap-anywhere ${tone}`}>{label}</span>
