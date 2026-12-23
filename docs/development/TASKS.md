@@ -133,4 +133,5 @@ Needs T-030b merged first. Changes D-009 (shelter pre-placed) and the world layo
 | T-056 | Trait drift step 4: balance runs, drift off against on (D-091) | YELLOW | Rule table and gate changed (D-099); gate passed (`V2_TRAIT_DRIFT.md`, Balance results). PR from `feat/trait-drift-balance` |
 | T-057 | Day and night: named periods, darker map, sleep at night, shorter night vision (D-098, V3_SPEC theme D) | RED | Direction approved, implementation not started |
 | T-058 | Files under `src/` at most 400 lines (AGENTS.md, Code rules): split the longer ones, then ESLint `max-lines` as `error` | YELLOW | Done |
+| T-060 | V3 theme A: communities, 10 steps (`V3_COMMUNITIES.md` section 13, D-102, D-103) | RED | Design approved, implementation not started |
 | T-059 | Trait drift step 5: on in New Game (D-100) | YELLOW | Implemented on `feat/trait-drift-on`, PR open |

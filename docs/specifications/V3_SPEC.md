@@ -2,7 +2,7 @@
 
 V3 moves Living World from individuals who meet toward societies. The owner chose that V3 covers three directions from `docs/vision/VISION.md`: (A) communities, (B) culture and technology, (C) economy and institutions. IDs such as D-051 refer to `docs/decisions/DECISION_LOG.md`. V1 and V2 behaviour stays valid unless a theme below says otherwise.
 
-Status: **Draft, not approved.** This is a direction document, not a design. It chooses nothing the owner has not chosen. Every order, milestone name and option below is a **proposal** with its reason and trade-off. Each theme still needs its own design, owner approval, verification and tag, as V2 does (D-051).
+Status: **Draft, not approved, except theme A: its design is approved (D-103, `docs/architecture/V3_COMMUNITIES.md`).** This is a direction document, not a design. It chooses nothing the owner has not chosen. Every order, milestone name and option below is a **proposal** with its reason and trade-off. Each theme still needs its own design, owner approval, verification and tag, as V2 does (D-051).
 
 Markers: **[verified]** = checked in the repository (`main` at `683f8ef`) when this file was written. **[unverified]** = estimate, assumption or a claim copied from another document and not checked in code.
 
