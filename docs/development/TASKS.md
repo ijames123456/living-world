@@ -135,3 +135,4 @@ Needs T-030b merged first. Changes D-009 (shelter pre-placed) and the world layo
 | T-058 | Files under `src/` at most 400 lines (AGENTS.md, Code rules): split the longer ones, then ESLint `max-lines` as `error` | YELLOW | Done |
 | T-059 | Trait drift step 5: on in New Game (D-100) | YELLOW | Implemented on `feat/trait-drift-on`, PR open |
 | T-060 | HUD redesign PR 1 of 4: theme colors and centred Menu (D-102) | RED | Implemented on `feat/ui-hud-1-colors`, PR open |
+| T-061 | HUD redesign PR 2 of 4: panel dock replaces the side rail; top left bar shows day, time and population, and the seed moves into the Menu (D-102) | RED | Implemented, PR open (branch `feat/ui-hud-2-dock`) |

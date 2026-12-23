@@ -16,7 +16,7 @@ import { en } from '../../src/ui/i18n/en'
 import enSource from '../../src/ui/i18n/en.ts?raw'
 import { th } from '../../src/ui/i18n/th'
 import { TAB_IDS } from '../../src/ui/inspectorTabs'
-import { SideRail } from '../../src/ui/SideRail'
+import { PanelDock } from '../../src/ui/PanelDock'
 import { TopBar } from '../../src/ui/TopBar'
 import { WatchSection } from '../../src/ui/WatchSection'
 import { WorldStatus } from '../../src/ui/WorldStatus'
@@ -88,10 +88,10 @@ describe('i18n (T-053)', () => {
     const newcomer = { sex: 'female' as const, archetype: 'hunter' as const }
     const status = { population: 1, bushes: 1, foodUnits: 0, foodCapacity: 1, emptyBushes: 0, everLived: 2, deaths: { wolf: 1 }, highestGeneration: 0, extinct: false, wolves: 1, shelters: [{ id: 'shelter-1', builderId: 'a', inside: 0, capacity: 2 }] } as unknown as WorldSummary
     const screens = [
-      createElement(GameMenu, { saveLabel: 'x', loadLabel: 'x', onClose: noop, onSave: noop, onExport: noop, onFile: noop, onNewGame: noop }),
-      createElement(TopBar, { seed: 1, autosave: false, menuOpen: false, menuButton: { current: null }, onOpenMenu: noop }),
-      createElement(BottomBar, { tick: 1, paused: true, speed: 1, effectiveSpeed: 0.4, zoom: 1, onPause: noop, onSpeed: noop, onZoomIn: noop, onZoomOut: noop }),
-      createElement(SideRail, { items: [], openId: null, onOpen: noop }),
+      createElement(GameMenu, { seed: 1, saveLabel: 'x', loadLabel: 'x', onClose: noop, onSave: noop, onExport: noop, onFile: noop, onNewGame: noop }),
+      createElement(TopBar, { tick: 1, speed: 1, effectiveSpeed: 0.4, population: 6, autosave: false, menuOpen: false, menuButton: { current: null }, onOpenMenu: noop }),
+      createElement(BottomBar, { paused: true, speed: 1, zoom: 1, onPause: noop, onSpeed: noop, onZoomIn: noop, onZoomOut: noop }),
+      createElement(PanelDock, { items: [], openId: null, onOpen: noop }),
       createElement(NewGameDialog, { replacesWorld: true, onCancel: noop, onStart: noop }),
       createElement(CreatorPanel, { tool: 'add_human', onTool: noop, newcomer, onNewcomer: noop, population: true, problem: null, human: HUMAN, bush: { id: 'bush-1', amount: 1, capacity: 2 }, onIssue: () => null }),
       createElement(WatchSection, { entries: [{ id: 'a', name: 'Ann', reason: 'bitten' }], onSelect: noop, onFollow: noop }),
