@@ -116,6 +116,8 @@ Measured results, short form (`normal` preset, from the "Step D2 measurements" a
 | M8 | Tick time and save size at the population cap (targets: mean 10 ms, p99 25 ms, save 3 MB) | Save 1.05 to 1.26 MB. Mean 4 to 10 ms. p99 26.8 and 28.2 ms (seed 1), 31.1 and 11.6 ms (seed 3) | Not clearly met; separate performance task |
 | M9 | Manual owner check: births, deaths, wolves, Inspector, Creator add and remove, extinct banner, Thai texts | Pending | Owner |
 
+`tests/balance/tickCost.balance.ts` (T-061 step 1, `BALANCE_COST=1`) reports mean and p99 tick time, save size (JSON and gzip) and the humans alive for New Game worlds with 30 and 50 founders, against the gate of `V3_COMMUNITIES.md` section 11. Defaults: seeds 1-5, preset `normal`, ticks 3000 to 6000; override with `BALANCE_SEEDS`, `BALANCE_HUMANS`, `BALANCE_PRESET`, `BALANCE_FROM_TICK`, `BALANCE_TICKS`, `BALANCE_OUT`. The gate is printed, not asserted. Run it alone on a quiet machine. `tickCost.test.ts` (part of `npm test`) proves the timed run makes the same world as `tick()`.
+
 ## Known limitations
 
 - Slowest cases (full run): long run 61 s of a 600 s limit; knowledge boundary 33 s of 120 s; socialize whole-sim 33 s of 120 s.
