@@ -1,7 +1,8 @@
 /** The map as the human knows it, and the search that the routes of one decision share. */
 import type { GridSize, TilePos } from '../../shared/utils/grid'
+import { tileIndex } from '../memory/tileIndex'
 import type { DecisionInput } from './decide'
-import { createSearchBuffers, searchMatching, type Search } from './search'
+import { createSearchBuffers, searchGrass, type Search } from './search'
 
 /**
  * The map's size as the human knows it: memory is indexed like the map, edges joined or not (D-075).
@@ -48,13 +49,8 @@ export function withSharedSearch<T>(input: DecisionInput, decide: () => T): T {
  */
 export function sharedSearch(input: DecisionInput): Search | null {
   if (scope?.input !== input) return null
-  scope.search ??= searchMatching(
-    mapSize(input),
-    input.self.position,
-    input.memory.tiles,
-    'grass',
-    scopeBuffers,
-  )
+  const size = mapSize(input)
+  scope.search ??= searchGrass(size, input.self.position, tileIndex(size, input.memory.tiles).grass, scopeBuffers)
   return scope.search
 }
 
