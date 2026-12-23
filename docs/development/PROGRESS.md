@@ -120,3 +120,4 @@
 ## 2026-12-23
 
 - T-053 done (D-095): the UI is in Thai (default) and English with a switch in the game menu and the New Game dialog (PRs #108, #111, #115, #118, #121). PR #120 corrected four Thai strings and added the `thai-reviewer` agent.
+- Trait drift step 4 (T-056, D-099): balance harness added, rule table retuned and the new gate passed (`normal` 80 seeds, `hard` 40 seeds). `normal` births are 92% of off. Tick time not measured. Drift stays off until step 5.
