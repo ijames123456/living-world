@@ -136,7 +136,7 @@ function cutsCornerIn<T>(
   y: number,
   m: number,
   next: number,
-  tiles: ArrayLike<T>,
+  tiles: readonly T[],
   passable: T,
 ): boolean {
   if (STEP_X[m] === 0 || STEP_Y[m] === 0) return false
@@ -225,7 +225,8 @@ export function searchMatching<T>(
 
 /** What `searchGrass` reads and writes while it walks the map. */
 interface GrassWalk {
-  grass: Uint8Array
+  /** 0 blocked, 1 grass not reached yet, 2 grass reached: one read per neighbour instead of two. */
+  state: Uint8Array
   steps: Int32Array
   parent: Int32Array
   queue: Int32Array
@@ -234,6 +235,23 @@ interface GrassWalk {
   /** The tile being expanded, and the steps to its neighbours. */
   from: number
   walked: number
+}
+
+// Reused like `shared`: a fresh array per search costs more than the copy.
+let grassState = new Uint8Array(0)
+
+/**
+ * A working copy of `grass` for one search, with the start marked as reached if it is grass. A
+ * start on another tile stays blocked, as the corner rule requires.
+ * @param grass - 1 for each passable tile.
+ * @param first - The index of the start tile.
+ * @returns The reused state array.
+ */
+function freshState(grass: Uint8Array, first: number): Uint8Array {
+  if (grassState.length !== grass.length) grassState = new Uint8Array(grass.length)
+  grassState.set(grass)
+  if (grassState[first] === 1) grassState[first] = 2
+  return grassState
 }
 
 /**
@@ -253,7 +271,8 @@ export function searchGrass(
 ): Search {
   const { width, height } = size
   const { steps, parent, queue } = startSearch(size, start, buffers)
-  const walk: GrassWalk = { grass, steps, parent, queue, tail: 1, from: 0, walked: 0 }
+  const state = freshState(grass, queue[0]!)
+  const walk: GrassWalk = { state, steps, parent, queue, tail: 1, from: 0, walked: 0 }
   const lastRow = width * (height - 1)
   for (let head = 0; head < walk.tail; head++) {
     const from = queue[head]!
@@ -272,7 +291,8 @@ export function searchGrass(
  * @param next - A neighbour of `walk.from`.
  */
 function visit(walk: GrassWalk, next: number): void {
-  if (walk.grass[next] !== 1 || walk.steps[next] !== -1) return
+  if (walk.state[next] !== 1) return
+  walk.state[next] = 2
   walk.steps[next] = walk.walked
   walk.parent[next] = walk.from
   walk.queue[walk.tail++] = next
@@ -290,14 +310,14 @@ function innerMoves(walk: GrassWalk, width: number): void {
   visit(walk, from + width)
   visit(walk, from - 1)
   if (!DIAGONAL) return
-  const up = walk.grass[from - width] === 1
-  const down = walk.grass[from + width] === 1
+  const up = walk.state[from - width] !== 0
+  const down = walk.state[from + width] !== 0
   // A diagonal step needs both tiles it passes (D-042).
-  if (walk.grass[from + 1] === 1) {
+  if (walk.state[from + 1] !== 0) {
     if (up) visit(walk, from - width + 1)
     if (down) visit(walk, from + width + 1)
   }
-  if (walk.grass[from - 1] === 1) {
+  if (walk.state[from - 1] !== 0) {
     if (down) visit(walk, from + width - 1)
     if (up) visit(walk, from - width - 1)
   }
@@ -313,7 +333,7 @@ function edgeMoves(walk: GrassWalk, size: GridSize): void {
   const y = (walk.from - x) / size.width
   for (let m = 0; m < MOVES; m++) {
     const next = stepTo(size, x, y, m)
-    if (next < 0 || cutsCornerIn(size.width, x, y, m, next, walk.grass, 1)) continue
+    if (next < 0 || cutsCorner(size.width, x, y, m, next, (index) => walk.state[index] !== 0)) continue
     visit(walk, next)
   }
 }
