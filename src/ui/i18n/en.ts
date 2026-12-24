@@ -54,6 +54,12 @@ function plural(count: number, word: string): string {
   return `${count} ${word}${count === 1 ? '' : 's'}`
 }
 
+const groupLeft = {
+  lost: 'left the group after losing touch with everyone in it',
+  cold: 'left a group that no longer felt like home',
+  moved: 'left the old group for another one',
+} as const
+
 const event: Messages['event'] = {
   'human.need_critical': (e, name) => `${name(e.actors[0])} is in a critical state: ${need[e.data.need]}`,
   'human.discovered': (e, name) => `${name(e.actors[0])} discovered ${found[e.data.what]}`,
@@ -76,6 +82,10 @@ const event: Messages['event'] = {
   'human.shelter_granted': (e, name) => `${name(e.actors[0])} let ${name(e.actors[1])} stay in the shelter`,
   'human.shelter_refused': (e, name) => `${name(e.actors[0])} refused to let ${name(e.actors[1])} stay in the shelter`,
   'human.shelter_turned_away': (e, name) => `${name(e.actors[0])} could not enter a full shelter`,
+  'human.founded_group': (e, name) => `${name(e.actors[0])} and ${name(e.actors[1])} founded a group`,
+  'human.joined_group': (e, name) => `${name(e.actors[0])} joined the group of ${name(e.actors[1])}`,
+  'human.split_group': (e, name) => `${name(e.actors[0])} and ${name(e.actors[1])} broke away to start a new group`,
+  'human.left_group': (e, name) => `${name(e.actors[0])} ${groupLeft[e.data.reason]}`,
   'human.hunted': (e, name) => `${name(e.actors[0])} hunted a deer`,
   'human.attacked': (e, name) => `${name(e.actors[0])} was attacked by a wolf, health left ${Math.max(0, Math.round(e.data.hp))}`,
   'human.born': (e, name) => `${name(e.actors[0])} was born (mother ${name(e.actors[1])}, father ${name(e.actors[2])})`,

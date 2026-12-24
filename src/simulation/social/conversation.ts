@@ -7,6 +7,7 @@ import { affinityDelta, clampAffinity, compatibility } from './affinity'
 import { shareKnowledge } from './knowledge'
 import { manhattan } from '../../shared/utils/grid'
 import { isInside } from '../world/shelters'
+import { afterConversation } from './groups'
 import { compareIds } from './pairs'
 import { answerShelterRequest } from './shelterRequest'
 
@@ -293,7 +294,7 @@ export function interruptConversation(world: WorldState, human: Human, events: S
  * @param ticks Ticks the conversation ran.
  * @param length Its planned length in ticks.
  * @param completed Whether it ran to its planned length.
- * @param events Receives `human.shared_knowledge`, `human.conversed` and a shelter answer.
+ * @param events Receives `human.shared_knowledge`, `human.conversed` and a shelter answer or group change.
  */
 function endConversation(
   world: WorldState,
@@ -325,7 +326,10 @@ function endConversation(
     data: { ticks, completed, affinityChange, ...(told ? { told: outcomes as [ToldOutcome, ToldOutcome] } : {}) },
   })
   // The request is read before the humans go idle, which clears it (SHELTER_ACCESS.md 9.3).
-  if (completed) answerShelterRequest(world, initiator, partner, events)
+  if (completed) {
+    answerShelterRequest(world, initiator, partner, events)
+    afterConversation(world, initiator, partner, events)
+  }
   for (const [self, other] of pairs) {
     if (aimedAt(self, 'converse', other.id)) self.activity = idle(tick)
   }

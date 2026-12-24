@@ -83,6 +83,22 @@ describe('i18n (T-053)', () => {
     expect(markup).toContain('Day 1 01:01')
     expect(markup).not.toMatch(THAI)
   })
+
+  it('writes the group sentences in English', () => {
+    const name = (id: string | undefined) => ({ a: 'Ann', b: 'Bob' })[id!]!
+    const at = { tick: 1 }
+    const groupId = 'a:1'
+    expect(en.event['human.founded_group']({ ...at, type: 'human.founded_group', actors: ['a', 'b'], data: { groupId } }, name)).toBe('Ann and Bob founded a group')
+    expect(en.event['human.joined_group']({ ...at, type: 'human.joined_group', actors: ['a', 'b'], data: { groupId } }, name)).toBe('Ann joined the group of Bob')
+    expect(en.event['human.split_group']({ ...at, type: 'human.split_group', actors: ['a', 'b'], data: { groupId, fromGroupId: 'x:1' } }, name)).toBe('Ann and Bob broke away to start a new group')
+    const left = (reason: 'lost' | 'cold' | 'moved') => en.event['human.left_group']({ ...at, type: 'human.left_group', actors: ['a'], data: { groupId, reason } }, name)
+    expect([left('lost'), left('cold'), left('moved')]).toEqual([
+      'Ann left the group after losing touch with everyone in it',
+      'Ann left a group that no longer felt like home',
+      'Ann left the old group for another one',
+    ])
+  })
+
   it('shows the bars, menu, New Game, Creator, human cards and World Status in English', () => {
     const newcomer = { sex: 'female' as const, archetype: 'hunter' as const }
     const status = { population: 1, bushes: 1, foodUnits: 0, foodCapacity: 1, emptyBushes: 0, everLived: 2, deaths: { wolf: 1 }, highestGeneration: 0, extinct: false, wolves: 1, shelters: [{ id: 'shelter-1', builderId: 'a', inside: 0, capacity: 2 }] } as unknown as WorldSummary
