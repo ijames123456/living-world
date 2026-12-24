@@ -4,7 +4,7 @@ import { createRng } from '../../src/shared/rng/rng'
 import { neighbors4, toIndex, toPos, type GridSize, type TilePos } from '../../src/shared/utils/grid'
 import type { DecisionInput } from '../../src/simulation/ai/decide'
 import { approachRoute } from '../../src/simulation/ai/social'
-import { bushRoute, waterRoute } from '../../src/simulation/ai/targets'
+import { buildPlan, bushRoute, waterRoute } from '../../src/simulation/ai/targets'
 import { validateCommand } from '../../src/simulation/engine/commands'
 import { DEFAULT_CONFIG, hasExclusiveSpots, validateConfig, type SimConfig } from '../../src/simulation/engine/config'
 import { createWorld } from '../../src/simulation/engine/createWorld'
@@ -443,6 +443,20 @@ describe('percepts and plans', () => {
     }
     const path = waterRoute({ ...input([], shelter, true), self: { ...input([]).self, position: { x: 5, y: 10 } } })!
     expect(path.at(-1)).not.toEqual({ x: 5, y: 14 })
+  })
+
+  it('a build moves on to another site when someone works on every tile of the first (shelters not solid)', () => {
+    const builder = (humans: SeenHuman[]): DecisionInput => {
+      const base = input(humans)
+      return { ...base, self: { ...base.self, inventory: { food: 0, wood: DEFAULT_CONFIG.actions.buildWoodCost } } }
+    }
+    const first = buildPlan(builder([]), [{ x: 5, y: 10 }])!.target!
+    const everyTile = [0, 1, 2].flatMap((dy) =>
+      [0, 1, 2].map((dx) => busyAt(`human-${2 + dy * 3 + dx}`, { x: first.x + dx, y: first.y + dy })),
+    )
+    const plan = buildPlan(builder(everyTile), [{ x: 5, y: 10 }])
+    expect(plan?.kind).toBe('build')
+    expect(plan!.target).not.toEqual(first)
   })
 
   it('a gather avoids a bush someone works on; an approach avoids busy tiles', () => {

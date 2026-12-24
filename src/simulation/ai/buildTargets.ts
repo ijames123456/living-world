@@ -178,8 +178,7 @@ function siteNear(sites: SiteSearch, near: readonly TilePos[]): TilePos | undefi
 
 /**
  * Whether a complete search reached the site: its entry tile when shelters are solid (D-080),
- * otherwise any of its tiles. For solid shelters this is the same answer as `enterRoute`, and an
- * entry tile in `avoid` is not reached; otherwise `avoid` is ignored here.
+ * otherwise any of its tiles. Tiles in `avoid` do not count, so the answer is that of `enterRoute`.
  * @param grid - The map's size.
  * @param search - A complete search from the human's tile.
  * @param area - The site's top-left tile and side length.
@@ -194,7 +193,7 @@ function siteReached(
   solid: boolean,
   avoid: ReadonlySet<number>,
 ): boolean {
-  if (!solid) return areaReached(grid, search, area)
+  if (!solid) return areaReached(grid, search, area, avoid)
   const entry = entryOf(grid, area)
   if (entry === null) return false
   const index = toIndex(grid, entry)
@@ -202,16 +201,24 @@ function siteReached(
 }
 
 /**
- * Whether a complete search reached any tile of the square `area`. Same answer as a route to it.
+ * Whether a complete search reached a tile of the square `area` that is not in `avoid`. Same answer
+ * as a route to it.
  * @param grid - The map's size.
  * @param search - A complete search.
  * @param area - The square's top-left tile and side length.
- * @returns True if any of its tiles was reached.
+ * @param avoid - Tile indexes that do not count.
+ * @returns True if such a tile was reached.
  */
-function areaReached(grid: GridSize, { steps }: Search, { pos, size }: { pos: TilePos; size: number }): boolean {
+function areaReached(
+  grid: GridSize,
+  { steps }: Search,
+  { pos, size }: { pos: TilePos; size: number },
+  avoid: ReadonlySet<number>,
+): boolean {
   for (let y = pos.y; y < pos.y + size; y++) {
     for (let x = pos.x; x < pos.x + size; x++) {
-      if (steps[toIndex(grid, { x, y })]! >= 0) return true
+      const index = toIndex(grid, { x, y })
+      if (!avoid.has(index) && steps[index]! >= 0) return true
     }
   }
   return false
