@@ -73,8 +73,10 @@ describe('communities runs (T-061 step 6)', () => {
     expect(listHumans(live).some((human) => human.memory.group !== undefined)).toBe(true)
   }, 120_000)
 
-  it('only adds beliefs: apart from them the world runs as with communities off', () => {
-    const on = createWorld({ seed: 2, sim: eagerSim(2) })
+  it('only adds beliefs with settling and relaying off: apart from them the world runs as with communities off', () => {
+    const quiet = eagerSim(2)
+    Object.assign(quiet.communities!, { settle: false, relayFactor: 0 })
+    const on = createWorld({ seed: 2, sim: quiet })
     const offSim = eagerSim(2)
     delete offSim.communities
     const off = createWorld({ seed: 2, sim: offSim })

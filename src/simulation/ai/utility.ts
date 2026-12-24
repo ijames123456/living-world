@@ -1,7 +1,7 @@
 import { nextFloat, type RngState } from '../../shared/rng/rng'
 import { distance, type TilePos } from '../../shared/utils/grid'
 import type { Activity } from '../human/activity'
-import { homeArea, homeShelter, shelterCentre } from '../memory/memory'
+import { homeArea, homeShelter, settledHome, shelterCentre } from '../memory/memory'
 import { tileStats } from '../memory/tileStats'
 import { askTargets } from './askShelter'
 import type { DecisionInput } from './decide'
@@ -69,11 +69,12 @@ const travel = (path: unknown[]) => DISTANCE_COST * (path.length - 1)
  */
 function homeRoute(input: DecisionInput): TilePos[] | null {
   const size = mapSize(input)
-  const home = homeArea(input.memory, size, input.self.position)
+  const settled = settledHome(input.memory, size, input.config)
+  const home = homeArea(input.memory, size, input.self.position, settled)
   if (!home) return null
   if (distance(size, input.self.position, shelterCentre(home)) <= input.config.ai.roamRadius) return null
-  // A home shelter is walked to its door (D-080); a birthplace is one tile.
-  return homeShelter(input.memory, size, input.self.position) ? enterRoute(input, home) : areaRoute(input, home)
+  // A home shelter is walked to its door (D-080); a birthplace or group home is one tile.
+  return homeShelter(input.memory, size, input.self.position, settled) ? enterRoute(input, home) : areaRoute(input, home)
 }
 
 /** Keeps the best activity offered so far. Every offer draws one noise value. */

@@ -154,7 +154,7 @@ export interface CommunitiesConfig {
   reviewEveryTicks: number
   /** Ticks without seeing or hearing of a member before the entry lapses. */
   forgetMemberTicks: number
-  /** Members settle around the group's home. */
+  /** Members settle around the group's home. Off by default (D-112). */
   settle: boolean
   /** Confidence factor of a second-hand fact, 0 <= value < 1; 0 means none is passed on. */
   relayFactor: number
@@ -170,6 +170,6 @@ export const COMMUNITIES_CONFIG: CommunitiesConfig = {
   leaveBelow: 5,
   reviewEveryTicks: 1440,
   forgetMemberTicks: 7200,
-  settle: true,
+  settle: false,
   relayFactor: 0.8,
 }
