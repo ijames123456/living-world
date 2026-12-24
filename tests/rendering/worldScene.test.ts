@@ -67,9 +67,9 @@ describe('WorldScene on a map with hard edges', () => {
     expect(d.trace).toMatchInlineSnapshot(`
       [
         "create | 21 bf617510 | t0 cam 1752,1900 x2",
-        "first | 1136 91ee4710 | t0 cam 1752,1900 x2",
-        "frame 1 | 360 1e9c5a38 | t0 cam 1752,1900 x2",
-        "frame 2 | 360 06074eb2 | t0 cam 1752,1900 x2",
+        "first | 1136 5100ade1 | t0 cam 1752,1900 x2",
+        "frame 1 | 360 46e6f80b | t0 cam 1752,1900 x2",
+        "frame 2 | 360 ca8e5b14 | t0 cam 1752,1900 x2",
         "frame 3 | 360 ed09a98e | t1 cam 1752,1900 x2",
         "frame 4 | 360 6d3a2fe3 | t1 cam 1752,1900 x2",
         "frame 5 | 360 4b5f89c9 | t2 cam 1752,1900 x2",
@@ -146,10 +146,10 @@ describe('WorldScene on a map with hard edges', () => {
     expect(d.trace).toMatchInlineSnapshot(`
       [
         "create | 21 bf617510 | t0 cam 1752,1900 x2",
-        "first | 1136 91ee4710 | t0 cam 1752,1900 x2",
-        "walking | 360 1e9c5a38 | t0 cam 1752,1900 x2",
-        "human clicked | 362 fc6d76e7 | t0 cam 1752,1900 x2",
-        "follow | 362 b63f87a2 | t0 cam 1752,1900 x2",
+        "first | 1136 5100ade1 | t0 cam 1752,1900 x2",
+        "walking | 360 46e6f80b | t0 cam 1752,1900 x2",
+        "human clicked | 362 0f397e14 | t0 cam 1752,1900 x2",
+        "follow | 362 2e6091e7 | t0 cam 1752,1900 x2",
         "follow a tick | 362 5a2f26d9 | t1 cam 1739.2,1900 x2",
         "follow on | 362 d9c5aeed | t1 cam 1729.6,1900 x2",
         "dragged | 366 b8e75160 | t1 cam 1779.6,1925 x2",
@@ -225,18 +225,18 @@ describe('WorldScene on a map with hard edges', () => {
     expect(d.trace).toMatchInlineSnapshot(`
       [
         "create | 21 bf617510 | t0 cam 1752,1900 x2",
-        "first | 1136 91ee4710 | t0 cam 1752,1900 x2",
-        "select tool has no outline | 360 7c808dee | t0 cam 1752,1900 x2",
-        "allowed | 362 5b5ad345 | t0 cam 1752,1900 x2",
-        "refused | 362 271a31b2 | t0 cam 1752,1900 x2",
-        "left the canvas | 360 7c808dee | t0 cam 1752,1900 x2",
-        "food placed | 367 ca6142cd | t0 cam 1752,1900 x2",
-        "human added | 378 1202fb44 | t0 cam 1752,1900 x2",
-        "move refused | 370 670f028f | t0 cam 1752,1900 x2",
-        "human moved | 370 bd02b0c7 | t0 cam 1752,1900 x2",
-        "at the corner | 370 44b7ab23 | t0 cam -200,-150 x2",
-        "pointer off the map | 369 43a9f825 | t0 cam -200,-150 x2",
-        "click off the map | 367 91de86ea | t0 cam -200,-150 x2",
+        "first | 1136 5100ade1 | t0 cam 1752,1900 x2",
+        "select tool has no outline | 360 af00dce7 | t0 cam 1752,1900 x2",
+        "allowed | 362 eb1ba528 | t0 cam 1752,1900 x2",
+        "refused | 362 28e13ffd | t0 cam 1752,1900 x2",
+        "left the canvas | 360 af00dce7 | t0 cam 1752,1900 x2",
+        "food placed | 367 c93e857e | t0 cam 1752,1900 x2",
+        "human added | 378 fb7c8722 | t0 cam 1752,1900 x2",
+        "move refused | 370 648409f1 | t0 cam 1752,1900 x2",
+        "human moved | 370 0e929de9 | t0 cam 1752,1900 x2",
+        "at the corner | 370 ae16543d | t0 cam -200,-150 x2",
+        "pointer off the map | 369 ea6b7137 | t0 cam -200,-150 x2",
+        "click off the map | 367 5e647d44 | t0 cam -200,-150 x2",
       ]
     `)
   })
@@ -274,12 +274,12 @@ describe('WorldScene on a map with hard edges', () => {
     expect(d.trace).toMatchInlineSnapshot(`
       [
         "create | 21 bf617510 | t0 cam 1752,1900 x2",
-        "first | 1136 91ee4710 | t0 cam 1752,1900 x2",
-        "focus and follow | 376 f550f66a | t0 cam 1736,1852 x2",
-        "follow again | 363 bd2d9c9b | t0 cam 1864,1948 x2",
-        "second focus | 368 4aef79b4 | t0 cam 1232,1172 x2",
-        "first timer was removed | 362 b179cd3e | t0 cam 1232,1172 x2",
-        "second timer | 363 794cc329 | t0 cam 1232,1172 x2",
+        "first | 1136 5100ade1 | t0 cam 1752,1900 x2",
+        "focus and follow | 376 b96b027b | t0 cam 1736,1852 x2",
+        "follow again | 363 1f0d10e8 | t0 cam 1864,1948 x2",
+        "second focus | 368 4a99eed7 | t0 cam 1232,1172 x2",
+        "first timer was removed | 362 8f327bb3 | t0 cam 1232,1172 x2",
+        "second timer | 363 0bc13120 | t0 cam 1232,1172 x2",
       ]
     `)
   })

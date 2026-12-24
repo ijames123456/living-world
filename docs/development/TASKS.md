@@ -144,4 +144,5 @@ Needs T-030b merged first. Changes D-009 (shelter pre-placed) and the world layo
 | T-067 | 32x32 deer and wolf sprites, side view, with a 4-frame walk (D-109) | YELLOW | Done, merged (PR #150) |
 | T-068 | 32x32 code-drawn terrain: grass, pine, rock, round bush and a curved water shore (D-109) | YELLOW | Done, merged (PR #151) |
 | T-069 | Shelter as one 96x96 thatched hut picture; the Tiny Town pack is removed (D-109) | YELLOW | Done, merged (PR #153) |
-| T-070 | Animal actions: a standing deer grazes and looks about, a standing wolf watches and sniffs, a biting wolf pounces; the sleeping pose waits for the real rest state (D-109) | YELLOW | Implemented, not merged |
+| T-070 | Animal actions: a standing deer grazes and looks about, a standing wolf watches and sniffs, a biting wolf pounces; the sleeping pose waits for the real rest state (D-109) | YELLOW | Done, merged (PR #155) |
+| T-071 | Human actions: a standing human breathes and looks to both sides, flinches when bitten, slumps while a need is critical (D-109) | YELLOW | Implemented, not merged |

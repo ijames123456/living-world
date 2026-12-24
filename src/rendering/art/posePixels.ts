@@ -1,11 +1,12 @@
 import { figure, HANGING, HUMAN_SIZE, otherArm, SIDE_ARM, STILL_FEET, type Arm, type Facing, type Person, type Stance } from './humanPixels'
-import type { PixelGrid } from './pixelGrid'
+import { mirror, type PixelGrid } from './pixelGrid'
 
 /**
  * Body poses of a human at work, beside the walk frames. `bend` and `scoop` are bent over, the
  * second with the hands at work; `raise` and `strike` are a blow; `wave` is a gesture; `lie` is asleep on the back.
+ * `breathe` sinks a pixel, `flinch` guards against a bite and `weary` slumps.
  */
-export const POSES = ['bend', 'scoop', 'raise', 'strike', 'wave', 'lie'] as const
+export const POSES = ['bend', 'scoop', 'raise', 'strike', 'wave', 'lie', 'breathe', 'flinch', 'weary'] as const
 export type Pose = (typeof POSES)[number]
 
 /** Rows the body is lowered when bent over. */
@@ -43,6 +44,9 @@ const FRONT: Readonly<Record<Upright, Stance>> = {
   raise: both(RAISED),
   strike: both([[7, 15], [8, 20], [12, 21]]),
   wave: { first: HANGING, second: otherArm([[7, 15], [4, 12], [4, 6]]), feet: STILL_FEET, drop: 0 },
+  breathe: both(HANGING, 1),
+  flinch: both([[7, 15], [6, 19], [10, 13]], -1),
+  weary: both([[7, 16], [8, 23]], 2),
 }
 
 const SIDE: Readonly<Record<Upright, Stance>> = {
@@ -51,6 +55,9 @@ const SIDE: Readonly<Record<Upright, Stance>> = {
   raise: side(SIDE_RAISED, SIDE_RAISED),
   strike: side(SIDE_STRUCK, SIDE_STRUCK),
   wave: side(SIDE_ARM, [[14, 15], [21, 14], [23, 7]]),
+  breathe: side(SIDE_ARM, SIDE_ARM, 1),
+  flinch: side([[14, 15], [18, 18], [21, 12]], [[14, 15], [20, 19], [24, 13]], -1),
+  weary: side([[14, 16], [17, 23]], [[14, 16], [18, 23]], 2),
 }
 
 /** The lowest row of a lying body. */
@@ -67,6 +74,34 @@ function shut(grid: PixelGrid): PixelGrid {
   const lid = grid.findLastIndex((row) => row.includes('e'))
   return grid.map((row, y) => (row.includes('e') ? row.replaceAll(/[ew]/g, y === lid ? 'o' : 's') : row))
 }
+
+/**
+ * Half shuts the eyes: the top row of each becomes skin. A back view has none and stays.
+ *
+ * @param grid - A front or side picture.
+ * @returns The same picture with heavy eyes.
+ */
+function halfShut(grid: PixelGrid): PixelGrid {
+  const top = grid.findIndex((row) => row.includes('e'))
+  return grid.map((row, y) => (y === top ? row.replaceAll(/[ew]/g, 's') : row))
+}
+
+/**
+ * Opens the mouth in a gasp, two rows under the eyes. A back view has no eyes and stays.
+ *
+ * @param grid - A front picture, or a side picture facing right.
+ * @param column - The left of the two columns of the mouth.
+ * @returns The same picture with the mouth open.
+ */
+function gasping(grid: PixelGrid, column: number): PixelGrid {
+  const eye = grid.findLastIndex((row) => row.includes('e'))
+  if (eye < 0) return grid
+  const mouth = new Set([eye + 2, eye + 3])
+  return grid.map((row, y) => (mouth.has(y) ? `${row.slice(0, column)}oo${row.slice(column + 2)}` : row))
+}
+
+/** Where the mouth is, in the front and in the side view. */
+const MOUTH = { front: 15, side: 19 }
 
 /**
  * A human asleep on the back, head to the left: the standing front picture turned a quarter
@@ -94,6 +129,10 @@ function lying(person: Person): PixelGrid {
  */
 export function poseGrid(facing: Facing, pose: Pose, person: Person = {}): PixelGrid {
   if (pose === 'lie') return lying(person)
-  const stances = facing === 'left' || facing === 'right' ? SIDE : FRONT
-  return figure(facing, stances[pose], person)
+  if (facing === 'left') return mirror(poseGrid('right', pose, person))
+  const sideways = facing === 'right'
+  const grid = figure(facing, (sideways ? SIDE : FRONT)[pose], person)
+  if (pose === 'weary') return halfShut(grid)
+  if (pose === 'flinch') return gasping(grid, sideways ? MOUTH.side : MOUTH.front)
+  return grid
 }
