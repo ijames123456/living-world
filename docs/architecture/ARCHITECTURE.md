@@ -225,6 +225,7 @@ Present only in a New Game world with `config.population`. The default config an
 - One Phaser scene: a tilemap built once from `map`, sprites per human and resource.
 - Each frame it reads the latest snapshot and `alpha`, then draws. It holds no world logic.
 - Activity animations come from one table keyed by activity kind (`rendering/art/animations.ts`), timed in real time; humans inside a solid shelter are not drawn (D-080).
+- Deer and wolves have no activity: the renderer picks their idle pictures in real time and reads a wolf's bite from the rise of `satedUntil` (`rendering/art/creatureActions.ts`, D-109).
 - Pixel art drawn in code (D-072, D-109): grids in `rendering/art/`, painted to textures at load. Sprites and terrain are 32 × 32, the shelter 96 × 96, all drawn at half scale. No image files.
 
 ## 7. UI and store (`ui/`, `app/`)

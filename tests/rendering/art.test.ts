@@ -54,7 +54,7 @@ describe('walking', () => {
   })
 
   it.each(['deer', 'wolf'] as const)('has a standing %s and four walk frames, all different', (kind) => {
-    expect(new Set(ANIMAL_FRAMES[kind].map((grid) => grid.join())).size).toBe(5)
+    expect(new Set(ANIMAL_FRAMES[kind].map((grid) => grid.join())).size).toBe(9)
   })
 })
 
