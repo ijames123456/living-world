@@ -240,6 +240,8 @@ export class SimulationStore {
   setFollowing = this.view.setFollowing
   /** See `ViewState.focusShelter`. */
   focusShelter = this.view.focusShelter
+  /** See `ViewState.focusGroup`. */
+  focusGroup = this.view.focusGroup
   /** See `ViewState.takeFocus`. */
   takeFocus = this.view.takeFocus
   /** See `ViewState.zoomIn`. */

@@ -171,6 +171,8 @@ export interface HeardView {
   kind: Discovery
   fromId: string
   fromName: string
+  /** Second-hand only: who saw the place. */
+  sourceName?: string
   heardTick: number
   /** Effective confidence now, 0..1 (fades with age). */
   confidence: number
@@ -190,6 +192,7 @@ export function getHeard(world: WorldState, human: Human): HeardView[] {
       kind: fact.kind,
       fromId: fact.fromId,
       fromName: nameOf(world, fact.fromId),
+      ...(fact.sourceId !== undefined && { sourceName: nameOf(world, fact.sourceId) }),
       heardTick: fact.heardTick,
       confidence: Math.max(0, effectiveConfidence(fact, world.tick, world.config.social.knowledge)),
     }))

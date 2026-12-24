@@ -1,6 +1,6 @@
 # V3 theme A: Communities (`v3.0`)
 
-Status: **Design approved by the owner (D-104). Implemented so far: steps 1, 2, 4, 5 (data), 6 (group life), 7 (relaying) and 8 (settling), with communities off everywhere; each step of section 13 still follows its approval level.** Scope source: `docs/specifications/V3_SPEC.md` section 3. Risk level: RED (new core system, amends confirmed decisions).
+Status: **Design approved by the owner (D-104). Implemented so far: steps 1, 2, 4, 5 (data), 6 (group life), 7 (relaying), 8 (settling) and 9 (view), with communities off everywhere; each step of section 13 still follows its approval level.** Scope source: `docs/specifications/V3_SPEC.md` section 3. Risk level: RED (new core system, amends confirmed decisions).
 
 Markers: **[verified]** = read in code at `7e5eea7`. **[measured]** = throwaway script outside the repo on the same commit (section 10). **[unverified]** = estimate or assumption.
 
@@ -148,7 +148,7 @@ Rough rate: 18 to 40 foundings, joins and splits (leave events not counted) per 
 
 Every new event type needs a sentence in `th.ts` and `en.ts`, or the type check fails [verified: `EventSentences` in `i18n/messages.ts`]. Thai text goes through `thai-reviewer` and the owner first.
 
-## 8. UI group view (described only)
+## 8. UI group view
 
 - `simulation/communityView.ts`, read-only like `worldStatus.ts`: `summarizeGroups(world)` groups living humans by `memory.group.id`. For each group: members, founding day, home, and how many beliefs disagree. A test fails if any other file under `src/simulation/` imports it (A1).
 - **World Status:** a list of groups by size, plus the number of humans in none. A click on a group moves the camera to its home, like a shelter (D-094).

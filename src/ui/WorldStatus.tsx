@@ -1,6 +1,8 @@
+import type { CommunitySummary } from '../simulation/communityView'
 import type { DeathCause } from '../simulation/engine/types'
 import type { WorldSummary } from '../simulation/worldStatus'
 import { Group } from './Group'
+import { GroupsGroup } from './GroupsGroup'
 import { useMessages } from './i18n'
 import type { Messages } from './i18n/messages'
 import { Stat } from './Stat'
@@ -13,6 +15,9 @@ interface Props {
   /** Names of the living and the dead, by id. */
   names: Readonly<Record<string, string>>
   onFocusShelter: (id: string) => void
+  /** Absent with communities off. */
+  communities?: CommunitySummary
+  onFocusGroup?: (id: string) => void
 }
 
 /** Shelters with more places than this show no dots, only the text. */
@@ -195,7 +200,7 @@ function SheltersGroup({ shelters, names, onFocusShelter }: Readonly<SheltersPro
  * @param props - The current tick and the world summary.
  * @returns The status card and groups.
  */
-export function WorldStatus({ tick, status, names, onFocusShelter }: Readonly<Props>) {
+export function WorldStatus({ tick, status, names, onFocusShelter, communities, onFocusGroup }: Readonly<Props>) {
   const m = useMessages()
   return (
     <div className="min-w-0">
@@ -207,6 +212,7 @@ export function WorldStatus({ tick, status, names, onFocusShelter }: Readonly<Pr
           <Stat label={m.world.wolves} value={status.wolves} />
         </Group>
       )}
+      {communities && onFocusGroup && <GroupsGroup communities={communities} names={names} onFocusGroup={onFocusGroup} />}
       <SheltersGroup shelters={status.shelters} names={names} onFocusShelter={onFocusShelter} />
     </div>
   )

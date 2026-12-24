@@ -100,6 +100,32 @@ function creatorItem(store: SimulationStore, snapshot: Snapshot, m: Messages): D
 }
 
 /**
+ * The World Status panel.
+ *
+ * @param store - The store the panel calls.
+ * @param snapshot - The current snapshot.
+ * @param m - The language of the title.
+ * @returns The dock item.
+ */
+function statusItem(store: SimulationStore, snapshot: Snapshot, m: Messages): DockItem {
+  return {
+    id: 'status',
+    title: m.app.panel.status,
+    icon: Activity,
+    content: (
+      <WorldStatus
+        tick={snapshot.tick}
+        status={snapshot.worldStatus}
+        names={snapshot.names}
+        onFocusShelter={store.focusShelter}
+        communities={snapshot.communities}
+        onFocusGroup={store.focusGroup}
+      />
+    ),
+  }
+}
+
+/**
  * All dock items in display order.
  *
  * @param store - The store the panels call.
@@ -120,19 +146,7 @@ export function dockItems(
 ): DockItem[] {
   return [
     inspectorItem(store, snapshot, tab, onTab, m),
-    {
-      id: 'status',
-      title: m.app.panel.status,
-      icon: Activity,
-      content: (
-        <WorldStatus
-          tick={snapshot.tick}
-          status={snapshot.worldStatus}
-          names={snapshot.names}
-          onFocusShelter={store.focusShelter}
-        />
-      ),
-    },
+    statusItem(store, snapshot, m),
     {
       id: 'log',
       title: m.app.panel.log,

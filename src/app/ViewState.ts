@@ -64,6 +64,20 @@ export class ViewState {
   }
 
   /**
+   * Asks the camera to go to a group's home and stops following; a group with no living member
+   * does nothing.
+   *
+   * @param id - The group.
+   */
+  focusGroup = (id: string): void => {
+    const member = Object.values(this.world().humans).find((human) => human.memory.group?.id === id)
+    if (!member) return
+    this.focus = { pos: { ...member.memory.group!.home }, size: 1 }
+    this.follow = false
+    this.publish()
+  }
+
+  /**
    * Hands the pending camera request to the scene, once.
    *
    * @returns The request, or null when there is none.

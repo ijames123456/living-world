@@ -30,6 +30,16 @@ describe('SimulationStore', () => {
     expect(store.takeFocus()).toBeNull()
   })
 
+  it('hands a group home to the camera, and ignores a group nobody holds', () => {
+    const store = new SimulationStore(createWorld({ seed: 1 }))
+    const human = Object.values(store.world.humans)[0]!
+    human.memory.group = { id: 'g', sinceTick: 0, home: { x: 3, y: 4 }, members: {} }
+    store.focusGroup('none')
+    expect(store.takeFocus()).toBeNull()
+    store.focusGroup('g')
+    expect(store.takeFocus()).toEqual({ pos: { x: 3, y: 4 }, size: 1 })
+  })
+
   it('ignores a focus on an unknown shelter', () => {
     const store = new SimulationStore(createWorld({ seed: 1 }))
     store.focusShelter('shelter-none')
