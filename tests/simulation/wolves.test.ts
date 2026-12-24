@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { normalizeOptions, toSimConfig } from '../../src/app/newGameOptions'
 import { distance, toIndex } from '../../src/shared/utils/grid'
-import { DEFAULT_CONFIG, POPULATION_CONFIG, validateConfig, WOLF_CONFIG, type SimConfig } from '../../src/simulation/engine/config'
+import { DEFAULT_CONFIG, POPULATION_CONFIG, REST_CONFIG, validateConfig, WOLF_CONFIG, type SimConfig } from '../../src/simulation/engine/config'
 import { createWorld } from '../../src/simulation/engine/createWorld'
 import { wolfSystem } from '../../src/simulation/engine/systems/wolves'
 import { tick } from '../../src/simulation/engine/tick'
@@ -111,7 +111,7 @@ describe('wolf placement (T-043 C4)', () => {
 
   it('off: no wolves and no wolf stream', () => {
     const sim = toSimConfig(normalizeOptions({ seed: 1 }))
-    expect(sim.wolves).toEqual(WOLF_CONFIG)
+    expect(sim.wolves).toEqual({ ...WOLF_CONFIG, rest: REST_CONFIG })
     delete sim.wolves
     const world = createWorld({ seed: 1, sim })
     expect('wolves' in world).toBe(false)

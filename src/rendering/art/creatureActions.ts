@@ -40,6 +40,8 @@ export const POUNCE_MS = 500
 export interface CreatureState {
   readonly id: string
   readonly moving: boolean
+  /** True while the simulation has the animal lying asleep (D-113). */
+  readonly asleep?: boolean
   /** How far between the last and the current tick the picture is, from 0 to 1. */
   readonly alpha: number
   readonly nowMs: number
@@ -62,15 +64,16 @@ function idleFrame(kind: AnimalKind, id: string, nowMs: number): number {
 }
 
 /**
- * Picks the picture to show: a pounce wins over walking, and walking over idling.
+ * Picks the picture to show: a pounce wins over walking, walking over sleeping, and sleeping over idling.
  *
  * @param kind - Which animal.
  * @param state - What it is doing now.
  * @returns The frame of its sheet.
  */
-export function creatureFrame(kind: AnimalKind, { id, moving, alpha, nowMs, bitAtMs }: CreatureState): number {
+export function creatureFrame(kind: AnimalKind, { id, moving, asleep, alpha, nowMs, bitAtMs }: CreatureState): number {
   const sinceBite = bitAtMs === undefined ? POUNCE_MS : nowMs - bitAtMs
   if (sinceBite < POUNCE_MS) return sinceBite < CROUCH_MS ? wolf.crouch : wolf.leap
   if (moving) return strideFrame(true, alpha)
+  if (asleep) return ACTION_FRAMES[kind].sleep
   return idleFrame(kind, id, nowMs)
 }

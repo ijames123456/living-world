@@ -837,8 +837,8 @@ describe('shelter requests (SHELTER_ACCESS.md PR 2, schema 21)', () => {
     return shelter
   }
 
-  it('is schema 23', () => {
-    expect(SAVE_SCHEMA).toBe(23)
+  it('is schema 24', () => {
+    expect(SAVE_SCHEMA).toBe(24)
   })
 
   it('loads a schema 20 save with an empty shelterAccess block and gives it the start values', () => {

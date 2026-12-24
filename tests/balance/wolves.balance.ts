@@ -7,8 +7,10 @@ import { birthSystem } from '../../src/simulation/human/birth'
 import { lifeSystem } from '../../src/simulation/human/life'
 import { applyCommands } from '../../src/simulation/engine/commands'
 import { createWorld } from '../../src/simulation/engine/createWorld'
+import { traitDriftSystem } from '../../src/simulation/human/traitDrift'
 import { actionSystem } from '../../src/simulation/engine/systems/action'
 import { animalSystem } from '../../src/simulation/engine/systems/animals'
+import { communitySystem } from '../../src/simulation/engine/systems/community'
 import { decisionSystem } from '../../src/simulation/engine/systems/decision'
 import { memorySystem } from '../../src/simulation/engine/systems/memory'
 import { needsSystem } from '../../src/simulation/engine/systems/needs'
@@ -26,7 +28,8 @@ import type { SimConfig } from '../../src/simulation/engine/config'
  *     npx vitest run --config vitest.balance.config.ts tests/balance/wolves.balance.ts
  * Optional overrides for the wolf-on world, applied after `toSimConfig` and before `createWorld`
  * (unset = no change): `BALANCE_WOLF_COUNT`, `BALANCE_WOLF_DAMAGE` (population.hp.wolfDamage),
- * `BALANCE_WOLF_SATED`, `BALANCE_WOLF_COOLDOWN` (humanCooldownTicks). `BALANCE_SKIP_OFF=1` runs the
+ * `BALANCE_WOLF_SATED`, `BALANCE_WOLF_COOLDOWN` (humanCooldownTicks). `BALANCE_REST=0` takes the
+ * deer and wolf rest cycle out of both arms (D-113). `BALANCE_SKIP_OFF=1` runs the
  * wolf-on arm only (the off arm is then all zeros and tick-time ratios are meaningless).
  * `BALANCE_TICKS` defaults to 43 200. `BALANCE_FROM` (file paths, one per line) skips the run and
  * writes the summary of those parts.
@@ -57,6 +60,8 @@ export interface ArmMetrics {
   /** Milliseconds over the whole run, and human ticks (live humans summed over ticks). */
   ms: number
   humanTicks: number
+  /** Deer taken. */
+  hunted: number
 }
 
 export interface WolfMetrics {
@@ -102,7 +107,7 @@ export function applyWolfOverrides(sim: SimConfig, env: Record<string, string | 
 }
 
 function emptyArm(): ArmMetrics {
-  return { births: 0, humansEver: 0, deaths: {}, aliveAtEnd: 0, ms: 0, humanTicks: 0 }
+  return { births: 0, humansEver: 0, deaths: {}, aliveAtEnd: 0, ms: 0, humanTicks: 0, hunted: 0 }
 }
 
 /** `tick()` system by system, with `wolfSystem` timed apart. Returns the events and the wolf time. */
@@ -114,6 +119,7 @@ export function tickTimed(world: WorldState): { events: SimEvent[]; wolfMs: numb
   lifeSystem(world, events)
   const percepts = perceptionSystem(world)
   memorySystem(world, percepts, events)
+  communitySystem(world, events)
   decisionSystem(world, percepts)
   actionSystem(world, events)
   birthSystem(world, events)
@@ -121,7 +127,9 @@ export function tickTimed(world: WorldState): { events: SimEvent[]; wolfMs: numb
   animalSystem(world)
   const start = performance.now()
   wolfSystem(world, events)
-  return { events, wolfMs: performance.now() - start }
+  const wolfMs = performance.now() - start
+  traitDriftSystem(world, events)
+  return { events, wolfMs }
 }
 
 /** What `decide` would see for `human` on the next tick, as far as `restPlan` and `buildAnchors` read it. */
@@ -169,6 +177,7 @@ function countEvents(arm: ArmMetrics, events: readonly SimEvent[]): void {
   for (const event of events) {
     if (event.type === 'human.died') arm.deaths[event.data.cause] = (arm.deaths[event.data.cause] ?? 0) + 1
     else if (event.type === 'human.born') arm.births++
+    else if (event.type === 'human.hunted') arm.hunted++
   }
 }
 
@@ -216,6 +225,10 @@ function addIds(world: WorldState, ids: Set<string>): void {
 
 export function measure(seed: number, ticks: number, preset: PresetId, skipOff = false): WolfMetrics {
   const sim = toSimConfig(normalizeOptions({ seed, ...PRESETS[preset] }))
+  if (process.env.BALANCE_REST === '0') {
+    delete sim.animals.rest
+    delete sim.wolves?.rest
+  }
   const offSim = structuredClone(sim)
   delete offSim.wolves
   applyWolfOverrides(sim, process.env)
@@ -283,6 +296,7 @@ export function summarizeWolves(results: WolfMetrics[]) {
     deathsOn: Object.fromEntries((['old_age', 'hunger', 'thirst', 'wolf', 'removed'] as const).map((c) => [c, deaths('on', c)])),
     deathsOff: Object.fromEntries((['old_age', 'hunger', 'thirst', 'wolf', 'removed'] as const).map((c) => [c, deaths('off', c)])),
     wolfShareOfDeaths: deaths('on', 'wolf') / Math.max(1, allDeaths('on')),
+    huntedOn: sum((r) => r.on.hunted ?? 0),
     birthsOn: sum((r) => r.on.births),
     birthsOff: sum((r) => r.off.births),
     humansEverOn: sum((r) => r.on.humansEver),
@@ -303,7 +317,7 @@ export function summarizeWolves(results: WolfMetrics[]) {
 }
 
 describe.runIf(process.env.BALANCE_WOLVES === '1')('wolf measurement harness (T-043 C4)', () => {
-  it('tickTimed gives the same world as tick()', async () => {
+  it('tickTimed gives the same world as tick()', { timeout: 180_000 }, async () => {
     const { tick } = await import('../../src/simulation/engine/tick')
     const sim = toSimConfig(normalizeOptions({ seed: 2 }))
     const a = createWorld({ seed: 2, sim })

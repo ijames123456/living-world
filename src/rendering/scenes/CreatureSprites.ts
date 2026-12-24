@@ -1,8 +1,10 @@
 import type * as Phaser from 'phaser'
 import { manhattan } from '../../shared/utils/grid'
+import { isAsleep } from '../../simulation/selectors'
 import { creatureFrame } from '../art/creatureActions'
+import { ACTION_FRAMES } from '../art/animalPixels'
 import { ANIMAL_SIZE, type AnimalKind } from '../art/pixels'
-import { animalTexture } from '../art/textures'
+import { animalTexture, iconTexture } from '../art/textures'
 import type { CopyCameras } from './CopyCameras'
 import { followCreature, turnedLeft, type CreatureMotion } from './creatureMotion'
 import { between, centre } from './mapPixels'
@@ -15,7 +17,16 @@ interface CreatureSprite {
   satedUntil?: number
   seenTick: number
   bitAtMs?: number
+  /** The Z over a sleeping animal, made when it first sleeps. */
+  zed?: Phaser.GameObjects.Image
+  /** Whether it was asleep in `asleepTick`; asked once per tick, not once per drawn frame. */
+  asleep?: boolean
+  asleepTick?: number
 }
+
+/** The Z of a sleeper, as `[icon, right, down]` from the middle of a tile, and how long each shows. */
+const ZEDS = [['zSmall', 3, -5], ['zBig', 5, -10]] as const
+const ZED_MS = 800
 
 interface Creature {
   readonly id: string
@@ -59,13 +70,15 @@ export class CreatureSprites {
       this.place(this.spriteOf(creature.id, creature.pos), creature)
     }
     for (const id of gone) {
-      this.sprites.get(id)!.image.destroy()
+      const { image, zed } = this.sprites.get(id)!
+      image.destroy()
+      zed?.destroy()
       this.sprites.delete(id)
     }
   }
 
   /**
-   * Places one animal and sets its frame and the side it faces.
+   * Places one animal, sets its frame and the side it faces, and shows the Z while it sleeps.
    *
    * @param sprite - The sprite of that animal.
    * @param creature - The animal as it is now.
@@ -80,8 +93,45 @@ export class CreatureSprites {
     const moving = sprite.motion.tick === tick && (from.x !== to.x || from.y !== to.y)
     const alpha = moving ? this.view.alpha() : 1
     const { x, y } = between(from, to, alpha, this.view.world.map)
-    const state = { id, moving, alpha, nowMs: this.scene.time.now, bitAtMs: sprite.bitAtMs }
-    sprite.image.setPosition(x, y).setFrame(creatureFrame(this.kind, state))
+    const asleep = this.asleep(sprite, id)
+    const state = { id, moving, asleep, alpha, nowMs: this.scene.time.now, bitAtMs: sprite.bitAtMs }
+    const frame = creatureFrame(this.kind, state)
+    sprite.image.setPosition(x, y).setFrame(frame)
+    this.drawZed(sprite, frame === ACTION_FRAMES[this.kind].sleep, x, y)
+  }
+
+  /**
+   * Whether the animal sleeps in this tick.
+   *
+   * @param sprite - The sprite of that animal, which keeps the answer for the tick.
+   * @param id - The creature id.
+   * @returns True while it sleeps.
+   */
+  private asleep(sprite: CreatureSprite, id: string): boolean {
+    const { world } = this.view
+    if (sprite.asleepTick !== world.tick) {
+      sprite.asleepTick = world.tick
+      sprite.asleep = isAsleep(world, this.kind, id)
+    }
+    return sprite.asleep === true
+  }
+
+  /**
+   * Shows the growing Z over the head of a sleeping animal, on the side it faces, or hides it.
+   *
+   * @param sprite - The sprite of that animal.
+   * @param show - Whether the sleeping picture is drawn.
+   * @param x - The middle of the animal, in world pixels.
+   * @param y - The middle of the animal, in world pixels.
+   */
+  private drawZed(sprite: CreatureSprite, show: boolean, x: number, y: number): void {
+    sprite.zed?.setVisible(show)
+    if (!show) return
+    const [icon, dx, dy] = ZEDS[Math.floor(this.scene.time.now / ZED_MS) % ZEDS.length]!
+    const key = iconTexture(this.scene.textures, icon)
+    sprite.zed ??= this.copies.track(this.scene.add.image(x, y, key)).setDepth(DEPTH.animal)
+    const side = sprite.image.flipX ? -1 : 1
+    sprite.zed.setTexture(key).setPosition(x + side * dx, y + dy)
   }
 
   /**

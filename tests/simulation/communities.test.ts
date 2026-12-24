@@ -13,6 +13,7 @@ import { liveRun, replay } from './commandScript'
 function eagerSim(seed: number, humanCount = 10): SimConfig {
   const sim = toSimConfig(normalizeOptions({ seed, humanCount }))
   delete sim.wolves
+  delete sim.animals.rest
   sim.communities = { ...COMMUNITIES_CONFIG, joinAffinity: 2, joinFamiliarity: 5, comfortBase: 1, comfortPerSociability: 2, leaveBelow: 1, reviewEveryTicks: 200, forgetMemberTicks: 600 }
   return sim
 }

@@ -211,6 +211,7 @@ Present only in a New Game world with `config.population`. The default config an
 - **Death.** `lifeSystem` runs after `needsSystem`. A human dies of old age at `lifespan`, or when HP reaches 0 after hunger, thirst or a wolf bite. `removeHuman` takes the human out of `humans` and clears references (design section 6). The Creator `remove_human` uses the same path. If nobody is left the world keeps ticking and shows the extinct banner.
 - **Birth.** `birthSystem` runs after the actions. The child is placed beside the mother, inherits traits, and knows nothing. The population cap is 30 (D-087).
 - **Wolves.** `wolfSystem` moves wolves every `moveEveryTicks` ticks and bites a human resting outdoors. Wolves have their own stream (`wolfRng`) and ids, and cannot enter shelters. An attacked human is alarmed and plans a shelter. Wolves do not see or flee humans.
+- **Rest.** With `config.animals.rest` or `config.wolves.rest`, an animal stays put for the first `restTicks` of every `periodTicks`, shifted per id (`world/rest.ts`, D-113). A hungry wolf with prey within `senseRadius` hunts anyway.
 - **Independence.** All of it lives in `simulation/`. Rendering only draws `listWolves`; UI shows counts and the life record. Neither decides anything.
 
 ## 5. Time (`app/SimulationClock`)
@@ -225,7 +226,7 @@ Present only in a New Game world with `config.population`. The default config an
 - One Phaser scene: a tilemap built once from `map`, sprites per human and resource.
 - Each frame it reads the latest snapshot and `alpha`, then draws. It holds no world logic.
 - Activity animations come from one table keyed by activity kind (`rendering/art/animations.ts`), timed in real time; humans inside a solid shelter are not drawn (D-080).
-- Deer and wolves have no activity: the renderer picks their idle pictures in real time and reads a wolf's bite from the rise of `satedUntil` (`rendering/art/creatureActions.ts`, D-109).
+- Deer and wolves have no activity: the renderer picks their idle pictures in real time and asks `isAsleep` for the sleeping picture (D-113), and reads a wolf's bite from the rise of `satedUntil` (`rendering/art/creatureActions.ts`, D-109).
 - Humans with no activity to show take a pose from `rendering/art/humanMoods.ts`: a flinch read from the change of `life.lastAttackedTick`, then `status.critical`, then an idle loop (D-109).
 - Pixel art drawn in code (D-072, D-109): grids in `rendering/art/`, painted to textures at load. Sprites and terrain are 32 × 32, the shelter 96 × 96, all drawn at half scale. No image files.
 

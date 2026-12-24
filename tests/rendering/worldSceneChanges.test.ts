@@ -51,7 +51,7 @@ describe('WorldScene drawing a changing world', () => {
     expect(d.trace).toMatchInlineSnapshot(`
       [
         "create | 21 bf617510 | t0 cam 1752,1900 x2",
-        "first | 1136 5100ade1 | t0 cam 1752,1900 x2",
+        "first | 1136 3fcfb409 | t0 cam 1752,1900 x2",
         "at the door | 362 7612c8db | t0 cam 1736,1884 x2",
         "inside | 363 b01220ce | t0 cam 1736,1852 x2",
         "hidden human clicked | 363 2bdde174 | t0 cam 1864,1980 x2",
@@ -127,7 +127,7 @@ describe('WorldScene drawing a changing world', () => {
     expect(d.trace).toMatchInlineSnapshot(`
       [
         "create | 21 bf617510 | t0 cam 1752,1900 x2",
-        "first | 1136 5100ade1 | t0 cam 1752,1900 x2",
+        "first | 1136 3fcfb409 | t0 cam 1752,1900 x2",
         "tree felled, no tick yet | 360 af00dce7 | t0 cam 1752,1900 x2",
         "tree redrawn | 361 3619dc31 | t1 cam 1752,1900 x2",
         "tree drawn once | 360 4b5f89c9 | t2 cam 1752,1900 x2",
@@ -260,7 +260,7 @@ describe('WorldScene drawing a changing world', () => {
     expect(d.trace).toMatchInlineSnapshot(`
       [
         "create | 21 bf617510 | t0 cam 1752,1900 x2",
-        "first | 1136 5100ade1 | t0 cam 1752,1900 x2",
+        "first | 1136 3fcfb409 | t0 cam 1752,1900 x2",
         "idle 0 | 360 934b1c4f | t0 cam 1752,1900 x2",
         "idle 1 | 360 a10f4ccf | t0 cam 1752,1900 x2",
         "drink 0 | 363 35f65ee1 | t0 cam 1752,1900 x2",
@@ -306,7 +306,7 @@ describe('WorldScene drawing a changing world', () => {
     expect(d.trace).toMatchInlineSnapshot(`
       [
         "create | 20 c75eac48 | t0 cam 0,0 x2",
-        "first | 1075 2533620b | t0 cam 0,0 x2",
+        "first | 1075 8af01903 | t0 cam 0,0 x2",
         "later | 340 7379b45a | t0 cam 0,0 x2",
       ]
     `)

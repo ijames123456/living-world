@@ -1,4 +1,4 @@
-import type { CommunitiesConfig, PopulationConfig, ShelterAccessConfig, TraitDriftConfig, WolfConfig } from './featureConfigs'
+import type { CommunitiesConfig, PopulationConfig, RestConfig, ShelterAccessConfig, TraitDriftConfig, WolfConfig } from './featureConfigs'
 import type { NeedKind } from './types'
 
 export interface AnimalConfig {
@@ -12,6 +12,8 @@ export interface AnimalConfig {
   huntTicks: number
   /** Food units one deer gives; what does not fit in the inventory is lost. */
   meatPerDeer: number
+  /** When a deer lies down; absent in older saves, which means it never does. */
+  rest?: RestConfig
 }
 
 export interface SimConfig {

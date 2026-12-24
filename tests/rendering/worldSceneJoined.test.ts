@@ -145,7 +145,7 @@ describe('WorldScene on a joined map', () => {
     expect(d.trace).toMatchInlineSnapshot(`
       [
         "create | 84 d826102d | t0 cam 1688,1852 x2",
-        "first | 2697 2efb592a | t0 cam 1688,1852 x2",
+        "first | 2697 e9fe7ec2 | t0 cam 1688,1852 x2",
       ]
     `)
   })
@@ -166,7 +166,7 @@ describe('WorldScene on a joined map', () => {
     expect(d.trace).toMatchInlineSnapshot(`
       [
         "create | 62 59afc491 | t0 cam 1688,1852 x2",
-        "first | 2175 b9da73f6 | t0 cam 1688,1852 x2",
+        "first | 2175 7a8533ee | t0 cam 1688,1852 x2",
         "frame 1 | 382 dbf52163 | t0 cam 1688,1852 x2",
         "frame 2 | 382 cd75511e | t0 cam 1688,1852 x2",
         "frame 3 | 382 f3b14dce | t1 cam 1688,1852 x2",
@@ -213,7 +213,7 @@ describe('WorldScene on a joined map', () => {
     expect(d.trace).toMatchInlineSnapshot(`
       [
         "create | 62 59afc491 | t0 cam 1688,1852 x2",
-        "first | 2175 b9da73f6 | t0 cam 1688,1852 x2",
+        "first | 2175 7a8533ee | t0 cam 1688,1852 x2",
         "past the left edge | 385 863c3ea3 | t0 cam 3796,1852 x2",
         "past the corner | 385 ac1cb1b6 | t0 cam 3796,3796 x2",
         "zoomed out | 383 43d9b9b7 | t0 cam 3796,3796 x1",
@@ -274,7 +274,7 @@ describe('WorldScene on a joined map', () => {
     expect(d.trace).toMatchInlineSnapshot(`
       [
         "create | 62 59afc491 | t0 cam 1688,1852 x2",
-        "first | 2175 b9da73f6 | t0 cam 1688,1852 x2",
+        "first | 2175 7a8533ee | t0 cam 1688,1852 x2",
         "tick from the east edge | 382 1dc4c85e | t1 cam 1688,1852 x2",
         "animals at the edge | 382 b1c7b468 | t1 cam 1688,1852 x2",
         "crossing | 382 e5535a43 | t1 cam 1688,1852 x2",
@@ -314,7 +314,7 @@ describe('WorldScene on a joined map', () => {
     expect(d.trace).toMatchInlineSnapshot(`
       [
         "create | 62 59afc491 | t0 cam 1688,1852 x2",
-        "first | 2175 b9da73f6 | t0 cam 1688,1852 x2",
+        "first | 2175 7a8533ee | t0 cam 1688,1852 x2",
         "focus beside the corner | 411 2d5b8c6d | t1 cam 3736,3852 x2",
         "follow | 385 5358f73d | t1 cam 1689.6,1848.8 x2",
         "death | 381 54fe1fcb | t2 cam 1689.6,1848.8 x2",

@@ -23,6 +23,7 @@ function newGame(seed: number, population = FAST, humanCount = 6): WorldState {
   sim.population = { ...population }
   // Not about wolves (T-043 C4).
   delete sim.wolves
+  delete sim.animals.rest
   return createWorld({ seed, sim })
 }
 

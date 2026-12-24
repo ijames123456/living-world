@@ -12,8 +12,9 @@ export {
   TRAIT_DRIFT_CONFIG,
   TRAIT_SHIFT_NOTABLE,
   WOLF_CONFIG,
+  REST_CONFIG,
 } from './featureConfigs'
-export type { CommunitiesConfig, PopulationConfig, ShelterAccessConfig, TraitDriftConfig, WolfConfig } from './featureConfigs'
+export type { CommunitiesConfig, PopulationConfig, RestConfig, ShelterAccessConfig, TraitDriftConfig, WolfConfig } from './featureConfigs'
 export type { AnimalConfig, KnowledgeConfig, SharingConfig, SimConfig } from './simConfigTypes'
 
 /**

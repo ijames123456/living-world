@@ -133,11 +133,11 @@ function v23RunHash(seed: number, ticks: number): string {
 }
 
 describe('golden run', () => {
-  // Retaken for D-111: the saved config says a cap of 50, not 30; with the value set back to 30 the old hashes match.
+  // Retaken for D-113: deer and wolves lie down part of the time; without `rest` the old hashes match.
   // Retake, and say why, when New Game behaviour changes.
   it.each([
-    [1, 'cc985959'],
-    [2, '57eb7220'],
+    [1, 'df8f480d'],
+    [2, 'eb0c40b2'],
   ])('seed %i gives the same New Game world with trait drift after 3000 ticks', { timeout: 180_000 }, (seed, expected) => {
     expect(v23RunHash(seed, 3000)).toBe(expected)
   })

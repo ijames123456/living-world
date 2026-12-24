@@ -41,3 +41,19 @@ describe('creatureFrame', () => {
     }
   })
 })
+
+describe('a sleeping animal (D-113)', () => {
+  const state = { id: 'deer-1', moving: false, asleep: true, alpha: 1, nowMs: 5000 }
+
+  it.each(['deer', 'wolf'] as const)('%s lies in its sleeping picture', (kind) => {
+    expect(creatureFrame(kind, state)).toBe(ACTION_FRAMES[kind].sleep)
+  })
+
+  it('still shows its last step before it lies down', () => {
+    expect(creatureFrame('deer', { ...state, moving: true, alpha: 0.5 })).not.toBe(deer.sleep)
+  })
+
+  it('shows the pounce before it lies down', () => {
+    expect(creatureFrame('wolf', { ...state, bitAtMs: state.nowMs })).toBe(wolf.crouch)
+  })
+})

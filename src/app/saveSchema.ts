@@ -6,7 +6,7 @@ import { packWorld } from './tileCodec'
  * removed or renamed). Older saves are then dropped instead of crashing the page, unless
  * `OLDEST_UPGRADABLE_SCHEMA` covers them and `restoreWorld` upgrades them.
  */
-export const SAVE_SCHEMA = 23
+export const SAVE_SCHEMA = 24
 
 /**
  * Schemas 1 to 12 are upgraded, not dropped: 1 has no `Memory.heard` (V2, D-053); 2 may hold a
@@ -55,6 +55,9 @@ export const SAVE_SCHEMA = 23
  * Schema 23 (D-104) adds the optional `config.communities`, `Memory.group` and
  * `HeardFact.sourceId`: an older save has none, which means no communities, so it needs nothing.
  * Older code drops a schema 23 save (one-way).
+ * Schema 24 (D-113) adds the optional `config.animals.rest` and `config.wolves.rest`: an older save
+ * has neither, which means animals never lie down, so it needs nothing. Older code drops a schema
+ * 24 save (one-way).
  */
 export const OLDEST_UPGRADABLE_SCHEMA = 1
 

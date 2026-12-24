@@ -1,5 +1,5 @@
 /**
- * The deer, seen from the side and facing right: standing, walking, grazing and looking out.
+ * The deer, seen from the side and facing right: standing, walking, grazing, looking out and asleep.
  */
 import { ANIMAL_SIZE, leg } from './animalLegs'
 import type { PixelGrid } from './pixelGrid'
@@ -165,5 +165,46 @@ export function lookingBackDeer(): PixelGrid {
   trunk(picture, [[19, 8], [21, 5], [25, 6], [26, 10], [25, 15]])
   nearLegs(picture, -1)
   turnedHead(picture)
+  return picture.grid()
+}
+
+/**
+ * Paints the neck turned back and the head of a sleeping deer lying on its flank.
+ *
+ * @param picture - The picture to paint on.
+ */
+function tuckedHead(picture: Picture): void {
+  picture.part((p) => p.poly('y', [23, 22], [22, 17], [18, 15], [13, 18], [10, 23], [11, 26], [15, 25], [18, 21], [20, 24]))
+  picture.part((p) => {
+    p.poly('f', [10, 23], [13, 24], [13, 26], [11, 26])
+    p.dots('o', [14, 21], [15, 21], [16, 21], [10, 24], [10, 25])
+  }, { outline: false })
+  picture.part((p) => p.poly('y', [19, 16], [24, 12], [25, 13], [21, 18]))
+  picture.part((p) => {
+    p.dots('f', [22, 15])
+    p.stroke('t', 1, [18, 15], [19, 11], [22, 10], [23, 8])
+    p.stroke('t', 1, [15, 17], [13, 13], [10, 12], [9, 10])
+    p.stroke('t', 1, [13, 13], [14, 11])
+  }, { outline: false })
+}
+
+/**
+ * Draws a deer asleep: legs folded under it, the head turned back onto the flank.
+ *
+ * @returns The picture.
+ */
+export function sleepingDeer(): PixelGrid {
+  const picture = new Picture(ANIMAL_SIZE)
+  picture.part((p) => {
+    p.poly('y', [3, 23], [6, 19], [12, 17], [20, 18], [25, 21], [27, 25], [25, 29], [8, 30], [3, 28])
+    p.poly('f', [3, 23], [6, 21], [6, 26], [3, 27])
+    p.poly('h', [10, 18], [18, 18], [17, 19], [11, 19])
+  })
+  picture.part((p) => {
+    p.ribbon('y', 2, [20, 28], [28, 29])
+    p.ribbon('t', 2, [28, 29], [30, 29])
+  })
+  picture.part((p) => p.ribbon('y', 2, [8, 29], [16, 30]))
+  tuckedHead(picture)
   return picture.grid()
 }
