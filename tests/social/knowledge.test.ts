@@ -84,6 +84,14 @@ describe('chooseFact', () => {
     expect(counts.shelter! / n).toBeCloseTo(1 / 6, 1)
   })
 
+  it('tells nothing and draws nothing when every weight is zero', () => {
+    const candidates = factCandidates(knowingMemory(), size, { x: 0, y: 0 }, 1000, config)
+    const rng = createRng(1)
+    const before = [...rng]
+    expect(chooseFact(candidates, { water: 0, food: 0, shelter: 0 }, rng)).toBeNull()
+    expect([...rng]).toEqual(before)
+  })
+
   it('gives the same choice for the same seed', () => {
     const candidates = factCandidates(knowingMemory(), size, { x: 0, y: 0 }, 1000, config)
     expect(chooseFact(candidates, config.kindWeights, createRng(3))).toEqual(

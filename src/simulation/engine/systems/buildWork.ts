@@ -2,12 +2,12 @@
 import { distance, toIndex, type TilePos } from '../../../shared/utils/grid'
 import { idle } from '../../human/activity'
 import { rememberBuildFailure, rememberShelterTiles } from '../../memory/memory'
-import { listAnimals, listHumans } from '../../selectors'
+import { listAnimals, listHumans, listWolves } from '../../selectors'
 import { invalidateBaseRegion } from '../../world/base'
 import { entryOf, ringFits, ringOf, stampShelter } from '../../world/shelters'
 import { blockArea, contains, siteFits } from '../../world/structures'
 import { hasSolidShelters } from '../config'
-import type { Human, SimEvent, Structure, WorldState } from '../types'
+import type { Human, SimEvent, Structure, TileMap, WorldState } from '../types'
 
 /**
  * Whether a shelter can be built on `site` now (T-030b): the world has fewer than
@@ -86,7 +86,7 @@ export function workBuild(world: WorldState, human: Human, events: SimEvent[]): 
 
 /**
  * Makes a finished shelter solid (D-080): its tiles become `structure` on the map and in the
- * builder's memory, and every human and deer standing on it is moved off.
+ * builder's memory, and every human, deer and wolf standing on it is moved off.
  *
  * @param world - The world; its map and positions change.
  * @param builder - The builder, whose memory is updated.
@@ -100,32 +100,58 @@ function raiseWalls(world: WorldState, builder: Human, shelter: Structure): void
 }
 
 /**
- * Moves humans, then deer, each in id order, from the shelter's tiles to the nearest ring tile
- * not yet taken, ties in ring order; the entry tile is used last. A human that was walking stops
- * and decides again; one that was working on the spot goes on. Building needs a ring of grass,
- * so every ring tile is grass and on the map.
+ * Moves humans, then deer, then wolves, each in id order, from the shelter's tiles to the nearest
+ * ring tile not yet taken, ties in ring order; the entry tile is used last. A human that was
+ * walking stops and decides again; one that was working on the spot goes on. Wolves come last and
+ * count as taken only for each other and those already moved, so they change no human or deer
+ * position. Building needs a ring of grass, so every ring tile is grass and on the map.
  *
  * @param world - The world; positions and activities change.
  * @param shelter - The new shelter.
  */
 function moveOffFootprint(world: WorldState, shelter: Structure): void {
   const { map, tick } = world
+  const taken = new Set<number>()
+  for (const human of listHumans(world)) taken.add(toIndex(map, human.position))
+  for (const animal of listAnimals(world)) taken.add(toIndex(map, animal.pos))
+  const place = ringPlacer(map, shelter, taken)
+  for (const human of listHumans(world)) {
+    if (!contains(shelter, human.position)) continue
+    human.position = place(human.position)
+    if (human.activity.path.length > 0) human.activity = idle(tick)
+  }
+  for (const animal of listAnimals(world)) {
+    if (contains(shelter, animal.pos)) animal.pos = place(animal.pos)
+  }
+  const wolves = listWolves(world)
+  for (const wolf of wolves) taken.add(toIndex(map, wolf.pos))
+  for (const wolf of wolves) {
+    if (contains(shelter, wolf.pos)) wolf.pos = place(wolf.pos)
+  }
+}
+
+/**
+ * Hands out the ring tiles around a shelter, the entry tile last.
+ *
+ * @param map - The tile map.
+ * @param shelter - The new shelter.
+ * @param taken - Tile indexes already in use; each tile handed out is added.
+ * @returns A function from where the one moved stands to its new position.
+ */
+function ringPlacer(map: TileMap, shelter: Structure, taken: Set<number>): (from: TilePos) => TilePos {
   const entry = entryOf(map, shelter)
   const ring = ringOf(map, shelter).filter((tile): tile is TilePos => tile !== null)
   const doorLast = [
     ...ring.filter((tile) => tile.x !== entry?.x || tile.y !== entry.y),
     ...ring.filter((tile) => tile.x === entry?.x && tile.y === entry.y),
   ]
-  const taken = new Set<number>()
-  for (const human of listHumans(world)) taken.add(toIndex(map, human.position))
-  for (const animal of listAnimals(world)) taken.add(toIndex(map, animal.pos))
   /**
    * Takes a ring tile; once all are taken, tiles are shared.
    *
    * @param from - Where the one moved stands.
    * @returns The new position.
    */
-  const place = (from: TilePos): TilePos => {
+  return (from) => {
     const free = doorLast.filter((tile) => !taken.has(toIndex(map, tile)))
     const options = free.length > 0 ? free : doorLast
     // Strictly nearer wins, so a tie keeps the earlier tile.
@@ -135,13 +161,5 @@ function moveOffFootprint(world: WorldState, shelter: Structure): void {
     )
     taken.add(toIndex(map, to))
     return { ...to }
-  }
-  for (const human of listHumans(world)) {
-    if (!contains(shelter, human.position)) continue
-    human.position = place(human.position)
-    if (human.activity.path.length > 0) human.activity = idle(tick)
-  }
-  for (const animal of listAnimals(world)) {
-    if (contains(shelter, animal.pos)) animal.pos = place(animal.pos)
   }
 }

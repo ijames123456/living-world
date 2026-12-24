@@ -79,7 +79,7 @@ function seeTiles(map: WorldState['map'], center: TilePos, radius: number, visib
 
 /**
  * `seeTiles` where the view goes on across the joined edges (D-075), row by row from the top.
- * A tile is listed twice if the view is wider than the map (`2 * radius` not below its width or height).
+ * A tile would be listed twice on a map no wider than `2 * radius`; `validateWrap` rejects such a config.
  * @param map World map with joined edges.
  * @param center The tile the viewer stands on.
  * @param radius Vision radius in tiles.
