@@ -77,16 +77,18 @@ What each module does in V1. The design and the reasons are in `ARCHITECTURE.md`
 | `scenes/mapPixels.ts` | Tile to pixel maths: tile centre, map size, folding onto a joined map, interpolation between ticks. |
 | `scenes/CopyCameras.ts` | On a joined map (D-075) the main camera's scroll is folded back onto the map every frame and extra cameras draw the copies beside it (terrain cameras first, then object cameras, so no copy's terrain covers a sprite). `track` keeps other objects out of the terrain cameras. Copy cameras the view does not reach are hidden. |
 | `scenes/CreatureSprites.ts` | The sprites of one kind of animal, deer or wolves. |
+| `scenes/TerrainLayer.ts` | The ground tilemap, built once; redraws felled trees. |
 | `scenes/HumanSprites.ts` | Human sprites with activity icon and progress bar, the selection ring and follow, and click selection of a human. |
 | `scenes/wrapView.ts` | Pure maths for a joined map (D-075): folding, the short way round for interpolation and facing, how many copies a view needs and which of them it reaches, click distance. |
 | `scenes/DragTracker.ts` | Tells a drag from a click. |
 | `scenes/WheelSteps.ts` | Turns mouse wheel events into single zoom steps (D-077). |
 | `art/animations.ts` | What each activity looks like once the human has arrived: pose frames, icon, facing rule, progress bar (D-080). |
 | `scenes/tileAt.ts` | World coordinates to tile position: null outside a map with hard edges, folded back onto a joined map (D-075). |
-| `art/pixels.ts` | Pixel grids drawn in code: water, rock, berries, stump and humans (a child is the adult picture with two torso rows cut, `child` argument). |
-| `art/pixelGrid.ts`, `humanPixels.ts`, `animalPixels.ts`, `posePixels.ts`, `terrainPixels.ts`, `iconPixels.ts`, `labelPixels.ts` | The pixel grids by subject; `pixels.ts` re-exports them. |
+| `art/pixels.ts` | Re-exports the pixel grids drawn in code, among them humans (a child is the adult picture with two torso rows cut, `child` argument). |
+| `art/pixelGrid.ts`, `humanPixels.ts`, `animalPixels.ts`, `posePixels.ts`, `terrainPixels.ts`, `shorePixels.ts`, `iconPixels.ts`, `labelPixels.ts` | The pixel grids by subject; `pixels.ts` re-exports them. |
 | `art/sprites.ts` | Which tile or frame to show; `changedTreeTiles` finds tree tiles felled since the last call (D-073). |
-| `art/textures.ts` | Builds the tile atlas and each human's walk sheet. |
+| `art/terrainTiles.ts` | Which terrain picture each map tile needs, from the tile and its eight neighbours, and the sheet of those pictures. |
+| `art/textures.ts` | Builds the shelter atlas, the terrain sheet and the sheets of humans and animals. |
 
 ## `src/ui`
 

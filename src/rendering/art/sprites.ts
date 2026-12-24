@@ -6,26 +6,6 @@ import type { Facing } from './pixels'
 export const SHEET_COLUMNS = 12
 export const SHEET_TILES = 132
 
-const PACK = { grass: 0, grassTuft: 1, grassFlower: 2, bush: 5, pine: 28, tree: 16 }
-
-/** Tiles composed at load time, appended after the pack's own. */
-export const COMPOSED = {
-  water: SHEET_TILES,
-  rock: SHEET_TILES + 1,
-  pine: SHEET_TILES + 2,
-  berryBush: SHEET_TILES + 3,
-}
-
-/** Each composed tile as the pack tile under it and the code grid over it. */
-export const RECIPES = {
-  water: { base: null, over: 'water' },
-  rock: { base: PACK.grass, over: 'rock' },
-  pine: { base: PACK.grass, over: PACK.pine },
-  berryBush: { base: PACK.bush, over: 'berries' },
-} as const
-
-export const EMPTY_BUSH = PACK.bush
-
 /** A shelter's three columns by three rows: red roof over a wooden front with a door. */
 const SHELTER = [
   [52, 53, 54],
@@ -85,24 +65,6 @@ export function changedTreeTiles(trees: Set<number>, tiles: readonly Tile[]): nu
   }
   for (const index of changed) trees.delete(index)
   return changed
-}
-
-/**
- * Ground picture of a map tile. Grass varies by position only, so it never flickers. A
- * `structure` tile (solid shelter, D-080) shows grass: the shelter is drawn over it.
- *
- * @param tile - The tile kind.
- * @param x - The tile column.
- * @param y - The tile row.
- * @returns The atlas tile index.
- */
-export function terrainTile(tile: Tile, x: number, y: number): number {
-  if (tile === 'water') return COMPOSED.water
-  if (tile === 'rock') return COMPOSED.rock
-  if (tile === 'tree') return COMPOSED.pine
-  const roll = (Math.imul(x, 73856093) ^ Math.imul(y, 19349663)) >>> 0
-  if (roll % 29 === 0) return PACK.grassFlower
-  return roll % 7 === 0 ? PACK.grassTuft : PACK.grass
 }
 
 /**

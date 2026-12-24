@@ -1,6 +1,5 @@
 import * as Phaser from 'phaser'
 import {
-  getTile,
   listAnimals,
   listWolves,
   listHumans,
@@ -8,13 +7,15 @@ import {
   listStructures,
   shelterOccupancy,
 } from '../../simulation/selectors'
-import { ART_SIZE } from '../art/pixels'
-import { COMPOSED, EMPTY_BUSH, changedTreeTiles, notDrawn, shelterTile, terrainTile } from '../art/sprites'
-import { ATLAS_KEY, SHEET_KEY, buildAtlas, countTexture } from '../art/textures'
+import { TERRAIN_SIZE } from '../art/pixels'
+import { notDrawn, shelterTile } from '../art/sprites'
+import { BUSH_FRAMES } from '../art/terrainTiles'
+import { ATLAS_KEY, SHEET_KEY, TERRAIN_KEY, buildAtlas, countTexture } from '../art/textures'
 import { CopyCameras } from './CopyCameras'
 import { CreatureSprites } from './CreatureSprites'
 import { DragTracker } from './DragTracker'
 import { HumanSprites } from './HumanSprites'
+import { TerrainLayer } from './TerrainLayer'
 import { centre, worldPixels } from './mapPixels'
 import { tileAt } from './tileAt'
 import { WheelSteps } from './WheelSteps'
@@ -38,14 +39,7 @@ export class WorldScene extends Phaser.Scene {
   private readonly humans: HumanSprites
   private readonly deer: CreatureSprites
   private readonly wolves: CreatureSprites
-  /**
-   * Tile indices drawn as trees; a felled one is redrawn as grass (D-073). The one terrain layer
-   * is drawn by every terrain camera, so a redraw shows in every copy of a joined map.
-   */
-  private readonly treeTiles = new Set<number>()
-  private terrainMap!: Phaser.Tilemaps.Tilemap
-  private terrainLayer!: Phaser.GameObjects.GameObject
-  private terrainTick = -1
+  private terrain!: TerrainLayer
   private selectionRing!: Phaser.GameObjects.Graphics
   private tileHighlight!: Phaser.GameObjects.Rectangle
   private focusFrame?: Phaser.GameObjects.Rectangle
@@ -77,8 +71,8 @@ export class WorldScene extends Phaser.Scene {
   /** Builds the atlas, the terrain, the camera copies and the selection markers once the assets are loaded. */
   create(): void {
     buildAtlas(this.textures)
-    this.drawTerrain()
-    this.copyCameras.setUp(this.terrainLayer)
+    this.terrain = new TerrainLayer(this, this.view)
+    this.copyCameras.setUp(this.terrain.layer)
     this.selectionRing = this.copyCameras.track(this.add.graphics().setDepth(DEPTH.selection))
     this.selectionRing.lineStyle(2, 0xffffff)
     this.selectionRing.strokeCircle(0, 0, TILE_PIXELS * 0.7)
@@ -177,7 +171,7 @@ export class WorldScene extends Phaser.Scene {
   /** Redraws the world every frame: zoom, terrain, structures, counts, resources, animals, wolves, humans, highlight and copies. */
   update(): void {
     this.cameras.main.setZoom(this.view.zoom())
-    this.updateTerrain()
+    this.terrain.update()
     this.drawStructures()
     this.updateCounts()
     this.drawResources()
@@ -204,36 +198,6 @@ export class WorldScene extends Phaser.Scene {
     frame.setSize(side, side).setPosition(x, y).setVisible(true)
     this.focusTimer?.remove()
     this.focusTimer = this.time.delayedCall(FOCUS_FRAME.ms, () => frame.setVisible(false))
-  }
-
-  /**
-   * Terrain is one tilemap layer built once; only visible tiles are drawn. The only change is a
-   * felled tree turning into grass (D-073), which `updateTerrain` redraws.
-   */
-  private drawTerrain(): void {
-    const { map } = this.view.world
-    map.tiles.forEach((tile, index) => {
-      if (tile === 'tree') this.treeTiles.add(index)
-    })
-    const data = Array.from({ length: map.height }, (_, y) =>
-      Array.from({ length: map.width }, (_, x) => terrainTile(getTile(map, x, y), x, y)),
-    )
-    const tilemap = this.make.tilemap({ data, tileWidth: ART_SIZE, tileHeight: ART_SIZE })
-    const tileset = tilemap.addTilesetImage(ATLAS_KEY, ATLAS_KEY, ART_SIZE, ART_SIZE)!
-    this.terrainLayer = tilemap.createLayer(0, tileset, 0, 0)!
-    this.terrainMap = tilemap
-  }
-
-  /** Redraws trees felled since the last tick drawn. Checked once per tick, not per frame. */
-  private updateTerrain(): void {
-    const { map, tick } = this.view.world
-    if (tick === this.terrainTick) return
-    this.terrainTick = tick
-    for (const index of changedTreeTiles(this.treeTiles, map.tiles)) {
-      const x = index % map.width
-      const y = (index - x) / map.width
-      this.terrainMap.putTileAt(terrainTile(map.tiles[index]!, x, y), x, y)
-    }
   }
 
   /** Humans build shelters (T-030b). Structures are only added, never moved or removed. */
@@ -281,7 +245,7 @@ export class WorldScene extends Phaser.Scene {
   private drawResources(): void {
     for (const resource of listResources(this.view.world)) {
       if (resource.kind !== 'food') continue
-      const frame = resource.amount > 0 ? COMPOSED.berryBush : EMPTY_BUSH
+      const frame = resource.amount > 0 ? BUSH_FRAMES.full : BUSH_FRAMES.empty
       this.resourceImage(resource.id, resource.pos).setFrame(frame)
     }
   }
@@ -296,7 +260,9 @@ export class WorldScene extends Phaser.Scene {
   private resourceImage(id: string, pos: { x: number; y: number }): Phaser.GameObjects.Image {
     const existing = this.resourceImages.get(id)
     if (existing) return existing
-    const image = this.copyCameras.track(this.add.image(centre(pos.x), centre(pos.y), ATLAS_KEY, 0).setDepth(DEPTH.resource))
+    const image = this.copyCameras.track(
+      this.add.image(centre(pos.x), centre(pos.y), TERRAIN_KEY, 0).setDepth(DEPTH.resource).setScale(TILE_PIXELS / TERRAIN_SIZE),
+    )
     this.resourceImages.set(id, image)
     return image
   }

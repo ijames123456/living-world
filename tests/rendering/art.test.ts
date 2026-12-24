@@ -3,24 +3,20 @@ import {
   ANIMAL_FRAMES,
   ANIMAL_PALETTE,
   ANIMAL_SIZE,
-  ART_SIZE,
-  BERRIES,
   FACINGS,
   HAIR_STYLES,
   HUMAN_PALETTE,
   HUMAN_SIZE,
   lookOf,
   PALETTE,
-  ROCK,
   WALK_FRAMES,
-  WATER,
   countGrid,
   humanGrid,
   poseGrid,
   POSES,
   type PixelGrid,
 } from '../../src/rendering/art/pixels'
-import { COMPOSED, changedTreeTiles, facingOf, notDrawn, shelterTile, terrainTile } from '../../src/rendering/art/sprites'
+import { changedTreeTiles, facingOf, notDrawn, shelterTile } from '../../src/rendering/art/sprites'
 
 const framesOf = (sex?: 'female' | 'male', child = false): [string, PixelGrid][] =>
   FACINGS.flatMap((facing) => [
@@ -60,19 +56,6 @@ describe('walking', () => {
   it.each(['deer', 'wolf'] as const)('has a standing %s and four walk frames, all different', (kind) => {
     expect(new Set(ANIMAL_FRAMES[kind].map((grid) => grid.join())).size).toBe(5)
   })
-})
-
-describe('pixel grids', () => {
-  it.each<[string, PixelGrid]>([['water', WATER], ['rock', ROCK], ['berries', BERRIES]])(
-    '%s is a full tile in palette colours',
-    (_, grid) => {
-      expect(grid).toHaveLength(ART_SIZE)
-      for (const row of grid) {
-        expect(row).toHaveLength(ART_SIZE)
-        expect([...row].filter((key) => key !== '.' && !PALETTE[key])).toEqual([])
-      }
-    },
-  )
 })
 
 describe('animal pictures', () => {
@@ -174,11 +157,6 @@ describe('shelter counter', () => {
 })
 
 describe('picture choice', () => {
-  it('gives the same grass for the same tile', () => {
-    expect(terrainTile('grass', 7, 9)).toBe(terrainTile('grass', 7, 9))
-    expect(terrainTile('water', 7, 9)).toBe(COMPOSED.water)
-  })
-
   it('uses the corners and the door of the shelter', () => {
     expect([shelterTile(0, 0, 3), shelterTile(2, 0, 3), shelterTile(1, 2, 3)]).toEqual([52, 54, 85])
   })
