@@ -94,12 +94,12 @@ describe('EventLog component', () => {
 
   it('says so when every group is off', () => {
     const html = render(new Set())
-    expect(html).toContain('ไม่มีเหตุการณ์ในกลุ่มที่เลือก')
+    expect(html).toContain('ไม่มีเหตุการณ์ในหมวดที่เลือก')
     expect(html).not.toContain('<li')
   })
 
   it('does not say so when a group is on', () => {
-    expect(render(new Set(['body']))).not.toContain('ไม่มีเหตุการณ์ในกลุ่มที่เลือก')
+    expect(render(new Set(['body']))).not.toContain('ไม่มีเหตุการณ์ในหมวดที่เลือก')
   })
 
   it('marks only the rows of the selected human', () => {

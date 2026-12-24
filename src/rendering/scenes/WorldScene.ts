@@ -15,6 +15,7 @@ import { TERRAIN_KEY, countTexture, shelterTexture } from '../art/textures'
 import { CopyCameras } from './CopyCameras'
 import { CreatureSprites } from './CreatureSprites'
 import { DragTracker } from './DragTracker'
+import { FocusFrames } from './FocusFrames'
 import { HumanSprites } from './HumanSprites'
 import { TerrainLayer } from './TerrainLayer'
 import { centre, worldPixels } from './mapPixels'
@@ -26,9 +27,6 @@ export { TILE_PIXELS, type WorldView }
 
 /** Outline of the tile a tool would act on: allowed, refused. */
 const HIGHLIGHT = { ok: 0xffffff, refused: 0xf43f5e }
-
-/** The frame around a shelter the camera was sent to, and how long it stays. */
-const FOCUS_FRAME = { colour: 0xfacc15, width: 3, ms: 2000 }
 
 export class WorldScene extends Phaser.Scene {
   private readonly view: WorldView
@@ -43,8 +41,7 @@ export class WorldScene extends Phaser.Scene {
   private terrain!: TerrainLayer
   private selectionRing!: Phaser.GameObjects.Graphics
   private tileHighlight!: Phaser.GameObjects.Rectangle
-  private focusFrame?: Phaser.GameObjects.Rectangle
-  private focusTimer?: Phaser.Time.TimerEvent
+  private readonly focusFrames: FocusFrames
   /** False once the pointer leaves the canvas, e.g. onto a panel. */
   private hovering = false
   private readonly drag = new DragTracker()
@@ -60,6 +57,7 @@ export class WorldScene extends Phaser.Scene {
     this.view = view
     this.copyCameras = new CopyCameras(this, view)
     this.humans = new HumanSprites(this, view, this.copyCameras)
+    this.focusFrames = new FocusFrames(this, this.copyCameras, (id) => this.humans.drawnAt(id))
     this.deer = new CreatureSprites(this, view, this.copyCameras, 'deer')
     this.wolves = new CreatureSprites(this, view, this.copyCameras, 'wolf')
   }
@@ -178,21 +176,11 @@ export class WorldScene extends Phaser.Scene {
     this.copyCameras.align()
   }
 
-  /** Centres the camera on a shelter the panel asked for and frames it for a moment. */
+  /** Takes a camera request from a panel, if any, and keeps its frames in place. */
   private showFocus(): void {
     const focus = this.view.takeFocus()
-    if (!focus) return
-    const side = focus.size * TILE_PIXELS
-    const x = focus.pos.x * TILE_PIXELS + side / 2
-    const y = focus.pos.y * TILE_PIXELS + side / 2
-    this.cameras.main.centerOn(x, y)
-    // Tracked like the tile highlight, so the copies of a joined map draw it too.
-    const frame = (this.focusFrame ??= this.copyCameras.track(
-      this.add.rectangle(0, 0, side, side).setDepth(DEPTH.selection).setStrokeStyle(FOCUS_FRAME.width, FOCUS_FRAME.colour),
-    ))
-    frame.setSize(side, side).setPosition(x, y).setVisible(true)
-    this.focusTimer?.remove()
-    this.focusTimer = this.time.delayedCall(FOCUS_FRAME.ms, () => frame.setVisible(false))
+    if (focus) this.focusFrames.show(focus)
+    this.focusFrames.follow()
   }
 
   /** Humans build shelters (T-030b). Structures are only added, never moved or removed. */

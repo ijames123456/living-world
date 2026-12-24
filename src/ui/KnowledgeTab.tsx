@@ -18,7 +18,8 @@ function HeardFacts({ heard }: Readonly<{ heard: HumanView['heard'] }>) {
       key={fact.key}
       label={
         <>
-          {m.discovery[fact.kind]} {m.inspector.heardFrom} {fact.fromName}{' '}
+          {m.discovery[fact.kind]} {m.inspector.heardFrom} {fact.fromName}
+          {fact.sourceName !== undefined && ` ${m.inspector.sawItself(fact.sourceName)}`}{' '}
           <time className="text-xs text-muted">{formatTime(fact.heardTick, m)}</time>
         </>
       }

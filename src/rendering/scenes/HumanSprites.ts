@@ -76,6 +76,17 @@ export class HumanSprites {
   }
 
   /**
+   * Where a human was last drawn; one inside a shelter is at the shelter's middle.
+   *
+   * @param id - The human.
+   * @returns The centre in world pixels, or undefined with no sprite.
+   */
+  drawnAt(id: string): { x: number; y: number } | undefined {
+    const image = this.sprites.get(id)?.image
+    return image && { x: image.x, y: image.y }
+  }
+
+  /**
    * Selects the human nearest to a world position, if one is within a tile. Says whether it did.
    *
    * @param worldX - The x position in world pixels.

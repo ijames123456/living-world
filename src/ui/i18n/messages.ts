@@ -42,6 +42,12 @@ export interface InspectorMessages {
   alarmed: string
   heardNothing: string
   heardFrom: string
+  sawItself: (name: string) => string
+  groupTitle: string
+  inNoGroup: string
+  joinedGroup: string
+  believedMembers: string
+  noBelievedMembers: string
   known: string
   unknown: string
   explored: string
@@ -156,6 +162,11 @@ export interface WorldMessages {
   showOnMap: string
   animals: string
   wolves: string
+  groups: string
+  groupName: (founder: string, day: number) => string
+  groupMembers: (count: number) => string
+  ungrouped: string
+  staleBeliefs: (count: number) => string
 }
 
 export interface WatchMessages {

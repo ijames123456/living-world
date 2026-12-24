@@ -17,7 +17,6 @@ export {
   ZOOM_MAX,
   ZOOM_MIN,
   type BushView,
-  type CameraFocus,
   type HumanView,
   type LoggedEvent,
   type Newcomer,
@@ -240,6 +239,8 @@ export class SimulationStore {
   setFollowing = this.view.setFollowing
   /** See `ViewState.focusShelter`. */
   focusShelter = this.view.focusShelter
+  /** See `ViewState.focusGroup`. */
+  focusGroup = this.view.focusGroup
   /** See `ViewState.takeFocus`. */
   takeFocus = this.view.takeFocus
   /** See `ViewState.zoomIn`. */

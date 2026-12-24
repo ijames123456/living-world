@@ -77,7 +77,7 @@ function tabContent(tab: TabId, human: HumanView, names: Readonly<Record<string,
     case 'personality':
       return <Personality human={human} />
     case 'relationships':
-      return <Relationships relationships={human.relationships} />
+      return <Relationships relationships={human.relationships} group={human.group} names={names} />
     case 'experiences':
       return <Experiences experiences={human.experiences} names={names} />
   }

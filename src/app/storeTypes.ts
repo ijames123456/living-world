@@ -7,7 +7,7 @@ import type {
   Sex,
   SimEvent,
 } from '../simulation/engine/types'
-import type { TilePos } from '../shared/utils/grid'
+import type { CommunitySummary, GroupOrigin } from '../simulation/communityView'
 import type { HeardView, Knowledge, Relationship } from '../simulation/selectors'
 import type { WorldSummary } from '../simulation/worldStatus'
 import type { Speed } from './SimulationClock'
@@ -39,11 +39,21 @@ export interface BushView {
 /** A simulation event with the store's sequence number, for React keys. */
 export type LoggedEvent = SimEvent & { id: number }
 
+/** The group one human believes it is in (V3). */
+export interface GroupView extends GroupOrigin {
+  /** The tick this human founded or joined it. */
+  sinceTick: number
+  /** Whom it believes to be in it, itself not listed. */
+  memberIds: string[]
+}
+
 /** A human as the UI sees it. Raw memory is left out to keep snapshots small. */
 export type HumanView = Omit<Human, 'memory'> & {
   knowledge: Knowledge
   relationships: Relationship[]
   heard: HeardView[]
+  /** Null in no group; absent with communities off. */
+  group?: GroupView | null
   /** Cloned, oldest first. */
   experiences: Experience[]
 }
@@ -77,10 +87,7 @@ export interface Snapshot {
   /** Oldest first, at most the store's event capacity. */
   events: readonly LoggedEvent[]
   worldStatus: WorldSummary
+  /** Absent with communities off. */
+  communities?: CommunitySummary
 }
 
-/** A square of tiles for the camera to centre on. */
-export interface CameraFocus {
-  pos: TilePos
-  size: number
-}

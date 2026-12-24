@@ -1,7 +1,8 @@
+import { groupOrigin, summarizeGroups } from '../simulation/communityView'
 import type { Human, WorldState } from '../simulation/engine/types'
 import { getHeard, getKnowledge, getRelationships, listHumans } from '../simulation/selectors'
 import { summarizeWorld } from '../simulation/worldStatus'
-import type { HumanView, Snapshot } from './storeTypes'
+import type { GroupView, HumanView, Snapshot } from './storeTypes'
 
 /** The part of a snapshot that the store knows and the world does not. */
 export type AppPart = Pick<
@@ -33,6 +34,18 @@ function nameMap(world: WorldState): Record<string, string> {
 }
 
 /**
+ * Copies the group a human believes it is in.
+ *
+ * @param human - The human to read.
+ * @returns The belief, or null when it is in no group.
+ */
+function groupView(human: Human): GroupView | null {
+  const group = human.memory.group
+  if (!group) return null
+  return { ...groupOrigin(group.id), sinceTick: group.sinceTick, memberIds: Object.keys(group.members) }
+}
+
+/**
  * Copies one human into what the UI shows.
  *
  * @param world - The world the human lives in.
@@ -46,6 +59,7 @@ function humanView(world: WorldState, human: Human): HumanView {
     ...structuredClone(rest),
     knowledge: getKnowledge(human),
     heard: getHeard(world, human),
+    ...(world.config.communities && { group: groupView(human) }),
     relationships: getRelationships(world, human),
     experiences: structuredClone(human.memory.experiences),
   }
@@ -59,6 +73,7 @@ function humanView(world: WorldState, human: Human): HumanView {
  * @returns The snapshot; the world data in it is a copy, not a reference.
  */
 export function buildSnapshot(world: WorldState, app: AppPart): Snapshot {
+  const communities = summarizeGroups(world)
   return {
     seed: world.seed,
     tick: world.tick,
@@ -79,5 +94,6 @@ export function buildSnapshot(world: WorldState, app: AppPart): Snapshot {
     zoom: app.zoom,
     events: [...app.events],
     worldStatus: summarizeWorld(world),
+    ...(communities && { communities }),
   }
 }

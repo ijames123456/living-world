@@ -30,6 +30,26 @@ describe('SimulationStore', () => {
     expect(store.takeFocus()).toBeNull()
   })
 
+  it('hands a group to the camera, founder first, and stops following', () => {
+    const store = new SimulationStore(createWorld({ seed: 1 }))
+    const [a, b] = listHumans(store.world)
+    const id = `${b!.id}:5`
+    for (const human of [a!, b!]) human.memory.group = { id, sinceTick: 5, home: { x: 3, y: 4 }, members: {} }
+    store.selectHuman(a!.id)
+    store.setFollowing(true)
+
+    store.focusGroup(id)
+
+    expect(store.getSnapshot().following).toBe(false)
+    expect(store.takeFocus()).toEqual({ memberIds: [b!.id, a!.id] })
+  })
+
+  it('ignores a focus on a group with no living member', () => {
+    const store = new SimulationStore(createWorld({ seed: 1 }))
+    store.focusGroup('none:1')
+    expect(store.takeFocus()).toBeNull()
+  })
+
   it('ignores a focus on an unknown shelter', () => {
     const store = new SimulationStore(createWorld({ seed: 1 }))
     store.focusShelter('shelter-none')

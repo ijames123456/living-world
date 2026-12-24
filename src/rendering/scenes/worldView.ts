@@ -1,3 +1,4 @@
+import type { CameraFocus } from '../../shared/types/camera'
 import type { WorldState } from '../../simulation/engine/types'
 import { ART_SIZE } from '../art/pixels'
 
@@ -14,8 +15,8 @@ export interface WorldView {
   /** True while the camera should stay on the selected human. */
   isFollowing(): boolean
   setFollowing(following: boolean): void
-  /** A square of tiles to centre on, once; null when nothing was asked. */
-  takeFocus(): { pos: { x: number; y: number }; size: number } | null
+  /** What to centre on and frame, once; null when nothing was asked. */
+  takeFocus(): CameraFocus | null
   /** Camera zoom level. */
   zoom(): number
   zoomIn(): void
