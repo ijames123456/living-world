@@ -4,6 +4,7 @@
  */
 import { ACTION_FRAMES, type AnimalKind } from './animalPixels'
 import { strideFrame } from './animations'
+import { stretchAt } from './idleLoop'
 
 /** One stretch of the idle loop: its frames alternate every `frameMs` for `ms`. */
 interface Spell {
@@ -47,31 +48,17 @@ export interface CreatureState {
 }
 
 /**
- * Gives each animal its own place in the idle loop, so that a herd does not move as one.
- *
- * @param id - The creature id.
- * @returns A number of milliseconds, the same every time for the same id.
- */
-function phaseOf(id: string): number {
-  let hash = 0
-  for (const char of id) hash = (hash * 31 + char.codePointAt(0)!) % 100_003
-  return hash * 1931
-}
-
-/**
  * Picks the picture of a standing animal.
  *
  * @param kind - Which animal.
- * @param timeMs - The time in its own idle loop, not yet wrapped.
+ * @param id - The creature id.
+ * @param nowMs - The time.
  * @returns The frame.
  */
-function idleFrame(kind: AnimalKind, timeMs: number): number {
-  const spells = IDLE[kind]
-  let left = timeMs % spells.reduce((sum, { ms }) => sum + ms, 0)
-  let index = 0
-  while (left >= spells[index]!.ms) left -= spells[index++]!.ms
-  const { frames, frameMs = spells[index]!.ms } = spells[index]!
-  return frames[Math.floor(left / frameMs) % frames.length]!
+function idleFrame(kind: AnimalKind, id: string, nowMs: number): number {
+  const { stretch, sinceMs } = stretchAt(IDLE[kind], id, nowMs)
+  const { frames, frameMs = stretch.ms } = stretch
+  return frames[Math.floor(sinceMs / frameMs) % frames.length]!
 }
 
 /**
@@ -85,5 +72,5 @@ export function creatureFrame(kind: AnimalKind, { id, moving, alpha, nowMs, bitA
   const sinceBite = bitAtMs === undefined ? POUNCE_MS : nowMs - bitAtMs
   if (sinceBite < POUNCE_MS) return sinceBite < CROUCH_MS ? wolf.crouch : wolf.leap
   if (moving) return strideFrame(true, alpha)
-  return idleFrame(kind, nowMs + phaseOf(id))
+  return idleFrame(kind, id, nowMs)
 }

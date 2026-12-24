@@ -2,6 +2,7 @@ import type * as Phaser from 'phaser'
 import type { Human } from '../../simulation/engine/types'
 import { isChild, isInside, listHumans } from '../../simulation/selectors'
 import { animationFor, barFill, facedTile, frameAt, strideFrame, type AnimationDef } from '../art/animations'
+import { isFlinching, moodOf } from '../art/humanMoods'
 import { HUMAN_SIZE, lookOf, type Facing } from '../art/pixels'
 import { facingOf } from '../art/sprites'
 import { barTexture, humanFrame, humanTexture, iconTexture, poseFrame } from '../art/textures'
@@ -21,6 +22,9 @@ interface HumanSprite {
   /** Building progress, under its feet. */
   readonly bar: Phaser.GameObjects.Image
   facing: Facing
+  /** The last bite seen, by its tick, and when it was seen. */
+  hurtTick: number | undefined
+  hurtAtMs?: number
 }
 
 /** The sprites of every human, with their icons and bars. */
@@ -128,13 +132,15 @@ export class HumanSprites {
   ): void {
     const from = this.view.previousPosition(human.id) ?? human.position
     const moving = from.x !== human.position.x || from.y !== human.position.y
-    const animation = hidden ? null : animationFor(this.view.world, human, moving)
+    this.watchForBite(human, sprite)
+    const flinching = isFlinching(this.scene.time.now, sprite.hurtAtMs)
+    const animation = hidden || flinching ? null : animationFor(this.view.world, human, moving)
     sprite.facing = this.facing(human, sprite.facing, from, animation)
     sprite.image.setVisible(!hidden).setPosition(x, y)
     sprite.icon.setVisible(animation !== null)
     sprite.bar.setVisible(animation?.progress === true)
     if (!animation) {
-      sprite.image.setFrame(humanFrame(sprite.facing, strideFrame(moving, alpha)))
+      sprite.image.setFrame(this.unbusyFrame(human, sprite, moving, alpha))
       return
     }
     const { pose, icon, iconAt: [dx, dy] = [0, -ICON_RISE] } = frameAt(animation, this.scene.time.now)
@@ -143,6 +149,38 @@ export class HumanSprites {
     if (!animation.progress) return
     const filled = barFill(human.activity.workTicks, this.view.world.config.actions.buildWorkTicks)
     sprite.bar.setTexture(barTexture(this.scene.textures, filled)).setPosition(x, y + BAR_DROP)
+  }
+
+  /**
+   * Starts a flinch when a human has been bitten since it was last drawn.
+   *
+   * @param human - The human.
+   * @param sprite - The sprite of that human.
+   */
+  private watchForBite(human: Human, sprite: HumanSprite): void {
+    const bitten = human.life?.lastAttackedTick
+    if (bitten === sprite.hurtTick) return
+    sprite.hurtTick = bitten
+    sprite.hurtAtMs = this.scene.time.now
+  }
+
+  /**
+   * The frame of a human with no activity to show: its mood, or the stride while it walks. A flinch
+   * wins over walking.
+   *
+   * @param human - The human.
+   * @param sprite - The sprite of that human.
+   * @param moving - Whether it moves in this tick.
+   * @param alpha - How far between the last and the current tick the picture is, from 0 to 1.
+   * @returns The frame of its sheet.
+   */
+  private unbusyFrame(human: Human, sprite: HumanSprite, moving: boolean, alpha: number): number {
+    const nowMs = this.scene.time.now
+    const { hurtAtMs, facing } = sprite
+    if (moving && !isFlinching(nowMs, hurtAtMs)) return humanFrame(facing, strideFrame(true, alpha))
+    const weary = human.status.critical.length > 0
+    const { pose, turn = facing } = moodOf({ id: human.id, nowMs, hurtAtMs, weary })
+    return pose === 'stand' ? humanFrame(turn, 0) : poseFrame(turn, pose)
   }
 
   /**
@@ -189,7 +227,8 @@ export class HumanSprites {
      */
     const overlay = () =>
       this.copies.track(this.scene.add.image(0, 0, barTexture(textures, 0)).setDepth(DEPTH.label).setVisible(false))
-    const sprite: HumanSprite = { image, icon: overlay(), bar: overlay(), facing: 'down' }
+    const hurtTick = life?.lastAttackedTick
+    const sprite: HumanSprite = { image, icon: overlay(), bar: overlay(), facing: 'down', hurtTick }
     this.sprites.set(id, sprite)
     return sprite
   }

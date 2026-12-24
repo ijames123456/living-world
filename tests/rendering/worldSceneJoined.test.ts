@@ -145,7 +145,7 @@ describe('WorldScene on a joined map', () => {
     expect(d.trace).toMatchInlineSnapshot(`
       [
         "create | 84 d826102d | t0 cam 1688,1852 x2",
-        "first | 2697 3a3f0330 | t0 cam 1688,1852 x2",
+        "first | 2697 2efb592a | t0 cam 1688,1852 x2",
       ]
     `)
   })
@@ -166,22 +166,22 @@ describe('WorldScene on a joined map', () => {
     expect(d.trace).toMatchInlineSnapshot(`
       [
         "create | 62 59afc491 | t0 cam 1688,1852 x2",
-        "first | 2175 b80f7c58 | t0 cam 1688,1852 x2",
-        "frame 1 | 382 4767de2d | t0 cam 1688,1852 x2",
-        "frame 2 | 382 66dfcd07 | t0 cam 1688,1852 x2",
+        "first | 2175 b9da73f6 | t0 cam 1688,1852 x2",
+        "frame 1 | 382 dbf52163 | t0 cam 1688,1852 x2",
+        "frame 2 | 382 cd75511e | t0 cam 1688,1852 x2",
         "frame 3 | 382 f3b14dce | t1 cam 1688,1852 x2",
         "frame 4 | 382 06d62e25 | t1 cam 1688,1852 x2",
         "frame 5 | 382 f5ef4f86 | t2 cam 1688,1852 x2",
         "frame 6 | 382 e24590cd | t2 cam 1688,1852 x2",
         "frame 7 | 382 a2ba8752 | t2 cam 1688,1852 x2",
-        "frame 8 | 385 f9e2f393 | t3 cam 1688,1852 x2",
-        "frame 9 | 384 ddb4bc47 | t3 cam 1688,1852 x2",
-        "frame 10 | 384 45cfa6b1 | t4 cam 1688,1852 x2",
-        "frame 11 | 384 cb403786 | t4 cam 1688,1852 x2",
-        "frame 12 | 384 11ba19d3 | t4 cam 1688,1852 x2",
+        "frame 8 | 385 840264c8 | t3 cam 1688,1852 x2",
+        "frame 9 | 384 3e317bac | t3 cam 1688,1852 x2",
+        "frame 10 | 384 88f2530b | t4 cam 1688,1852 x2",
+        "frame 11 | 384 0c869771 | t4 cam 1688,1852 x2",
+        "frame 12 | 384 924f6ba8 | t4 cam 1688,1852 x2",
         "frame 13 | 382 de306880 | t5 cam 1688,1852 x2",
         "frame 14 | 382 9cc9a068 | t5 cam 1688,1852 x2",
-        "frame 15 | 386 c16883d4 | t6 cam 1688,1852 x2",
+        "frame 15 | 386 124cc3d6 | t6 cam 1688,1852 x2",
       ]
     `)
   })
@@ -213,11 +213,11 @@ describe('WorldScene on a joined map', () => {
     expect(d.trace).toMatchInlineSnapshot(`
       [
         "create | 62 59afc491 | t0 cam 1688,1852 x2",
-        "first | 2175 b80f7c58 | t0 cam 1688,1852 x2",
-        "past the left edge | 385 446fe58d | t0 cam 3796,1852 x2",
-        "past the corner | 385 83f94884 | t0 cam 3796,3796 x2",
-        "zoomed out | 383 90a0f1a1 | t0 cam 3796,3796 x1",
-        "back over both edges | 385 b8d5c565 | t0 cam 100,100 x1",
+        "first | 2175 b9da73f6 | t0 cam 1688,1852 x2",
+        "past the left edge | 385 863c3ea3 | t0 cam 3796,1852 x2",
+        "past the corner | 385 ac1cb1b6 | t0 cam 3796,3796 x2",
+        "zoomed out | 383 43d9b9b7 | t0 cam 3796,3796 x1",
+        "back over both edges | 385 a896235b | t0 cam 100,100 x1",
       ]
     `)
   })
@@ -274,7 +274,7 @@ describe('WorldScene on a joined map', () => {
     expect(d.trace).toMatchInlineSnapshot(`
       [
         "create | 62 59afc491 | t0 cam 1688,1852 x2",
-        "first | 2175 b80f7c58 | t0 cam 1688,1852 x2",
+        "first | 2175 b9da73f6 | t0 cam 1688,1852 x2",
         "tick from the east edge | 382 1dc4c85e | t1 cam 1688,1852 x2",
         "animals at the edge | 382 b1c7b468 | t1 cam 1688,1852 x2",
         "crossing | 382 e5535a43 | t1 cam 1688,1852 x2",
@@ -314,11 +314,11 @@ describe('WorldScene on a joined map', () => {
     expect(d.trace).toMatchInlineSnapshot(`
       [
         "create | 62 59afc491 | t0 cam 1688,1852 x2",
-        "first | 2175 b80f7c58 | t0 cam 1688,1852 x2",
+        "first | 2175 b9da73f6 | t0 cam 1688,1852 x2",
         "focus beside the corner | 411 2d5b8c6d | t1 cam 3736,3852 x2",
         "follow | 385 5358f73d | t1 cam 1689.6,1848.8 x2",
         "death | 381 54fe1fcb | t2 cam 1689.6,1848.8 x2",
-        "frame hidden | 382 7d6ed461 | t3 cam 1689.6,1848.8 x2",
+        "frame hidden | 382 ab6e0582 | t3 cam 1689.6,1848.8 x2",
       ]
     `)
   })

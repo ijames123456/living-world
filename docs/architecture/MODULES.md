@@ -89,6 +89,8 @@ What each module does in V1. The design and the reasons are in `ARCHITECTURE.md`
 | `scenes/tileAt.ts` | World coordinates to tile position: null outside a map with hard edges, folded back onto a joined map (D-075). |
 | `art/pixels.ts` | Re-exports the pixel grids drawn in code, among them humans (a child is the adult picture with two torso rows cut, `child` argument). |
 | `art/creatureActions.ts` | Which picture a deer or a wolf shows: walking, the idle loop or the pounce (D-109). |
+| `art/humanMoods.ts` | What a human shows besides its activity: flinch, weary, breathing and looking about (D-109). |
+| `art/idleLoop.ts` | Where a creature is in its loop of small movements, each id out of step (D-109). |
 | `art/pixelGrid.ts`, `humanPixels.ts`, `animalPixels.ts`, `animalLegs.ts`, `deerPixels.ts`, `wolfPixels.ts`, `posePixels.ts`, `terrainPixels.ts`, `shorePixels.ts`, `shelterPixels.ts`, `iconPixels.ts`, `labelPixels.ts` | The pixel grids by subject; `pixels.ts` re-exports them. |
 | `art/sprites.ts` | Which tile or frame to show; `changedTreeTiles` finds tree tiles felled since the last call (D-073). |
 | `art/terrainTiles.ts` | Which terrain picture each map tile needs, from the tile and its eight neighbours, and the sheet of those pictures. |
