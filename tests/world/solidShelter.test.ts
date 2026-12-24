@@ -271,6 +271,9 @@ describe('building a solid shelter (D-080)', () => {
     const [builder, walker, sitter, sitter2] = listHumans(world)
     startBuilding(world, builder!, door, site)
     const deer = listAnimals(world)[0]!
+    // A wolf too; without `config.wolves` it does not move on its own.
+    const wolf = { id: 'wolf-1', pos: { x: site.x + 1, y: site.y }, satedUntil: 0 }
+    world.wolves = { [wolf.id]: wolf }
     const events = run(world, world.config.actions.buildWorkTicks - 1, () => {
       // Others stand on the site until the last tick.
       walker!.position = { x: site.x + 1, y: site.y + 1 }
@@ -302,6 +305,11 @@ describe('building a solid shelter (D-080)', () => {
     expect(walker!.activity.kind).toBe('idle')
     expect(sitter!.activity.kind).toBe('rest')
     expect(ring.some((t) => same(t, deer.pos))).toBe(true)
+    expect(ring.some((t) => same(t, wolf.pos))).toBe(true)
+    expect(same(wolf.pos, door)).toBe(false)
+    for (const other of [walker!.position, sitter!.position, sitter2!.position, deer.pos]) {
+      expect(same(wolf.pos, other)).toBe(false)
+    }
     for (const index of footprintOf(world.map, built)) expect(builder!.memory.tiles[index]).toBe('structure')
   })
 
