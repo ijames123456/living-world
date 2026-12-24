@@ -38,8 +38,9 @@ function birthplace(world: WorldState): TilePos | null {
 }
 
 /**
- * After generation the map is written when a tree is felled (D-073) or a solid shelter's walls
- * are raised (D-080). Both drop the cached region: a stale one would make a loaded world answer differently from the live one.
+ * After generation the map is written when a tree is felled (D-073), a solid shelter's walls
+ * are raised (D-080) or a Creator command changes a tile. Each drops the cached region: a stale
+ * one would make a loaded world answer differently from the live one.
  */
 const regions = new WeakMap<TileMap, boolean[]>()
 
