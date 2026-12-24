@@ -21,6 +21,8 @@ What the simulation does in v2.3:
 - The world autosaves every 5 s, can be saved by hand, exported and imported as a file.
 - The UI is in Thai (default) and English. Switch in the game menu or the New Game dialog; the browser remembers the choice.
 
+On `main`, not in a tagged release yet: in New Game worlds humans form groups around those they know well. World Status lists the groups, and the Inspector shows what a human believes about their own. Worlds saved earlier stay without groups.
+
 ## Stack
 
 React, TypeScript, Vite, Phaser, Vitest, Tailwind CSS.
@@ -83,6 +85,7 @@ docs/             vision, architecture, specifications, decisions, development
 
 - Narrow (phone) screens are not supported.
 - The population is capped at 50 humans (`maxPopulation`) in new worlds; a world saved earlier keeps its cap of 30. At 50, p99 tick time can be above 25 ms on the measuring machine, and longer runs and the browser are not measured.
+- Group members pass heard facts to each other, but measured runs show this has almost no effect on what humans do.
 - Shelter upgrades (more capacity, bigger buildings, stone) are not built. Outdoor rest with a free bed elsewhere is not fixed; the option `ai.restShelterSteps` exists but is off.
 - About 15% of `normal` seeds stay at two generations and may die out.
 - Not covered by automated tests: the drawing in WorldScene (Phaser) and the click wiring of the Save, New world and Follow buttons. They are checked by hand in a browser. The pure rendering helpers (`tests/rendering`) and the markup of the Inspector, Event Log, World Status and Creator panels (`tests/ui/render.test.ts`) are tested.

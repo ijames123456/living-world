@@ -13,7 +13,7 @@ import type { HeardFact } from '../../src/simulation/memory/memory'
 
 function makeWorld(on: boolean): WorldState {
   const sim = toSimConfig(normalizeOptions({ seed: 5 }))
-  if (on) sim.communities = structuredClone(COMMUNITIES_CONFIG)
+  if (!on) delete sim.communities
   return createWorld({ seed: 5, sim })
 }
 
@@ -35,9 +35,9 @@ const reload = (world: WorldState, schema = SAVE_SCHEMA) =>
   restoreWorld(JSON.parse(JSON.stringify({ ...saveFile(world), schema })))
 
 describe('communities data', () => {
-  it('is off by default and in New Game', () => {
+  it('is off by default and on in New Game (D-115)', () => {
     expect(DEFAULT_CONFIG.communities).toBeUndefined()
-    expect(toSimConfig(normalizeOptions({ seed: 1 })).communities).toBeUndefined()
+    expect(toSimConfig(normalizeOptions({ seed: 1 })).communities).toEqual(COMMUNITIES_CONFIG)
   })
 
   it('keeps a group belief and a second-hand fact through a save', () => {

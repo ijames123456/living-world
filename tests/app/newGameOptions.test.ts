@@ -10,7 +10,7 @@ import {
   toSimConfig,
   type PresetId,
 } from '../../src/app/newGameOptions'
-import { DEFAULT_CONFIG, NEW_GAME_POPULATION, NEW_GAME_SHELTER_ACCESS, POPULATION_CONFIG, WOLF_CONFIG, TRAIT_DRIFT_CONFIG, REST_CONFIG } from '../../src/simulation/engine/config'
+import { COMMUNITIES_CONFIG, DEFAULT_CONFIG, NEW_GAME_POPULATION, NEW_GAME_SHELTER_ACCESS, POPULATION_CONFIG, WOLF_CONFIG, TRAIT_DRIFT_CONFIG, REST_CONFIG } from '../../src/simulation/engine/config'
 import { createWorld } from '../../src/simulation/engine/createWorld'
 import { tick } from '../../src/simulation/engine/tick'
 import { listHumans } from '../../src/simulation/selectors'
@@ -29,6 +29,7 @@ describe('newGameOptions', () => {
     expected.wolves = { ...WOLF_CONFIG, rest: REST_CONFIG }
     expected.shelterAccess = NEW_GAME_SHELTER_ACCESS
     expected.traitDrift = TRAIT_DRIFT_CONFIG
+    expected.communities = COMMUNITIES_CONFIG
     expect(toSimConfig(DEFAULT_OPTIONS)).toEqual(expected)
     expect(toSimConfig(DEFAULT_OPTIONS)).not.toBe(DEFAULT_CONFIG)
   })

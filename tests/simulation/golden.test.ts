@@ -125,7 +125,7 @@ function v22RunHash(seed: number, ticks: number): string {
   return hash(JSON.stringify(world, (key, value: unknown) => (key === 'creator' || SHELTER_KEYS.has(key) ? undefined : value)))
 }
 
-/** The New Game world as it is now: the v2.2 rules and trait drift (D-091). */
+/** The New Game world as it is now: the v2.2 rules, trait drift (D-091), animal rest and communities. */
 function v23RunHash(seed: number, ticks: number): string {
   const world = createWorld({ seed, sim: toSimConfig(normalizeOptions({ seed })) })
   for (let i = 0; i < ticks; i++) tick(world)
@@ -133,11 +133,11 @@ function v23RunHash(seed: number, ticks: number): string {
 }
 
 describe('golden run', () => {
-  // Retaken for D-113: deer and wolves lie down part of the time; without `rest` the old hashes match.
+  // Retaken for D-115: humans form groups; without `communities` the old hashes match.
   // Retake, and say why, when New Game behaviour changes.
   it.each([
-    [1, 'df8f480d'],
-    [2, 'eb0c40b2'],
+    [1, '274c678c'],
+    [2, 'f8a2f5b9'],
   ])('seed %i gives the same New Game world with trait drift after 3000 ticks', { timeout: 180_000 }, (seed, expected) => {
     expect(v23RunHash(seed, 3000)).toBe(expected)
   })
