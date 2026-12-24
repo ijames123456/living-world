@@ -38,6 +38,12 @@ const sex: Messages['sex'] = {
   female: 'หญิง',
 }
 
+const groupLeft = {
+  lost: 'ออกจากกลุ่มเพราะขาดการติดต่อกับทุกคนในกลุ่ม',
+  cold: 'ออกจากกลุ่มเพราะไม่รู้สึกผูกพันแล้ว',
+  moved: 'ออกจากกลุ่มเดิมเพื่อไปกลุ่มใหม่',
+} as const
+
 const event: Messages['event'] = {
   'human.need_critical': (e, name) => `${name(e.actors[0])} อยู่ในภาวะวิกฤต: ${need[e.data.need]}`,
   'human.discovered': (e, name) => `${name(e.actors[0])} ค้นพบ${discovery[e.data.what]}`,
@@ -60,6 +66,10 @@ const event: Messages['event'] = {
   'human.shelter_granted': (e, name) => `${name(e.actors[0])} อนุญาตให้ ${name(e.actors[1])} เข้าที่พัก`,
   'human.shelter_refused': (e, name) => `${name(e.actors[0])} ปฏิเสธไม่ให้ ${name(e.actors[1])} เข้าที่พัก`,
   'human.shelter_turned_away': (e, name) => `${name(e.actors[0])} เข้าที่พักไม่ได้เพราะเต็ม`,
+  'human.founded_group': (e, name) => `${name(e.actors[0])} กับ ${name(e.actors[1])} ตั้งกลุ่มใหม่ด้วยกัน`,
+  'human.joined_group': (e, name) => `${name(e.actors[0])} เข้าร่วมกลุ่มเดียวกับ ${name(e.actors[1])}`,
+  'human.split_group': (e, name) => `${name(e.actors[0])} กับ ${name(e.actors[1])} แยกตัวออกไปตั้งกลุ่มใหม่`,
+  'human.left_group': (e, name) => `${name(e.actors[0])} ${groupLeft[e.data.reason]}`,
   'human.hunted': (e, name) => `${name(e.actors[0])} ล่ากวางได้`,
   'human.attacked': (e, name) => `${name(e.actors[0])} ถูกหมาป่าโจมตี เหลือพลังชีวิต ${Math.max(0, Math.round(e.data.hp))}`,
   'human.born': (e, name) => `${name(e.actors[0])} เกิดแล้ว (แม่ ${name(e.actors[1])}, พ่อ ${name(e.actors[2])})`,

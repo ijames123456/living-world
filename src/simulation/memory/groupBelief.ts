@@ -1,5 +1,8 @@
 import type { TilePos } from '../../shared/utils/grid'
 
+/** Why a human left its group: lost touch with every member, felt cold, or went to another group. */
+export type GroupLeaveReason = 'lost' | 'cold' | 'moved'
+
 /**
  * The group one human believes it belongs to (V3_COMMUNITIES.md section 3, D-104). There is no
  * global group record, so beliefs of two members may disagree.

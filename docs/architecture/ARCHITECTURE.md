@@ -113,6 +113,7 @@ Systems are plain functions `(state, ctx) => void` that run in a fixed order. `c
 | 2a | life | population worlds only: old age, HP drain and regeneration, death and removal of the dead (`human/life.ts`, section 4.9) |
 | 3 | perception | compute what each human sees within vision radius |
 | 4 | memory | write observations into memory; age old entries |
+| 4a | community | only with `config.communities`: each human reviews its own group once a day (`engine/systems/community.ts`, D-104) |
 | 5 | decision | humans with no activity, or interrupted by a priority rule, choose a new activity |
 | 6 | action | advance each activity one step: move, gather, chop wood from a tree tile beside the human (a felled tree becomes grass, D-073), eat, drink, rest (shelter capacity, D-062), converse, build (D-062), share food (D-069) |
 | 6a | birth | population worlds only: a woman and a man who meet B1 to B7 of D-081 have a child (`human/birth.ts`) |
@@ -149,7 +150,7 @@ A small own PRNG (sfc32 or mulberry32) with explicit state; no dependency. Each 
 | Social | `humanId → { affinity -100..100, familiarity, lastInteractionTick, lastSeenPos }` | choosing whom to approach |
 | Personal | capped list of recent experiences (`ate`, `found water`, `conversation went well`, `heard`, `heard_confirmed`, `heard_wrong`) | small preference bias |
 | Hearsay | `Memory.heard`: facts told by another human, with source, tick and confidence; fades, is confirmed or refuted on sight | lures Explore only; never a route (V2, `V2_KNOWLEDGE_TRANSFER.md`) |
-| Group | `Memory.group` (optional, only with `config.communities`): the id, home and members this human believes in (D-104) | none yet (V3 theme A step 6) |
+| Group | `Memory.group` (optional, only with `config.communities`): the id, home and members this human believes in (D-104) | choosing to found, join, split or leave a group (`ai/groupChoice.ts`); no other decision reads it yet |
 
 Memory can be wrong: a remembered bush may be empty when the human arrives. That outcome updates memory and is intended.
 
@@ -176,7 +177,7 @@ Breadth-first search on the 8-direction tile grid without corner cutting (D-042)
 1. A initiates Socialize toward B, chosen from memory and percepts, and walks next to B.
 2. B accepts or declines on its own next decision, via its own utility. A human cannot be forced into conversation.
 3. A conversation lasts several ticks. Both humans gain social need. Affinity changes by trait compatibility plus seeded noise. An event is emitted.
-4. When a conversation completes, each side tells the other one fact (`social/knowledge.ts`). The listener stores it as hearsay, not first-hand memory.
+4. When a conversation completes, each side tells the other one fact (`social/knowledge.ts`). The listener stores it as hearsay, not first-hand memory. With `config.communities`, the two may then found, join or split a group (`social/groups.ts`).
 
 Activity kinds: `socialize` (walking to the partner or waiting for an answer) and `converse` (the conversation is running). For both, `targetId` is the partner's human id. Each human keeps `affinity` (-100..100, changed only by conversation), `familiarity` (0..100) and `lastInteractionTick` per known human in `Memory.humans`. Tuning lives in `config.social`.
 

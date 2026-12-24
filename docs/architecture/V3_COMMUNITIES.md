@@ -1,6 +1,6 @@
 # V3 theme A: Communities (`v3.0`)
 
-Status: **Design approved by the owner (D-104). Implemented so far: steps 1, 2, 4 and 5 (data only, off everywhere); each step of section 13 still follows its approval level.** Scope source: `docs/specifications/V3_SPEC.md` section 3. Risk level: RED (new core system, amends confirmed decisions).
+Status: **Design approved by the owner (D-104). Implemented so far: steps 1, 2, 4, 5 (data) and 6 (group life), with communities off everywhere; each step of section 13 still follows its approval level.** Scope source: `docs/specifications/V3_SPEC.md` section 3. Risk level: RED (new core system, amends confirmed decisions).
 
 Markers: **[verified]** = read in code at `7e5eea7`. **[measured]** = throwaway script outside the repo on the same commit (section 10). **[unverified]** = estimate or assumption.
 
@@ -51,7 +51,7 @@ export interface GroupBelief {
 ```
 
 - `members[x].tick` is when the membership was last confirmed by talking with x. `fromId` is set when another member said so; such an entry is not passed on (1 hop, as for facts).
-- The id is derived, so it uses neither `world.nextId` nor a registry. The initiator can take part in only one conversation per tick, so two foundings cannot share an id [unverified: step 6 tests it].
+- The id is derived, so it uses neither `world.nextId` nor a registry. The initiator can take part in only one conversation per tick, so two foundings cannot share an id [tested in step 6: `tests/simulation/communities.test.ts`].
 - Beliefs may disagree. A human that left still counts as a member for those who have not heard. This is intended.
 - The dead stay in the list until the entry lapses, because nobody is told of a death (V2_POPULATION_GENERATIONS Q10).
 

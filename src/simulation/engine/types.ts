@@ -1,4 +1,5 @@
 import type { Activity } from '../human/activity'
+import type { GroupLeaveReason } from '../memory/groupBelief'
 import type { Memory } from '../memory/memory'
 import type { RngState } from '../../shared/rng/rng'
 import type { GridSize, TilePos } from '../../shared/utils/grid'
@@ -199,6 +200,15 @@ export type SimEvent = { tick: number; actors: string[] } & (
   | { type: 'human.shelter_refused'; data: { shelterId: string } }
   /** [human]. A human who may rest in a shelter found it full (only with `config.shelterAccess`). */
   | { type: 'human.shelter_turned_away'; data: { shelterId: string } }
+  // Groups (V3_COMMUNITIES.md section 7), only with `config.communities`. No event reports the end of one.
+  /** [initiator, partner]. The two started a new group. */
+  | { type: 'human.founded_group'; data: { groupId: string } }
+  /** [newcomer, member]. */
+  | { type: 'human.joined_group'; data: { groupId: string } }
+  /** [initiator, partner]. The two broke away from the group they shared; no leave event is reported. */
+  | { type: 'human.split_group'; data: { groupId: string; fromGroupId: string } }
+  /** [human]. `moved`: it leaves to join or found another group. */
+  | { type: 'human.left_group'; data: { groupId: string; reason: GroupLeaveReason } }
   /** [builder]. A new shelter was finished (T-030b). */
   | { type: 'structure.built'; data: { structureId: string; pos: TilePos } }
   // Creator events (V2.1, D-078). For the Creator's log only: inhabitants never read events.

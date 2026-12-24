@@ -31,6 +31,7 @@ What each module does in V1. The design and the reasons are in `ARCHITECTURE.md`
 | `engine/systems/needs.ts` | Drains needs; sets critical status and the starving penalty (D-008). |
 | `engine/systems/perception.ts` | Runs `perceive` for each human. |
 | `engine/systems/memory.ts` | Writes percepts into memory. |
+| `engine/systems/community.ts` | `communitySystem`: the daily group review of each human that is due, directly after memory; returns at once without `config.communities` (D-104). |
 | `engine/systems/decision.ts` | Chooses a new activity for humans that need one. |
 | `engine/systems/action.ts` | Advances each activity one step: move, gather, chop wood (`treeToChop`, D-073), eat, drink, rest (shelter capacity), converse, build (D-062), share food (`social/sharing.ts`; decision in `ai/share.ts`, D-069). With `exclusiveSpots` it builds `WorkSpots` once per tick and lets them stop a walker before a held tile and move a newcomer off one (D-080). |
 | `engine/systems/resourceWork.ts`, `restWork.ts`, `buildWork.ts` | The steps of `action.ts`: drink, gather and chop wood; rest and entering a shelter; build. |
@@ -53,7 +54,7 @@ What each module does in V1. The design and the reasons are in `ARCHITECTURE.md`
 | `perception/perceive.ts` | Percepts inside the vision radius. With `exclusiveSpots`, `SeenHuman.busy` marks a human holding its tile (D-080). |
 | `memory/memory.ts` | Location, social and experience memory; `HeardFact` and `Memory.heard`. |
 | `memory/heard.ts` | Pure hearsay functions: key, confidence, store, confirm, refute, forget. |
-| `memory/groupBelief.ts` | `GroupBelief`, the type of `Memory.group`: the group one human believes it is in (D-104). Data only, nothing reads it yet. |
+| `memory/groupBelief.ts` | `GroupBelief`, the type of `Memory.group`: the group one human believes it is in (D-104). Read and written by `ai/groupChoice.ts` and `social/groups.ts`. |
 | `memory/tileStats.ts` | Cached counts of known and water tiles in memory; every memory tile write goes through `writeTile`. Not serialized. |
 | `memory/tileIndex.ts` | Byte maps derived from remembered tiles, read by searches; kept current by `writeTile`. Not serialized. |
 | `ai/decide.ts` | Entry point; gets `DecisionInput`, never the world (knowledge boundary). |
@@ -65,6 +66,8 @@ What each module does in V1. The design and the reasons are in `ARCHITECTURE.md`
 | `ai/resourceTargets.ts`, `shelterTargets.ts`, `buildTargets.ts`, `explorePlan.ts`, `begin.ts` | Choice of food, water, wood and shelter targets (skipping shelters believed full), build sites and exploring; `begin` makes an activity. `treeRoute` (remembered grass beside a remembered `tree` tile, via `besideTile` in `ai/explore.ts`) and `gatherWoodPlan` (D-073); `buildAnchors` and `buildPlan` (D-062; a human that knows no shelter builds beside its position, D-063). With `exclusiveSpots`, `avoidTiles` (busy tiles in view and remembered solid shelter entry tiles) keeps water, food, wood, approach and build goals off tiles someone works on; water and food fall back to a busy spot when no other is known, so the human waits beside it (D-080). `ai/explore.ts` `homeShelter` picks the home shelter: nearest centre, ties to the smaller id (D-063). |
 | `ai/social.ts` | Partner choice and the answer to an invitation (D-045, D-046). |
 | `social/knowledge.ts` | Which fact each side tells, and storing it in the listener. |
+| `ai/groupChoice.ts` | Pure group decisions of one human from its own memory and what the other side says aloud (`GroupTalk`): `chooseGroup` (found, split, join, welcome, none), which named members to believe, which lapse, and why it leaves (D-104). |
+| `social/groups.ts` | Applies group changes to `Memory.group` when both sides chose them: `afterConversation` (called by `endConversation` after a completed conversation) and `reviewGroup`. No list of groups exists, no random draw is made (D-103). |
 | `social/conversation.ts`, `affinity.ts`, `pairs.ts` | Invitation, chase, conversation and affinity changes. |
 | `selectors.ts`, `worldStatus.ts` | Read-only views for UI and rendering (`listWolves` among them); world totals, including the wolf count when wolves are on. |
 

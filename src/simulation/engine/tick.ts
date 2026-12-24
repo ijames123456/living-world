@@ -5,6 +5,7 @@ import { lifeSystem } from '../human/life'
 import { traitDriftSystem } from '../human/traitDrift'
 import { actionSystem } from './systems/action'
 import { animalSystem } from './systems/animals'
+import { communitySystem } from './systems/community'
 import { decisionSystem } from './systems/decision'
 import { memorySystem } from './systems/memory'
 import { needsSystem } from './systems/needs'
@@ -31,6 +32,7 @@ export function tick(world: WorldState, commands: readonly Command[] = []): Tick
   lifeSystem(world, events)
   const percepts: Map<string, Percepts> = perceptionSystem(world)
   memorySystem(world, percepts, events)
+  communitySystem(world, events)
   decisionSystem(world, percepts)
   actionSystem(world, events)
   birthSystem(world, events)

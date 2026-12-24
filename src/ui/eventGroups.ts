@@ -25,6 +25,10 @@ export const SOCIAL_TYPES = [
   'human.shelter_granted',
   'human.shelter_refused',
   'human.shelter_turned_away',
+  'human.founded_group',
+  'human.joined_group',
+  'human.split_group',
+  'human.left_group',
 ] as const satisfies readonly SimEvent['type'][]
 export type SocialEvent = EventOf<(typeof SOCIAL_TYPES)[number]>
 const SOCIAL_SET: ReadonlySet<SimEvent['type']> = new Set(SOCIAL_TYPES)
