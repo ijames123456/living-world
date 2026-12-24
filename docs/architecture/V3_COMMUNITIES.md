@@ -1,6 +1,6 @@
 # V3 theme A: Communities (`v3.0`)
 
-Status: **Design approved by the owner (D-104). Implemented so far: steps 1, 2, 4, 5 (data), 6 (group life), 7 (relaying), 8 (settling) and 9 (view), with communities off everywhere; each step of section 13 still follows its approval level.** Scope source: `docs/specifications/V3_SPEC.md` section 3. Risk level: RED (new core system, amends confirmed decisions).
+Status: **Design approved by the owner (D-104). Implemented so far: steps 1, 2, 4, 5 (data), 6 (group life), 7 (relaying), 8 (settling) 9 (view) and 10 (gate): communities are on in New Game worlds (D-115), off in the default config and older saves; each step of section 13 still follows its approval level.** Scope source: `docs/specifications/V3_SPEC.md` section 3. Risk level: RED (new core system, amends confirmed decisions).
 
 Markers: **[verified]** = read in code at `7e5eea7`. **[measured]** = throwaway script outside the repo on the same commit (section 10). **[unverified]** = estimate or assumption.
 
@@ -221,7 +221,7 @@ When it passes:
 
 ## 12. Acceptance
 
-40 paired seeds (200 to 239, not used so far) x 43 200 ticks, communities off against on, `normal` and `hard`. Fixed before measuring; rules as D-099. `normal` must pass every row. `hard` must pass C1, C6, C7 and C8; its C2 to C5 are reported only. C9 and C10 run on `normal` only, C11 once.
+40 paired seeds (200 to 239, not used so far) x 43 200 ticks, communities off against on, `normal` and `hard`. Fixed before measuring; rules as D-099. `normal` must pass every row. `hard` must pass C1, C7 and C8; its C2 to C5 are reported only. C6 is reported only on both (D-114). C9 and C10 run on `normal` only, C11 once.
 
 | # | Metric | Pass |
 |---|---|---|
@@ -230,7 +230,7 @@ When it passes:
 | C3 | Largest group as a share of the living at day 30, median of the seeds with at least 12 living (their number is reported) | <= 60% |
 | C4 | Believed memberships that are true, daily samples pooled (pooled value not measured yet) | >= 60% |
 | C5 | Distance between members, `settle` on against off (a third arm) | <= 0.9x |
-| C6 | Second-hand facts confirmed / told (raw counts also reported) | >= 5% |
+| C6 | Second-hand facts confirmed / told (raw counts also reported) | Reported only (D-114); was >= 5% |
 | C7 | Hunger and thirst deaths | Fails only if higher and one-sided paired permutation p < 0.05 |
 | C8 | Births, alive at end, conversations | Each >= 90% of off; 0.85 to 0.95 extends once to 80 seeds (adds 240 to 279) |
 | C9 | Cost at 50 humans | Community code p99 <= 0.25 ms per tick; save +5% at most; gate of section 11 still met if the cap was raised |
@@ -247,7 +247,7 @@ One PR each, own branch and worktree. Every step ends green on type check, lint,
 |---|---|---|---|
 | 1. Measure | Repeatable tick-time and save harness for 30 and 50 humans under `tests/balance/` | GREEN | Harness proves the same world as `tick()` |
 | 2. Speed, same behaviour | Search and frontier work with identical results; paired timing | YELLOW | All golden hashes and `BALANCE_OUT` unchanged |
-| 3. Speed, explore trips | Optional `ai.finishExploreTrips`, absent = off; balance gate; then on in New Game | RED | Off identical; same seed same world; survival and explored share against off |
+| 3. Speed, explore trips | Optional `ai.finishExploreTrips`, absent = off; balance gate; then on in New Game. Closed as not needed (D-114) | RED | Off identical; same seed same world; survival and explored share against off |
 | 4. Cap 50 | Section 11, only if its gate passes; `humanCount` as the owner decides | RED (amends D-081) | Old saves keep 30; births stop at 50; dialog range |
 | 5. Data | Types, config, validation, save schema, load check | YELLOW | Old, new and malformed saves; off identical |
 | 6. Group life | `ai/groupChoice.ts`, `social/groups.ts`, `communitySystem`, events and their sentences | RED | Each row of section 4; leave, lapse, end; death and removal of a member; disagreement; same seed; save and reload mid-run; replay |
@@ -265,7 +265,7 @@ There are two tracks that can run in parallel. Speed: 1, 2, 3, 4 in order, and s
 | Tick cost at 50 misses the gate | Steps 1 to 4 come apart from the feature; cap stays 30 |
 | Settling pulls people away from water or crowds one area | Place must be in memory; `settle` can be off alone; C7 and C8 |
 | Six founders form one friend group, so groups say little | C3; comfortable size varies with sociability |
-| Relay has almost no visible effect | Stated openly; count reported in C6 |
+| Relay has almost no visible effect | Stated openly; count reported in C6 (measured 1.0% in the pilot, D-114) |
 | Two halves that lost touch keep the same id | Accepted: they are the same group in name. Entries lapse, and the view shows disagreement |
 | Too few beds for 50 humans | Measured in C10; Q3 |
 | Trait drift changes sociability and so thresholds | Runs use drift on, as New Game does |

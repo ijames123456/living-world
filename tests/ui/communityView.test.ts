@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest'
 import { normalizeOptions, toSimConfig } from '../../src/app/newGameOptions'
 import { buildSnapshot, type AppPart } from '../../src/app/storeSnapshot'
 import { summarizeGroups } from '../../src/simulation/communityView'
-import { COMMUNITIES_CONFIG } from '../../src/simulation/engine/config'
 import { createWorld } from '../../src/simulation/engine/createWorld'
 import type { Human, WorldState } from '../../src/simulation/engine/types'
 import { listHumans } from '../../src/simulation/selectors'
@@ -16,7 +15,7 @@ import { Knowledge } from '../../src/ui/KnowledgeTab'
 
 function scene(on = true): { world: WorldState; a: Human; b: Human; c: Human } {
   const sim = toSimConfig(normalizeOptions({ seed: 5 }))
-  if (on) sim.communities = structuredClone(COMMUNITIES_CONFIG)
+  if (!on) delete sim.communities
   const world = createWorld({ seed: 5, sim })
   const [a, b, c] = listHumans(world) as [Human, Human, Human]
   return { world, a, b, c }
