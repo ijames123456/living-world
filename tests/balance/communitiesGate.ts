@@ -153,11 +153,16 @@ function checkPaired(arms: Arms): void {
   }
 }
 
+/** On `hard`, section 12 reports these rows and never requires them. */
+const REPORTED_ON_HARD: ReadonlySet<string> = new Set(['C2', 'C3', 'C4', 'C5'])
+
 /** Rows C2 to C8 for one preset. C5 only with the third arm. */
-export function judgeArms(arms: Arms): Row[] {
+export function judgeArms(arms: Arms, preset: 'normal' | 'hard' = 'normal'): Row[] {
   checkPaired(arms)
   const { off, on, settle } = arms
-  return [rowC2(on), rowC3(on), rowC4(on), ...(settle ? [rowC5(settle, on)] : []), rowC6(on), rowC7(on, off), ...rowsC8(on, off)]
+  const rows = [rowC2(on), rowC3(on), rowC4(on), ...(settle ? [rowC5(settle, on)] : []), rowC6(on), rowC7(on, off), ...rowsC8(on, off)]
+  if (preset === 'normal') return rows
+  return rows.map((row): Row => (REPORTED_ON_HARD.has(row.id) ? { ...row, verdict: 'reported' } : row))
 }
 
 /** C10: 50 founders against 30, communities on, the same seeds. The 8 of 10 seeds scale with the seed count. */

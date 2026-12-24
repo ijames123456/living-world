@@ -15,7 +15,8 @@ import { judgeArms, reported, rowsC10, type Arms, type Row } from './communities
  *
  * `BALANCE_DIR` (required) holds the parts. `BALANCE_PRESET` normal or hard; `BALANCE_ARM` off, on
  * or settle; `BALANCE_SEEDS` as first-last, default 1-20; `BALANCE_FOUNDERS` default 6;
- * `BALANCE_TICKS` default 43 200; `BALANCE_OUT` writes the report as JSON.
+ * `BALANCE_TICKS` default 43 200 (C10 asks for 28 800: set it for those parts and for `c10`);
+ * `BALANCE_OUT` writes the report as JSON.
  * Seeds 200 to 279 belong to the gate: they need `BALANCE_GATE=1`.
  */
 declare const process: { env: Record<string, string | undefined> }
@@ -141,7 +142,7 @@ describe.runIf(mode === 'report')('communities: report', () => {
     const fs = await loadFs()
     const arms = loadArms(fs)
     const extra = Object.fromEntries(Object.entries(arms).map(([arm, runs]) => [arm, reported(runs as RunResult[])]))
-    finish(fs, `preset ${preset()}, ${arms.on.length} seeds`, judgeArms(arms), extra)
+    finish(fs, `preset ${preset()}, ${arms.on.length} seeds`, judgeArms(arms, preset() === 'hard' ? 'hard' : 'normal'), extra)
   })
 })
 

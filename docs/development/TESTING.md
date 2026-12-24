@@ -128,7 +128,7 @@ Measured results, short form (`normal` preset, from the "Step D2 measurements" a
 
 `tests/ui/communityView.test.ts` (T-061 step 9): the group summary and its count of stale beliefs, the view changes nothing and no other simulation module imports it, the snapshot with communities on and off, and the new text of the group list, the group belief section and the Knowledge tab, each rendered alone (their wiring into World Status and the Inspector has no test). `tests/app/store.test.ts` covers the camera request for a group, `tests/rendering/focusFrames.test.ts` the frames on its members.
 
-`tests/balance/communities.balance.ts` (T-061 step 10) measures `V3_COMMUNITIES.md` section 12, rows C2 to C8 and C10, one process per world through `tools/communities.mjs`; `tests/balance/communitiesCost.balance.ts` measures C9. Both are env-gated and do not run in `npm test`; the headers say how to run them. Seeds 200 to 279 need `BALANCE_GATE=1`. `tests/balance/communities.test.ts` tests the metric and verdict functions and that observing does not change a world.
+`tests/balance/communities.balance.ts` (T-061 step 10) measures `V3_COMMUNITIES.md` section 12, rows C2 to C8 and C10, one process per world through `tools/communities.mjs`; `tests/balance/communitiesCost.balance.ts` measures C9. Both are env-gated and do not run in `npm test`; the headers say how to run them. Seeds 200 to 279 need `BALANCE_GATE=1`. `tests/balance/communities.test.ts` tests the metric and verdict functions and that observing does not change a world. Since D-115 every other harness that builds a New Game config (`tests/balance`) runs with communities on, so numbers recorded before it do not repeat exactly.
 
 ## Known limitations
 

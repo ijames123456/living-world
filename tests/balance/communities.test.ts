@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { countEvents, measureRun, memberPairs, plainHash, sampleDay, configFor, type DaySample, type RunResult, type RunSpec } from './communities'
+import { countEvents, finishFates, measureRun, trackFates, memberPairs, plainHash, sampleDay, configFor, type DaySample, type RunResult, type RunSpec } from './communities'
 import { judgeArms, median, permutationP, rowC2, rowC3, rowC4, rowC5, rowC6, rowC7, rowsC10, rowsC8, survival } from './communitiesGate'
 import { createWorld } from '../../src/simulation/engine/createWorld'
 import { listHumans } from '../../src/simulation/selectors'
@@ -146,6 +146,27 @@ describe('communities gate', () => {
     expect(() => judgeArms({ off: [hungry(1, 1)], on: [hungry(1, 2)] })).toThrow('same seeds')
     expect(() => judgeArms({ off: [hungry(1)], on: [hungry(1)], settle: [] })).toThrow('same seeds')
     expect(judgeArms({ off: [hungry(1)], on: [hungry(1)] }).map((r) => r.id)).toEqual(['C2', 'C3', 'C4', 'C6', 'C7', 'C8a', 'C8b', 'C8c'])
+  })
+
+  it('leaves C2 to C4 unjudged on hard', () => {
+    const arms = { off: [hungry(1)], on: [hungry(1)] }
+    expect(judgeArms(arms, 'hard').slice(0, 3).map((r) => r.verdict)).toEqual(['reported', 'reported', 'reported'])
+    expect(judgeArms(arms, 'hard').find((r) => r.id === 'C7')!.verdict).toBe('pass')
+  })
+
+  it('counts a confirmed second-hand fact once, not as refuted', () => {
+    const world = createWorld({ seed: 1 })
+    const holder = listHumans(world)[0]!
+    const pos = { x: 1, y: 1 }
+    holder.memory.tiles[pos.y * world.map.width + pos.x] = 'grass' as never
+    const fact = { kind: 'food', pos, placeId: 'p', fromId: 'f', heardTick: 0, seenTick: 0, confidence: 1, sourceId: 's' } as never
+    const result = run({ told: { direct: 0, secondHand: 1 }, confirmed: { direct: 0, secondHand: 1 } })
+    result.relayFates = { confirmed: 0, refuted: 0, replaced: 0, expired: 0, evicted: 0, holderDied: 0, pending: 0 }
+
+    trackFates(result.relayFates, world, new Map([['k', { humanId: holder.id, key: 'food:p', fact }]]), new Map())
+    finishFates(result, 0)
+
+    expect(result.relayFates).toEqual({ confirmed: 1, refuted: 0, replaced: 0, expired: 0, evicted: 0, holderDied: 0, pending: 0 })
   })
 
   it('C10 compares groups at day 20 and deaths per human-day', () => {

@@ -93,7 +93,7 @@ const TICKS_PER_HOUR = TICKS_PER_DAY / 24
 /** FNV-1a. */
 export function hashText(text: string): string {
   let h = 0x811c9dc5
-  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193)
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.codePointAt(i)!, 0x01000193)
   return (h >>> 0).toString(16)
 }
 
@@ -220,7 +220,7 @@ function heldRelays(world: WorldState): HeldRelays {
 }
 
 /** Counts how the second-hand facts gone since the last tick ended. A seen tile counts as refuted; `finishFates` takes the confirmed ones out. */
-function trackFates(fates: RelayFates, world: WorldState, before: HeldRelays, now: HeldRelays): void {
+export function trackFates(fates: RelayFates, world: WorldState, before: HeldRelays, now: HeldRelays): void {
   for (const [id, { humanId, key, fact }] of before) {
     if (now.has(id)) continue
     const holder = world.humans[humanId]
@@ -233,7 +233,7 @@ function trackFates(fates: RelayFates, world: WorldState, before: HeldRelays, no
 }
 
 /** The event says what was confirmed. What was told but never seen held went at once. */
-function finishFates(result: RunResult, pending: number): void {
+export function finishFates(result: RunResult, pending: number): void {
   const fates = result.relayFates
   fates.confirmed = result.confirmed.secondHand
   fates.refuted -= fates.confirmed

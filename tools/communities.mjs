@@ -12,7 +12,11 @@ import { dirname, join } from 'node:path'
 const vitest = join(dirname(createRequire(import.meta.url).resolve('vitest/package.json')), 'vitest.mjs')
 const DEFAULT_ARMS = 'normal:off,normal:on,normal:settle,hard:off,hard:on'
 
-/** Runs the harness once with `env` added. Resolves with its exit code and output. */
+/**
+ * Runs the harness once.
+ * @param env - Variables added to the environment.
+ * @returns A promise of the exit code and the output.
+ */
 function run(env) {
   return new Promise((resolve, reject) => {
     const args = [vitest, 'run', '--config', 'vitest.balance.config.ts', 'tests/balance/communities.balance.ts', '--reporter=default', '--silent=false']
@@ -25,12 +29,16 @@ function run(env) {
   })
 }
 
-/** Takes jobs from the shared queue until it is empty; a failed job is noted and the rest go on. */
+/**
+ * Takes jobs from the shared queue until it is empty; a failed job is noted and the rest go on.
+ * @param queue - The jobs still waiting.
+ * @param failures - Where the output of failed jobs goes.
+ * @returns A promise that resolves when the queue is empty.
+ */
 async function work(queue, failures) {
   for (let job = queue.shift(); job; job = queue.shift()) {
     const start = performance.now()
-    // One process runs one job after the other. NOSONAR S9382
-    const { code, output } = await run(job)
+    const { code, output } = await run(job) // NOSONAR S9382: one process runs one job after the other
     const name = `${job.BALANCE_PRESET}:${job.BALANCE_ARM} seed ${job.BALANCE_SEEDS}`
     console.log(`${code === 0 ? 'done' : 'FAILED'} ${name} ${((performance.now() - start) / 1000).toFixed(0)} s, ${queue.length} waiting`)
     if (code !== 0) failures.push(`${name}\n${output}`)
