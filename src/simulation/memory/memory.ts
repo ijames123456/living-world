@@ -1,9 +1,10 @@
-import { compareStrings } from '../../shared/utils/compare'
-import { distance, toIndex, toPos, type GridSize, type TilePos } from '../../shared/utils/grid'
+import { toIndex, type GridSize, type TilePos } from '../../shared/utils/grid'
 import type { Discovery, Tile } from '../engine/types'
 import type { Percepts } from '../perception/perceive'
 import type { GroupBelief } from './groupBelief'
 import { writeTile } from './tileStats'
+
+export { homeArea, homeShelter, settledHome, shelterCentre, type SettledHome } from './home'
 
 /**
  * A remembered place. Trees are not places: they are `tree` tiles in `tiles` (D-073).
@@ -144,76 +145,6 @@ export function createMemory(tileCount: number): Memory {
     heard: {},
     experiences: [],
   }
-}
-
-/**
- * Centre tile of a remembered shelter.
- * @param pos Top-left tile of the shelter.
- * @param size Side length in tiles, 1 if absent.
- * @returns The centre position.
- */
-export function shelterCentre({ pos, size }: Pick<Place, 'pos' | 'size'>): TilePos {
-  const half = Math.floor((size ?? 1) / 2)
-  return { x: pos.x + half, y: pos.y + half }
-}
-
-/**
- * The human's home: the remembered shelter whose centre is nearest to `from`, ties to the
- * smaller id, or null if no shelter is known. The choice does not depend on the order in which
- * shelters were learned (T-030c). With one shelter known it is that shelter, as before.
- * @param memory The human's memory.
- * @param size Map dimensions and whether its edges join.
- * @param from Position distances are measured from.
- * @returns The home shelter's remembered place, or null.
- */
-export function homeShelter(memory: Memory, size: GridSize, from: TilePos): Place | null {
-  let best: { id: string; place: Place; d: number } | null = null
-  for (const [id, place] of Object.entries(memory.places)) {
-    if (place.kind !== 'shelter') continue
-    const d = distance(size, from, shelterCentre(place))
-    if (!best || d < best.d || (d === best.d && compareStrings(id, best.id) < 0)) best = { id, place, d }
-  }
-  return best?.place ?? null
-}
-
-/**
- * The area a human calls home: the home shelter, or the place it was born while it knows no
- * shelter (D-066). Null with neither. A birthplace remembered under a solid shelter (D-080) is
- * replaced by the nearest remembered grass tile.
- * @param memory The human's memory.
- * @param grid Map dimensions and whether its edges join.
- * @param from Position used to choose the home shelter.
- * @returns The top-left tile and size of the home area, or null.
- */
-export function homeArea(memory: Memory, grid: GridSize, from: TilePos): { pos: TilePos; size: number } | null {
-  const shelter = homeShelter(memory, grid, from)
-  if (shelter) return { pos: shelter.pos, size: shelter.size ?? 1 }
-  if (!memory.origin) return null
-  if (memory.tiles[toIndex(grid, memory.origin)] !== 'structure') return { pos: memory.origin, size: 1 }
-  const near = nearestGrass(memory, grid, memory.origin)
-  return near ? { pos: near, size: 1 } : null
-}
-
-/**
- * The remembered grass tile nearest to `pos`; ties go to the first in map order.
- * @param memory The human's memory.
- * @param grid Map dimensions and whether its edges join.
- * @param pos Position distances are measured from.
- * @returns The nearest remembered grass tile, or null if none is remembered.
- */
-function nearestGrass(memory: Memory, grid: GridSize, pos: TilePos): TilePos | null {
-  let best: TilePos | null = null
-  let bestDistance = Infinity
-  for (let index = 0; index < memory.tiles.length; index++) {
-    if (memory.tiles[index] !== 'grass') continue
-    const at = toPos(grid, index)
-    const d = distance(grid, pos, at)
-    if (d < bestDistance) {
-      best = at
-      bestDistance = d
-    }
-  }
-  return best
 }
 
 /**

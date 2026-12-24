@@ -1,7 +1,7 @@
 /** Whether to build a shelter, and where. */
 import { toIndex, type GridSize, type TilePos } from '../../shared/utils/grid'
 import type { Activity } from '../human/activity'
-import type { Memory, Place } from '../memory/memory'
+import { settledHome, type Memory, type Place } from '../memory/memory'
 import type { DecisionInput } from './decide'
 import { buildsWithoutReachableShelter, hasSolidShelters } from '../engine/config'
 import { entryOf, ringFits } from '../world/shelters'
@@ -21,6 +21,16 @@ import { alarmed, believedFull, isBarred, knownShelters, knowsUsableShelter, she
 const centreOf = ({ pos, size }: Place): TilePos => {
   const half = Math.floor(size! / 2)
   return { x: pos.x + half, y: pos.y + half }
+}
+
+/**
+ * The tile a human builds beside when no known shelter anchors it: the group home it settles
+ * around (V3), before its birthplace (D-066).
+ * @param input - What the human knows and perceives this tick.
+ * @returns The tile, or undefined with neither.
+ */
+function buildHome(input: DecisionInput): TilePos | undefined {
+  return settledHome(input.memory, mapSize(input), input.config)?.pos ?? input.memory.origin
 }
 
 /**
@@ -48,10 +58,10 @@ export function buildAnchors(input: DecisionInput): TilePos[] | null {
   if (failed !== undefined && input.tick - failed < config.ai.buildRetryTicks) return null
   const known = knownShelters(input)
   /**
-   * The build anchor at the birthplace, or where the human stands if none is remembered.
+   * The build anchor at the group home or birthplace, or where the human stands with neither.
    * @returns A list with a copy of that tile.
    */
-  const birthplace = (): TilePos[] => [{ ...(input.memory.origin ?? self.position) }]
+  const birthplace = (): TilePos[] => [{ ...(buildHome(input) ?? self.position) }]
   // No shelter known (the start state without a starting shelter): the site is near the
   // birthplace, so the shelters of those born together end up together (D-066).
   if (known.length === 0) return birthplace()
@@ -74,7 +84,7 @@ export function buildAnchors(input: DecisionInput): TilePos[] | null {
   }
   if (anchors.length > 0) return anchors
   // No known shelter is near enough: with the flag on the site is near the birthplace (D-066).
-  return withoutReachable ? [{ ...(input.memory.origin ?? self.position) }] : null
+  return withoutReachable ? birthplace() : null
 }
 
 /**
@@ -98,9 +108,9 @@ export function buildPlan(input: DecisionInput, anchors: readonly TilePos[]): Ac
   // reachable ones. Inside a decision this is the shared search (T-030c).
   const search = sharedSearch(input) ?? searchMatching(size, self.position, memory.tiles, 'grass')
   const sites: SiteSearch = { input, size, blocked, bushes, solid, avoid, failed, search }
-  // A human that knows no shelter is anchored at its birthplace; with no site there that it
-  // can use, it builds where it stands (D-066).
-  const fromBirthplace = memory.origin !== undefined && !knowsUsableShelter(input)
+  // A human that knows no shelter is anchored at its group home or birthplace; with no site there
+  // that it can use, it builds where it stands (D-066).
+  const fromBirthplace = buildHome(input) !== undefined && !knowsUsableShelter(input)
   const site = siteNear(sites, anchors) ?? (fromBirthplace ? siteNear(sites, [self.position]) : undefined)
   if (!site) return null
   const path = enterRoute(input, { pos: site, size: config.shelterSize }, avoid)

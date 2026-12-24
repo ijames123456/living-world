@@ -1,6 +1,6 @@
 # V3 theme A: Communities (`v3.0`)
 
-Status: **Design approved by the owner (D-104). Implemented so far: steps 1, 2, 4, 5 (data) and 6 (group life), with communities off everywhere; each step of section 13 still follows its approval level.** Scope source: `docs/specifications/V3_SPEC.md` section 3. Risk level: RED (new core system, amends confirmed decisions).
+Status: **Design approved by the owner (D-104). Implemented so far: steps 1, 2, 4, 5 (data), 6 (group life), 7 (relaying) and 8 (settling), with communities off everywhere; each step of section 13 still follows its approval level.** Scope source: `docs/specifications/V3_SPEC.md` section 3. Risk level: RED (new core system, amends confirmed decisions).
 
 Markers: **[verified]** = read in code at `7e5eea7`. **[measured]** = throwaway script outside the repo on the same commit (section 10). **[unverified]** = estimate or assumption.
 
@@ -67,7 +67,7 @@ communities?: {
   leaveBelow: 5           // mean affinity to known members under this = no longer at home
   reviewEveryTicks: 1440
   forgetMemberTicks: 7200 // 5 days without seeing or hearing of a member
-  settle: true            // section 5
+  settle: false           // section 5, off by default (D-112)
   relayFactor: 0.8        // section 6; 0 <= value < 1; 0 = no second-hand passing
 }
 ```
@@ -102,6 +102,8 @@ Two terms, both read from the human's own memory:
 No step is forced, and no count, age or size triggers a group. Worlds with no group, or with groups that die out, are valid results (D-002, Y5).
 
 ## 5. Settling near members
+
+Off by default (D-112): members' homes already nearly coincide without it. Preliminary runs (10 founders, 10 days, seeds 1 to 3) [measured]: homes of two members were 1.9 to 3.9 tiles apart under the old rules and 0 with settling, while the members themselves were on average 29 to 71 tiles apart. Member distance, settling on against off, was 0.84x, 1.42x and 2.10x. In seed 2 no known shelter lay within the radius, so the group home was a bare tile far from where members rest. Too few seeds to judge; step 10 measures C5.
 
 No new activity. With `settle` on, the group's `home` replaces the anchor that existing decisions use, once that tile is in the human's own memory:
 

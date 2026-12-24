@@ -5,7 +5,7 @@ import { besideValue, distance, toPos, type GridSize, type TilePos } from '../..
 import type { KnowledgeConfig } from '../engine/config'
 import type { Discovery, Human, SimEvent, ToldOutcome, WorldState } from '../engine/types'
 import { confidenceFor, factKey, type StoreResult } from '../memory/heard'
-import { homeShelter, type HeardFact, type Memory } from '../memory/memory'
+import { homeShelter, settledHome, type HeardFact, type Memory, type SettledHome } from '../memory/memory'
 import { chooseRelays, hearFact } from './relay'
 
 /** A fact a speaker could tell. */
@@ -42,6 +42,7 @@ function drinkingSpots(size: GridSize, tiles: Memory['tiles']): number[] {
  * @param from Where the speaker stands.
  * @param tick The current tick.
  * @param config The knowledge config.
+ * @param settled The speaker's group home, when it settles around one.
  * @returns The facts the speaker may tell, sorted by key.
  */
 export function factCandidates(
@@ -50,10 +51,11 @@ export function factCandidates(
   from: TilePos,
   tick: number,
   config: KnowledgeConfig,
+  settled?: SettledHome,
 ): Candidate[] {
   const placeIds = Object.keys(memory.places).sort(compareStrings)
   const out = [...shelterCandidates(memory, placeIds), ...bushCandidates(memory, placeIds, tick, config)]
-  const water = waterCandidate(memory, size, from, tick)
+  const water = waterCandidate(memory, size, settled?.pos ?? from, tick, settled)
   if (water) out.push(water)
   return out.sort((a, b) => compareStrings(a.key, b.key))
 }
@@ -108,18 +110,25 @@ function bushCandidates(memory: Memory, placeIds: string[], tick: number, config
 }
 
 /**
- * The remembered drinking spot nearest the speaker's home shelter, or nearest the speaker when it
- * knows no shelter; the first spot in tile order on a tie.
+ * The remembered drinking spot nearest the speaker's home shelter, or nearest `from` when it
+ * has none; the first spot in tile order on a tie.
  * @param memory The speaker's memory.
  * @param size The map size.
- * @param from Where the speaker stands.
+ * @param from Where the speaker stands, or its group home when it settles around one.
  * @param tick The current tick, the time the spot counts as seen.
+ * @param settled The speaker's group home, when it settles around one.
  * @returns The water fact, or null when no drinking spot is remembered.
  */
-function waterCandidate(memory: Memory, size: GridSize, from: TilePos, tick: number): Candidate | null {
+function waterCandidate(
+  memory: Memory,
+  size: GridSize,
+  from: TilePos,
+  tick: number,
+  settled?: SettledHome,
+): Candidate | null {
   const spots = drinkingSpots(size, memory.tiles)
   if (spots.length === 0) return null
-  const home = homeShelter(memory, size, from)?.pos ?? from
+  const home = homeShelter(memory, size, from, settled)?.pos ?? from
   let best = spots[0]!
   let bestDistance = Infinity
   for (const index of spots) {
@@ -227,7 +236,8 @@ export function shareKnowledge(
  */
 function pickFact(world: WorldState, speaker: Human): { candidates: number; fact: Candidate | null; heldBack: boolean } {
   const config = world.config.social.knowledge
-  const candidates = factCandidates(speaker.memory, world.map, speaker.position, world.tick, config)
+  const settled = settledHome(speaker.memory, world.map, world.config)
+  const candidates = factCandidates(speaker.memory, world.map, speaker.position, world.tick, config, settled)
   const fact = chooseFact(candidates, config.kindWeights, world.rng)
   const heldBack = fact !== null && holdsBack(speaker, world.rng)
   return { candidates: candidates.length, fact: heldBack ? null : fact, heldBack }

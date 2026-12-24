@@ -6,8 +6,9 @@ import {
   type GridSize,
   type TilePos,
 } from '../../shared/utils/grid'
+import type { SimConfig } from '../engine/config'
 import type { Tile, Traits } from '../engine/types'
-import { homeArea, type Memory } from '../memory/memory'
+import { homeArea, settledHome, type Memory, type SettledHome } from '../memory/memory'
 import { nextFrontier, tileIndex } from '../memory/tileIndex'
 import { tileStats } from '../memory/tileStats'
 import { pathTo, searchMatching, type Search } from './search'
@@ -117,10 +118,11 @@ function homeLimits(
  * @param size - The map's size.
  * @param memory - The human's memory.
  * @param from - The human's tile.
+ * @param settled - The group home, when the human settles around one.
  * @returns The position treated as home.
  */
-function homeOf(size: GridSize, memory: Memory, from: TilePos): TilePos {
-  return homeArea(memory, size, from)?.pos ?? from
+function homeOf(size: GridSize, memory: Memory, from: TilePos, settled?: SettledHome): TilePos {
+  return homeArea(memory, size, from, settled)?.pos ?? from
 }
 
 /**
@@ -135,6 +137,7 @@ function roamTarget(rng: RngState, reachable: number[]): number {
 
 /** The config values `chooseExplorePath` reads. */
 interface ExploreConfig {
+  communities?: SimConfig['communities']
   visionRadius: number
   exploreGain: number
   ai: { roamRadius: number; homeRangePerCuriosity: number }
@@ -179,7 +182,7 @@ export function chooseExplorePath(
   const { tiles } = memory
   const search = given ?? searchMatching(size, from, tiles, 'grass')
   const { steps } = search
-  const home = homeOf(size, memory, from)
+  const home = homeOf(size, memory, from, settledHome(memory, size, config))
   // Until water can be walked to, everyone searches near home first: on a large map a
   // human who heads straight out can miss the nearby lakes and run dry far from any (D-031).
   const knowsWater = reachesWater(size, tiles, search)

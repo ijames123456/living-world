@@ -120,9 +120,11 @@ Measured results, short form (`normal` preset, from the "Step D2 measurements" a
 
 `tests/app/saveCommunities.test.ts` (T-061 step 5): the `communities` block is off by default, its values are validated, a group and a second-hand fact survive a save, a schema 22 save loads and runs the same, and a malformed or unexpected group drops the save.
 
-`tests/social/groups.test.ts` (T-061 step 6): every row of the table in `V3_COMMUNITIES.md` section 4, the exchange of member lists, disagreement, lapse, leaving (lost, cold, moved), death and removal of a member, and the hook after a conversation. `tests/simulation/communities.test.ts`: group ids are unique, same seed same world also across a save, a replay with Creator commands, and a world with communities on equals the one with it off apart from the beliefs and group events.
+`tests/social/groups.test.ts` (T-061 step 6): every row of the table in `V3_COMMUNITIES.md` section 4, the exchange of member lists, disagreement, lapse, leaving (lost, cold, moved), death and removal of a member, and the hook after a conversation. `tests/simulation/communities.test.ts`: group ids are unique, same seed same world also across a save, a replay with Creator commands, and a world with communities on but settling and relaying off equals the one with it off apart from the beliefs and group events.
 
 `tests/social/relay.test.ts` (T-061 step 7): `V3_COMMUNITIES.md` section 6: choice and confidence of a relayed fact, one hop, members only, silence after holding back, no affinity and no random draw, direct before second-hand in storage and eviction, and the `secondHand` flag on both events.
+
+`tests/simulation/settle.test.ts` (T-061 step 8): `V3_COMMUNITIES.md` section 5: home shelter and home area around the group home, an unseen or built-over tile, unchanged when settling is off, the build anchor and the water spot told.
 
 ## Known limitations
 
