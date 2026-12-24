@@ -149,6 +149,7 @@ A small own PRNG (sfc32 or mulberry32) with explicit state; no dependency. Each 
 | Social | `humanId → { affinity -100..100, familiarity, lastInteractionTick, lastSeenPos }` | choosing whom to approach |
 | Personal | capped list of recent experiences (`ate`, `found water`, `conversation went well`, `heard`, `heard_confirmed`, `heard_wrong`) | small preference bias |
 | Hearsay | `Memory.heard`: facts told by another human, with source, tick and confidence; fades, is confirmed or refuted on sight | lures Explore only; never a route (V2, `V2_KNOWLEDGE_TRANSFER.md`) |
+| Group | `Memory.group` (optional, only with `config.communities`): the id, home and members this human believes in (D-104) | none yet (V3 theme A step 6) |
 
 Memory can be wrong: a remembered bush may be empty when the human arrives. That outcome updates memory and is intended.
 

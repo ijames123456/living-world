@@ -190,6 +190,63 @@ export function hasTraitDrift(world: WorldState): boolean {
 }
 
 /**
+ * With communities off no human holds a group or a second-hand fact; with it on each held one is
+ * well formed (D-104). A bad value would not throw at once, so `runsCleanly` cannot catch it.
+ *
+ * @param world - The unpacked world.
+ * @returns True when the memories match the config.
+ */
+export function hasCommunities(world: WorldState): boolean {
+  const on = world.config.communities !== undefined
+  return Object.values(world.humans).every((human) => {
+    const { group, heard } = human.memory
+    const sources = Object.values(heard).map((fact) => fact.sourceId)
+    if (!on) return group === undefined && sources.every((source) => source === undefined)
+    if (!sources.every((source) => source === undefined || typeof source === 'string')) return false
+    return group === undefined || isGroupBelief(group, human.id, world.config.mapSize)
+  })
+}
+
+/**
+ * Tells whether a saved group belief is well formed and leaves its holder out.
+ *
+ * @param value - The saved belief, of unknown shape.
+ * @param selfId - The human who holds it.
+ * @param mapSize - Width and height of the map in tiles.
+ * @returns True when the id, ticks, home and members are valid.
+ */
+function isGroupBelief(value: unknown, selfId: string, mapSize: number): boolean {
+  if (!isPlainObject(value)) return false
+  const { id, sinceTick, home, members } = value
+  if (typeof id !== 'string' || id === '' || !Number.isSafeInteger(sinceTick)) return false
+  if (!isTileOnMap(home, mapSize) || !isPlainObject(members) || selfId in members) return false
+  return Object.values(members).every(isMemberEntry)
+}
+
+/**
+ * Tells whether a saved position is a whole tile inside the map.
+ *
+ * @param value - The saved position, of unknown shape.
+ * @param mapSize - Width and height of the map in tiles.
+ * @returns True when both coordinates are integers on the map.
+ */
+function isTileOnMap(value: unknown, mapSize: number): boolean {
+  if (!isPlainObject(value)) return false
+  return [value.x, value.y].every((n) => Number.isSafeInteger(n) && (n as number) >= 0 && (n as number) < mapSize)
+}
+
+/**
+ * Tells whether a saved member entry has a whole tick and, if set, a teller id.
+ *
+ * @param value - The saved entry, of unknown shape.
+ * @returns True when the entry is valid.
+ */
+function isMemberEntry(value: unknown): boolean {
+  if (!isPlainObject(value) || !Number.isSafeInteger(value.tick)) return false
+  return value.fromId === undefined || typeof value.fromId === 'string'
+}
+
+/**
  * Runs a copy for a few ticks and builds a snapshot, so a save that is missing fields is caught here.
  *
  * @param world - The world to probe; it is not changed.

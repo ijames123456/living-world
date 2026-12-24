@@ -53,6 +53,7 @@ What each module does in V1. The design and the reasons are in `ARCHITECTURE.md`
 | `perception/perceive.ts` | Percepts inside the vision radius. With `exclusiveSpots`, `SeenHuman.busy` marks a human holding its tile (D-080). |
 | `memory/memory.ts` | Location, social and experience memory; `HeardFact` and `Memory.heard`. |
 | `memory/heard.ts` | Pure hearsay functions: key, confidence, store, confirm, refute, forget. |
+| `memory/groupBelief.ts` | `GroupBelief`, the type of `Memory.group`: the group one human believes it is in (D-104). Data only, nothing reads it yet. |
 | `memory/tileStats.ts` | Cached counts of known and water tiles in memory; every memory tile write goes through `writeTile`. Not serialized. |
 | `memory/tileIndex.ts` | Byte maps derived from remembered tiles, read by searches; kept current by `writeTile`. Not serialized. |
 | `ai/decide.ts` | Entry point; gets `DecisionInput`, never the world (knowledge boundary). |

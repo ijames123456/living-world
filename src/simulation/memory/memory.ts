@@ -2,6 +2,7 @@ import { compareStrings } from '../../shared/utils/compare'
 import { distance, toIndex, toPos, type GridSize, type TilePos } from '../../shared/utils/grid'
 import type { Discovery, Tile } from '../engine/types'
 import type { Percepts } from '../perception/perceive'
+import type { GroupBelief } from './groupBelief'
 import { writeTile } from './tileStats'
 
 /**
@@ -53,6 +54,8 @@ export interface HeardFact {
   size?: number
   /** Provenance: heard from this human. */
   fromId: string
+  /** Present means second-hand (D-103): the human who saw the place. */
+  sourceId?: string
   heardTick: number
   /** The speaker's last-seen tick for the fact (water: the tick of the conversation). */
   seenTick: number
@@ -77,6 +80,8 @@ export interface Memory {
    * until a shelter is known. Absent with a starting shelter and in old saves.
    */
   origin?: TilePos
+  /** Absent means in no group, as always without `config.communities` and in old saves. */
+  group?: GroupBelief
 }
 
 /** Most failed sites remembered. */

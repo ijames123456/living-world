@@ -1,4 +1,4 @@
-import type { PopulationConfig, TraitDriftConfig } from './featureConfigs'
+import type { CommunitiesConfig, PopulationConfig, TraitDriftConfig } from './featureConfigs'
 import type { SimConfig } from './simConfigTypes'
 
 /**
@@ -18,6 +18,7 @@ export function validateConfig(config: SimConfig): void {
   validateWolves(config)
   validateShelterAccess(config)
   validateTraitDrift(config.traitDrift)
+  validateCommunities(config.communities)
   validateWrap(config)
   const { woodInventoryCapacity, buildWoodCost } = config.actions
   if (woodInventoryCapacity < buildWoodCost) {
@@ -121,6 +122,30 @@ function validateTraitDrift(traitDrift: TraitDriftConfig | undefined): void {
   if (traitDrift.maxShift === 0) throw new Error('traitDrift.maxShift must be more than 0')
   requireRange('traitDrift.dailyReturn', traitDrift.dailyReturn, 0, 1)
   requireNumber('traitDrift.gain', traitDrift.gain, 0)
+}
+
+/**
+ * Checks the communities block when set.
+ *
+ * @param communities - The block, or undefined when the feature is off.
+ * @throws When it is not an object, or a value is missing or out of range.
+ */
+function validateCommunities(communities: CommunitiesConfig | undefined): void {
+  if (communities === undefined) return
+  if (communities === null || typeof communities !== 'object' || Array.isArray(communities)) {
+    throw new TypeError(`communities must be an object when set, got ${JSON.stringify(communities)}`)
+  }
+  requireRange('communities.joinAffinity', communities.joinAffinity, -100, 100)
+  requireRange('communities.joinFamiliarity', communities.joinFamiliarity, 0, 100)
+  requireRange('communities.leaveBelow', communities.leaveBelow, -100, 100)
+  for (const key of ['sociabilitySpread', 'comfortBase', 'comfortPerSociability'] as const) {
+    requireNumber(`communities.${key}`, communities[key], 0)
+  }
+  requireInteger('communities.reviewEveryTicks', communities.reviewEveryTicks, 1)
+  requireInteger('communities.forgetMemberTicks', communities.forgetMemberTicks, 1)
+  if (typeof communities.settle !== 'boolean') throw new TypeError('communities.settle must be a boolean')
+  requireRange('communities.relayFactor', communities.relayFactor, 0, 1)
+  if (communities.relayFactor === 1) throw new Error('communities.relayFactor must be less than 1')
 }
 
 /**
