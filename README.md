@@ -2,17 +2,19 @@
 
 An Artificial Civilization Simulation: a digital world where autonomous inhabitants live, decide, learn and interact. The goal is meaningful autonomy with persistent consequences, not characters that only look alive.
 
-Status: **v2.3** is the latest tagged release. It has V1 (humans explore, remember, meet needs and talk), the three V2 themes: knowledge transfer (v2.0), Creator intervention (v2.1) and population and generations (v2.2), and trait drift (v2.3). See [docs/development/PROGRESS.md](docs/development/PROGRESS.md) for details.
+Status: **v3.0** is the latest tagged release. It has V1 (humans explore, remember, meet needs and talk), the three V2 themes: knowledge transfer (v2.0), Creator intervention (v2.1) and population and generations (v2.2), trait drift (v2.3), and the first V3 theme: communities (v3.0). See [docs/development/PROGRESS.md](docs/development/PROGRESS.md) for details.
 
-What the simulation does in v2.3:
+What the simulation does in v3.0:
 
-- Generates a seeded 256 × 256 world with lakes, rock, trees, food bushes and shelters. New Game worlds also add deer that roam the grass.
+- Generates a seeded 256 × 256 world with lakes, rock, trees, food bushes and shelters. New Game worlds also add deer that roam the grass. Deer and wolves lie down to rest part of the time.
+- In New Game worlds, humans form groups around those they know well, can join, leave or split them, and pass heard facts to other members. World Status lists the groups, and the Inspector shows what a human believes about their own. Worlds saved earlier stay without groups.
 - Humans have hunger, thirst, energy and social needs. They choose actions with priority rules and a Utility AI, and they perceive and remember what they see.
 - Actions: explore, gather food, eat, drink, rest, chop wood, build shelters (up to 5). In New Game worlds, humans also hunt deer and share food.
 - Humans hold conversations, build affinity and familiarity, and pass on first-hand facts about water, food and shelter. Listeners keep these as heard facts until they see the place or it fades.
 - In New Game worlds, experience slowly changes personality traits. The Inspector shows the change since birth and whom a human now acts like. Saves made before v2.3 keep fixed traits.
-- The Inspector lists at most three humans worth watching now; a click selects and follows one.
-- Humans are named by letters (A to Z, then AA), and have walking and working animations.
+- Cards show at most three humans worth watching now; a click selects and follows one.
+- The Event Log merges repeated rows and shows a count.
+- Humans are named by letters (A to Z, then AA). Humans, animals, terrain and shelters are 32×32 art drawn in code, with walking, working, sleeping and reaction animations.
 - A click on a shelter in World Status moves the camera to it.
 - The Creator can place or set food, move a human, set a need or trait, and in a population world add or remove a human.
 - New Game worlds add population: humans have sexes and ages, adult couples who are fond of each other and not kin can have children, humans die of old age, hunger, thirst or wolves, and wolves bite humans who rest outdoors.
@@ -20,8 +22,6 @@ What the simulation does in v2.3:
 - Speeds from 1× to 256×, camera zoom and a follow camera.
 - The world autosaves every 5 s, can be saved by hand, exported and imported as a file.
 - The UI is in Thai (default) and English. Switch in the game menu or the New Game dialog; the browser remembers the choice.
-
-On `main`, not in a tagged release yet: in New Game worlds humans form groups around those they know well. World Status lists the groups, and the Inspector shows what a human believes about their own. Worlds saved earlier stay without groups.
 
 ## Stack
 
@@ -75,6 +75,7 @@ docs/             vision, architecture, specifications, decisions, development
 | Vision and principles | [docs/vision/VISION.md](docs/vision/VISION.md) |
 | V1 scope and exclusions | [docs/specifications/V1_SPEC.md](docs/specifications/V1_SPEC.md) |
 | V2 scope and status | [docs/specifications/V2_SPEC.md](docs/specifications/V2_SPEC.md) |
+| V3 scope and status | [docs/specifications/V3_SPEC.md](docs/specifications/V3_SPEC.md) |
 | Architecture | [docs/architecture/ARCHITECTURE.md](docs/architecture/ARCHITECTURE.md) |
 | Confirmed decisions | [docs/decisions/DECISION_LOG.md](docs/decisions/DECISION_LOG.md) |
 | Progress and tasks | [docs/development/PROGRESS.md](docs/development/PROGRESS.md), [docs/development/TASKS.md](docs/development/TASKS.md) |
@@ -84,6 +85,7 @@ docs/             vision, architecture, specifications, decisions, development
 ## Known limitations
 
 - Narrow (phone) screens are not supported.
+- Groups mostly record who a human thinks belongs with whom. In measured runs they did not change births, survival or how much humans talk, and a group home does not pull members toward it (settling is off).
 - The population is capped at 50 humans (`maxPopulation`) in new worlds; a world saved earlier keeps its cap of 30. At 50, p99 tick time can be above 25 ms on the measuring machine, and longer runs and the browser are not measured.
 - Group members pass heard facts to each other, but in measured runs about 1% or fewer of those second-hand facts were confirmed.
 - Shelter upgrades (more capacity, bigger buildings, stone) are not built. Outdoor rest with a free bed elsewhere is not fixed; the option `ai.restShelterSteps` exists but is off.
