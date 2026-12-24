@@ -16,7 +16,7 @@ import {
   POSES,
   type PixelGrid,
 } from '../../src/rendering/art/pixels'
-import { changedTreeTiles, facingOf, notDrawn, shelterTile } from '../../src/rendering/art/sprites'
+import { changedTreeTiles, facingOf, notDrawn } from '../../src/rendering/art/sprites'
 
 const framesOf = (sex?: 'female' | 'male', child = false): [string, PixelGrid][] =>
   FACINGS.flatMap((facing) => [
@@ -157,10 +157,6 @@ describe('shelter counter', () => {
 })
 
 describe('picture choice', () => {
-  it('uses the corners and the door of the shelter', () => {
-    expect([shelterTile(0, 0, 3), shelterTile(2, 0, 3), shelterTile(1, 2, 3)]).toEqual([52, 54, 85])
-  })
-
   it('finds a new structure whose id sorts before a drawn one', () => {
     const structures = [{ id: 'shelter-100' }, { id: 'shelter-99' }]
     expect(notDrawn(structures, new Set(['shelter-99']))).toEqual([{ id: 'shelter-100' }])

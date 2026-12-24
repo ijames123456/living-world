@@ -1,10 +1,9 @@
-/** Builds the textures the scene draws from: the tile atlas and one walk sheet per kind of human. */
+/** Builds the textures the scene draws from: the terrain, the shelter and one walk sheet per kind of human. */
 import type * as Phaser from 'phaser'
 import {
   ANIMAL_FRAMES,
   ANIMAL_PALETTE,
   ANIMAL_SIZE,
-  ART_SIZE,
   FACINGS,
   HAIR_COLOURS,
   HUMAN_PALETTE,
@@ -27,10 +26,8 @@ import {
   type Pose,
 } from './pixels'
 import type { Sex } from '../../simulation/engine/types'
-import { SHEET_COLUMNS, SHEET_TILES } from './sprites'
+import { SHELTER_PALETTE, shelterGrid } from './shelterPixels'
 
-export const SHEET_KEY = 'tiny-town'
-export const ATLAS_KEY = 'tiles'
 export const TERRAIN_KEY = 'terrain'
 
 /** Tiles in one row of the terrain sheet. */
@@ -63,35 +60,6 @@ function paint(
       x++
     }
   })
-}
-
-/**
- * Finds the left edge of a tile on the sheet.
- *
- * @param index - The tile index.
- * @returns The x position in pixels.
- */
-const column = (index: number) => (index % SHEET_COLUMNS) * ART_SIZE
-/**
- * Finds the top edge of a tile on the sheet.
- *
- * @param index - The tile index.
- * @returns The y position in pixels.
- */
-const row = (index: number) => Math.floor(index / SHEET_COLUMNS) * ART_SIZE
-
-/**
- * The pack's sheet cut into tiles, for the shelter; frame n is tile n.
- *
- * @param textures - The Phaser texture manager; the pack sheet must be loaded.
- */
-export function buildAtlas(textures: Phaser.Textures.TextureManager): void {
-  const sheet = textures.get(SHEET_KEY).getSourceImage() as HTMLImageElement
-  const rows = Math.ceil(SHEET_TILES / SHEET_COLUMNS)
-  const atlas = textures.createCanvas(ATLAS_KEY, SHEET_COLUMNS * ART_SIZE, rows * ART_SIZE)!
-  atlas.getContext().drawImage(sheet, 0, 0)
-  for (let i = 0; i < SHEET_TILES; i++) atlas.add(i, 0, column(i), row(i), ART_SIZE, ART_SIZE)
-  atlas.refresh()
 }
 
 /**
@@ -205,6 +173,18 @@ function drawHumanSheet(textures: Phaser.Textures.TextureManager, key: string, k
 }
 
 /**
+ * Texture key of the shelter picture, drawn on first use.
+ *
+ * @param textures - The Phaser texture manager.
+ * @returns The texture key.
+ */
+export function shelterTexture(textures: Phaser.Textures.TextureManager): string {
+  const key = 'shelter'
+  ensureGridTexture(textures, key, shelterGrid, SHELTER_PALETTE)
+  return key
+}
+
+/**
  * Texture key of a shelter's `inside/capacity` label, drawn on first use.
  *
  * @param textures - The Phaser texture manager.
@@ -250,11 +230,17 @@ export function barTexture(textures: Phaser.Textures.TextureManager, filled: num
  * @param textures - The Phaser texture manager.
  * @param key - The texture key.
  * @param make - Builds the grid; called only when the texture does not exist.
+ * @param colours - The colour of each palette key, when not the shared palette.
  */
-function ensureGridTexture(textures: Phaser.Textures.TextureManager, key: string, make: () => PixelGrid): void {
+function ensureGridTexture(
+  textures: Phaser.Textures.TextureManager,
+  key: string,
+  make: () => PixelGrid,
+  colours?: Readonly<Record<string, string>>,
+): void {
   if (textures.exists(key)) return
   const grid = make()
   const texture = textures.createCanvas(key, grid[0]!.length, grid.length)!
-  paint(texture.getContext(), grid, 0, 0)
+  paint(texture.getContext(), grid, 0, 0, colours)
   texture.refresh()
 }

@@ -85,10 +85,10 @@ What each module does in V1. The design and the reasons are in `ARCHITECTURE.md`
 | `art/animations.ts` | What each activity looks like once the human has arrived: pose frames, icon, facing rule, progress bar (D-080). |
 | `scenes/tileAt.ts` | World coordinates to tile position: null outside a map with hard edges, folded back onto a joined map (D-075). |
 | `art/pixels.ts` | Re-exports the pixel grids drawn in code, among them humans (a child is the adult picture with two torso rows cut, `child` argument). |
-| `art/pixelGrid.ts`, `humanPixels.ts`, `animalPixels.ts`, `posePixels.ts`, `terrainPixels.ts`, `shorePixels.ts`, `iconPixels.ts`, `labelPixels.ts` | The pixel grids by subject; `pixels.ts` re-exports them. |
+| `art/pixelGrid.ts`, `humanPixels.ts`, `animalPixels.ts`, `posePixels.ts`, `terrainPixels.ts`, `shorePixels.ts`, `shelterPixels.ts`, `iconPixels.ts`, `labelPixels.ts` | The pixel grids by subject; `pixels.ts` re-exports them. |
 | `art/sprites.ts` | Which tile or frame to show; `changedTreeTiles` finds tree tiles felled since the last call (D-073). |
 | `art/terrainTiles.ts` | Which terrain picture each map tile needs, from the tile and its eight neighbours, and the sheet of those pictures. |
-| `art/textures.ts` | Builds the shelter atlas, the terrain sheet and the sheets of humans and animals. |
+| `art/textures.ts` | Builds the terrain sheet, the shelter picture and the sheets of humans and animals. |
 
 ## `src/ui`
 

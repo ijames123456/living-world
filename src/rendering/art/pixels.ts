@@ -1,5 +1,5 @@
 /**
- * Pixel art drawn in code, for what the Tiny Town pack lacks (D-072).
+ * Pixel art, all of it drawn in code (D-109).
  * A grid is a list of rows; each character is a key of the palette, `.` is transparent.
  */
 

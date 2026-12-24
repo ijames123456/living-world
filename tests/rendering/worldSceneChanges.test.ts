@@ -50,12 +50,12 @@ describe('WorldScene drawing a changing world', () => {
     expect(d.drawn('count-').map(({ texture }) => texture.key)).toEqual(['count-0-3'])
     expect(d.trace).toMatchInlineSnapshot(`
       [
-        "create | 23 dc38da32 | t0 cam 1752,1900 x2",
-        "first | 1149 b300aa32 | t0 cam 1752,1900 x2",
-        "at the door | 362 364dc44f | t0 cam 1736,1884 x2",
-        "inside | 363 e0506680 | t0 cam 1736,1852 x2",
-        "hidden human clicked | 363 6e93db22 | t0 cam 1864,1980 x2",
-        "outside again | 362 91ba328f | t0 cam 1864,1980 x2",
+        "create | 21 bf617510 | t0 cam 1752,1900 x2",
+        "first | 1136 b161cd54 | t0 cam 1752,1900 x2",
+        "at the door | 362 10e990f6 | t0 cam 1736,1884 x2",
+        "inside | 363 e817f81d | t0 cam 1736,1852 x2",
+        "hidden human clicked | 363 261886ad | t0 cam 1864,1980 x2",
+        "outside again | 362 18a62cea | t0 cam 1864,1980 x2",
       ]
     `)
   })
@@ -79,7 +79,8 @@ describe('WorldScene drawing a changing world', () => {
     world.structures['shelter-0'] = { ...shelter, id: 'shelter-0', pos: { x: 100, y: 90 }, size: 4 }
     d.frame('shelter built')
     const parts = d.alive().filter(({ depth, x, y }) => depth === 1 && x > 1600 && x < 1664 && y > 1440 && y < 1504)
-    expect(parts.map(({ frame }) => frame)).toEqual([52, 53, 53, 54, 64, 65, 65, 66, 64, 65, 65, 66, 72, 85, 85, 75])
+    // One picture for the whole shelter, in the middle of its 4 x 4 tiles.
+    expect(parts.map(({ texture, x, y }) => [texture.key, x, y])).toEqual([['shelter', 1632, 1472]])
     expect(d.drawn('count-')).toHaveLength(2)
 
     const bush = Object.values(world.resources).find((r) => r.kind === 'food')!
@@ -125,20 +126,20 @@ describe('WorldScene drawing a changing world', () => {
     expect(d.camera).toMatchObject({ scrollX, scrollY })
     expect(d.trace).toMatchInlineSnapshot(`
       [
-        "create | 23 dc38da32 | t0 cam 1752,1900 x2",
-        "first | 1149 b300aa32 | t0 cam 1752,1900 x2",
-        "tree felled, no tick yet | 360 ea557a97 | t0 cam 1752,1900 x2",
-        "tree redrawn | 361 d57e2d92 | t1 cam 1752,1900 x2",
-        "tree drawn once | 360 e472f9c2 | t2 cam 1752,1900 x2",
-        "shelter built | 395 97afbebc | t2 cam 1752,1900 x2",
-        "bush emptied | 361 a6595df4 | t2 cam 1752,1900 x2",
-        "bush regrown | 361 b93120a3 | t2 cam 1752,1900 x2",
-        "child | 363 0bd9a46b | t2 cam 1752,1900 x2",
-        "grown up | 362 1596c212 | t2 cam 1752,1900 x2",
-        "deer and wolf gone | 357 c506da3d | t2 cam 1752,1900 x2",
-        "follow | 357 971f0d68 | t2 cam 1720,1900 x2",
-        "death | 353 5ebf585d | t3 cam 1720,1900 x2",
-        "camera stays | 350 ca432427 | t4 cam 1720,1900 x2",
+        "create | 21 bf617510 | t0 cam 1752,1900 x2",
+        "first | 1136 b161cd54 | t0 cam 1752,1900 x2",
+        "tree felled, no tick yet | 360 6022a1bc | t0 cam 1752,1900 x2",
+        "tree redrawn | 361 c77c0069 | t1 cam 1752,1900 x2",
+        "tree drawn once | 360 225b7659 | t2 cam 1752,1900 x2",
+        "shelter built | 366 a770b2a5 | t2 cam 1752,1900 x2",
+        "bush emptied | 361 aae7981d | t2 cam 1752,1900 x2",
+        "bush regrown | 361 4ebd9766 | t2 cam 1752,1900 x2",
+        "child | 363 7dd2e0ff | t2 cam 1752,1900 x2",
+        "grown up | 362 16deb2da | t2 cam 1752,1900 x2",
+        "deer and wolf gone | 357 ad8a38c0 | t2 cam 1752,1900 x2",
+        "follow | 357 7809918d | t2 cam 1720,1900 x2",
+        "death | 353 35f251e2 | t3 cam 1720,1900 x2",
+        "camera stays | 350 895e4acd | t4 cam 1720,1900 x2",
       ]
     `)
   })
@@ -254,36 +255,36 @@ describe('WorldScene drawing a changing world', () => {
     `)
     expect(d.trace).toMatchInlineSnapshot(`
       [
-        "create | 23 dc38da32 | t0 cam 1752,1900 x2",
-        "first | 1149 b300aa32 | t0 cam 1752,1900 x2",
-        "idle 0 | 360 0c93e907 | t0 cam 1752,1900 x2",
-        "idle 1 | 360 0c93e907 | t0 cam 1752,1900 x2",
-        "drink 0 | 363 652cd09d | t0 cam 1752,1900 x2",
-        "drink 1 | 362 61193b04 | t0 cam 1752,1900 x2",
-        "wood 0 | 363 215c8609 | t0 cam 1752,1900 x2",
-        "wood 1 | 362 e3dae842 | t0 cam 1752,1900 x2",
-        "gather 0 | 363 55116399 | t0 cam 1752,1900 x2",
-        "gather 1 | 362 64fd8bc3 | t0 cam 1752,1900 x2",
-        "eat 0 | 363 6520f13e | t0 cam 1752,1900 x2",
-        "eat 1 | 362 7257424c | t0 cam 1752,1900 x2",
-        "rest outside 0 | 363 0c2affa1 | t0 cam 1752,1900 x2",
-        "rest outside 1 | 363 5e3801b9 | t0 cam 1752,1900 x2",
-        "ask 0 | 363 cbf3134d | t0 cam 1752,1900 x2",
-        "ask 1 | 362 c37ee69d | t0 cam 1752,1900 x2",
-        "talk 0 | 363 4b060b4b | t0 cam 1752,1900 x2",
-        "talk 1 | 363 339d5af9 | t0 cam 1752,1900 x2",
-        "talk too far 0 | 360 c997e8fb | t0 cam 1752,1900 x2",
-        "talk too far 1 | 360 c997e8fb | t0 cam 1752,1900 x2",
-        "give 0 | 363 f7767a1e | t0 cam 1752,1900 x2",
-        "give 1 | 362 4355be92 | t0 cam 1752,1900 x2",
-        "hunt 0 | 363 aa3d2575 | t0 cam 1752,1900 x2",
-        "hunt 1 | 362 10660ad0 | t0 cam 1752,1900 x2",
-        "build 0 | 366 1a8bab95 | t0 cam 1752,1900 x2",
-        "build 1 | 364 4662f8c8 | t0 cam 1752,1900 x2",
-        "build more 0 | 365 d2ecc8f4 | t0 cam 1752,1900 x2",
-        "build more 1 | 364 74a804a1 | t0 cam 1752,1900 x2",
-        "on the way 0 | 360 4746ee17 | t0 cam 1752,1900 x2",
-        "on the way 1 | 360 4746ee17 | t0 cam 1752,1900 x2",
+        "create | 21 bf617510 | t0 cam 1752,1900 x2",
+        "first | 1136 b161cd54 | t0 cam 1752,1900 x2",
+        "idle 0 | 360 490fef70 | t0 cam 1752,1900 x2",
+        "idle 1 | 360 490fef70 | t0 cam 1752,1900 x2",
+        "drink 0 | 363 5521e75e | t0 cam 1752,1900 x2",
+        "drink 1 | 362 98a7040b | t0 cam 1752,1900 x2",
+        "wood 0 | 363 cab4e326 | t0 cam 1752,1900 x2",
+        "wood 1 | 362 c6d1c391 | t0 cam 1752,1900 x2",
+        "gather 0 | 363 cb4a5080 | t0 cam 1752,1900 x2",
+        "gather 1 | 362 f3e1e802 | t0 cam 1752,1900 x2",
+        "eat 0 | 363 bb081395 | t0 cam 1752,1900 x2",
+        "eat 1 | 362 82b6534b | t0 cam 1752,1900 x2",
+        "rest outside 0 | 363 90a8c8e6 | t0 cam 1752,1900 x2",
+        "rest outside 1 | 363 137ee162 | t0 cam 1752,1900 x2",
+        "ask 0 | 363 b5a09a90 | t0 cam 1752,1900 x2",
+        "ask 1 | 362 be373a20 | t0 cam 1752,1900 x2",
+        "talk 0 | 363 99ad1116 | t0 cam 1752,1900 x2",
+        "talk 1 | 363 65ff654e | t0 cam 1752,1900 x2",
+        "talk too far 0 | 360 587b9144 | t0 cam 1752,1900 x2",
+        "talk too far 1 | 360 587b9144 | t0 cam 1752,1900 x2",
+        "give 0 | 363 1e86b89d | t0 cam 1752,1900 x2",
+        "give 1 | 362 efac21d1 | t0 cam 1752,1900 x2",
+        "hunt 0 | 363 48712c42 | t0 cam 1752,1900 x2",
+        "hunt 1 | 362 19ecd867 | t0 cam 1752,1900 x2",
+        "build 0 | 366 d395f304 | t0 cam 1752,1900 x2",
+        "build 1 | 364 b05c1b15 | t0 cam 1752,1900 x2",
+        "build more 0 | 365 14f2ef87 | t0 cam 1752,1900 x2",
+        "build more 1 | 364 2453b602 | t0 cam 1752,1900 x2",
+        "on the way 0 | 360 0cb2ce70 | t0 cam 1752,1900 x2",
+        "on the way 1 | 360 0cb2ce70 | t0 cam 1752,1900 x2",
       ]
     `)
   })
@@ -300,9 +301,9 @@ describe('WorldScene drawing a changing world', () => {
     expect(d.ring().visible).toBe(false)
     expect(d.trace).toMatchInlineSnapshot(`
       [
-        "create | 22 f4fe3fbe | t0 cam 0,0 x2",
-        "first | 1089 7084a093 | t0 cam 0,0 x2",
-        "later | 340 ad4bde41 | t0 cam 0,0 x2",
+        "create | 20 c75eac48 | t0 cam 0,0 x2",
+        "first | 1075 8f12d1cf | t0 cam 0,0 x2",
+        "later | 340 6f208722 | t0 cam 0,0 x2",
       ]
     `)
   })
