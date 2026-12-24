@@ -5,17 +5,16 @@ import {
   ANIMAL_PALETTE,
   ANIMAL_SIZE,
   ART_SIZE,
-  BERRIES,
   FACINGS,
   HAIR_COLOURS,
   HUMAN_PALETTE,
   HUMAN_SIZE,
   ICONS,
   PALETTE,
+  TERRAIN_PALETTE,
+  TERRAIN_SIZE,
   POSES,
-  ROCK,
   WALK_FRAMES,
-  WATER,
   barGrid,
   countGrid,
   humanGrid,
@@ -28,16 +27,14 @@ import {
   type Pose,
 } from './pixels'
 import type { Sex } from '../../simulation/engine/types'
-import { COMPOSED, RECIPES, SHEET_COLUMNS, SHEET_TILES } from './sprites'
+import { SHEET_COLUMNS, SHEET_TILES } from './sprites'
 
 export const SHEET_KEY = 'tiny-town'
 export const ATLAS_KEY = 'tiles'
+export const TERRAIN_KEY = 'terrain'
 
-const GRIDS = {
-  water: WATER,
-  rock: ROCK,
-  berries: BERRIES,
-}
+/** Tiles in one row of the terrain sheet. */
+const TERRAIN_COLUMNS = 16
 
 /**
  * Draws a pixel grid on a canvas, one pixel per grid cell.
@@ -84,40 +81,36 @@ const column = (index: number) => (index % SHEET_COLUMNS) * ART_SIZE
 const row = (index: number) => Math.floor(index / SHEET_COLUMNS) * ART_SIZE
 
 /**
- * The pack's sheet with the composed tiles appended; frame n is tile n.
+ * The pack's sheet cut into tiles, for the shelter; frame n is tile n.
  *
  * @param textures - The Phaser texture manager; the pack sheet must be loaded.
  */
 export function buildAtlas(textures: Phaser.Textures.TextureManager): void {
   const sheet = textures.get(SHEET_KEY).getSourceImage() as HTMLImageElement
-  const names = Object.keys(RECIPES) as (keyof typeof RECIPES)[]
-  const count = SHEET_TILES + names.length
-  const height = Math.ceil(count / SHEET_COLUMNS) * ART_SIZE
-  const atlas = textures.createCanvas(ATLAS_KEY, SHEET_COLUMNS * ART_SIZE, height)!
-  const context = atlas.getContext()
-  context.drawImage(sheet, 0, 0)
-
-  /**
-   * Copies one pack tile onto the atlas.
-   *
-   * @param tile - The tile index to copy from the pack sheet.
-   * @param at - The tile index to draw it at in the atlas.
-   */
-  const stamp = (tile: number, at: number) =>
-    context.drawImage(
-      sheet,
-      column(tile), row(tile), ART_SIZE, ART_SIZE,
-      column(at), row(at), ART_SIZE, ART_SIZE,
-    )
-  for (const name of names) {
-    const { base, over } = RECIPES[name]
-    const at = COMPOSED[name]
-    if (base !== null) stamp(base, at)
-    if (typeof over === 'number') stamp(over, at)
-    else paint(context, GRIDS[over], column(at), row(at))
-  }
-  for (let i = 0; i < count; i++) atlas.add(i, 0, column(i), row(i), ART_SIZE, ART_SIZE)
+  const rows = Math.ceil(SHEET_TILES / SHEET_COLUMNS)
+  const atlas = textures.createCanvas(ATLAS_KEY, SHEET_COLUMNS * ART_SIZE, rows * ART_SIZE)!
+  atlas.getContext().drawImage(sheet, 0, 0)
+  for (let i = 0; i < SHEET_TILES; i++) atlas.add(i, 0, column(i), row(i), ART_SIZE, ART_SIZE)
   atlas.refresh()
+}
+
+/**
+ * Paints the terrain sheet: one frame per picture, in rows.
+ *
+ * @param textures - The Phaser texture manager.
+ * @param pictures - The pictures in frame order.
+ */
+export function buildTerrainTexture(textures: Phaser.Textures.TextureManager, pictures: readonly PixelGrid[]): void {
+  const height = Math.ceil(pictures.length / TERRAIN_COLUMNS) * TERRAIN_SIZE
+  const sheet = textures.createCanvas(TERRAIN_KEY, TERRAIN_COLUMNS * TERRAIN_SIZE, height)!
+  const context = sheet.getContext()
+  pictures.forEach((grid, frame) => {
+    const left = (frame % TERRAIN_COLUMNS) * TERRAIN_SIZE
+    const top = Math.floor(frame / TERRAIN_COLUMNS) * TERRAIN_SIZE
+    paint(context, grid, left, top, TERRAIN_PALETTE)
+    sheet.add(frame, 0, left, top, TERRAIN_SIZE, TERRAIN_SIZE)
+  })
+  sheet.refresh()
 }
 
 /**

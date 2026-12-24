@@ -3,7 +3,7 @@
  * `worldScene.test.ts` for how to read a trace.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { COMPOSED, EMPTY_BUSH } from '../../src/rendering/art/sprites'
+import { BUSH_FRAMES } from '../../src/rendering/art/terrainTiles'
 import { humanFrame, poseFrame } from '../../src/rendering/art/textures'
 import type { Human } from '../../src/simulation/engine/types'
 import { entryOf } from '../../src/simulation/world/shelters'
@@ -50,12 +50,12 @@ describe('WorldScene drawing a changing world', () => {
     expect(d.drawn('count-').map(({ texture }) => texture.key)).toEqual(['count-0-3'])
     expect(d.trace).toMatchInlineSnapshot(`
       [
-        "create | 21 80623010 | t0 cam 1752,1900 x2",
-        "first | 953 59346235 | t0 cam 1752,1900 x2",
-        "at the door | 362 7d0266ef | t0 cam 1736,1884 x2",
-        "inside | 363 fe851918 | t0 cam 1736,1852 x2",
-        "hidden human clicked | 363 983e14d2 | t0 cam 1864,1980 x2",
-        "outside again | 362 cfc9382f | t0 cam 1864,1980 x2",
+        "create | 23 dc38da32 | t0 cam 1752,1900 x2",
+        "first | 1149 b300aa32 | t0 cam 1752,1900 x2",
+        "at the door | 362 364dc44f | t0 cam 1736,1884 x2",
+        "inside | 363 e0506680 | t0 cam 1736,1852 x2",
+        "hidden human clicked | 363 6e93db22 | t0 cam 1864,1980 x2",
+        "outside again | 362 91ba328f | t0 cam 1864,1980 x2",
       ]
     `)
   })
@@ -83,13 +83,13 @@ describe('WorldScene drawing a changing world', () => {
     expect(d.drawn('count-')).toHaveLength(2)
 
     const bush = Object.values(world.resources).find((r) => r.kind === 'food')!
-    const bushImage = d.tiles(COMPOSED.berryBush).find(({ x, y }) => x === middle(bush.pos).x && y === middle(bush.pos).y)!
+    const bushImage = d.tiles(BUSH_FRAMES.full).find(({ x, y }) => x === middle(bush.pos).x && y === middle(bush.pos).y)!
     store.issue({ type: 'set_food', resourceId: bush.id, amount: 0 })
     d.frame('bush emptied')
-    expect(bushImage.frame).toBe(EMPTY_BUSH)
+    expect(bushImage.frame).toBe(BUSH_FRAMES.empty)
     store.issue({ type: 'set_food', resourceId: bush.id, amount: 2 })
     d.frame('bush regrown')
-    expect(bushImage.frame).toBe(COMPOSED.berryBush)
+    expect(bushImage.frame).toBe(BUSH_FRAMES.full)
 
     const { bornTick } = b!.life!
     b!.life!.bornTick = world.tick
@@ -125,20 +125,20 @@ describe('WorldScene drawing a changing world', () => {
     expect(d.camera).toMatchObject({ scrollX, scrollY })
     expect(d.trace).toMatchInlineSnapshot(`
       [
-        "create | 21 80623010 | t0 cam 1752,1900 x2",
-        "first | 953 59346235 | t0 cam 1752,1900 x2",
-        "tree felled, no tick yet | 360 50d8a9b7 | t0 cam 1752,1900 x2",
-        "tree redrawn | 361 1125e9bd | t1 cam 1752,1900 x2",
-        "tree drawn once | 360 a68f92e2 | t2 cam 1752,1900 x2",
-        "shelter built | 395 e3c7e354 | t2 cam 1752,1900 x2",
-        "bush emptied | 361 ce437d33 | t2 cam 1752,1900 x2",
-        "bush regrown | 361 cebe36ab | t2 cam 1752,1900 x2",
-        "child | 363 3457fa43 | t2 cam 1752,1900 x2",
-        "grown up | 362 a8822f1a | t2 cam 1752,1900 x2",
-        "deer and wolf gone | 357 893649e5 | t2 cam 1752,1900 x2",
-        "follow | 357 5f68edf0 | t2 cam 1720,1900 x2",
-        "death | 353 338108c5 | t3 cam 1720,1900 x2",
-        "camera stays | 350 9cbba7cf | t4 cam 1720,1900 x2",
+        "create | 23 dc38da32 | t0 cam 1752,1900 x2",
+        "first | 1149 b300aa32 | t0 cam 1752,1900 x2",
+        "tree felled, no tick yet | 360 ea557a97 | t0 cam 1752,1900 x2",
+        "tree redrawn | 361 d57e2d92 | t1 cam 1752,1900 x2",
+        "tree drawn once | 360 e472f9c2 | t2 cam 1752,1900 x2",
+        "shelter built | 395 97afbebc | t2 cam 1752,1900 x2",
+        "bush emptied | 361 a6595df4 | t2 cam 1752,1900 x2",
+        "bush regrown | 361 b93120a3 | t2 cam 1752,1900 x2",
+        "child | 363 0bd9a46b | t2 cam 1752,1900 x2",
+        "grown up | 362 1596c212 | t2 cam 1752,1900 x2",
+        "deer and wolf gone | 357 c506da3d | t2 cam 1752,1900 x2",
+        "follow | 357 971f0d68 | t2 cam 1720,1900 x2",
+        "death | 353 5ebf585d | t3 cam 1720,1900 x2",
+        "camera stays | 350 ca432427 | t4 cam 1720,1900 x2",
       ]
     `)
   })
@@ -254,36 +254,36 @@ describe('WorldScene drawing a changing world', () => {
     `)
     expect(d.trace).toMatchInlineSnapshot(`
       [
-        "create | 21 80623010 | t0 cam 1752,1900 x2",
-        "first | 953 59346235 | t0 cam 1752,1900 x2",
-        "idle 0 | 360 4f67b1a7 | t0 cam 1752,1900 x2",
-        "idle 1 | 360 4f67b1a7 | t0 cam 1752,1900 x2",
-        "drink 0 | 363 260ed33d | t0 cam 1752,1900 x2",
-        "drink 1 | 362 56b65424 | t0 cam 1752,1900 x2",
-        "wood 0 | 363 c092c429 | t0 cam 1752,1900 x2",
-        "wood 1 | 362 a9fe2a62 | t0 cam 1752,1900 x2",
-        "gather 0 | 363 658c2db9 | t0 cam 1752,1900 x2",
-        "gather 1 | 362 a2c8aae3 | t0 cam 1752,1900 x2",
-        "eat 0 | 363 dca084de | t0 cam 1752,1900 x2",
-        "eat 1 | 362 de8ad3ec | t0 cam 1752,1900 x2",
-        "rest outside 0 | 363 a58e4fc1 | t0 cam 1752,1900 x2",
-        "rest outside 1 | 363 07c00959 | t0 cam 1752,1900 x2",
-        "ask 0 | 363 8f1607ed | t0 cam 1752,1900 x2",
-        "ask 1 | 362 86905a3d | t0 cam 1752,1900 x2",
-        "talk 0 | 363 4017066b | t0 cam 1752,1900 x2",
-        "talk 1 | 363 48b4ab99 | t0 cam 1752,1900 x2",
-        "talk too far 0 | 360 529a9e9b | t0 cam 1752,1900 x2",
-        "talk too far 1 | 360 529a9e9b | t0 cam 1752,1900 x2",
-        "give 0 | 363 c703593e | t0 cam 1752,1900 x2",
-        "give 1 | 362 54085332 | t0 cam 1752,1900 x2",
-        "hunt 0 | 363 aad22f15 | t0 cam 1752,1900 x2",
-        "hunt 1 | 362 8bfbc870 | t0 cam 1752,1900 x2",
-        "build 0 | 366 4a7f2bb5 | t0 cam 1752,1900 x2",
-        "build 1 | 364 c2e67a68 | t0 cam 1752,1900 x2",
-        "build more 0 | 365 4ee2d094 | t0 cam 1752,1900 x2",
-        "build more 1 | 364 ae771441 | t0 cam 1752,1900 x2",
-        "on the way 0 | 360 adc4e337 | t0 cam 1752,1900 x2",
-        "on the way 1 | 360 adc4e337 | t0 cam 1752,1900 x2",
+        "create | 23 dc38da32 | t0 cam 1752,1900 x2",
+        "first | 1149 b300aa32 | t0 cam 1752,1900 x2",
+        "idle 0 | 360 0c93e907 | t0 cam 1752,1900 x2",
+        "idle 1 | 360 0c93e907 | t0 cam 1752,1900 x2",
+        "drink 0 | 363 652cd09d | t0 cam 1752,1900 x2",
+        "drink 1 | 362 61193b04 | t0 cam 1752,1900 x2",
+        "wood 0 | 363 215c8609 | t0 cam 1752,1900 x2",
+        "wood 1 | 362 e3dae842 | t0 cam 1752,1900 x2",
+        "gather 0 | 363 55116399 | t0 cam 1752,1900 x2",
+        "gather 1 | 362 64fd8bc3 | t0 cam 1752,1900 x2",
+        "eat 0 | 363 6520f13e | t0 cam 1752,1900 x2",
+        "eat 1 | 362 7257424c | t0 cam 1752,1900 x2",
+        "rest outside 0 | 363 0c2affa1 | t0 cam 1752,1900 x2",
+        "rest outside 1 | 363 5e3801b9 | t0 cam 1752,1900 x2",
+        "ask 0 | 363 cbf3134d | t0 cam 1752,1900 x2",
+        "ask 1 | 362 c37ee69d | t0 cam 1752,1900 x2",
+        "talk 0 | 363 4b060b4b | t0 cam 1752,1900 x2",
+        "talk 1 | 363 339d5af9 | t0 cam 1752,1900 x2",
+        "talk too far 0 | 360 c997e8fb | t0 cam 1752,1900 x2",
+        "talk too far 1 | 360 c997e8fb | t0 cam 1752,1900 x2",
+        "give 0 | 363 f7767a1e | t0 cam 1752,1900 x2",
+        "give 1 | 362 4355be92 | t0 cam 1752,1900 x2",
+        "hunt 0 | 363 aa3d2575 | t0 cam 1752,1900 x2",
+        "hunt 1 | 362 10660ad0 | t0 cam 1752,1900 x2",
+        "build 0 | 366 1a8bab95 | t0 cam 1752,1900 x2",
+        "build 1 | 364 4662f8c8 | t0 cam 1752,1900 x2",
+        "build more 0 | 365 d2ecc8f4 | t0 cam 1752,1900 x2",
+        "build more 1 | 364 74a804a1 | t0 cam 1752,1900 x2",
+        "on the way 0 | 360 4746ee17 | t0 cam 1752,1900 x2",
+        "on the way 1 | 360 4746ee17 | t0 cam 1752,1900 x2",
       ]
     `)
   })
@@ -300,9 +300,9 @@ describe('WorldScene drawing a changing world', () => {
     expect(d.ring().visible).toBe(false)
     expect(d.trace).toMatchInlineSnapshot(`
       [
-        "create | 20 b9fdf548 | t0 cam 0,0 x2",
-        "first | 893 85d00b0c | t0 cam 0,0 x2",
-        "later | 340 69581961 | t0 cam 0,0 x2",
+        "create | 22 f4fe3fbe | t0 cam 0,0 x2",
+        "first | 1089 7084a093 | t0 cam 0,0 x2",
+        "later | 340 ad4bde41 | t0 cam 0,0 x2",
       ]
     `)
   })

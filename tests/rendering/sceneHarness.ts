@@ -101,8 +101,8 @@ export function drive(wrap: boolean, world = newWorld(wrap)) {
   const alive = () => phaser.objects.filter((object) => !object.destroyed)
   /** Living objects with a texture key that starts with `prefix`. */
   const drawn = (prefix: string) => alive().filter(({ texture }) => texture.key.startsWith(prefix))
-  /** Living atlas images showing one of `frames`. */
-  const tiles = (...frames: number[]) => drawn('tiles').filter(({ frame: shown }) => frames.includes(shown))
+  /** Living terrain images showing one of `frames`. */
+  const tiles = (...frames: number[]) => drawn('terrain').filter(({ frame: shown }) => frames.includes(shown))
   const ring = () => phaser.objects.find(({ name }) => name === 'graphics#1')!
   const highlight = () => phaser.objects.find(({ name }) => name === 'rectangle#1')!
   const focusFrame = () => phaser.objects.find(({ name }) => name === 'rectangle#2')!

@@ -8,7 +8,7 @@
  * `d.logs.get('<step>')` before and after a change to see the call that moved.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { COMPOSED } from '../../src/rendering/art/sprites'
+import { BUSH_FRAMES } from '../../src/rendering/art/terrainTiles'
 import {
   DEER, WOLVES, drive, firstTile, middle, people, put, shelterOf, standingAt, started, viewCentre,
 } from './sceneHarness'
@@ -21,10 +21,12 @@ describe('WorldScene on a map with hard edges', () => {
     expect(drive(false).start()).toMatchInlineSnapshot(`
       [
         "load.image(tiny-town,/assets/tiny-town/tilemap_packed.png)",
-        "textures.createCanvas(tiles,192,192)",
-        "make.tilemap({data:[d4cefbf0] tileWidth:16 tileHeight:16}) -> tilemap#1",
-        "tilemap#1.addTilesetImage(tiles,tiles,16,16)",
-        "tilemap#1.createLayer(0,{name:tiles},0,0) -> layer#1",
+        "textures.createCanvas(tiles,192,176)",
+        "textures.createCanvas(terrain,512,352)",
+        "make.tilemap({data:[ca465934] tileWidth:32 tileHeight:32}) -> tilemap#1",
+        "tilemap#1.addTilesetImage(terrain,terrain,32,32)",
+        "tilemap#1.createLayer(0,{name:terrain},0,0) -> layer#1",
+        "layer#1.setScale(0.5)",
         "add.graphics() -> graphics#1",
         "graphics#1.setDepth(4)",
         "graphics#1.lineStyle(2,16777215)",
@@ -66,23 +68,23 @@ describe('WorldScene on a map with hard edges', () => {
     expect(d.drawn(WOLVES)).toHaveLength(Object.keys(d.world.wolves!).length)
     expect(d.trace).toMatchInlineSnapshot(`
       [
-        "create | 21 80623010 | t0 cam 1752,1900 x2",
-        "first | 953 59346235 | t0 cam 1752,1900 x2",
-        "frame 1 | 360 50d8a9b7 | t0 cam 1752,1900 x2",
-        "frame 2 | 360 50d8a9b7 | t0 cam 1752,1900 x2",
-        "frame 3 | 360 61a78dfb | t1 cam 1752,1900 x2",
-        "frame 4 | 360 18413828 | t1 cam 1752,1900 x2",
-        "frame 5 | 360 a68f92e2 | t2 cam 1752,1900 x2",
-        "frame 6 | 360 b428f92a | t2 cam 1752,1900 x2",
-        "frame 7 | 360 74777574 | t2 cam 1752,1900 x2",
-        "frame 8 | 360 bf966b46 | t3 cam 1752,1900 x2",
-        "frame 9 | 360 f46b8d0a | t3 cam 1752,1900 x2",
-        "frame 10 | 360 9cbc9c0b | t4 cam 1752,1900 x2",
-        "frame 11 | 360 d57f9cca | t4 cam 1752,1900 x2",
-        "frame 12 | 360 766bfce5 | t4 cam 1752,1900 x2",
-        "frame 13 | 360 49a61173 | t5 cam 1752,1900 x2",
-        "frame 14 | 360 6a0f52b9 | t5 cam 1752,1900 x2",
-        "frame 15 | 360 13e80728 | t6 cam 1752,1900 x2",
+        "create | 23 dc38da32 | t0 cam 1752,1900 x2",
+        "first | 1149 b300aa32 | t0 cam 1752,1900 x2",
+        "frame 1 | 360 ea557a97 | t0 cam 1752,1900 x2",
+        "frame 2 | 360 ea557a97 | t0 cam 1752,1900 x2",
+        "frame 3 | 360 57dfc05b | t1 cam 1752,1900 x2",
+        "frame 4 | 360 a3f96a08 | t1 cam 1752,1900 x2",
+        "frame 5 | 360 e472f9c2 | t2 cam 1752,1900 x2",
+        "frame 6 | 360 2c2b650a | t2 cam 1752,1900 x2",
+        "frame 7 | 360 8bd89454 | t2 cam 1752,1900 x2",
+        "frame 8 | 360 640101a6 | t3 cam 1752,1900 x2",
+        "frame 9 | 360 145fa46a | t3 cam 1752,1900 x2",
+        "frame 10 | 360 e5db12eb | t4 cam 1752,1900 x2",
+        "frame 11 | 360 b3d7be2a | t4 cam 1752,1900 x2",
+        "frame 12 | 360 8ce42145 | t4 cam 1752,1900 x2",
+        "frame 13 | 360 dacb67d3 | t5 cam 1752,1900 x2",
+        "frame 14 | 360 122db519 | t5 cam 1752,1900 x2",
+        "frame 15 | 360 d7789f08 | t6 cam 1752,1900 x2",
       ]
     `)
   })
@@ -145,21 +147,21 @@ describe('WorldScene on a map with hard edges', () => {
     expect(d.camera).toMatchObject({ scrollX: -200, scrollY: -150 })
     expect(d.trace).toMatchInlineSnapshot(`
       [
-        "create | 21 80623010 | t0 cam 1752,1900 x2",
-        "first | 953 59346235 | t0 cam 1752,1900 x2",
-        "walking | 360 50d8a9b7 | t0 cam 1752,1900 x2",
-        "human clicked | 362 c8fdc312 | t0 cam 1752,1900 x2",
-        "follow | 362 7bff77af | t0 cam 1752,1900 x2",
-        "follow a tick | 362 34a3a8d1 | t1 cam 1739.2,1900 x2",
-        "follow on | 362 3c9af8fa | t1 cam 1729.6,1900 x2",
-        "dragged | 366 bd1b2cf7 | t1 cam 1779.6,1925 x2",
-        "moved without a button | 361 9c018768 | t1 cam 1779.6,1925 x2",
-        "released outside | 361 9c018768 | t1 cam 1779.6,1925 x2",
-        "bush clicked | 362 0f9d29aa | t1 cam 1779.6,1925 x2",
-        "zoomed in once | 362 3c64aa83 | t1 cam 1779.6,1925 x3",
-        "wait | 361 1edfdab3 | t1 cam 1779.6,1925 x3",
-        "zoomed out | 362 798b7b30 | t1 cam 1779.6,1925 x2",
-        "dragged past the corner | 364 30a924ac | t1 cam -200,-150 x2",
+        "create | 23 dc38da32 | t0 cam 1752,1900 x2",
+        "first | 1149 b300aa32 | t0 cam 1752,1900 x2",
+        "walking | 360 ea557a97 | t0 cam 1752,1900 x2",
+        "human clicked | 362 22de1b8a | t0 cam 1752,1900 x2",
+        "follow | 362 ab6f550f | t0 cam 1752,1900 x2",
+        "follow a tick | 362 40e08cb1 | t1 cam 1739.2,1900 x2",
+        "follow on | 362 7de609da | t1 cam 1729.6,1900 x2",
+        "dragged | 366 05a4c5ff | t1 cam 1779.6,1925 x2",
+        "moved without a button | 361 382b87c8 | t1 cam 1779.6,1925 x2",
+        "released outside | 361 382b87c8 | t1 cam 1779.6,1925 x2",
+        "bush clicked | 362 247747b2 | t1 cam 1779.6,1925 x2",
+        "zoomed in once | 362 2ac27b73 | t1 cam 1779.6,1925 x3",
+        "wait | 361 49361163 | t1 cam 1779.6,1925 x3",
+        "zoomed out | 362 86c04088 | t1 cam 1779.6,1925 x2",
+        "dragged past the corner | 364 def21a44 | t1 cam -200,-150 x2",
       ]
     `)
   })
@@ -184,10 +186,10 @@ describe('WorldScene on a map with hard edges', () => {
     d.frame('left the canvas')
     expect(d.highlight().visible).toBe(false)
 
-    const bushes = d.tiles(COMPOSED.berryBush).length
+    const bushes = d.tiles(BUSH_FRAMES.full).length
     d.click(d.screen(middle(free)))
     d.frame('food placed')
-    expect(d.tiles(COMPOSED.berryBush)).toHaveLength(bushes + 1)
+    expect(d.tiles(BUSH_FRAMES.full)).toHaveLength(bushes + 1)
     // The same tile is refused now, though the pointer did not move.
     expect(d.highlight()).toMatchObject({ visible: true, ...middle(free), stroke: 0xf43f5e })
 
@@ -224,19 +226,19 @@ describe('WorldScene on a map with hard edges', () => {
     expect(d.frame('click off the map').some((line) => line.startsWith('view.pickTile'))).toBe(false)
     expect(d.trace).toMatchInlineSnapshot(`
       [
-        "create | 21 80623010 | t0 cam 1752,1900 x2",
-        "first | 953 59346235 | t0 cam 1752,1900 x2",
-        "select tool has no outline | 360 50d8a9b7 | t0 cam 1752,1900 x2",
-        "allowed | 362 62525658 | t0 cam 1752,1900 x2",
-        "refused | 362 360eff0d | t0 cam 1752,1900 x2",
-        "left the canvas | 360 50d8a9b7 | t0 cam 1752,1900 x2",
-        "food placed | 366 1c1e547f | t0 cam 1752,1900 x2",
-        "human added | 378 0f58fc3a | t0 cam 1752,1900 x2",
-        "move refused | 370 c8c01ef1 | t0 cam 1752,1900 x2",
-        "human moved | 370 f6f28039 | t0 cam 1752,1900 x2",
-        "at the corner | 370 a719b9e5 | t0 cam -200,-150 x2",
-        "pointer off the map | 369 4ff34e83 | t0 cam -200,-150 x2",
-        "click off the map | 367 ee0def4c | t0 cam -200,-150 x2",
+        "create | 23 dc38da32 | t0 cam 1752,1900 x2",
+        "first | 1149 b300aa32 | t0 cam 1752,1900 x2",
+        "select tool has no outline | 360 ea557a97 | t0 cam 1752,1900 x2",
+        "allowed | 362 46821878 | t0 cam 1752,1900 x2",
+        "refused | 362 66c05fad | t0 cam 1752,1900 x2",
+        "left the canvas | 360 ea557a97 | t0 cam 1752,1900 x2",
+        "food placed | 367 07b3c3ae | t0 cam 1752,1900 x2",
+        "human added | 378 598bdb5a | t0 cam 1752,1900 x2",
+        "move refused | 370 07844701 | t0 cam 1752,1900 x2",
+        "human moved | 370 b5ce7599 | t0 cam 1752,1900 x2",
+        "at the corner | 370 650682dd | t0 cam -200,-150 x2",
+        "pointer off the map | 369 4f33de5f | t0 cam -200,-150 x2",
+        "click off the map | 367 a3cdeb20 | t0 cam -200,-150 x2",
       ]
     `)
   })
@@ -273,13 +275,13 @@ describe('WorldScene on a map with hard edges', () => {
     expect(viewCentre(d)).toEqual(second)
     expect(d.trace).toMatchInlineSnapshot(`
       [
-        "create | 21 80623010 | t0 cam 1752,1900 x2",
-        "first | 953 59346235 | t0 cam 1752,1900 x2",
-        "focus and follow | 405 c25dae49 | t0 cam 1736,1852 x2",
-        "follow again | 363 52b5fff2 | t0 cam 1864,1948 x2",
-        "second focus | 368 f305cec3 | t0 cam 1232,1172 x2",
-        "first timer was removed | 362 3686d5f4 | t0 cam 1232,1172 x2",
-        "second timer | 363 9e0ef5ac | t0 cam 1232,1172 x2",
+        "create | 23 dc38da32 | t0 cam 1752,1900 x2",
+        "first | 1149 b300aa32 | t0 cam 1752,1900 x2",
+        "focus and follow | 405 b5d87b79 | t0 cam 1736,1852 x2",
+        "follow again | 363 51d1bb42 | t0 cam 1864,1948 x2",
+        "second focus | 368 c9b1f8f3 | t0 cam 1232,1172 x2",
+        "first timer was removed | 362 c159b324 | t0 cam 1232,1172 x2",
+        "second timer | 363 84eef07c | t0 cam 1232,1172 x2",
       ]
     `)
   })
