@@ -69,7 +69,6 @@ export function drive(wrap: boolean, world = newWorld(wrap)) {
   }
 
   const start = () => {
-    scene.preload()
     scene.create()
     const lines = close('create')
     phaser.render()

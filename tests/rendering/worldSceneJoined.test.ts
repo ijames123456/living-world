@@ -53,8 +53,6 @@ describe('WorldScene on a joined map', () => {
     expectAligned(d)
     expect(lines).toMatchInlineSnapshot(`
       [
-        "load.image(tiny-town,/assets/tiny-town/tilemap_packed.png)",
-        "textures.createCanvas(tiles,192,176)",
         "textures.createCanvas(terrain,512,352)",
         "make.tilemap({data:[2d523e2e] tileWidth:32 tileHeight:32}) -> tilemap#1",
         "tilemap#1.addTilesetImage(terrain,terrain,32,32)",
@@ -146,8 +144,8 @@ describe('WorldScene on a joined map', () => {
     `)
     expect(d.trace).toMatchInlineSnapshot(`
       [
-        "create | 86 d5d7dc47 | t0 cam 1688,1852 x2",
-        "first | 2758 ad53e968 | t0 cam 1688,1852 x2",
+        "create | 84 d826102d | t0 cam 1688,1852 x2",
+        "first | 2697 9cc60ee0 | t0 cam 1688,1852 x2",
       ]
     `)
   })
@@ -167,23 +165,23 @@ describe('WorldScene on a joined map', () => {
     expect(moved.wolf).toBeGreaterThan(0)
     expect(d.trace).toMatchInlineSnapshot(`
       [
-        "create | 64 021efbdf | t0 cam 1688,1852 x2",
-        "first | 2220 9e46b766 | t0 cam 1688,1852 x2",
-        "frame 1 | 382 844576a5 | t0 cam 1688,1852 x2",
-        "frame 2 | 382 844576a5 | t0 cam 1688,1852 x2",
-        "frame 3 | 382 6cc297f2 | t1 cam 1688,1852 x2",
-        "frame 4 | 382 56e777a3 | t1 cam 1688,1852 x2",
-        "frame 5 | 382 5fcf4cf0 | t2 cam 1688,1852 x2",
-        "frame 6 | 382 b60d4b3d | t2 cam 1688,1852 x2",
-        "frame 7 | 382 7e66a2df | t2 cam 1688,1852 x2",
-        "frame 8 | 385 365fceff | t3 cam 1688,1852 x2",
-        "frame 9 | 384 f03f4ca6 | t3 cam 1688,1852 x2",
-        "frame 10 | 384 a69c9b44 | t4 cam 1688,1852 x2",
-        "frame 11 | 384 ca300847 | t4 cam 1688,1852 x2",
-        "frame 12 | 384 16f8df94 | t4 cam 1688,1852 x2",
-        "frame 13 | 382 3bff9147 | t5 cam 1688,1852 x2",
-        "frame 14 | 382 734a7061 | t5 cam 1688,1852 x2",
-        "frame 15 | 386 1ec8d0a1 | t6 cam 1688,1852 x2",
+        "create | 62 59afc491 | t0 cam 1688,1852 x2",
+        "first | 2175 2577a55c | t0 cam 1688,1852 x2",
+        "frame 1 | 382 d4d38737 | t0 cam 1688,1852 x2",
+        "frame 2 | 382 d4d38737 | t0 cam 1688,1852 x2",
+        "frame 3 | 382 7e9415ee | t1 cam 1688,1852 x2",
+        "frame 4 | 382 02a9f6d7 | t1 cam 1688,1852 x2",
+        "frame 5 | 382 72b2293c | t2 cam 1688,1852 x2",
+        "frame 6 | 382 44398f89 | t2 cam 1688,1852 x2",
+        "frame 7 | 382 684ea4c3 | t2 cam 1688,1852 x2",
+        "frame 8 | 385 5e5ac097 | t3 cam 1688,1852 x2",
+        "frame 9 | 384 0b449c66 | t3 cam 1688,1852 x2",
+        "frame 10 | 384 8eb7768e | t4 cam 1688,1852 x2",
+        "frame 11 | 384 c6bff509 | t4 cam 1688,1852 x2",
+        "frame 12 | 384 c8fb5cea | t4 cam 1688,1852 x2",
+        "frame 13 | 382 5f615de3 | t5 cam 1688,1852 x2",
+        "frame 14 | 382 7849be71 | t5 cam 1688,1852 x2",
+        "frame 15 | 386 b5f771cd | t6 cam 1688,1852 x2",
       ]
     `)
   })
@@ -214,12 +212,12 @@ describe('WorldScene on a joined map', () => {
     expect(visibleCopies(d)).toEqual(['camera#5'])
     expect(d.trace).toMatchInlineSnapshot(`
       [
-        "create | 64 021efbdf | t0 cam 1688,1852 x2",
-        "first | 2220 9e46b766 | t0 cam 1688,1852 x2",
-        "past the left edge | 385 efa216cd | t0 cam 3796,1852 x2",
-        "past the corner | 385 7b220ab8 | t0 cam 3796,3796 x2",
-        "zoomed out | 383 4e00eb6f | t0 cam 3796,3796 x1",
-        "back over both edges | 385 8a4bb14b | t0 cam 100,100 x1",
+        "create | 62 59afc491 | t0 cam 1688,1852 x2",
+        "first | 2175 2577a55c | t0 cam 1688,1852 x2",
+        "past the left edge | 385 0039eed7 | t0 cam 3796,1852 x2",
+        "past the corner | 385 fbe10ea6 | t0 cam 3796,3796 x2",
+        "zoomed out | 383 c4f772c1 | t0 cam 3796,3796 x1",
+        "back over both edges | 385 86a93a0d | t0 cam 100,100 x1",
       ]
     `)
   })
@@ -275,14 +273,14 @@ describe('WorldScene on a joined map', () => {
     expect(d.highlight().x).toBeLessThan(200)
     expect(d.trace).toMatchInlineSnapshot(`
       [
-        "create | 64 021efbdf | t0 cam 1688,1852 x2",
-        "first | 2220 9e46b766 | t0 cam 1688,1852 x2",
-        "tick from the east edge | 382 b4ad9e33 | t1 cam 1688,1852 x2",
-        "animals at the edge | 382 4d8258d7 | t1 cam 1688,1852 x2",
-        "crossing | 382 4278929c | t1 cam 1688,1852 x2",
-        "follow across the seam | 384 32636e86 | t1 cam 3694.4,380 x2",
-        "clicked past the edge | 384 0ba31061 | t1 cam 3694.4,380 x2",
-        "outline past the edge | 385 7ec8252d | t1 cam 3694.4,380 x2",
+        "create | 62 59afc491 | t0 cam 1688,1852 x2",
+        "first | 2175 2577a55c | t0 cam 1688,1852 x2",
+        "tick from the east edge | 382 951d7483 | t1 cam 1688,1852 x2",
+        "animals at the edge | 382 3420e13d | t1 cam 1688,1852 x2",
+        "crossing | 382 295e1624 | t1 cam 1688,1852 x2",
+        "follow across the seam | 384 36753b8c | t1 cam 3694.4,380 x2",
+        "clicked past the edge | 384 f9671e8f | t1 cam 3694.4,380 x2",
+        "outline past the edge | 385 1412c5d7 | t1 cam 3694.4,380 x2",
       ]
     `)
   })
@@ -315,12 +313,12 @@ describe('WorldScene on a joined map', () => {
     expect(d.focusFrame().visible).toBe(false)
     expect(d.trace).toMatchInlineSnapshot(`
       [
-        "create | 64 021efbdf | t0 cam 1688,1852 x2",
-        "first | 2220 9e46b766 | t0 cam 1688,1852 x2",
-        "focus beside the corner | 458 0dba46d0 | t1 cam 3736,3852 x2",
-        "follow | 385 30f8946c | t1 cam 1689.6,1848.8 x2",
-        "death | 381 902340ec | t2 cam 1689.6,1848.8 x2",
-        "frame hidden | 382 dad7309e | t3 cam 1689.6,1848.8 x2",
+        "create | 62 59afc491 | t0 cam 1688,1852 x2",
+        "first | 2175 2577a55c | t0 cam 1688,1852 x2",
+        "focus beside the corner | 411 2b05c063 | t1 cam 3736,3852 x2",
+        "follow | 385 de90109c | t1 cam 1689.6,1848.8 x2",
+        "death | 381 7279e58c | t2 cam 1689.6,1848.8 x2",
+        "frame hidden | 382 451dbcf9 | t3 cam 1689.6,1848.8 x2",
       ]
     `)
   })

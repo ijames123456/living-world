@@ -8,9 +8,10 @@ import {
   shelterOccupancy,
 } from '../../simulation/selectors'
 import { TERRAIN_SIZE } from '../art/pixels'
-import { notDrawn, shelterTile } from '../art/sprites'
+import { SHELTER_ART_SIZE } from '../art/shelterPixels'
+import { notDrawn } from '../art/sprites'
 import { BUSH_FRAMES } from '../art/terrainTiles'
-import { ATLAS_KEY, SHEET_KEY, TERRAIN_KEY, buildAtlas, countTexture } from '../art/textures'
+import { TERRAIN_KEY, countTexture, shelterTexture } from '../art/textures'
 import { CopyCameras } from './CopyCameras'
 import { CreatureSprites } from './CreatureSprites'
 import { DragTracker } from './DragTracker'
@@ -63,14 +64,8 @@ export class WorldScene extends Phaser.Scene {
     this.wolves = new CreatureSprites(this, view, this.copyCameras, 'wolf')
   }
 
-  /** Loads the art pack sheet before the scene starts. */
-  preload(): void {
-    this.load.image(SHEET_KEY, `${import.meta.env.BASE_URL}assets/tiny-town/tilemap_packed.png`)
-  }
-
-  /** Builds the atlas, the terrain, the camera copies and the selection markers once the assets are loaded. */
+  /** Builds the terrain, the camera copies and the selection markers. */
   create(): void {
-    buildAtlas(this.textures)
     this.terrain = new TerrainLayer(this, this.view)
     this.copyCameras.setUp(this.terrain.layer)
     this.selectionRing = this.copyCameras.track(this.add.graphics().setDepth(DEPTH.selection))
@@ -204,13 +199,11 @@ export class WorldScene extends Phaser.Scene {
   private drawStructures(): void {
     for (const { id, pos, size } of notDrawn(listStructures(this.view.world), this.drawnStructures)) {
       this.drawnStructures.add(id)
-      for (let dy = 0; dy < size; dy++) {
-        for (let dx = 0; dx < size; dx++) {
-          const x = centre(pos.x + dx)
-          const y = centre(pos.y + dy)
-          this.copyCameras.track(this.add.image(x, y, ATLAS_KEY, shelterTile(dx, dy, size)).setDepth(DEPTH.structure))
-        }
-      }
+      const side = size * TILE_PIXELS
+      const x = pos.x * TILE_PIXELS + side / 2
+      const y = pos.y * TILE_PIXELS + side / 2
+      const image = this.add.image(x, y, shelterTexture(this.textures)).setScale(side / SHELTER_ART_SIZE)
+      this.copyCameras.track(image.setDepth(DEPTH.structure))
     }
   }
 
@@ -221,7 +214,7 @@ export class WorldScene extends Phaser.Scene {
     for (const { id, pos, size } of listStructures(world)) {
       const { inside, capacity } = occupancy[id]!
       const key = countTexture(this.textures, inside, capacity)
-      this.countLabel(id, (pos.x + size / 2) * TILE_PIXELS, centre(pos.y)).setTexture(key)
+      this.countLabel(id, key, (pos.x + size / 2) * TILE_PIXELS, centre(pos.y)).setTexture(key)
     }
   }
 
@@ -229,14 +222,15 @@ export class WorldScene extends Phaser.Scene {
    * Gets the count label of a stack, making it on first use.
    *
    * @param id - The id of what the label counts.
+   * @param key - The texture of a new label.
    * @param x - The x position in world pixels.
    * @param y - The y position in world pixels.
    * @returns The image.
    */
-  private countLabel(id: string, x: number, y: number): Phaser.GameObjects.Image {
+  private countLabel(id: string, key: string, x: number, y: number): Phaser.GameObjects.Image {
     const existing = this.countLabels.get(id)
     if (existing) return existing
-    const image = this.copyCameras.track(this.add.image(x, y, ATLAS_KEY, 0).setDepth(DEPTH.label))
+    const image = this.copyCameras.track(this.add.image(x, y, key).setDepth(DEPTH.label))
     this.countLabels.set(id, image)
     return image
   }

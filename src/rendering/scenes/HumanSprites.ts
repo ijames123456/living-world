@@ -4,7 +4,7 @@ import { isChild, isInside, listHumans } from '../../simulation/selectors'
 import { animationFor, barFill, facedTile, frameAt, strideFrame, type AnimationDef } from '../art/animations'
 import { HUMAN_SIZE, lookOf, type Facing } from '../art/pixels'
 import { facingOf } from '../art/sprites'
-import { ATLAS_KEY, barTexture, humanFrame, humanTexture, iconTexture, poseFrame } from '../art/textures'
+import { barTexture, humanFrame, humanTexture, iconTexture, poseFrame } from '../art/textures'
 import type { CopyCameras } from './CopyCameras'
 import { drawnPosition, fold, worldPixels } from './mapPixels'
 import { DEPTH, TILE_PIXELS, type WorldView } from './worldView'
@@ -188,7 +188,7 @@ export class HumanSprites {
      * @returns The new hidden image.
      */
     const overlay = () =>
-      this.copies.track(this.scene.add.image(0, 0, ATLAS_KEY, 0).setDepth(DEPTH.label).setVisible(false))
+      this.copies.track(this.scene.add.image(0, 0, barTexture(textures, 0)).setDepth(DEPTH.label).setVisible(false))
     const sprite: HumanSprite = { image, icon: overlay(), bar: overlay(), facing: 'down' }
     this.sprites.set(id, sprite)
     return sprite

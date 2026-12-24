@@ -142,4 +142,5 @@ Needs T-030b merged first. Changes D-009 (shelter pre-placed) and the world layo
 | T-065 | Event Log merges neighbouring identical rows into one with a "×n" count (D-108) | YELLOW | Implemented on `feat/event-log-repeat`, PR open |
 | T-066 | 32x32 human sprites in hide clothing with hair styles and a 4-frame walk (D-109) | YELLOW | Done, merged (PR #147) |
 | T-067 | 32x32 deer and wolf sprites, side view, with a 4-frame walk (D-109) | YELLOW | Done, merged (PR #150) |
-| T-068 | 32x32 code-drawn terrain: grass, pine, rock, round bush and a curved water shore (D-109) | YELLOW | In review, PR #151 |
+| T-068 | 32x32 code-drawn terrain: grass, pine, rock, round bush and a curved water shore (D-109) | YELLOW | Done, merged (PR #151) |
+| T-069 | Shelter as one 96x96 thatched hut picture; the Tiny Town pack is removed (D-109) | YELLOW | Implemented, not merged |
