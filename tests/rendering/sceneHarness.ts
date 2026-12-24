@@ -32,6 +32,8 @@ function watchedView(store: SimulationStore, recorder: () => Recorder): Simulati
 
 export function newWorld(wrap: boolean): WorldState {
   const sim = toSimConfig(normalizeOptions({ seed: 7, humanCount: 4 }))
+  delete sim.animals.rest
+  delete sim.wolves?.rest
   sim.startingShelter = true
   sim.wrap = wrap
   return createWorld({ seed: 7, sim })

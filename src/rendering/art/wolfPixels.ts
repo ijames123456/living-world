@@ -1,5 +1,5 @@
 /**
- * The wolf, seen from the side and facing right: standing, walking, watching, sniffing and pouncing.
+ * The wolf, seen from the side and facing right: standing, walking, watching, sniffing, pouncing and asleep.
  */
 import { ANIMAL_SIZE, STILL, leg } from './animalLegs'
 import type { PixelGrid } from './pixelGrid'
@@ -178,5 +178,29 @@ export function leapingWolf(): PixelGrid {
     p.dots('f', [28, 11], [30, 11], [29, 13])
     p.dots('o', [31, 9])
   }, { outline: false })
+  return picture.grid()
+}
+
+/**
+ * Draws a wolf asleep, curled into a ball with its nose under its tail.
+ *
+ * @returns The picture.
+ */
+export function sleepingWolf(): PixelGrid {
+  const picture = new Picture(ANIMAL_SIZE)
+  picture.part((p) => {
+    p.poly('k', [3, 25], [5, 19], [10, 15], [18, 15], [24, 18], [27, 23], [26, 28], [20, 30], [8, 30], [4, 28])
+    p.poly('K', [3, 25], [5, 19], [10, 15], [18, 15], [24, 18], [18, 18], [10, 19], [6, 23])
+  })
+  picture.part((p) => p.poly('k', [25, 24], [24, 20], [20, 19], [18, 15], [17, 20], [13, 22], [12, 26], [18, 27], [23, 27]))
+  picture.part((p) => {
+    p.poly('u', [12, 26], [18, 26], [18, 27], [14, 27])
+    p.dots('j', [19, 18])
+    p.dots('o', [16, 23], [17, 23], [18, 23], [12, 25], [12, 26])
+  }, { outline: false })
+  picture.part((p) => {
+    p.poly('k', [4, 24], [8, 27], [16, 27], [21, 25], [20, 29], [12, 31], [6, 30])
+    p.poly('u', [17, 27], [21, 25], [20, 29], [16, 29])
+  })
   return picture.grid()
 }

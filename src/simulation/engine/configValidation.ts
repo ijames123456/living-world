@@ -1,4 +1,4 @@
-import type { CommunitiesConfig, PopulationConfig, TraitDriftConfig } from './featureConfigs'
+import type { CommunitiesConfig, PopulationConfig, RestConfig, TraitDriftConfig } from './featureConfigs'
 import type { SimConfig } from './simConfigTypes'
 
 /**
@@ -16,6 +16,8 @@ export function validateConfig(config: SimConfig): void {
   if (config.ai.restShelterSteps !== undefined) requireInteger('ai.restShelterSteps', config.ai.restShelterSteps, 1)
   validatePopulation(config.population)
   validateWolves(config)
+  validateRest('animals.rest', config.animals.rest)
+  validateRest('wolves.rest', config.wolves?.rest)
   validateShelterAccess(config)
   validateTraitDrift(config.traitDrift)
   validateCommunities(config.communities)
@@ -74,6 +76,21 @@ const WOLF_KEYS = [
   'alarmTicks',
   'alarmShelterStepsFactor',
 ] as const
+
+/**
+ * A rest block has whole numbers of at least 1, and a rest no longer than its period.
+ *
+ * @param name - The config path, for the message.
+ * @param rest - The block, or undefined when the animals never lie down.
+ * @throws When the block or a value is not valid.
+ */
+function validateRest(name: string, rest: RestConfig | undefined): void {
+  if (rest === undefined) return
+  if (rest === null || typeof rest !== 'object') throw new TypeError(`${name} must be an object when set, got ${JSON.stringify(rest)}`)
+  requireInteger(`${name}.periodTicks`, rest.periodTicks, 1)
+  requireInteger(`${name}.restTicks`, rest.restTicks, 1)
+  if (rest.restTicks > rest.periodTicks) throw new Error(`${name}.restTicks must not exceed ${name}.periodTicks`)
+}
 
 /**
  * Every wolf value is an integer of at least 1, and wolves need `population` (a bite takes HP).

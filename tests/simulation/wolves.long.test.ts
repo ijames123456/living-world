@@ -3,7 +3,7 @@ import { normalizeOptions, toSimConfig } from '../../src/app/newGameOptions'
 import { restoreWorld, SAVE_SCHEMA } from '../../src/app/saveGame'
 import { packWorld } from '../../src/app/tileCodec'
 import { manhattan, toIndex } from '../../src/shared/utils/grid'
-import { WOLF_CONFIG, type SimConfig } from '../../src/simulation/engine/config'
+import { REST_CONFIG, WOLF_CONFIG, type SimConfig } from '../../src/simulation/engine/config'
 import { createWorld } from '../../src/simulation/engine/createWorld'
 import { perceptionSystem } from '../../src/simulation/engine/systems/perception'
 import { tick } from '../../src/simulation/engine/tick'
@@ -15,7 +15,7 @@ import { contains } from '../../src/simulation/world/structures'
 
 function newGameWolves(seed: number): SimConfig {
   const sim = toSimConfig(normalizeOptions({ seed }))
-  sim.wolves = structuredClone(WOLF_CONFIG)
+  sim.wolves = { ...structuredClone(WOLF_CONFIG), rest: structuredClone(REST_CONFIG) }
   return sim
 }
 

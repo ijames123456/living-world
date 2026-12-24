@@ -4,6 +4,7 @@ import { idle } from '../../human/activity'
 import { removeHuman } from '../../human/life'
 import { remember } from '../../memory/memory'
 import { listHumans, listStructures, listWolves } from '../../selectors'
+import { isResting } from '../../world/rest'
 import { contains } from '../../world/structures'
 import { restsOutdoors } from '../../world/workSpots'
 import type { WolfConfig } from '../config'
@@ -23,7 +24,8 @@ interface Pack {
 /**
  * Wolves (T-043 C4): once every `moveEveryTicks` ticks each wolf, in id order, does one thing. A
  * hungry wolf beside a human resting outdoors bites it; else it steps towards the nearest such
- * human within `senseRadius`; else, like a deer, it steps at random or stays. Only the wolf
+ * human within `senseRadius`; else, like a deer, it steps at random or stays, and does not step at
+ * all while resting (D-113). Only the wolf
  * stream is drawn from, and only for the random step.
  *
  * @param world - The world; wolves and bitten humans change.
@@ -48,10 +50,26 @@ export function wolfSystem(world: WorldState, events: SimEvent[]): void {
  * @param human - The human to check.
  * @returns False also for a human without `life`.
  */
-function isFairGame({ world, config }: Pack, human: Human): boolean {
+function isFairGame({ world, config }: Pick<Pack, 'world' | 'config'>, human: Human): boolean {
   const life = human.life
   if (!life || world.humans[human.id] !== human || !restsOutdoors(human)) return false
   return world.tick - (life.lastAttackedTick ?? -Infinity) >= config.humanCooldownTicks
+}
+
+/**
+ * A wolf lies asleep while resting, unless it is hungry and fair game is within `senseRadius`.
+ *
+ * @param world - The world.
+ * @param wolf - The wolf.
+ * @returns False in a world without wolves or without a wolf rest cycle.
+ */
+export function isWolfAsleep(world: WorldState, wolf: Wolf): boolean {
+  const config = world.config.wolves
+  if (!config || !isResting(world, wolf.id, config.rest)) return false
+  if (world.tick < wolf.satedUntil) return true
+  return !listHumans(world).some(
+    (human) => manhattan(world.map, wolf.pos, human.position) <= config.senseRadius && isFairGame({ world, config }, human),
+  )
 }
 
 /**
@@ -75,7 +93,7 @@ function moveWolf(pack: Pack, wolf: Wolf): void {
       return
     }
   }
-  randomStep(pack, wolf)
+  if (!isResting(world, wolf.id, pack.config.rest)) randomStep(pack, wolf)
 }
 
 /**

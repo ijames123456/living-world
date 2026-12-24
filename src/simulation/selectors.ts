@@ -6,6 +6,8 @@ import { effectiveConfidence } from './memory/heard'
 import { tileStats } from './memory/tileStats'
 import { occupantsOf } from './world/shelters'
 import type { Animal, Archetype, Traits, Discovery, Human, ResourceNode,Structure, Tile, TileMap, Wolf, WorldState } from './engine/types'
+import { isWolfAsleep } from './engine/systems/wolves'
+import { isResting } from './world/rest'
 
 /**
  * Reads one tile of the map.
@@ -227,4 +229,18 @@ export function getRelationships(world: WorldState, human: Human): Relationship[
       lastInteractionTick: known.lastInteractionTick,
       lastSeenTick: known.lastSeenTick,
     }))
+}
+
+/**
+ * Tells whether an animal lies asleep in this tick (D-113), for drawing it.
+ *
+ * @param world - The world.
+ * @param kind - Which animal.
+ * @param id - The animal.
+ * @returns A deer: while resting. A wolf: while resting and not hunting. False for an unknown wolf.
+ */
+export function isAsleep(world: WorldState, kind: 'deer' | 'wolf', id: string): boolean {
+  if (kind === 'deer') return isResting(world, id, world.config.animals.rest)
+  const wolf = world.wolves?.[id]
+  return wolf !== undefined && isWolfAsleep(world, wolf)
 }

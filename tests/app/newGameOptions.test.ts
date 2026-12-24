@@ -10,7 +10,7 @@ import {
   toSimConfig,
   type PresetId,
 } from '../../src/app/newGameOptions'
-import { DEFAULT_CONFIG, NEW_GAME_POPULATION, NEW_GAME_SHELTER_ACCESS, POPULATION_CONFIG, WOLF_CONFIG, TRAIT_DRIFT_CONFIG } from '../../src/simulation/engine/config'
+import { DEFAULT_CONFIG, NEW_GAME_POPULATION, NEW_GAME_SHELTER_ACCESS, POPULATION_CONFIG, WOLF_CONFIG, TRAIT_DRIFT_CONFIG, REST_CONFIG } from '../../src/simulation/engine/config'
 import { createWorld } from '../../src/simulation/engine/createWorld'
 import { tick } from '../../src/simulation/engine/tick'
 import { listHumans } from '../../src/simulation/selectors'
@@ -20,12 +20,13 @@ describe('newGameOptions', () => {
     const expected = { ...structuredClone(DEFAULT_CONFIG), humanCount: 6, startingShelter: false }
     expected.social.sharing.enabled = true
     expected.animals.enabled = true
+    expected.animals.rest = REST_CONFIG
     expected.wrap = true
     expected.solidShelters = true
     expected.solidBushes = true
     expected.exclusiveSpots = true
     expected.population = NEW_GAME_POPULATION
-    expected.wolves = WOLF_CONFIG
+    expected.wolves = { ...WOLF_CONFIG, rest: REST_CONFIG }
     expected.shelterAccess = NEW_GAME_SHELTER_ACCESS
     expected.traitDrift = TRAIT_DRIFT_CONFIG
     expect(toSimConfig(DEFAULT_OPTIONS)).toEqual(expected)

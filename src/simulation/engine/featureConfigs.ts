@@ -72,6 +72,18 @@ export const SHELTER_ACCESS_CONFIG: ShelterAccessConfig = {
 export const NEW_GAME_SHELTER_ACCESS: ShelterAccessConfig = { ...SHELTER_ACCESS_CONFIG, kinReservedPlaces: 1 }
 
 /**
+ * Animals lie down on a fixed cycle (D-113): the first `restTicks` of every `periodTicks`, shifted
+ * per animal so they do not all lie down at once.
+ */
+export interface RestConfig {
+  periodTicks: number
+  restTicks: number
+}
+
+/** What New Game gives deer and wolves (D-113): a quarter of the time lying down. */
+export const REST_CONFIG: RestConfig = { periodTicks: 240, restTicks: 60 }
+
+/**
  * Wolves (T-043 C4). The whole block is absent when the feature is off, as `population` is, and it
  * needs `population`: a bite takes HP. Not in `DEFAULT_CONFIG`, so `mergeConfig` cannot fill it.
  */
@@ -92,6 +104,8 @@ export interface WolfConfig {
   alarmTicks: number
   /** An alarmed human accepts `ai.maxShelterSteps` times this to reach a shelter. */
   alarmShelterStepsFactor: number
+  /** When a wolf lies down; absent in older saves, which means it never does. */
+  rest?: RestConfig
 }
 
 export const WOLF_CONFIG: WolfConfig = {

@@ -23,6 +23,7 @@ What each module does in V1. The design and the reasons are in `ARCHITECTURE.md`
 | `engine/configValidation.ts` | `validateConfig`. |
 | `engine/systems/animals.ts`, `world/animals.ts` | Deer: placement and wandering, own random stream; off unless `config.animals.enabled` (D-067). |
 | `engine/systems/wolves.ts`, `world/wolves.ts` | Wolves (T-043 C4, `config.wolves`, off in `DEFAULT_CONFIG`). `nearSpawns` and `placeWolves` put each wolf at least `minSpawnDistance` (Chebyshev, across joined edges) from every spawn, on distinct reachable grass outside shelters, with their own stream. `wolfSystem` acts on every `moveEveryTicks` tick, in id order: a wolf that is not sated and stands beside a human resting outdoors bites it (`population.hp.wolfDamage`, `lastAttackedTick`, alarm); otherwise it chases a human within `senseRadius` or wanders. A bite sates the wolf for `satedTicks`; a human is not bitten again for `humanCooldownTicks`. |
+| `world/rest.ts` | `isResting`: when a deer or a wolf is in the resting part of its cycle, from the tick and its id (D-113). `isWolfAsleep` in `systems/wolves.ts` adds that a hungry wolf with prey in reach is awake; the renderer asks `isAsleep` in `selectors.ts`. |
 | `ai/hunt.ts`, `world/hunting.ts` | Deciding to hunt, and taking a deer in the action phase (D-071). |
 | `engine/createWorld.ts` | Builds a world from a seed: map, resources, structures, humans. Wood lives in the `tree` terrain tiles (D-073), so there are no wood resources. With `startingShelter` false there is no shelter, the map centre is the base and humans spawn anywhere (D-063). |
 | `engine/tick.ts` | `tick(state, commands?)` applies commands, runs the systems below in a fixed order and returns events. |
@@ -88,7 +89,7 @@ What each module does in V1. The design and the reasons are in `ARCHITECTURE.md`
 | `art/animations.ts` | What each activity looks like once the human has arrived: pose frames, icon, facing rule, progress bar (D-080). |
 | `scenes/tileAt.ts` | World coordinates to tile position: null outside a map with hard edges, folded back onto a joined map (D-075). |
 | `art/pixels.ts` | Re-exports the pixel grids drawn in code, among them humans (a child is the adult picture with two torso rows cut, `child` argument). |
-| `art/creatureActions.ts` | Which picture a deer or a wolf shows: walking, the idle loop or the pounce (D-109). |
+| `art/creatureActions.ts` | Which picture a deer or a wolf shows: walking, the idle loop, the pounce (D-109) or the curled sleep (D-113). |
 | `art/humanMoods.ts` | What a human shows besides its activity: flinch, weary, breathing and looking about (D-109). |
 | `art/idleLoop.ts` | Where a creature is in its loop of small movements, each id out of step (D-109). |
 | `art/pixelGrid.ts`, `humanPixels.ts`, `animalPixels.ts`, `animalLegs.ts`, `deerPixels.ts`, `wolfPixels.ts`, `posePixels.ts`, `terrainPixels.ts`, `shorePixels.ts`, `shelterPixels.ts`, `iconPixels.ts`, `labelPixels.ts` | The pixel grids by subject; `pixels.ts` re-exports them. |

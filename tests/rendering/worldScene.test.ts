@@ -67,7 +67,7 @@ describe('WorldScene on a map with hard edges', () => {
     expect(d.trace).toMatchInlineSnapshot(`
       [
         "create | 21 bf617510 | t0 cam 1752,1900 x2",
-        "first | 1136 5100ade1 | t0 cam 1752,1900 x2",
+        "first | 1136 3fcfb409 | t0 cam 1752,1900 x2",
         "frame 1 | 360 46e6f80b | t0 cam 1752,1900 x2",
         "frame 2 | 360 ca8e5b14 | t0 cam 1752,1900 x2",
         "frame 3 | 360 ed09a98e | t1 cam 1752,1900 x2",
@@ -146,7 +146,7 @@ describe('WorldScene on a map with hard edges', () => {
     expect(d.trace).toMatchInlineSnapshot(`
       [
         "create | 21 bf617510 | t0 cam 1752,1900 x2",
-        "first | 1136 5100ade1 | t0 cam 1752,1900 x2",
+        "first | 1136 3fcfb409 | t0 cam 1752,1900 x2",
         "walking | 360 46e6f80b | t0 cam 1752,1900 x2",
         "human clicked | 362 0f397e14 | t0 cam 1752,1900 x2",
         "follow | 362 2e6091e7 | t0 cam 1752,1900 x2",
@@ -225,7 +225,7 @@ describe('WorldScene on a map with hard edges', () => {
     expect(d.trace).toMatchInlineSnapshot(`
       [
         "create | 21 bf617510 | t0 cam 1752,1900 x2",
-        "first | 1136 5100ade1 | t0 cam 1752,1900 x2",
+        "first | 1136 3fcfb409 | t0 cam 1752,1900 x2",
         "select tool has no outline | 360 af00dce7 | t0 cam 1752,1900 x2",
         "allowed | 362 eb1ba528 | t0 cam 1752,1900 x2",
         "refused | 362 28e13ffd | t0 cam 1752,1900 x2",
@@ -274,7 +274,7 @@ describe('WorldScene on a map with hard edges', () => {
     expect(d.trace).toMatchInlineSnapshot(`
       [
         "create | 21 bf617510 | t0 cam 1752,1900 x2",
-        "first | 1136 5100ade1 | t0 cam 1752,1900 x2",
+        "first | 1136 3fcfb409 | t0 cam 1752,1900 x2",
         "focus and follow | 376 b96b027b | t0 cam 1736,1852 x2",
         "follow again | 363 1f0d10e8 | t0 cam 1864,1948 x2",
         "second focus | 368 4a99eed7 | t0 cam 1232,1172 x2",
