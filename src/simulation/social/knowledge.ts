@@ -144,12 +144,12 @@ function waterCandidate(
 
 /**
  * Picks one candidate by weight: the kind's weight split evenly among the candidates of
- * that kind. Draws one random number, or none when there is nothing to tell. When every weight is
- * zero the last candidate is returned.
+ * that kind. Draws one random number, or none when there is nothing to tell: no candidates, or a
+ * weight of zero for each of them.
  * @param candidates The facts to choose from.
  * @param weights Weight of each kind of fact.
  * @param rng Stream, advanced in place.
- * @returns The chosen fact, or null when there are no candidates.
+ * @returns The chosen fact, or null when there is nothing to tell.
  */
 export function chooseFact(
   candidates: Candidate[],
@@ -166,6 +166,7 @@ export function chooseFact(
    */
   const weightOf = (c: Candidate) => weights[c.kind] / perKind[c.kind]
   const total = candidates.reduce((sum, c) => sum + weightOf(c), 0)
+  if (total === 0) return null
   let roll = nextFloat(rng) * total
   for (const c of candidates) {
     roll -= weightOf(c)
