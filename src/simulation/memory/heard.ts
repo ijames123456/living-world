@@ -91,9 +91,56 @@ export function knownFirstHand(
 export type StoreResult = 'new' | 'unchanged' | 'redundant'
 
 /**
+ * How much the origin of a fact counts, before any confidence: told by the one who saw it
+ * ranks above second-hand (D-105).
+ * @param fact The heard fact.
+ * @returns 1 for a directly told fact, 0 for a second-hand one.
+ */
+function sourceRank({ sourceId }: HeardFact): number {
+  return sourceId === undefined ? 1 : 0
+}
+
+/**
+ * Whether a fact takes the place of the held one with the same key: the higher source rank, then
+ * the higher confidence, then the newer.
+ * @param fact The fact just heard.
+ * @param held The fact held now.
+ * @returns True when `fact` replaces `held`.
+ */
+function replaces(fact: HeardFact, held: HeardFact): boolean {
+  const rank = sourceRank(fact) - sourceRank(held)
+  if (rank !== 0) return rank > 0
+  if (fact.confidence !== held.confidence) return fact.confidence > held.confidence
+  return fact.heardTick > held.heardTick
+}
+
+/**
+ * The key of the weakest held fact: second-hand before direct, then the lowest confidence left,
+ * then the older, then the smaller key.
+ * @param heard The held facts, at least one.
+ * @param tick Current simulation tick.
+ * @param config Forgetting time.
+ * @returns The key to evict.
+ */
+function weakestKey(heard: Memory['heard'], tick: number, config: KnowledgeConfig): string {
+  const keys = Object.keys(heard).sort(compareStrings)
+  return keys.reduce((a, b) => {
+    const rank = sourceRank(heard[a]!) - sourceRank(heard[b]!)
+    if (rank !== 0) return rank < 0 ? a : b
+    const ea = effectiveConfidence(heard[a]!, tick, config)
+    const eb = effectiveConfidence(heard[b]!, tick, config)
+    if (ea !== eb) return ea < eb ? a : b
+    const ha = heard[a]!.heardTick
+    const hb = heard[b]!.heardTick
+    if (ha !== hb) return ha < hb ? a : b
+    return a < b ? a : b
+  }, keys[0]!)
+}
+
+/**
  * Keeps a heard fact. `redundant`: already known first-hand, nothing stored.
- * `unchanged`: the same fact is held already; the one with more confidence stays (the
- * newer one on a tie). Only `new` should raise affinity and write events.
+ * `unchanged`: the same fact is held already; a directly told one beats a second-hand one, else
+ * the one with more confidence stays (the newer one on a tie). Only `new` should raise affinity and write events.
  * A `new` fact can push a different, weaker one out when `heardCapacity` is reached.
  * @param memory Listener's memory, changed in place.
  * @param size Map dimensions and whether its edges join.
@@ -113,24 +160,12 @@ export function storeHeard(
   const key = factKey(fact.kind, fact.pos, fact.placeId)
   const held = memory.heard[key]
   if (held) {
-    if (fact.confidence > held.confidence || (fact.confidence === held.confidence && fact.heardTick > held.heardTick)) {
-      memory.heard[key] = fact
-    }
+    if (replaces(fact, held)) memory.heard[key] = fact
     return 'unchanged'
   }
   memory.heard[key] = fact
-  const keys = Object.keys(memory.heard).sort(compareStrings)
-  if (keys.length > config.heardCapacity) {
-    // Evict the weakest; ties go to the older fact, then to the smaller key.
-    const weakest = keys.reduce((a, b) => {
-      const ea = effectiveConfidence(memory.heard[a]!, tick, config)
-      const eb = effectiveConfidence(memory.heard[b]!, tick, config)
-      if (ea !== eb) return ea < eb ? a : b
-      const ha = memory.heard[a]!.heardTick
-      const hb = memory.heard[b]!.heardTick
-      if (ha !== hb) return ha < hb ? a : b
-      return a < b ? a : b
-    }, keys[0]!)
+  if (Object.keys(memory.heard).length > config.heardCapacity) {
+    const weakest = weakestKey(memory.heard, tick, config)
     delete memory.heard[weakest]
     if (weakest === key) return 'redundant'
   }

@@ -183,9 +183,9 @@ export type SimEvent = { tick: number; actors: string[] } & (
   /** [hunter]. A deer became food (D-071). */
   | { type: 'human.hunted'; data: { animalId: string } }
   /** [speaker, listener]. A new fact told in a conversation (V2, D-053). */
-  | { type: 'human.shared_knowledge'; data: { what: Discovery } }
+  | { type: 'human.shared_knowledge'; data: { what: Discovery; secondHand?: true } }
   /** [listener, original speaker]. The listener saw a place it was told about. */
-  | { type: 'human.confirmed_knowledge'; data: { what: Discovery } }
+  | { type: 'human.confirmed_knowledge'; data: { what: Discovery; secondHand?: true } }
   /** [giver, receiver]. One food changed hands (D-069). */
   | { type: 'human.shared_food'; data: Record<string, never> }
   /** [child, mother, father]. A child was born (v2.2, D-081). */
