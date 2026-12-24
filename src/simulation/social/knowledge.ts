@@ -4,8 +4,9 @@ import { compareStrings } from '../../shared/utils/compare'
 import { besideValue, distance, toPos, type GridSize, type TilePos } from '../../shared/utils/grid'
 import type { KnowledgeConfig } from '../engine/config'
 import type { Discovery, Human, SimEvent, ToldOutcome, WorldState } from '../engine/types'
-import { confidenceFor, factKey, storeHeard, type StoreResult } from '../memory/heard'
-import { homeShelter, remember, type HeardFact, type Memory } from '../memory/memory'
+import { confidenceFor, factKey, type StoreResult } from '../memory/heard'
+import { homeShelter, type HeardFact, type Memory } from '../memory/memory'
+import { chooseRelays, hearFact } from './relay'
 
 /** A fact a speaker could tell. */
 export interface Candidate {
@@ -179,8 +180,9 @@ function holdsBack({ personality }: Human, rng: WorldState['rng']): boolean {
  * Both sides tell one fact. Both are chosen before either is stored, so a fact heard here
  * is not told back and the order of the two speakers does not matter. Returns the
  * affinity each side gains for new facts, in the order `[a, b]`; the caller adds it
- * to the conversation's affinity change. `outcomes`, when given, receives what each
- * speaker did (diagnostic only; it draws no random numbers).
+ * to the conversation's affinity change. Members of one group then pass on one heard fact each,
+ * which earns no affinity (D-105). `outcomes`, when given, receives what each speaker did with its
+ * own fact (diagnostic only; it draws no random numbers).
  * @param world The world, for the tick, the map, the config and the random stream.
  * @param a One side of the conversation.
  * @param b The other side.
@@ -198,6 +200,7 @@ export function shareKnowledge(
   const config = world.config.social.knowledge
   // Both facts are chosen, a's draws first, before either is stored.
   const chosen = ([a, b] as const).map((speaker) => pickFact(world, speaker))
+  const relays = chooseRelays(world, { human: a, heldBack: chosen[0]!.heldBack }, { human: b, heldBack: chosen[1]!.heldBack })
   const bonus: [number, number] = [0, 0]
   const sides = [
     { speaker: a, listener: b, pick: chosen[0]!, listenerIndex: 1 },
@@ -211,6 +214,7 @@ export function shareKnowledge(
     outcome.result = tellFact(world, speaker, listener, fact, events)
     if (outcome.result === 'new') bonus[listenerIndex]! += config.affinityPerNewFact
   }
+  for (const [listener, heard] of relays) hearFact(world, listener, heard, events)
   return bonus
 }
 
@@ -219,18 +223,18 @@ export function shareKnowledge(
  * when a speaker below neutral generosity may hold it back (D-064).
  * @param world The world, for the tick, the map, the config and the random stream.
  * @param speaker The human who speaks.
- * @returns How many facts it could tell, and the one it tells or null.
+ * @returns How many facts it could tell, the one it tells or null, and whether it held one back.
  */
-function pickFact(world: WorldState, speaker: Human): { candidates: number; fact: Candidate | null } {
+function pickFact(world: WorldState, speaker: Human): { candidates: number; fact: Candidate | null; heldBack: boolean } {
   const config = world.config.social.knowledge
   const candidates = factCandidates(speaker.memory, world.map, speaker.position, world.tick, config)
   const fact = chooseFact(candidates, config.kindWeights, world.rng)
-  return { candidates: candidates.length, fact: fact && holdsBack(speaker, world.rng) ? null : fact }
+  const heldBack = fact !== null && holdsBack(speaker, world.rng)
+  return { candidates: candidates.length, fact: heldBack ? null : fact, heldBack }
 }
 
 /**
- * The listener stores what the speaker told, trusted by its affinity for the speaker. A new fact
- * is also written to the listener's experiences and emitted as `human.shared_knowledge`.
+ * The listener hears what the speaker saw itself, trusted by its affinity for the speaker.
  * @param world The world, for the tick, the map and the config.
  * @param speaker The human who tells.
  * @param listener The human who hears.
@@ -239,8 +243,6 @@ function pickFact(world: WorldState, speaker: Human): { candidates: number; fact
  * @returns How the listener's memory took the fact.
  */
 function tellFact(world: WorldState, speaker: Human, listener: Human, fact: Candidate, events: SimEvent[]): StoreResult {
-  const { tick, map } = world
-  const config = world.config.social.knowledge
   const affinity = listener.memory.humans[speaker.id]?.affinity ?? 0
   const heard: HeardFact = {
     kind: fact.kind,
@@ -248,22 +250,9 @@ function tellFact(world: WorldState, speaker: Human, listener: Human, fact: Cand
     placeId: fact.placeId,
     size: fact.size,
     fromId: speaker.id,
-    heardTick: tick,
+    heardTick: world.tick,
     seenTick: fact.seenTick,
-    confidence: confidenceFor(affinity, config),
+    confidence: confidenceFor(affinity, world.config.social.knowledge),
   }
-  const result = storeHeard(listener.memory, map, heard, tick, config)
-  if (result !== 'new') return result
-  remember(
-    listener.memory,
-    { tick, type: 'heard', fromId: speaker.id, what: fact.kind },
-    world.config.experienceCapacity,
-  )
-  events.push({
-    tick,
-    type: 'human.shared_knowledge',
-    actors: [speaker.id, listener.id],
-    data: { what: fact.kind },
-  })
-  return result
+  return hearFact(world, listener, heard, events)
 }

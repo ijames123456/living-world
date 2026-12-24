@@ -37,9 +37,10 @@ function reportObservation(world: WorldState, human: Human, percepts: Percepts, 
 function settleHearsay(world: WorldState, human: Human, events: SimEvent[]): void {
   const { tick, config } = world
   const { confirmed, refuted } = resolveHeard(human.memory, world.map, tick, config.social.knowledge)
-  for (const { fromId, kind: what } of confirmed) {
+  for (const { fromId, sourceId, kind: what } of confirmed) {
     remember(human.memory, { tick, type: 'heard_confirmed', fromId, what }, config.experienceCapacity)
-    events.push({ tick, type: 'human.confirmed_knowledge', actors: [human.id, fromId], data: { what } })
+    const data = sourceId === undefined ? { what } : { what, secondHand: true as const }
+    events.push({ tick, type: 'human.confirmed_knowledge', actors: [human.id, fromId], data })
   }
   for (const { fromId, kind: what } of refuted) {
     remember(human.memory, { tick, type: 'heard_wrong', fromId, what }, config.experienceCapacity)
