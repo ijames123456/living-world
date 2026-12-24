@@ -7,7 +7,6 @@ import type {
   Sex,
   SimEvent,
 } from '../simulation/engine/types'
-import type { TilePos } from '../shared/utils/grid'
 import type { CommunitySummary, GroupOrigin } from '../simulation/communityView'
 import type { HeardView, Knowledge, Relationship } from '../simulation/selectors'
 import type { WorldSummary } from '../simulation/worldStatus'
@@ -92,8 +91,3 @@ export interface Snapshot {
   communities?: CommunitySummary
 }
 
-/** A square of tiles for the camera to centre on. */
-export interface CameraFocus {
-  pos: TilePos
-  size: number
-}

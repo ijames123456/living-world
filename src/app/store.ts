@@ -17,7 +17,6 @@ export {
   ZOOM_MAX,
   ZOOM_MIN,
   type BushView,
-  type CameraFocus,
   type HumanView,
   type LoggedEvent,
   type Newcomer,

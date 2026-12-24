@@ -66,7 +66,7 @@ describe('group view', () => {
     const files = Object.entries(
       import.meta.glob<string>('../../src/simulation/**/*.ts', { query: '?raw', import: 'default', eager: true }),
     )
-    const importers = files.filter(([, source]) => /from '[./]*\/communityView'/.test(source)).map(([path]) => path)
+    const importers = files.filter(([, source]) => /['"`][./]*\/communityView(\.ts)?['"`]/.test(source)).map(([path]) => path)
     expect(files.length).toBeGreaterThan(20)
     expect(importers).toEqual([])
   })

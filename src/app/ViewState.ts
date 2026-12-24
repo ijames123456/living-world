@@ -1,11 +1,14 @@
+import type { CameraFocus } from '../shared/types/camera'
+import { groupOrigin } from '../simulation/communityView'
 import type { WorldState } from '../simulation/engine/types'
-import { DEFAULT_ZOOM, ZOOM_MAX, ZOOM_MIN, type CameraFocus, type Snapshot } from './storeTypes'
+import { compareStrings } from '../shared/utils/compare'
+import { DEFAULT_ZOOM, ZOOM_MAX, ZOOM_MIN, type Snapshot } from './storeTypes'
 
 /** What the player looks at: selected human, follow, camera request and zoom. */
 export class ViewState {
   private selected: string | null = null
   private follow = false
-  /** A shelter the camera was asked to go to, until the scene takes it. */
+  /** What the camera was asked to show, until the scene takes it. */
   private focus: CameraFocus | null = null
   private zoomLevel = DEFAULT_ZOOM
   private readonly world: () => WorldState
@@ -64,15 +67,19 @@ export class ViewState {
   }
 
   /**
-   * Asks the camera to go to a group's home and stops following; a group with no living member
-   * does nothing.
+   * Asks the camera to show every living member of a group, its founder first if still in it, and
+   * stops following; a group with no living member does nothing.
    *
    * @param id - The group.
    */
   focusGroup = (id: string): void => {
-    const member = Object.values(this.world().humans).find((human) => human.memory.group?.id === id)
-    if (!member) return
-    this.focus = { pos: { ...member.memory.group!.home }, size: 1 }
+    const memberIds = Object.values(this.world().humans)
+      .filter((human) => human.memory.group?.id === id)
+      .map((human) => human.id)
+    if (memberIds.length === 0) return
+    const { founderId } = groupOrigin(id)
+    memberIds.sort((a, b) => Number(b === founderId) - Number(a === founderId) || compareStrings(a, b))
+    this.focus = { memberIds }
     this.follow = false
     this.publish()
   }

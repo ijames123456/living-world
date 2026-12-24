@@ -126,7 +126,7 @@ Measured results, short form (`normal` preset, from the "Step D2 measurements" a
 
 `tests/simulation/settle.test.ts` (T-061 step 8): `V3_COMMUNITIES.md` section 5: home shelter and home area around the group home, an unseen or built-over tile, unchanged when settling is off, the build anchor and the water spot told.
 
-`tests/ui/communityView.test.ts` (T-061 step 9): the group summary and its count of stale beliefs, the view changes nothing and no other simulation module imports it, the snapshot with communities on and off, and the new text in World Status, the Inspector and the Knowledge tab.
+`tests/ui/communityView.test.ts` (T-061 step 9): the group summary and its count of stale beliefs, the view changes nothing and no other simulation module imports it, the snapshot with communities on and off, and the new text of the group list, the group belief section and the Knowledge tab, each rendered alone (their wiring into World Status and the Inspector has no test). `tests/app/store.test.ts` covers the camera request for a group, `tests/rendering/focusFrames.test.ts` the frames on its members.
 
 ## Known limitations
 
