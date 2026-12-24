@@ -1,4 +1,4 @@
-import type { PopulationConfig, ShelterAccessConfig, TraitDriftConfig, WolfConfig } from './featureConfigs'
+import type { CommunitiesConfig, PopulationConfig, ShelterAccessConfig, TraitDriftConfig, WolfConfig } from './featureConfigs'
 import type { NeedKind } from './types'
 
 export interface AnimalConfig {
@@ -89,6 +89,8 @@ export interface SimConfig {
   shelterAccess?: ShelterAccessConfig
   /** Absent means personality never changes, as in `DEFAULT_CONFIG` and older saves (D-091). */
   traitDrift?: TraitDriftConfig
+  /** Absent means no communities, as in `DEFAULT_CONFIG` and older saves (D-104). */
+  communities?: CommunitiesConfig
   animals: AnimalConfig
   humanCount: number
   visionRadius: number

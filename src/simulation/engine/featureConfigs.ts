@@ -133,3 +133,43 @@ export const TRAIT_SHIFT_NOTABLE = 0.1
 export function isNotableShift(shift: number): boolean {
   return Math.abs(shift) >= TRAIT_SHIFT_NOTABLE - 1e-9
 }
+
+/**
+ * Communities (V3_COMMUNITIES.md section 3, D-104). The block is absent when the feature is off,
+ * and its presence is the switch. Not in `DEFAULT_CONFIG`, so `mergeConfig` cannot fill it.
+ */
+export interface CommunitiesConfig {
+  /** A human wants another only at this affinity or more, before the sociability spread. */
+  joinAffinity: number
+  /** A human wants another only at this familiarity or more. */
+  joinFamiliarity: number
+  /** The affinity threshold is `joinAffinity + (0.5 - sociability) * sociabilitySpread`. */
+  sociabilitySpread: number
+  /** Comfortable group size is `comfortBase + comfortPerSociability * sociability`. */
+  comfortBase: number
+  comfortPerSociability: number
+  /** Mean affinity to known members under this: the group feels cold. */
+  leaveBelow: number
+  /** Ticks between two reviews of a membership. */
+  reviewEveryTicks: number
+  /** Ticks without seeing or hearing of a member before the entry lapses. */
+  forgetMemberTicks: number
+  /** Members settle around the group's home. */
+  settle: boolean
+  /** Confidence factor of a second-hand fact, 0 <= value < 1; 0 means none is passed on. */
+  relayFactor: number
+}
+
+/** The config block that turns communities on. */
+export const COMMUNITIES_CONFIG: CommunitiesConfig = {
+  joinAffinity: 15,
+  joinFamiliarity: 20,
+  sociabilitySpread: 10,
+  comfortBase: 4,
+  comfortPerSociability: 8,
+  leaveBelow: 5,
+  reviewEveryTicks: 1440,
+  forgetMemberTicks: 7200,
+  settle: true,
+  relayFactor: 0.8,
+}

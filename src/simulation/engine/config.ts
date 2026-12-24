@@ -3,6 +3,7 @@ import type { SimConfig } from './simConfigTypes'
 export { validateConfig } from './configValidation'
 export { DEFAULT_CONFIG } from './defaultConfig'
 export {
+  COMMUNITIES_CONFIG,
   isNotableShift,
   NEW_GAME_POPULATION,
   NEW_GAME_SHELTER_ACCESS,
@@ -12,7 +13,7 @@ export {
   TRAIT_SHIFT_NOTABLE,
   WOLF_CONFIG,
 } from './featureConfigs'
-export type { PopulationConfig, ShelterAccessConfig, TraitDriftConfig, WolfConfig } from './featureConfigs'
+export type { CommunitiesConfig, PopulationConfig, ShelterAccessConfig, TraitDriftConfig, WolfConfig } from './featureConfigs'
 export type { AnimalConfig, KnowledgeConfig, SharingConfig, SimConfig } from './simConfigTypes'
 
 /**

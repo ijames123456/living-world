@@ -118,6 +118,8 @@ Measured results, short form (`normal` preset, from the "Step D2 measurements" a
 
 `tests/balance/tickCost.balance.ts` (T-061 step 1, `BALANCE_COST=1`) reports mean and p99 tick time, save size (JSON and gzip) and the humans alive for New Game worlds with 30 and 50 founders, against the gate of `V3_COMMUNITIES.md` section 11. Defaults: seeds 1-5, preset `normal`, ticks 3000 to 6000; override with `BALANCE_SEEDS`, `BALANCE_HUMANS`, `BALANCE_PRESET`, `BALANCE_FROM_TICK`, `BALANCE_TICKS`, `BALANCE_OUT`. The gate is printed, not asserted. Run it alone on a quiet machine. `tickCost.test.ts` (part of `npm test`) proves the timed run makes the same world as `tick()`.
 
+`tests/app/saveCommunities.test.ts` (T-061 step 5): the `communities` block is off by default, its values are validated, a group and a second-hand fact survive a save, a schema 22 save loads and runs the same, and a malformed or unexpected group drops the save.
+
 ## Known limitations
 
 - Slowest cases (full run): long run 61 s of a 600 s limit; knowledge boundary 33 s of 120 s; socialize whole-sim 33 s of 120 s.

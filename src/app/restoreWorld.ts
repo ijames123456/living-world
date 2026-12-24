@@ -3,7 +3,16 @@ import type { WorldState } from '../simulation/engine/types'
 import { isPlainObject } from './plainObject'
 import { OLDEST_UPGRADABLE_SCHEMA, SAVE_SCHEMA, type SaveFile } from './saveSchema'
 import { upgradeBySchema, upgradeFromSchema1 } from './saveUpgrades'
-import { hasCreatorLog, hasPopulation, hasShelterOwners, hasTraitDrift, hasValidShape, hasWolves, runsCleanly } from './saveValidation'
+import {
+  hasCommunities,
+  hasCreatorLog,
+  hasPopulation,
+  hasShelterOwners,
+  hasTraitDrift,
+  hasValidShape,
+  hasWolves,
+  runsCleanly,
+} from './saveValidation'
 import { unpackWorld } from './tileCodec'
 
 /**
@@ -24,11 +33,21 @@ export function restoreWorld(record: unknown): WorldState | null {
     world.config = mergeConfig(world.config)
     unpackWorld(world)
     upgradeBySchema(world, file.schema)
-    if (!hasCreatorLog(world) || !hasPopulation(world) || !hasWolves(world) || !hasShelterOwners(world) || !hasTraitDrift(world)) return null
-    return runsCleanly(world) ? world : null
+    return hasValidFeatures(world) && runsCleanly(world) ? world : null
   } catch {
     return null
   }
+}
+
+/**
+ * The checks of each optional feature, which running a few ticks would not catch.
+ *
+ * @param world - The upgraded world.
+ * @returns True when every saved feature matches its config.
+ */
+function hasValidFeatures(world: WorldState): boolean {
+  const checks = [hasCreatorLog, hasPopulation, hasWolves, hasShelterOwners, hasTraitDrift, hasCommunities]
+  return checks.every((check) => check(world))
 }
 
 /**
