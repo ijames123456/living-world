@@ -15,7 +15,7 @@
     "balance:fast": "node tools/balance.mjs"
   },
   "dependencies": {
-    "@fontsource/ibm-plex-sans-thai": "^5.3.1",
+    "@fontsource/ibm-plex-sans-thai": "^6.0.0",
     "@tailwindcss/vite": "^4.3.5",
     "lucide-react": "^1.94.0",
     "phaser": "^4.3.0",
